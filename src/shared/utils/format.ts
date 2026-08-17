@@ -1,0 +1,33 @@
+/** Formateo de magnitudes físicas para presentación. */
+
+const GUION = '—'
+
+export function formatearPotencia(vatios: number | null): string {
+  if (vatios === null) return GUION
+  if (vatios >= 1_000_000) return `${(vatios / 1_000_000).toFixed(2)} MW`
+  if (vatios >= 1_000) return `${(vatios / 1_000).toFixed(2)} kW`
+  return `${vatios.toFixed(1)} W`
+}
+
+export function formatearEnergia(kwh: number | null): string {
+  if (kwh === null) return GUION
+  if (kwh >= 1_000) return `${(kwh / 1_000).toFixed(2)} MWh`
+  return `${kwh.toFixed(2)} kWh`
+}
+
+export function formatearFactorPotencia(valor: number | null): string {
+  if (valor === null) return GUION
+  return valor.toFixed(2)
+}
+
+export function formatearTension(voltios: number | null): string {
+  if (voltios === null) return GUION
+  return `${voltios.toFixed(1)} V`
+}
+
+export function formatearFecha(iso: string | null): string {
+  if (iso === null) return GUION
+  const fecha = new Date(iso)
+  if (Number.isNaN(fecha.getTime())) return GUION
+  return fecha.toLocaleString('es-AR')
+}

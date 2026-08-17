@@ -1,0 +1,302 @@
+import { MensajeWSSchema } from '@/core/schemas/websocket'
+import type { MensajeWS } from '@/core/types/websocket'
+import type {
+  AcumuladoEnergia,
+  LecturaInstantanea,
+  MedicionFase,
+} from '@/core/types/telemetria'
+import { RECONNECT_BASE_MS, RECONNECT_MAX_MS, WS_URL } from '@/shared/config/constants'
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+}
+
+function aNumero(valor: unknown): number | null {
+  if (typeof valor === 'number' && Number.isFinite(valor)) return valor
+  if (typeof valor === 'string' && valor.trim() !== '') {
+    const n = Number(valor)
+    if (Number.isFinite(n)) return n
+  }
+  return null
+}
+
+function obtener(valor: unknown, claves: readonly string[]): unknown {
+  if (!esObjeto(valor)) return undefined
+  for (const clave of claves) {
+    const v = valor[clave]
+    if (v !== undefined && v !== null) return v
+  }
+  return undefined
+}
+
+const CLAVES_TENSION = ['voltage_V', 'voltage', 'v', 'V']
+const CLAVES_CORRIENTE = ['current_A', 'current', 'i', 'I']
+const CLAVES_ACTIVA = ['net_active_power_W', 'active_power', 'p', 'P']
+const CLAVES_REACTIVA = ['net_reactive_power_VAR', 'reactive_power', 'q', 'Q']
+const CLAVES_APARENTE = ['net_apparent_power_VA', 'apparent_power', 's', 'S']
+const CLAVES_FACTOR = ['power_factor', 'pf', 'fp']
+
+function normalizarFase(obj: Record<string, unknown>): MedicionFase {
+  return {
+    voltage_V: aNumero(obtener(obj, CLAVES_TENSION)),
+    current_A: aNumero(obtener(obj, CLAVES_CORRIENTE)),
+    net_active_power_W: aNumero(obtener(obj, CLAVES_ACTIVA)),
+    net_reactive_power_VAR: aNumero(obtener(obj, CLAVES_REACTIVA)),
+    net_apparent_power_VA: aNumero(obtener(obj, CLAVES_APARENTE)),
+    power_factor: aNumero(obtener(obj, CLAVES_FACTOR)),
+  }
+}
+
+interface Fases {
+  faseR: MedicionFase
+  faseS: MedicionFase
+  faseT: MedicionFase
+}
+
+function faseVacia(): MedicionFase {
+  return {
+    voltage_V: null,
+    current_A: null,
+    net_active_power_W: null,
+    net_reactive_power_VAR: null,
+    net_apparent_power_VA: null,
+    power_factor: null,
+  }
+}
+
+function extraerFases(data: Record<string, unknown>): Fases | null {
+  const arreglo = data['f']
+  if (Array.isArray(arreglo)) {
+    const porNombre: Record<string, Record<string, unknown>> = {}
+    for (const item of arreglo) {
+      if (!esObjeto(item)) continue
+      const nombre = typeof item['n'] === 'string' ? item['n'].trim().toUpperCase() : ''
+      if (nombre) porNombre[nombre] = item
+    }
+    const hayFases = ['R', 'S', 'T', '1', '2', '3'].some((k) => porNombre[k] !== undefined)
+    if (hayFases) {
+      return {
+        faseR: normalizarFase(porNombre['R'] ?? porNombre['1'] ?? {}),
+        faseS: normalizarFase(porNombre['S'] ?? porNombre['2'] ?? {}),
+        faseT: normalizarFase(porNombre['T'] ?? porNombre['3'] ?? {}),
+      }
+    }
+  }
+  const r = obtener(data, ['phase_r', 'fase_r', 'phase_1'])
+  const s = obtener(data, ['phase_s', 'fase_s', 'phase_2'])
+  const t = obtener(data, ['phase_t', 'fase_t', 'phase_3'])
+  if (esObjeto(r) || esObjeto(s) || esObjeto(t)) {
+    return {
+      faseR: esObjeto(r) ? normalizarFase(r) : faseVacia(),
+      faseS: esObjeto(s) ? normalizarFase(s) : faseVacia(),
+      faseT: esObjeto(t) ? normalizarFase(t) : faseVacia(),
+    }
+  }
+  return null
+}
+
+function sumarFases(...valores: Array<number | null>): number | null {
+  const presentes = valores.filter((v): v is number => v !== null)
+  if (presentes.length === 0) return null
+  return presentes.reduce((acc, v) => acc + v, 0)
+}
+
+export function normalizarLecturaInstantanea(
+  data: Record<string, unknown>,
+  deviceId: string,
+  registradoEn: string,
+): LecturaInstantanea | null {
+  if (!esObjeto(data)) return null
+  const fases = extraerFases(data)
+  if (!fases) return null
+
+  const total = esObjeto(data['total'])
+    ? data['total']
+    : esObjeto(data['tot'])
+      ? data['tot']
+      : data
+
+  let pTot = aNumero(obtener(total, ['net_active_power_W', 'p_tot', 'total_active_power']))
+  let qTot = aNumero(obtener(total, ['net_reactive_power_VAR', 'q_tot', 'total_reactive_power']))
+  let sTot = aNumero(obtener(total, ['net_apparent_power_VA', 's_tot', 'total_apparent_power']))
+  let fpTot = aNumero(obtener(total, ['power_factor', 'fp_tot', 'pf_tot', 'total_power_factor']))
+
+  if (pTot === null) {
+    pTot = sumarFases(
+      fases.faseR.net_active_power_W,
+      fases.faseS.net_active_power_W,
+      fases.faseT.net_active_power_W,
+    )
+  }
+  if (qTot === null) {
+    qTot = sumarFases(
+      fases.faseR.net_reactive_power_VAR,
+      fases.faseS.net_reactive_power_VAR,
+      fases.faseT.net_reactive_power_VAR,
+    )
+  }
+  if (sTot === null) {
+    sTot = sumarFases(
+      fases.faseR.net_apparent_power_VA,
+      fases.faseS.net_apparent_power_VA,
+      fases.faseT.net_apparent_power_VA,
+    )
+  }
+  if (fpTot === null && pTot !== null && sTot !== null && sTot > 0) {
+    fpTot = pTot / sTot
+  }
+
+  return {
+    id: null,
+    dispositivo_id: deviceId,
+    registrado_en: registradoEn,
+    fase_r: fases.faseR,
+    fase_s: fases.faseS,
+    fase_t: fases.faseT,
+    potencia_activa_total_W: pTot,
+    potencia_reactiva_total_VAR: qTot,
+    potencia_aparente_total_VA: sTot,
+    factor_potencia_total: fpTot,
+  }
+}
+
+export function normalizarAcumuladoEnergia(
+  data: Record<string, unknown>,
+  deviceId: string,
+  registradoEn: string,
+): AcumuladoEnergia | null {
+  if (!esObjeto(data)) return null
+  const total = esObjeto(data['total']) ? data['total'] : data
+
+  const eActImp = aNumero(
+    obtener(total, ['imported_active_energy_KWH', 'ae_imp', 'ae_imported', 'm_ae_imp']),
+  )
+  const eActExp = aNumero(
+    obtener(total, ['exported_active_energy_KWH', 'ae_exp', 'ae_exported', 'm_ae_exp']),
+  )
+  const eReactImp = aNumero(
+    obtener(total, ['imported_reactive_energy_KVARH', 're_imp', 're_imported', 'm_re_imp']),
+  )
+  const eReactExp = aNumero(
+    obtener(total, ['exported_reactive_energy_KVARH', 're_exp', 're_exported', 'm_re_exp']),
+  )
+  let eAct = aNumero(obtener(total, ['net_active_energy_KWH', 'ae_net', 'ae_tot']))
+  let eReact = aNumero(obtener(total, ['net_reactive_energy_KVARH', 're_net', 're_tot']))
+
+  if (eAct === null && eActImp !== null) {
+    eAct = eActExp !== null ? eActImp - eActExp : eActImp
+  }
+  if (eReact === null && eReactImp !== null) {
+    eReact = eReactExp !== null ? eReactImp - eReactExp : eReactImp
+  }
+
+  const sinDatos =
+    eAct === null && eReact === null && eActImp === null && eActExp === null &&
+    eReactImp === null && eReactExp === null
+  if (sinDatos) return null
+
+  return {
+    id: null,
+    dispositivo_id: deviceId,
+    registrado_en: registradoEn,
+    net_active_energy_kwh: eAct,
+    net_reactive_energy_kvarh: eReact,
+    imported_active_energy_kwh: eActImp,
+    exported_active_energy_kwh: eActExp,
+    imported_reactive_energy_kvarh: eReactImp,
+    exported_reactive_energy_kvarh: eReactExp,
+  }
+}
+
+/** Extrae el device_id (MAC) de un topic MQTT `.../.../{mac}/{subtopico}`. */
+export function extraerDeviceIdDeTopic(topic: string): string | null {
+  const partes = topic.split('/')
+  return partes.length >= 3 ? (partes[2] ?? null) : null
+}
+
+/** Extrae el subtópico MQTT (`inst`, `acc`, `energyio`, `status`, `event`). */
+export function extraerSubtopico(topic: string): string | null {
+  const partes = topic.split('/')
+  return partes.length >= 4 ? (partes[3] ?? null) : null
+}
+
+export type EscuchadorMensaje = (mensaje: MensajeWS) => void
+export type EscuchadorEstado = (conectado: boolean) => void
+
+export class WebSocketClient {
+  private socket: WebSocket | null = null
+  private reintentos = 0
+  private cerradoManualmente = false
+  private temporizadorReconexion: ReturnType<typeof setTimeout> | null = null
+  private readonly url: string
+  private escuchadorMensaje: EscuchadorMensaje | null = null
+  private escuchadorEstado: EscuchadorEstado | null = null
+
+  constructor(url: string = WS_URL) {
+    this.url = url
+  }
+
+  conectar(onMensaje: EscuchadorMensaje, onEstado?: EscuchadorEstado): void {
+    this.escuchadorMensaje = onMensaje
+    this.escuchadorEstado = onEstado ?? null
+    this.cerradoManualmente = false
+    this.abrir()
+  }
+
+  private abrir(): void {
+    try {
+      this.socket = new WebSocket(this.url)
+    } catch {
+      this.programarReconexion()
+      return
+    }
+    this.socket.onopen = () => {
+      this.reintentos = 0
+      this.escuchadorEstado?.(true)
+    }
+    this.socket.onmessage = (evento: MessageEvent) => {
+      this.procesar(evento.data)
+    }
+    this.socket.onclose = () => {
+      this.escuchadorEstado?.(false)
+      this.socket = null
+      if (!this.cerradoManualmente) this.programarReconexion()
+    }
+  }
+
+  private procesar(datos: unknown): void {
+    let crudo: unknown = datos
+    if (typeof datos === 'string') {
+      try {
+        crudo = JSON.parse(datos)
+      } catch {
+        return
+      }
+    }
+    const resultado = MensajeWSSchema.safeParse(crudo)
+    if (resultado.success) this.escuchadorMensaje?.(resultado.data)
+  }
+
+  private programarReconexion(): void {
+    if (this.temporizadorReconexion !== null) return
+    const demora = Math.min(RECONNECT_BASE_MS * 2 ** this.reintentos, RECONNECT_MAX_MS)
+    this.reintentos += 1
+    this.temporizadorReconexion = setTimeout(() => {
+      this.temporizadorReconexion = null
+      if (!this.cerradoManualmente) this.abrir()
+    }, demora)
+  }
+
+  desconectar(): void {
+    this.cerradoManualmente = true
+    if (this.temporizadorReconexion !== null) {
+      clearTimeout(this.temporizadorReconexion)
+      this.temporizadorReconexion = null
+    }
+    if (this.socket) {
+      this.socket.onclose = null
+      this.socket.close()
+      this.socket = null
+    }
+  }
+}

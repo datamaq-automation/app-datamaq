@@ -1,0 +1,83 @@
+import { computed, onMounted, onUnmounted, watch } from 'vue'
+
+import {
+  WebSocketClient,
+  extraerDeviceIdDeTopic,
+  extraerSubtopico,
+  normalizarLecturaInstantanea,
+} from '@/core/services/websocket'
+import { useAlertasStore } from '@/features/telemetria/stores/alertas'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+import { DIAS_HISTORICO_DEFAULT, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
+
+export function useTelemetryDashboard() {
+  const dispositivos = useDispositivosStore()
+  const telemetria = useTelemetriaStore()
+  const alertas = useAlertasStore()
+  const clienteWs = new WebSocketClient()
+
+  const dispositivoSeleccionado = computed(() => dispositivos.seleccionado)
+
+  async function cargarDispositivos(): Promise<void> {
+    await dispositivos.cargarCatalogo()
+  }
+
+  async function cargarHistorico(deviceId: string): Promise<void> {
+    await Promise.all([
+      telemetria.cargarUltima(deviceId),
+      telemetria.cargarInstantaneas(deviceId, HORAS_HISTORICO_DEFAULT),
+      telemetria.cargarEnergias(deviceId, DIAS_HISTORICO_DEFAULT),
+      alertas.cargar(deviceId),
+    ])
+  }
+
+  function seleccionarDispositivo(id: string): void {
+    dispositivos.seleccionar(id)
+  }
+
+  function conectarEnVivo(): void {
+    clienteWs.conectar(
+      (mensaje) => {
+        const subtopico = extraerSubtopico(mensaje.topic)
+        const delTopic = extraerDeviceIdDeTopic(mensaje.topic)
+        const delPayload = typeof mensaje.data['device_id'] === 'string' ? mensaje.data['device_id'] : null
+        const deviceId = delTopic ?? delPayload
+        if (subtopico === 'inst' && deviceId !== null) {
+          const lectura = normalizarLecturaInstantanea(mensaje.data, deviceId, mensaje.received_at)
+          if (lectura) telemetria.aplicarMensajeEnVivo(lectura)
+        }
+      },
+      (conectado) => telemetria.fijarConectado(conectado),
+    )
+  }
+
+  onMounted(() => {
+    void (async () => {
+      await cargarDispositivos()
+      if (dispositivoSeleccionado.value) {
+        await cargarHistorico(dispositivoSeleccionado.value.id)
+      }
+    })()
+    conectarEnVivo()
+  })
+
+  watch(dispositivoSeleccionado, (dispositivo) => {
+    if (dispositivo) void cargarHistorico(dispositivo.id)
+  })
+
+  onUnmounted(() => {
+    clienteWs.desconectar()
+  })
+
+  return {
+    dispositivoSeleccionado,
+    dispositivos,
+    telemetria,
+    alertas,
+    cargarDispositivos,
+    cargarHistorico,
+    seleccionarDispositivo,
+    conectarEnVivo,
+  }
+}
