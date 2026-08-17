@@ -1,0 +1,41 @@
+# app-datamaq — Telemetría Industrial WebApp (SPA)
+
+Frontend puro (SPA) que consume el backend `datamaq-telemetry` mediante HTTP REST + WebSocket. Sin SSR ni backend embebido.
+
+## Stack
+
+- **Lenguaje:** TypeScript 5.x (modo estricto)
+- **Framework UI:** Vue 3 (Composition API, `<script setup lang="ts">`)
+- **Bundler:** Vite 5+ · **Estilos:** Tailwind CSS v4 · **Estado:** Pinia
+- **Enrutamiento:** Vue Router 4 · **HTTP:** Axios · **Validación:** Zod
+- **Testing:** Vitest + Vue Test Utils (unit/component) + Playwright (E2E)
+
+## Requisitos
+
+- Node.js ≥ 20 · npm ≥ 10
+- Backend `datamaq-telemetry` disponible (dev default `http://localhost:8000`)
+
+## Instalación y desarrollo
+
+```bash
+npm install
+cp .env.example .env.local   # ajustar VITE_API_URL / VITE_WS_URL si aplica
+npm run dev                  # http://localhost:5173
+```
+
+## Guantelete de calidad
+
+```bash
+npm run lint              # ESLint
+npm run type-check        # vue-tsc --noEmit
+npm run format:check      # Prettier
+node test_architecture.mjs # 5 baterías de arquitectura
+npm run test:unit -- --coverage  # Vitest + cobertura >= 85%
+npm run test:e2e          # Playwright
+```
+
+Atajo completo: `./scripts/pre-push.sh` (sin E2E) o `./scripts/ci.sh` (con E2E).
+
+## Estructura
+
+Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio) → `core/` (lógica pura) → `shared/` (UI reutilizable). Ver `spec.md` y `CONVENTIONS.md`.

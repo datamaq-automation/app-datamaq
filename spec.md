@@ -1,8 +1,8 @@
 # SRS-SPECS: app-datamaq — Telemetría Industrial WebApp (SSOT & Especificación del Sistema — Frontend SPA)
 
 > **Documento:** `spec.md`
-> **Versión:** `1.0.0`
-> **Estado:** `borrador_en_revision`
+> **Versión:** `1.1.0`
+> **Estado:** `aprobado`
 > **Fecha:** `2026-08-17`
 > **Autor(es):** `DataMaq — Agustín Bustos (CEO)`
 > **Repositorio / Módulo:** `proyectos_software/app-datamaq`
@@ -66,20 +66,21 @@
 ## 3. Especificación de Requisitos de Software (SRS)
 
 ### 3.1. Requisitos Funcionales (FR)
-* **FR-01 - Consumo de APIs Externas:** La SPA debe consumir el backend `datamaq-telemetry` (default dev `http://localhost:8000`) mediante un cliente HTTP tipado (`axios`) con interceptores y manejo centralizado de errores. Endpoints:
-  * `GET /api/planes?solo_publicos=` → `PlanResponseDTO[]`
+* **FR-01 - Consumo de APIs Externas:** La SPA debe consumir el backend `datamaq-telemetry` (default dev `http://localhost:8000`) mediante un cliente HTTP tipado (`axios`) con interceptores y manejo centralizado de errores. Endpoints (contratos verificados contra el backend real):
+  * `GET /api/planes?solo_publicos=` (default `false`) → `PlanResponseDTO[]`
   * `GET /api/dispositivos?planta_id=` → `DispositivoResponseDTO[]`
   * `GET /api/dispositivos/{device_id}` → `DispositivoResponseDTO`
   * `GET /api/telemetria/latest/{device_id}` → `TelemetriaLatestResponseDTO`
-  * `GET /api/telemetria/instantaneous/{device_id}?limit=&hours=` → `LecturaInstantaneaDTO[]`
-  * `GET /api/telemetria/energy/{device_id}?limit=&days=` → `AcumuladoEnergiaDTO[]`
-  * `GET /api/alertas?device_id=&solo_abiertas=&limit=` → `AlertaResponseDTO[]`
+  * `GET /api/telemetria/instantaneous/{device_id}?limit=&hours=` (`limit ≤ 1000`, default `100`) → `LecturaInstantaneaDTO[]`
+  * `GET /api/telemetria/energy/{device_id}?limit=&days=` (`limit ≤ 1000`, default `100`) → `AcumuladoEnergiaDTO[]`
+  * `GET /api/alertas?device_id=&solo_abiertas=&limit=` (`limit ≤ 500`, default `100`) → `AlertaResponseDTO[]`
   * `POST /api/alertas/{alerta_id}/resolver` → `AlertaResponseDTO`
+  * Fuera de alcance Fase 1 (existen en backend, sin vistas SPA): `GET/POST /api/organizaciones`, `GET/POST /api/plantas`, `POST /api/system/purge`, `GET /health`.
 * **FR-02 - Validación de DTOs en Cliente:** Los datos recibidos del backend deben validarse estrictamente mediante `zod` antes de ingresar al estado global (Pinia). Schemas: `PlanSchema`, `DispositivoSchema`, `MedicionFaseSchema`, `LecturaInstantaneaSchema`, `AcumuladoEnergiaSchema`, `TelemetriaLatestSchema`, `AlertaSchema`, `MensajeWSSchema`.
 * **FR-03 - Gestión de Estado Global:** El sistema debe centralizar el estado compartido en stores Pinia: `session` (sesión/tema), `dispositivos` (catálogo y selección), `telemetria` (última lectura, histórico, stream), `alertas` (listado y resolución).
-* **FR-04 - Enrutamiento & Guardias de Acceso:** El sistema debe enrutar vistas con Vue Router 4: `/login` pública; `/` (dashboard) protegida por guardia de sesión. Cualquier ruta desconocida redirige a `/`.
+* **FR-04 - Enrutamiento & Guardias de Acceso:** El sistema debe enrutar vistas con Vue Router 4: `/login` pública; `/` (dashboard) protegida por guardia de sesión. Cualquier ruta desconocida redirige a `/`. **Autenticación Fase 1 = login demo local:** el backend `datamaq-telemetry` no expone endpoint de autenticación (verificado en su código fuente); la SPA simula la sesión en `localStorage` (store `authStore`), genera un token de sesión local y la guardia valida su presencia. El contrato real `POST /api/auth/login` queda documentado en `docs/contrato-auth.md` para integración futura.
 * **FR-05 - Accesibilidad & Responsive:** La interfaz debe cumplir WCAG 2.1 AA y renderizarse correctamente en breakpoints móvil (≤ 640 px), tablet (≤ 1024 px) y desktop.
-* **FR-06 - Dashboard en Vivo (WebSocket):** El sistema debe suscribirse a `WS /ws/live`, parsear el mensaje `{"topic", "data", "received_at"}`, actualizar el estado de telemetría en tiempo real y reconectar con backoff exponencial ante desconexiones.
+* **FR-06 - Dashboard en Vivo (WebSocket):** El sistema debe suscribirse a `WS /ws/live`, parsear el mensaje `{"topic", "data", "received_at"}`, actualizar el estado de telemetría en tiempo real y reconectar con backoff exponencial ante desconexiones. `data` es el payload MQTT **crudo** (sin normalizar): la SPA debe normalizarlo a `LecturaInstantaneaDTO`/`AcumuladoEnergiaDTO` mediante un normalizador dedicado en `core/services/websocket.ts`. Subtópicos MQTT verificados: `inst` (instantánea), `acc`/`energyio` (energía), `status`, `event`. El topic tiene forma `datamaq/{...}/{mac}/{subtopico}`; el `device_id` se obtiene del topic (`partes[2]`) o del payload.
 * **FR-07 - Históricos de Potencia y Energía:** El sistema debe graficar `GET /api/telemetria/instantaneous/{device_id}` (ventana de horas) y `GET /api/telemetria/energy/{device_id}` (ventana de días) para el dispositivo seleccionado.
 
 ### 3.2. Requisitos No Funcionales (NFR)
@@ -356,3 +357,43 @@ Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/appl
 
 9. Login → dashboard: navegación con guardia de ruta.
 10. Dashboard muestra lecturas del dispositivo seleccionado (con backend de prueba levantado).
+
+---
+
+## 6. Contratos Verificados contra `datamaq-telemetry`
+
+La tabla §5.5 fue contrastada contra el código real del backend (`src/application/dtos/`, routers FastAPI). Resultado: **los 9 schemas coinciden 1:1** con los DTOs Pydantic. Detalles verificados:
+
+| Aspecto | Verificación en backend |
+| :--- | :--- |
+| Autenticación | **No existe.** Cero endpoints de login/token; CORS abierto (`server.py`). La SPA usa login demo local (ver FR-04). |
+| `PlanResponseDTO` | `precio_mensual_ars: Decimal` → `number`; `visibilidad` enum `PUBLICO\|PRIVADO`; `canales_notificacion: list[str]`. |
+| `DispositivoResponseDTO` | `planta_id/numero_serie/version_hw/version_fw/ubicacion_tag/visto_por_ultima_vez` nullable; `esta_activo: bool`; `estado: str`. |
+| `LecturaInstantaneaDTO` | `id: int\|None`; `fase_r/s/t: MedicionFaseDTO` (6 campos float nullable); 4 totales float nullable. |
+| `AcumuladoEnergiaDTO` | 6 campos de energía float nullable + `id/dispositivo_id/registrado_en`. |
+| `AlertaResponseDTO` | `id: int`; `resuelta_en: datetime\|None`; `disparada_en: datetime`. |
+| `MensajeWS` | `server.py:40` → `{"topic", "data", "received_at"}`; `data` = payload MQTT crudo. |
+| Topic MQTT | `ingestar_telemetria.py` → `partes[0]/partes[1]/{mac}/{subtopico}`; subtópicos `inst`, `acc`, `energyio`, `status`, `event`. |
+| Fechas | Pydantic serializa `datetime` a ISO 8601 string; los schemas Zod usan `z.string()` para fechas (robustez ante formato naive/UTC). |
+| Límites de query | `instantaneous/energy`: `limit ≤ 1000`; `alertas`: `limit ≤ 500`; defaults `100`. |
+
+### Formato del payload MQTT crudo (subtópico `inst`)
+
+```json
+{
+  "f": [
+    { "n": "R", "v": 223.4, "i": 1.2, "p": 250.0, "q": 30.0, "s": 252.0, "pf": 0.99 },
+    { "n": "S", "v": 222.1, "i": 1.1, "p": 245.0, "q": 28.0, "s": 246.0, "pf": 0.99 },
+    { "n": "T", "v": 223.9, "i": 1.3, "p": 260.0, "q": 32.0, "s": 262.0, "pf": 0.99 }
+  ],
+  "total": {
+    "net_active_power_W": 755.0,
+    "net_reactive_power_VAR": 90.0,
+    "net_apparent_power_VA": 760.0,
+    "power_factor": 0.99
+  },
+  "timestamp": "2026-08-17T12:00:00Z"
+}
+```
+
+El normalizador de la SPA debe: extraer `device_id` del topic (`partes[2]`) o del payload; mapear `f[]` a `fase_r/s/t` (claves cortas `v/i/p/q/s/pf` o largas `voltage_V/current_A/...`); extraer `timestamp/t/time`; sumar totales si faltan; retornar `null` ante payload irreconocible.

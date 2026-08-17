@@ -1,0 +1,23 @@
+# Dependencias
+node_modules/
+
+# Build
+dist/
+dist-ssr/
+
+# Entorno local (NUNCA se commitea)
+.env.local
+.env.*.local
+
+# Cobertura
+coverage/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs y sistema
+*.log
+.DS_Store
