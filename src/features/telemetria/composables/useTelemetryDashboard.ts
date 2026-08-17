@@ -41,7 +41,8 @@ export function useTelemetryDashboard() {
       (mensaje) => {
         const subtopico = extraerSubtopico(mensaje.topic)
         const delTopic = extraerDeviceIdDeTopic(mensaje.topic)
-        const delPayload = typeof mensaje.data['device_id'] === 'string' ? mensaje.data['device_id'] : null
+        const delPayload =
+          typeof mensaje.data['device_id'] === 'string' ? mensaje.data['device_id'] : null
         const deviceId = delTopic ?? delPayload
         if (subtopico === 'inst' && deviceId !== null) {
           const lectura = normalizarLecturaInstantanea(mensaje.data, deviceId, mensaje.received_at)

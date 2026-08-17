@@ -1,0 +1,102 @@
+import { AlertaSchema } from '@/core/schemas/alerta'
+import { LoginRequestSchema, LoginResponseSchema } from '@/core/schemas/auth'
+import { DispositivoSchema } from '@/core/schemas/dispositivo'
+import { PlanSchema, VisibilidadPlanSchema } from '@/core/schemas/plan'
+import {
+  AcumuladoEnergiaSchema,
+  LecturaInstantaneaSchema,
+  MedicionFaseSchema,
+  TelemetriaLatestSchema,
+} from '@/core/schemas/telemetria'
+import { MensajeWSSchema } from '@/core/schemas/websocket'
+import {
+  acumuladoEnergia,
+  alertaValida,
+  dispositivoValido,
+  faseR,
+  faseT,
+  lecturaInstantanea,
+  mensajeWS,
+  planValido,
+  telemetriaLatest,
+} from '../fixtures'
+
+describe('schemas Zod — contratos con datamaq-telemetry', () => {
+  it('PlanSchema acepta payload válido', () => {
+    expect(PlanSchema.parse(planValido)).toEqual(planValido)
+  })
+
+  it('VisibilidadPlanSchema rechaza valores inválidos', () => {
+    expect(VisibilidadPlanSchema.safeParse('PUBLICO').success).toBe(true)
+    expect(VisibilidadPlanSchema.safeParse('X').success).toBe(false)
+  })
+
+  it('PlanSchema rechaza visibilidad inválida', () => {
+    expect(() => PlanSchema.parse({ ...planValido, visibilidad: 'X' })).toThrow()
+  })
+
+  it('DispositivoSchema acepta payload válido y rechaza faltantes', () => {
+    expect(DispositivoSchema.parse(dispositivoValido)).toEqual(dispositivoValido)
+    const { estado: _estado, ...sinEstado } = dispositivoValido
+    expect(_estado).toBe('activo')
+    expect(() => DispositivoSchema.parse(sinEstado)).toThrow()
+  })
+
+  it('MedicionFaseSchema acepta números y null', () => {
+    expect(MedicionFaseSchema.parse(faseR)).toEqual(faseR)
+    const faseNula = {
+      voltage_V: null,
+      current_A: null,
+      net_active_power_W: null,
+      net_reactive_power_VAR: null,
+      net_apparent_power_VA: null,
+      power_factor: null,
+    }
+    expect(MedicionFaseSchema.parse(faseNula)).toEqual(faseNula)
+    expect(() => MedicionFaseSchema.parse({ ...faseR, voltage_V: '223' })).toThrow()
+  })
+
+  it('LecturaInstantaneaSchema acepta payload válido y rechaza fase faltante', () => {
+    expect(LecturaInstantaneaSchema.parse(lecturaInstantanea)).toEqual(lecturaInstantanea)
+    const { fase_t: _fase_t, ...sinFaseT } = lecturaInstantanea
+    expect(_fase_t).toEqual(faseT)
+    expect(() => LecturaInstantaneaSchema.parse(sinFaseT)).toThrow()
+  })
+
+  it('AcumuladoEnergiaSchema acepta payload válido y rechaza campo faltante', () => {
+    expect(AcumuladoEnergiaSchema.parse(acumuladoEnergia)).toEqual(acumuladoEnergia)
+    const { net_active_energy_kwh: _net, ...sinNet } = acumuladoEnergia
+    expect(_net).toBe(80)
+    expect(() => AcumuladoEnergiaSchema.parse(sinNet)).toThrow()
+  })
+
+  it('TelemetriaLatestSchema acepta instantánea y energía', () => {
+    expect(TelemetriaLatestSchema.parse(telemetriaLatest)).toEqual(telemetriaLatest)
+  })
+
+  it('AlertaSchema acepta payload válido y rechaza booleano inválido', () => {
+    expect(AlertaSchema.parse(alertaValida)).toEqual(alertaValida)
+    expect(() => AlertaSchema.parse({ ...alertaValida, esta_resuelta: 'no' })).toThrow()
+  })
+
+  it('MensajeWSSchema acepta topic/data/received_at', () => {
+    expect(MensajeWSSchema.parse(mensajeWS)).toEqual(mensajeWS)
+    expect(() => MensajeWSSchema.parse({ topic: 'x', received_at: 'y' })).toThrow()
+  })
+
+  it('LoginRequestSchema exige campos no vacíos', () => {
+    expect(LoginRequestSchema.parse({ usuario: 'operador', contrasena: '1234' })).toEqual({
+      usuario: 'operador',
+      contrasena: '1234',
+    })
+    expect(() => LoginRequestSchema.parse({ usuario: '', contrasena: 'x' })).toThrow()
+  })
+
+  it('LoginResponseSchema exige token no vacío', () => {
+    expect(LoginResponseSchema.parse({ token: 'abc', expira_en: '2026-08-17T13:00:00Z' })).toEqual({
+      token: 'abc',
+      expira_en: '2026-08-17T13:00:00Z',
+    })
+    expect(() => LoginResponseSchema.parse({ token: '', expira_en: 'x' })).toThrow()
+  })
+})

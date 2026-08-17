@@ -49,24 +49,25 @@ export async function obtenerUltimaTelemetria(deviceId: string): Promise<Telemet
 
 export async function listarInstantaneas(
   deviceId: string,
-  limit: number = LIMIT_TELEMETRIA_DEFAULT,
+  limit?: number,
   hours?: number,
 ): Promise<LecturaInstantanea[]> {
-  const params: Record<string, number> = { limit: Math.min(limit, LIMIT_TELEMETRIA_MAX) }
+  const limite = Math.min(limit ?? LIMIT_TELEMETRIA_DEFAULT, LIMIT_TELEMETRIA_MAX)
+  const params: Record<string, number> = { limit: limite }
   if (hours !== undefined) params['hours'] = hours
-  const { data } = await httpClient.get<unknown>(
-    `/api/telemetria/instantaneous/${deviceId}`,
-    { params },
-  )
+  const { data } = await httpClient.get<unknown>(`/api/telemetria/instantaneous/${deviceId}`, {
+    params,
+  })
   return z.array(LecturaInstantaneaSchema).parse(data)
 }
 
 export async function listarEnergias(
   deviceId: string,
-  limit: number = LIMIT_TELEMETRIA_DEFAULT,
+  limit?: number,
   days?: number,
 ): Promise<AcumuladoEnergia[]> {
-  const params: Record<string, number> = { limit: Math.min(limit, LIMIT_TELEMETRIA_MAX) }
+  const limite = Math.min(limit ?? LIMIT_TELEMETRIA_DEFAULT, LIMIT_TELEMETRIA_MAX)
+  const params: Record<string, number> = { limit: limite }
   if (days !== undefined) params['days'] = days
   const { data } = await httpClient.get<unknown>(`/api/telemetria/energy/${deviceId}`, {
     params,

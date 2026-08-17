@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
+import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
+import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
+import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
+import PowerChart from '@/features/telemetria/components/PowerChart.vue'
+import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
+import BaseCard from '@/shared/ui/BaseCard.vue'
+
+const { dispositivos, telemetria, alertas, seleccionarDispositivo } = useTelemetryDashboard()
+
+async function resolverAlerta(id: number): Promise<void> {
+  await alertas.resolver(id)
+}
+</script>
+
+<template>
+  <div class="p-4">
+    <div class="mb-4 flex items-center gap-2">
+      <span
+        class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
+        :class="telemetria.conectado ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+      >
+        <span
+          class="h-2 w-2 rounded-full"
+          :class="telemetria.conectado ? 'bg-green-600' : 'bg-red-600'"
+        ></span>
+        {{ telemetria.conectado ? 'En vivo' : 'Desconectado' }}
+      </span>
+    </div>
+
+    <p
+      v-if="dispositivos.error"
+      role="alert"
+      class="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+    >
+      {{ dispositivos.error }}
+    </p>
+
+    <div class="grid gap-4 lg:grid-cols-3">
+      <BaseCard>
+        <DeviceSelector
+          :dispositivos="dispositivos.catalogo"
+          :seleccionado-id="dispositivos.seleccionadoId"
+          @seleccionar="seleccionarDispositivo"
+        />
+      </BaseCard>
+
+      <LatestReadingCard
+        :instantanea="telemetria.ultima?.instantanea ?? null"
+        :energia="telemetria.ultima?.energia ?? null"
+      />
+
+      <AlertsPanel :alertas="alertas.items" @resolver="resolverAlerta" />
+    </div>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <BaseCard titulo="Potencia activa (últimas horas)">
+        <PowerChart :lecturas="telemetria.instantaneas" />
+      </BaseCard>
+      <BaseCard titulo="Energía (últimos días)">
+        <EnergyChart :energias="telemetria.energias" />
+      </BaseCard>
+    </div>
+  </div>
+</template>

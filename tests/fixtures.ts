@@ -1,0 +1,131 @@
+import type { Alerta } from '@/core/types/alerta'
+import type { Dispositivo } from '@/core/types/dispositivo'
+import type { Plan } from '@/core/types/plan'
+import type {
+  AcumuladoEnergia,
+  LecturaInstantanea,
+  MedicionFase,
+  TelemetriaLatest,
+} from '@/core/types/telemetria'
+import type { MensajeWS } from '@/core/types/websocket'
+
+export const fechaIso = '2026-08-17T12:00:00Z'
+
+export const planValido: Plan = {
+  id: 'plan-1',
+  nombre: 'Gratuito',
+  descripcion: 'Telemetría pública en vivo',
+  precio_mensual_ars: 0,
+  visibilidad: 'PUBLICO',
+  retencion_dias: 30,
+  granularidad_minutos: 5,
+  max_dispositivos: 1,
+  canales_notificacion: ['email'],
+  creado_en: fechaIso,
+  actualizado_en: fechaIso,
+}
+
+export const dispositivoValido: Dispositivo = {
+  id: 'dev-1',
+  device_uid: 'aa:bb:cc:dd:ee:ff',
+  nombre: 'Medidor Planta 1',
+  modelo: 'SmartPlus',
+  planta_id: null,
+  numero_serie: 'SN-001',
+  version_hw: null,
+  version_fw: null,
+  ubicacion_tag: null,
+  esta_activo: true,
+  estado: 'activo',
+  visto_por_ultima_vez: null,
+  creado_en: fechaIso,
+  actualizado_en: fechaIso,
+}
+
+export const faseR: MedicionFase = {
+  voltage_V: 223.4,
+  current_A: 1.2,
+  net_active_power_W: 250.0,
+  net_reactive_power_VAR: 30.0,
+  net_apparent_power_VA: 252.0,
+  power_factor: 0.99,
+}
+
+export const faseS: MedicionFase = {
+  voltage_V: 222.1,
+  current_A: 1.1,
+  net_active_power_W: 245.0,
+  net_reactive_power_VAR: 28.0,
+  net_apparent_power_VA: 246.0,
+  power_factor: 0.99,
+}
+
+export const faseT: MedicionFase = {
+  voltage_V: 223.9,
+  current_A: 1.3,
+  net_active_power_W: 260.0,
+  net_reactive_power_VAR: 32.0,
+  net_apparent_power_VA: 262.0,
+  power_factor: 0.99,
+}
+
+export const lecturaInstantanea: LecturaInstantanea = {
+  id: 1,
+  dispositivo_id: 'aa:bb:cc:dd:ee:ff',
+  registrado_en: fechaIso,
+  fase_r: faseR,
+  fase_s: faseS,
+  fase_t: faseT,
+  potencia_activa_total_W: 755.0,
+  potencia_reactiva_total_VAR: 90.0,
+  potencia_aparente_total_VA: 760.0,
+  factor_potencia_total: 0.99,
+}
+
+export const acumuladoEnergia: AcumuladoEnergia = {
+  id: 1,
+  dispositivo_id: 'aa:bb:cc:dd:ee:ff',
+  registrado_en: fechaIso,
+  net_active_energy_kwh: 80.0,
+  net_reactive_energy_kvarh: 10.0,
+  imported_active_energy_kwh: 100.0,
+  exported_active_energy_kwh: 20.0,
+  imported_reactive_energy_kvarh: 15.0,
+  exported_reactive_energy_kvarh: 5.0,
+}
+
+export const telemetriaLatest: TelemetriaLatest = {
+  device_id: 'aa:bb:cc:dd:ee:ff',
+  instantanea: lecturaInstantanea,
+  energia: acumuladoEnergia,
+}
+
+export const alertaValida: Alerta = {
+  id: 1,
+  dispositivo_id: 'aa:bb:cc:dd:ee:ff',
+  tipo_alerta: 'factor_potencia',
+  severidad: 'alta',
+  mensaje: 'Factor de potencia bajo',
+  esta_resuelta: false,
+  disparada_en: fechaIso,
+  resuelta_en: null,
+}
+
+export const mensajeWS: MensajeWS = {
+  topic: 'datamaq/planta/aa:bb:cc:dd:ee:ff/inst',
+  data: {
+    f: [
+      { n: 'R', v: 223.4, i: 1.2, p: 250.0, q: 30.0, s: 252.0, pf: 0.99 },
+      { n: 'S', v: 222.1, i: 1.1, p: 245.0, q: 28.0, s: 246.0, pf: 0.99 },
+      { n: 'T', v: 223.9, i: 1.3, p: 260.0, q: 32.0, s: 262.0, pf: 0.99 },
+    ],
+    total: {
+      net_active_power_W: 755.0,
+      net_reactive_power_VAR: 90.0,
+      net_apparent_power_VA: 760.0,
+      power_factor: 0.99,
+    },
+    timestamp: fechaIso,
+  },
+  received_at: fechaIso,
+}

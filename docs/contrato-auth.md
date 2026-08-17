@@ -13,10 +13,10 @@ Content-Type: application/json
 
 ### Request — `LoginRequestDTO`
 
-| Campo | Tipo | Requerido | Descripción |
-| :-- | :-- | :-- | :-- |
-| `usuario` | `string` | sí | Identificador del usuario (email o username). |
-| `contrasena` | `string` | sí | Contraseña en texto plano (transporte SIEMPRE por HTTPS). |
+| Campo        | Tipo     | Requerido | Descripción                                               |
+| :----------- | :------- | :-------- | :-------------------------------------------------------- |
+| `usuario`    | `string` | sí        | Identificador del usuario (email o username).             |
+| `contrasena` | `string` | sí        | Contraseña en texto plano (transporte SIEMPRE por HTTPS). |
 
 ```json
 {
@@ -27,10 +27,10 @@ Content-Type: application/json
 
 ### Response `200` — `LoginResponseDTO`
 
-| Campo | Tipo | Descripción |
-| :-- | :-- | :-- |
-| `token` | `string` | Token de sesión (JWT u opaco) para `Authorization: Bearer <token>`. |
-| `expira_en` | `string` (ISO 8601) | Fecha/hora de expiración del token. |
+| Campo       | Tipo                | Descripción                                                         |
+| :---------- | :------------------ | :------------------------------------------------------------------ |
+| `token`     | `string`            | Token de sesión (JWT u opaco) para `Authorization: Bearer <token>`. |
+| `expira_en` | `string` (ISO 8601) | Fecha/hora de expiración del token.                                 |
 
 ```json
 {
@@ -41,11 +41,11 @@ Content-Type: application/json
 
 ### Errores
 
-| Código | `detail` | Significado |
-| :-- | :-- | :-- |
-| `401` | `credenciales_invalidas` | Usuario o contraseña incorrectos. |
-| `403` | `usuario_inactivo` | Cuenta deshabilitada. |
-| `422` | `cuerpo_invalido` | Validación de DTO fallida (FastAPI). |
+| Código | `detail`                 | Significado                          |
+| :----- | :----------------------- | :----------------------------------- |
+| `401`  | `credenciales_invalidas` | Usuario o contraseña incorrectos.    |
+| `403`  | `usuario_inactivo`       | Cuenta deshabilitada.                |
+| `422`  | `cuerpo_invalido`        | Validación de DTO fallida (FastAPI). |
 
 ## Expectativas de la SPA
 
@@ -56,6 +56,7 @@ Content-Type: application/json
 ## Impacto en `app-datamaq` al habilitarse
 
 Cambios contenidos en capa `core`/`features`:
+
 - `core/types/auth.ts`, `core/schemas/auth.ts` (ya tipados como contrato).
 - `features/auth/stores/authStore.ts` (reemplazar simulación por llamada real).
 - `core/services/auth.ts` (nuevo servicio HTTP).

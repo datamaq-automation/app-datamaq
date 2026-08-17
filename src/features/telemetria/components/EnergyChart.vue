@@ -34,13 +34,7 @@ const tieneDatos = computed(() => props.energias.length > 0)
     role="img"
     aria-label="Gráfico de energía"
   >
-    <polyline
-      v-if="tieneDatos"
-      :points="puntos"
-      fill="none"
-      stroke="#16a34a"
-      stroke-width="2"
-    />
+    <polyline v-if="tieneDatos" :points="puntos" fill="none" stroke="#16a34a" stroke-width="2" />
     <text
       v-if="!tieneDatos"
       :x="ANCHO / 2"

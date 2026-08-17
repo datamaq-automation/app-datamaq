@@ -1,10 +1,6 @@
 import { MensajeWSSchema } from '@/core/schemas/websocket'
 import type { MensajeWS } from '@/core/types/websocket'
-import type {
-  AcumuladoEnergia,
-  LecturaInstantanea,
-  MedicionFase,
-} from '@/core/types/telemetria'
+import type { AcumuladoEnergia, LecturaInstantanea, MedicionFase } from '@/core/types/telemetria'
 import { RECONNECT_BASE_MS, RECONNECT_MAX_MS, WS_URL } from '@/shared/config/constants'
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
@@ -110,11 +106,7 @@ export function normalizarLecturaInstantanea(
   const fases = extraerFases(data)
   if (!fases) return null
 
-  const total = esObjeto(data['total'])
-    ? data['total']
-    : esObjeto(data['tot'])
-      ? data['tot']
-      : data
+  const total = esObjeto(data['total']) ? data['total'] : esObjeto(data['tot']) ? data['tot'] : data
 
   let pTot = aNumero(obtener(total, ['net_active_power_W', 'p_tot', 'total_active_power']))
   let qTot = aNumero(obtener(total, ['net_reactive_power_VAR', 'q_tot', 'total_reactive_power']))
@@ -191,8 +183,12 @@ export function normalizarAcumuladoEnergia(
   }
 
   const sinDatos =
-    eAct === null && eReact === null && eActImp === null && eActExp === null &&
-    eReactImp === null && eReactExp === null
+    eAct === null &&
+    eReact === null &&
+    eActImp === null &&
+    eActExp === null &&
+    eReactImp === null &&
+    eReactExp === null
   if (sinDatos) return null
 
   return {

@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+
+import { listarDispositivos } from '@/core/services/telemetry'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { dispositivoValido } from '../fixtures'
+
+vi.mock('@/core/services/telemetry', () => ({
+  listarDispositivos: vi.fn(),
+}))
+
+const listarMock = vi.mocked(listarDispositivos)
+
+describe('features/telemetria/stores/dispositivos', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    listarMock.mockReset()
+  })
+
+  it('carga catálogo y selecciona el primero', async () => {
+    listarMock.mockResolvedValue([dispositivoValido])
+    const store = useDispositivosStore()
+    await store.cargarCatalogo()
+    expect(store.catalogo).toEqual([dispositivoValido])
+    expect(store.seleccionadoId).toBe('dev-1')
+    expect(store.seleccionado?.id).toBe('dev-1')
+  })
+
+  it('captura error y no rompe estado', async () => {
+    listarMock.mockRejectedValue(new Error('fallo'))
+    const store = useDispositivosStore()
+    await store.cargarCatalogo()
+    expect(store.error).toBe('fallo')
+    expect(store.catalogo).toEqual([])
+    expect(store.cargando).toBe(false)
+  })
+
+  it('seleccionar cambia el id', () => {
+    const store = useDispositivosStore()
+    store.seleccionar('otro')
+    expect(store.seleccionadoId).toBe('otro')
+    expect(store.seleccionado).toBeNull()
+  })
+
+  it('no sobrescribe selección existente al recargar', async () => {
+    listarMock.mockResolvedValue([dispositivoValido])
+    const store = useDispositivosStore()
+    store.seleccionar('dev-1')
+    await store.cargarCatalogo()
+    expect(store.seleccionadoId).toBe('dev-1')
+  })
+
+  it('deja seleccionadoId nulo con catálogo vacío', async () => {
+    listarMock.mockResolvedValue([])
+    const store = useDispositivosStore()
+    await store.cargarCatalogo()
+    expect(store.seleccionadoId).toBeNull()
+  })
+
+  it('captura rechazo no-Error', async () => {
+    listarMock.mockRejectedValue('fallo plano')
+    const store = useDispositivosStore()
+    await store.cargarCatalogo()
+    expect(store.error).toBe('Error al cargar dispositivos')
+  })
+})

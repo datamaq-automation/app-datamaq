@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  listarAlertas,
+  listarDispositivos,
+  listarEnergias,
+  listarInstantaneas,
+  listarPlanes,
+  obtenerDispositivo,
+  obtenerUltimaTelemetria,
+  resolverAlerta,
+} from '@/core/services/telemetry'
+import { LIMIT_ALERTAS_MAX, LIMIT_TELEMETRIA_MAX } from '@/shared/config/constants'
+import {
+  acumuladoEnergia,
+  alertaValida,
+  dispositivoValido,
+  lecturaInstantanea,
+  planValido,
+  telemetriaLatest,
+} from '../fixtures'
+
+vi.mock('@/core/http/client', () => ({
+  httpClient: {
+    get: vi.fn(),
+    post: vi.fn(),
+  },
+}))
+
+import { httpClient } from '@/core/http/client'
+
+const getMock = vi.mocked(httpClient.get)
+const postMock = vi.mocked(httpClient.post)
+
+describe('core/services/telemetry', () => {
+  beforeEach(() => {
+    getMock.mockReset()
+    postMock.mockReset()
+  })
+
+  it('listarPlanes parsea arreglo de planes', async () => {
+    getMock.mockResolvedValue({ data: [planValido] })
+    await expect(listarPlanes(true)).resolves.toEqual([planValido])
+    expect(getMock).toHaveBeenCalledWith('/api/planes', { params: { solo_publicos: true } })
+  })
+
+  it('listarDispositivos envía planta_id y parsea', async () => {
+    getMock.mockResolvedValue({ data: [dispositivoValido] })
+    await expect(listarDispositivos('planta-1')).resolves.toEqual([dispositivoValido])
+    expect(getMock).toHaveBeenCalledWith('/api/dispositivos', {
+      params: { planta_id: 'planta-1' },
+    })
+  })
+
+  it('obtenerDispositivo consulta por id', async () => {
+    getMock.mockResolvedValue({ data: dispositivoValido })
+    await expect(obtenerDispositivo('dev-1')).resolves.toEqual(dispositivoValido)
+    expect(getMock).toHaveBeenCalledWith('/api/dispositivos/dev-1')
+  })
+
+  it('obtenerUltimaTelemetria parsea latest', async () => {
+    getMock.mockResolvedValue({ data: telemetriaLatest })
+    await expect(obtenerUltimaTelemetria('dev-1')).resolves.toEqual(telemetriaLatest)
+  })
+
+  it('listarInstantaneas aplica límite por defecto', async () => {
+    getMock.mockResolvedValue({ data: [lecturaInstantanea] })
+    await expect(listarInstantaneas('dev-1')).resolves.toEqual([lecturaInstantanea])
+    expect(getMock).toHaveBeenCalledWith('/api/telemetria/instantaneous/dev-1', {
+      params: { limit: 100 },
+    })
+  })
+
+  it('listarInstantaneas respeta máximo y hours', async () => {
+    getMock.mockResolvedValue({ data: [] })
+    await listarInstantaneas('dev-1', 99_999, 24)
+    expect(getMock).toHaveBeenCalledWith('/api/telemetria/instantaneous/dev-1', {
+      params: { limit: LIMIT_TELEMETRIA_MAX, hours: 24 },
+    })
+  })
+
+  it('listarEnergias aplica límite y days', async () => {
+    getMock.mockResolvedValue({ data: [acumuladoEnergia] })
+    await expect(listarEnergias('dev-1', 50, 7)).resolves.toEqual([acumuladoEnergia])
+    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+      params: { limit: 50, days: 7 },
+    })
+  })
+
+  it('listarEnergias aplica límite por defecto sin days', async () => {
+    getMock.mockResolvedValue({ data: [] })
+    await listarEnergias('dev-1')
+    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+      params: { limit: 100 },
+    })
+  })
+
+  it('listarAlertas envía filtros y límite', async () => {
+    getMock.mockResolvedValue({ data: [alertaValida] })
+    await expect(
+      listarAlertas({ deviceId: 'dev-1', soloAbiertas: true, limit: 999_999 }),
+    ).resolves.toEqual([alertaValida])
+    expect(getMock).toHaveBeenCalledWith('/api/alertas', {
+      params: { device_id: 'dev-1', solo_abiertas: true, limit: LIMIT_ALERTAS_MAX },
+    })
+  })
+
+  it('listarAlertas sin opciones aplica límite por defecto', async () => {
+    getMock.mockResolvedValue({ data: [] })
+    await listarAlertas()
+    expect(getMock).toHaveBeenCalledWith('/api/alertas', { params: { limit: 100 } })
+  })
+
+  it('resolverAlerta hace POST y parsea', async () => {
+    postMock.mockResolvedValue({ data: { ...alertaValida, esta_resuelta: true } })
+    await expect(resolverAlerta(1)).resolves.toMatchObject({ id: 1, esta_resuelta: true })
+    expect(postMock).toHaveBeenCalledWith('/api/alertas/1/resolver')
+  })
+
+  it('lanza ApiError de Zod ante payload inválido', async () => {
+    getMock.mockResolvedValue({ data: [{ id: 'no-numero' }] })
+    await expect(listarDispositivos()).rejects.toThrow()
+  })
+})

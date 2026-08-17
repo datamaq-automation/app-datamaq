@@ -13,98 +13,107 @@
 ## 1. Contexto Estratégico & Propuesta de Valor
 
 ### 1.1. Foco Estratégico & Alcance
-* **Mercado Objetivo:** PyMEs industriales de Zona Norte del GBA (Garín, Pilar, Escobar, Tigre, Campana, San Martín) con penalidades de factor de potencia (cos φ < 0,95) o sobrecostos por potencia contratada.
-* **Buyer Persona (Decisor / Cliente Ideal):** Dueño o gerente de PyME industrial que opera medidores Powermeter (SmartPlus, Gateway, Automate) y necesita visibilidad de energía en tiempo real para reducir penalidades y optimizar potencia contratada.
-* **User Persona (Operador / Usuario Final):** Operador de planta o técnico de mantenimiento que monitorea el dashboard de telemetría, revisa alertas y consulta históricos de potencia y energía.
-* **Alcance Geográfico & Modalidad:** Web cloud responsive (móvil / tablet / desktop), acceso remoto sin intranet.
-* **APIs Externas Consumidas:** Backend `datamaq-telemetry` (FastAPI + WebSocket) — ver §3.1 FR-01 y §4.3.
-* **Fuera de Alcance (*Out of Scope*):** pasarela de pago (cobro manual vía WhatsApp), multi-idioma (i18n), PWA offline, CRUD de dispositivos/plantas (solo lectura en Fase 1), vista de precios/planes (vive en `www-datamaq/pricing`, alimentada por `data/content/planes.yaml`).
+
+- **Mercado Objetivo:** PyMEs industriales de Zona Norte del GBA (Garín, Pilar, Escobar, Tigre, Campana, San Martín) con penalidades de factor de potencia (cos φ < 0,95) o sobrecostos por potencia contratada.
+- **Buyer Persona (Decisor / Cliente Ideal):** Dueño o gerente de PyME industrial que opera medidores Powermeter (SmartPlus, Gateway, Automate) y necesita visibilidad de energía en tiempo real para reducir penalidades y optimizar potencia contratada.
+- **User Persona (Operador / Usuario Final):** Operador de planta o técnico de mantenimiento que monitorea el dashboard de telemetría, revisa alertas y consulta históricos de potencia y energía.
+- **Alcance Geográfico & Modalidad:** Web cloud responsive (móvil / tablet / desktop), acceso remoto sin intranet.
+- **APIs Externas Consumidas:** Backend `datamaq-telemetry` (FastAPI + WebSocket) — ver §3.1 FR-01 y §4.3.
+- **Fuera de Alcance (_Out of Scope_):** pasarela de pago (cobro manual vía WhatsApp), multi-idioma (i18n), PWA offline, CRUD de dispositivos/plantas (solo lectura en Fase 1), vista de precios/planes (vive en `www-datamaq/pricing`, alimentada por `data/content/planes.yaml`).
 
 ### 1.2. Pilares de Valor de la Solución
-| Pilar | Enfoque | Implementación en este Sistema |
-| :--- | :--- | :--- |
-| **1. Experiencia & Interfaz de Usuario** | Navegación fluida, responsive y accesible (a11y) sobre la SPA. | Dashboard de telemetría con tarjetas de última lectura, gráficos de histórico y stream en vivo vía WebSocket; login y selector de dispositivo accesibles por teclado (WCAG AA). |
-| **2. Estado & Lógica de Presentación** | Consumo de APIs, normalización de datos, estado global (Pinia) y validación de DTOs (Zod). | Cliente Axios tipado + validación Zod de los DTOs del backend antes de ingresar a stores Pinia (`session`, `dispositivos`, `telemetria`, `alertas`). |
-| **3. Impacto Económico & ROI** | Conversión, retención o eficiencia operativa del usuario final. | Vitrina viva ("Máquinas + Datos + Dinero"): telemetría pública real (plan Gratuito) para prospectos y aislamiento privado por cliente (planes Privado y Predios) que habilita la escalera de monetización (instalación, análisis, integración Xubio). |
+
+| Pilar                                    | Enfoque                                                                                    | Implementación en este Sistema                                                                                                                                                                                                                        |
+| :--------------------------------------- | :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Experiencia & Interfaz de Usuario** | Navegación fluida, responsive y accesible (a11y) sobre la SPA.                             | Dashboard de telemetría con tarjetas de última lectura, gráficos de histórico y stream en vivo vía WebSocket; login y selector de dispositivo accesibles por teclado (WCAG AA).                                                                       |
+| **2. Estado & Lógica de Presentación**   | Consumo de APIs, normalización de datos, estado global (Pinia) y validación de DTOs (Zod). | Cliente Axios tipado + validación Zod de los DTOs del backend antes de ingresar a stores Pinia (`session`, `dispositivos`, `telemetria`, `alertas`).                                                                                                  |
+| **3. Impacto Económico & ROI**           | Conversión, retención o eficiencia operativa del usuario final.                            | Vitrina viva ("Máquinas + Datos + Dinero"): telemetría pública real (plan Gratuito) para prospectos y aislamiento privado por cliente (planes Privado y Predios) que habilita la escalera de monetización (instalación, análisis, integración Xubio). |
 
 ### 1.3. Coordinación Operativa, Roles & Seguridad
-* **Liderazgo Técnico / Responsable:** Agustín Bustos (CEO — Bloque 1 Propuesta de Valor, `agente-ceo`).
-* **Ventanas Operativas & Disponibilidad:** 24/7; degradación elegante ante caídas del backend o del stream WebSocket.
-* **Habilitaciones, Normativas & Seguridad:** WCAG 2.1 AA; cero secretos en cliente (solo variables `VITE_*` públicas); mitigación OWASP (XSS, inyección HTML) en toda renderización de datos.
+
+- **Liderazgo Técnico / Responsable:** Agustín Bustos (CEO — Bloque 1 Propuesta de Valor, `agente-ceo`).
+- **Ventanas Operativas & Disponibilidad:** 24/7; degradación elegante ante caídas del backend o del stream WebSocket.
+- **Habilitaciones, Normativas & Seguridad:** WCAG 2.1 AA; cero secretos en cliente (solo variables `VITE_*` públicas); mitigación OWASP (XSS, inyección HTML) en toda renderización de datos.
 
 ---
 
 ## 2. Modelo de Negocio Canvas (BMC de 9 Bloques) & Gobernanza
 
 ### 2.1. Matriz del Business Model Canvas
-| Bloque Canvas | Definición Estratégica | Componentes Clave en el Software |
-| :--- | :--- | :--- |
-| **1. Socios Clave (KP)** | Backend `datamaq-telemetry` (API REST + MQTT), fabricante Powermeter SAS, UNPAZ / IPAC / ISFT 199. | Cliente HTTP hacia `GET /api/*` y stream `WS /ws/live`. |
-| **2. Actividades Clave (KA)** | Renderizado de telemetría, consumo de API, estado distribuido, soporte. | `features/telemetria` (dashboard, selector, gráficos, stream) y `features/auth` (login). |
-| **3. Recursos Clave (KR)** | Design system UI, tipos de dominio, schemas de validación. | `shared/ui/` (componentes base), `core/types/`, `core/schemas/`. |
-| **4. Propuesta de Valor (VP)** | Telemetría energética en tiempo real sin simuladores ("vitrina pública real"). | Dashboard en vivo, históricos instantaneous/energy, alertas abiertas/resueltas. |
-| **5. Relación con Clientes (CR)** | Autoservicio + alertas automáticas + soporte dedicado. | Stream WebSocket con reconnect, toasts de alertas, estado de conexión. |
-| **6. Canales de Distribución (CH)** | Web responsive (cloud). | Vue Router 4 con rutas protegidas (`/login` pública, `/` dashboard). |
-| **7. Segmentos de Clientes (CS)** | PyMEs industriales GBA Norte, predios subdivididos, sub-metering. | Guardias de ruta por sesión; aislamiento de datos por dispositivo/planta (backend). |
-| **8. Estructura de Costos (CS)** | Opex ultraliviano (VPS DonWeb), control de SEM. | Code-splitting por ruta, bundle < 250 kB gzip, caché eficiente. |
-| **9. Fuentes de Ingresos (RS)** | Instalación (5a), análisis (5b), integración Xubio (5c), financiamiento BAPRO. | La SPA habilita la escalera freemium (Gratuito público → Privado → Predios); sin pasarela de pago (cobro manual). |
+
+| Bloque Canvas                       | Definición Estratégica                                                                             | Componentes Clave en el Software                                                                                  |
+| :---------------------------------- | :------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
+| **1. Socios Clave (KP)**            | Backend `datamaq-telemetry` (API REST + MQTT), fabricante Powermeter SAS, UNPAZ / IPAC / ISFT 199. | Cliente HTTP hacia `GET /api/*` y stream `WS /ws/live`.                                                           |
+| **2. Actividades Clave (KA)**       | Renderizado de telemetría, consumo de API, estado distribuido, soporte.                            | `features/telemetria` (dashboard, selector, gráficos, stream) y `features/auth` (login).                          |
+| **3. Recursos Clave (KR)**          | Design system UI, tipos de dominio, schemas de validación.                                         | `shared/ui/` (componentes base), `core/types/`, `core/schemas/`.                                                  |
+| **4. Propuesta de Valor (VP)**      | Telemetría energética en tiempo real sin simuladores ("vitrina pública real").                     | Dashboard en vivo, históricos instantaneous/energy, alertas abiertas/resueltas.                                   |
+| **5. Relación con Clientes (CR)**   | Autoservicio + alertas automáticas + soporte dedicado.                                             | Stream WebSocket con reconnect, toasts de alertas, estado de conexión.                                            |
+| **6. Canales de Distribución (CH)** | Web responsive (cloud).                                                                            | Vue Router 4 con rutas protegidas (`/login` pública, `/` dashboard).                                              |
+| **7. Segmentos de Clientes (CS)**   | PyMEs industriales GBA Norte, predios subdivididos, sub-metering.                                  | Guardias de ruta por sesión; aislamiento de datos por dispositivo/planta (backend).                               |
+| **8. Estructura de Costos (CS)**    | Opex ultraliviano (VPS DonWeb), control de SEM.                                                    | Code-splitting por ruta, bundle < 250 kB gzip, caché eficiente.                                                   |
+| **9. Fuentes de Ingresos (RS)**     | Instalación (5a), análisis (5b), integración Xubio (5c), financiamiento BAPRO.                     | La SPA habilita la escalera freemium (Gratuito público → Privado → Predios); sin pasarela de pago (cobro manual). |
 
 ### 2.2. Organigrama Operativo / Gobernanza de Agentes IA
-* **`agente-orquestador` / `agente-ceo`:** Gobernanza general, alineación con el trinomio de valor y arbitraje entre módulos.
-* **`agente-core-ui`:** Supervisión del design system, componentes base (`shared/ui/`) y accesibilidad (a11y).
-* **`agente-estado-datos`:** Gestión de stores (Pinia), schemas de validación (Zod) y contratos con `datamaq-telemetry`.
-* **`agente-integraciones-api`:** Cliente HTTP tipado (Axios), interceptores, manejo de errores de red y cliente WebSocket.
-* **`agente-qa-calidad`:** Validación continua del Guantelete de Restricciones (`test_architecture.mjs`), `vue-tsc`, ESLint y tests.
+
+- **`agente-orquestador` / `agente-ceo`:** Gobernanza general, alineación con el trinomio de valor y arbitraje entre módulos.
+- **`agente-core-ui`:** Supervisión del design system, componentes base (`shared/ui/`) y accesibilidad (a11y).
+- **`agente-estado-datos`:** Gestión de stores (Pinia), schemas de validación (Zod) y contratos con `datamaq-telemetry`.
+- **`agente-integraciones-api`:** Cliente HTTP tipado (Axios), interceptores, manejo de errores de red y cliente WebSocket.
+- **`agente-qa-calidad`:** Validación continua del Guantelete de Restricciones (`test_architecture.mjs`), `vue-tsc`, ESLint y tests.
 
 ### 2.3. Escalera de Valor / Modelo de Conversión
-* **Nivel de Entrada (*Lead Magnet* / Tier Gratuito):** Dashboard público en vivo del medidor de prueba (telemetría real, sin simuladores) expuesto para prospectos.
-* **Servicio Core (*Core Offering*):** Dashboard privado por cliente con histórico, alertas y selectores de dispositivo (plan Privado).
-* **Nivel Avanzado (*Enterprise* / Retención):** Multi-dispositivo y mayor retención (plan Predios & Prorrateo), integración con Xubio vía API REST.
+
+- **Nivel de Entrada (_Lead Magnet_ / Tier Gratuito):** Dashboard público en vivo del medidor de prueba (telemetría real, sin simuladores) expuesto para prospectos.
+- **Servicio Core (_Core Offering_):** Dashboard privado por cliente con histórico, alertas y selectores de dispositivo (plan Privado).
+- **Nivel Avanzado (_Enterprise_ / Retención):** Multi-dispositivo y mayor retención (plan Predios & Prorrateo), integración con Xubio vía API REST.
 
 ---
 
 ## 3. Especificación de Requisitos de Software (SRS)
 
 ### 3.1. Requisitos Funcionales (FR)
-* **FR-01 - Consumo de APIs Externas:** La SPA debe consumir el backend `datamaq-telemetry` (default dev `http://localhost:8000`) mediante un cliente HTTP tipado (`axios`) con interceptores y manejo centralizado de errores. Endpoints (contratos verificados contra el backend real):
-  * `GET /api/planes?solo_publicos=` (default `false`) → `PlanResponseDTO[]`
-  * `GET /api/dispositivos?planta_id=` → `DispositivoResponseDTO[]`
-  * `GET /api/dispositivos/{device_id}` → `DispositivoResponseDTO`
-  * `GET /api/telemetria/latest/{device_id}` → `TelemetriaLatestResponseDTO`
-  * `GET /api/telemetria/instantaneous/{device_id}?limit=&hours=` (`limit ≤ 1000`, default `100`) → `LecturaInstantaneaDTO[]`
-  * `GET /api/telemetria/energy/{device_id}?limit=&days=` (`limit ≤ 1000`, default `100`) → `AcumuladoEnergiaDTO[]`
-  * `GET /api/alertas?device_id=&solo_abiertas=&limit=` (`limit ≤ 500`, default `100`) → `AlertaResponseDTO[]`
-  * `POST /api/alertas/{alerta_id}/resolver` → `AlertaResponseDTO`
-  * Fuera de alcance Fase 1 (existen en backend, sin vistas SPA): `GET/POST /api/organizaciones`, `GET/POST /api/plantas`, `POST /api/system/purge`, `GET /health`.
-* **FR-02 - Validación de DTOs en Cliente:** Los datos recibidos del backend deben validarse estrictamente mediante `zod` antes de ingresar al estado global (Pinia). Schemas: `PlanSchema`, `DispositivoSchema`, `MedicionFaseSchema`, `LecturaInstantaneaSchema`, `AcumuladoEnergiaSchema`, `TelemetriaLatestSchema`, `AlertaSchema`, `MensajeWSSchema`.
-* **FR-03 - Gestión de Estado Global:** El sistema debe centralizar el estado compartido en stores Pinia: `session` (sesión/tema), `dispositivos` (catálogo y selección), `telemetria` (última lectura, histórico, stream), `alertas` (listado y resolución).
-* **FR-04 - Enrutamiento & Guardias de Acceso:** El sistema debe enrutar vistas con Vue Router 4: `/login` pública; `/` (dashboard) protegida por guardia de sesión. Cualquier ruta desconocida redirige a `/`. **Autenticación Fase 1 = login demo local:** el backend `datamaq-telemetry` no expone endpoint de autenticación (verificado en su código fuente); la SPA simula la sesión en `localStorage` (store `authStore`), genera un token de sesión local y la guardia valida su presencia. El contrato real `POST /api/auth/login` queda documentado en `docs/contrato-auth.md` para integración futura.
-* **FR-05 - Accesibilidad & Responsive:** La interfaz debe cumplir WCAG 2.1 AA y renderizarse correctamente en breakpoints móvil (≤ 640 px), tablet (≤ 1024 px) y desktop.
-* **FR-06 - Dashboard en Vivo (WebSocket):** El sistema debe suscribirse a `WS /ws/live`, parsear el mensaje `{"topic", "data", "received_at"}`, actualizar el estado de telemetría en tiempo real y reconectar con backoff exponencial ante desconexiones. `data` es el payload MQTT **crudo** (sin normalizar): la SPA debe normalizarlo a `LecturaInstantaneaDTO`/`AcumuladoEnergiaDTO` mediante un normalizador dedicado en `core/services/websocket.ts`. Subtópicos MQTT verificados: `inst` (instantánea), `acc`/`energyio` (energía), `status`, `event`. El topic tiene forma `datamaq/{...}/{mac}/{subtopico}`; el `device_id` se obtiene del topic (`partes[2]`) o del payload.
-* **FR-07 - Históricos de Potencia y Energía:** El sistema debe graficar `GET /api/telemetria/instantaneous/{device_id}` (ventana de horas) y `GET /api/telemetria/energy/{device_id}` (ventana de días) para el dispositivo seleccionado.
+
+- **FR-01 - Consumo de APIs Externas:** La SPA debe consumir el backend `datamaq-telemetry` (default dev `http://localhost:8000`) mediante un cliente HTTP tipado (`axios`) con interceptores y manejo centralizado de errores. Endpoints (contratos verificados contra el backend real):
+  - `GET /api/planes?solo_publicos=` (default `false`) → `PlanResponseDTO[]`
+  - `GET /api/dispositivos?planta_id=` → `DispositivoResponseDTO[]`
+  - `GET /api/dispositivos/{device_id}` → `DispositivoResponseDTO`
+  - `GET /api/telemetria/latest/{device_id}` → `TelemetriaLatestResponseDTO`
+  - `GET /api/telemetria/instantaneous/{device_id}?limit=&hours=` (`limit ≤ 1000`, default `100`) → `LecturaInstantaneaDTO[]`
+  - `GET /api/telemetria/energy/{device_id}?limit=&days=` (`limit ≤ 1000`, default `100`) → `AcumuladoEnergiaDTO[]`
+  - `GET /api/alertas?device_id=&solo_abiertas=&limit=` (`limit ≤ 500`, default `100`) → `AlertaResponseDTO[]`
+  - `POST /api/alertas/{alerta_id}/resolver` → `AlertaResponseDTO`
+  - Fuera de alcance Fase 1 (existen en backend, sin vistas SPA): `GET/POST /api/organizaciones`, `GET/POST /api/plantas`, `POST /api/system/purge`, `GET /health`.
+- **FR-02 - Validación de DTOs en Cliente:** Los datos recibidos del backend deben validarse estrictamente mediante `zod` antes de ingresar al estado global (Pinia). Schemas: `PlanSchema`, `DispositivoSchema`, `MedicionFaseSchema`, `LecturaInstantaneaSchema`, `AcumuladoEnergiaSchema`, `TelemetriaLatestSchema`, `AlertaSchema`, `MensajeWSSchema`.
+- **FR-03 - Gestión de Estado Global:** El sistema debe centralizar el estado compartido en stores Pinia: `session` (sesión/tema), `dispositivos` (catálogo y selección), `telemetria` (última lectura, histórico, stream), `alertas` (listado y resolución).
+- **FR-04 - Enrutamiento & Guardias de Acceso:** El sistema debe enrutar vistas con Vue Router 4: `/login` pública; `/` (dashboard) protegida por guardia de sesión. Cualquier ruta desconocida redirige a `/`. **Autenticación Fase 1 = login demo local:** el backend `datamaq-telemetry` no expone endpoint de autenticación (verificado en su código fuente); la SPA simula la sesión en `localStorage` (store `authStore`), genera un token de sesión local y la guardia valida su presencia. El contrato real `POST /api/auth/login` queda documentado en `docs/contrato-auth.md` para integración futura.
+- **FR-05 - Accesibilidad & Responsive:** La interfaz debe cumplir WCAG 2.1 AA y renderizarse correctamente en breakpoints móvil (≤ 640 px), tablet (≤ 1024 px) y desktop.
+- **FR-06 - Dashboard en Vivo (WebSocket):** El sistema debe suscribirse a `WS /ws/live`, parsear el mensaje `{"topic", "data", "received_at"}`, actualizar el estado de telemetría en tiempo real y reconectar con backoff exponencial ante desconexiones. `data` es el payload MQTT **crudo** (sin normalizar): la SPA debe normalizarlo a `LecturaInstantaneaDTO`/`AcumuladoEnergiaDTO` mediante un normalizador dedicado en `core/services/websocket.ts`. Subtópicos MQTT verificados: `inst` (instantánea), `acc`/`energyio` (energía), `status`, `event`. El topic tiene forma `datamaq/{...}/{mac}/{subtopico}`; el `device_id` se obtiene del topic (`partes[2]`) o del payload.
+- **FR-07 - Históricos de Potencia y Energía:** El sistema debe graficar `GET /api/telemetria/instantaneous/{device_id}` (ventana de horas) y `GET /api/telemetria/energy/{device_id}` (ventana de días) para el dispositivo seleccionado.
 
 ### 3.2. Requisitos No Funcionales (NFR)
-* **NFR-01 - Rendimiento de Carga:** LCP inferior a `2500` ms y CLS inferior a `0.1` en red 4G de referencia.
-* **NFR-02 - Tamaño de Bundle:** Bundle JS inicial inferior a `250` kB (gzip) con code-splitting por ruta.
-* **NFR-03 - Disponibilidad & Resiliencia:** Degradación elegante ante caídas del backend con retry/backoff (HTTP) y reconexión exponencial (WebSocket), con mensajes de error amigables.
-* **NFR-04 - Seguridad:** Cero secretos expuestos en el bundle cliente; variables de entorno solo con prefijo `VITE_` y sin datos sensibles; sanitización de entradas y mitigación OWASP (XSS, inyección de HTML).
-* **NFR-05 - Conformidad Arquitectónica:** 100% de cumplimiento en `node test_architecture.mjs`, `vue-tsc --noEmit`, ESLint y Prettier en cada commit o PR; cobertura de tests unit/component ≥ 85%.
+
+- **NFR-01 - Rendimiento de Carga:** LCP inferior a `2500` ms y CLS inferior a `0.1` en red 4G de referencia.
+- **NFR-02 - Tamaño de Bundle:** Bundle JS inicial inferior a `250` kB (gzip) con code-splitting por ruta.
+- **NFR-03 - Disponibilidad & Resiliencia:** Degradación elegante ante caídas del backend con retry/backoff (HTTP) y reconexión exponencial (WebSocket), con mensajes de error amigables.
+- **NFR-04 - Seguridad:** Cero secretos expuestos en el bundle cliente; variables de entorno solo con prefijo `VITE_` y sin datos sensibles; sanitización de entradas y mitigación OWASP (XSS, inyección de HTML).
+- **NFR-05 - Conformidad Arquitectónica:** 100% de cumplimiento en `node test_architecture.mjs`, `vue-tsc --noEmit`, ESLint y Prettier en cada commit o PR; cobertura de tests unit/component ≥ 85%.
 
 ---
 
 ## 4. Stack Tecnológico, Arquitectura & Convenciones (CONVENTIONS)
 
 ### 4.1. Stack Tecnológico Base
-* **Lenguaje:** TypeScript 5.x (modo estricto: `strict`, `noUncheckedIndexedAccess`, `noImplicitAny`).
-* **Framework UI:** Vue 3 (Composition API, `<script setup lang="ts">`).
-* **Bundler & Dev Server:** Vite 5+.
-* **Estilos:** Tailwind CSS v4 (utilities, preflight y tokens; sin CSS custom en SFC).
-* **Enrutamiento:** Vue Router 4.
-* **Estado Global:** Pinia.
-* **Cliente HTTP:** Axios (instancia única tipada con interceptores).
-* **Validación & Schemas:** Zod.
-* **Testing:** Vitest (`@vue/test-utils`) + Playwright (E2E).
-* **Linters & Tipado:** ESLint (`typescript-eslint`, `eslint-plugin-vue`), Prettier y `vue-tsc`.
+
+- **Lenguaje:** TypeScript 5.x (modo estricto: `strict`, `noUncheckedIndexedAccess`, `noImplicitAny`).
+- **Framework UI:** Vue 3 (Composition API, `<script setup lang="ts">`).
+- **Bundler & Dev Server:** Vite 5+.
+- **Estilos:** Tailwind CSS v4 (utilities, preflight y tokens; sin CSS custom en SFC).
+- **Enrutamiento:** Vue Router 4.
+- **Estado Global:** Pinia.
+- **Cliente HTTP:** Axios (instancia única tipada con interceptores).
+- **Validación & Schemas:** Zod.
+- **Testing:** Vitest (`@vue/test-utils`) + Playwright (E2E).
+- **Linters & Tipado:** ESLint (`typescript-eslint`, `eslint-plugin-vue`), Prettier y `vue-tsc`.
 
 ### 4.2. Estructura Canónica de Directorios (Feature-Sliced Design)
 
@@ -203,23 +212,25 @@
 
 ### 4.2.1. Regla de Separación de Archivos `.ts` vs `.vue`
 
-| Extensión | Rol | Dónde reside |
-| :--- | :--- | :--- |
-| **`.ts`** | Lógica pura y estado: tipos, schemas Zod, servicios, stores Pinia, composables, rutas. | `core/**` (100%), `app/router/`, `app/stores/`, `app/providers/`, `features/*/composables/`, `features/*/stores/`, `shared/utils/`, `shared/config/` |
-| **`.vue` (SFC)** | Presentación/plantilla: `<template>` + `<script setup>` que **consume** la lógica `.ts`. | `App.vue` (+ layouts en `app/`), `features/*/components/`, `features/*/views/`, `shared/ui/` |
+| Extensión        | Rol                                                                                      | Dónde reside                                                                                                                                         |
+| :--------------- | :--------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`.ts`**        | Lógica pura y estado: tipos, schemas Zod, servicios, stores Pinia, composables, rutas.   | `core/**` (100%), `app/router/`, `app/stores/`, `app/providers/`, `features/*/composables/`, `features/*/stores/`, `shared/utils/`, `shared/config/` |
+| **`.vue` (SFC)** | Presentación/plantilla: `<template>` + `<script setup>` que **consume** la lógica `.ts`. | `App.vue` (+ layouts en `app/`), `features/*/components/`, `features/*/views/`, `shared/ui/`                                                         |
 
 **Principio rector:** un `.vue` **nunca** contiene lógica de negocio; solo orquesta datos y renderiza. Toda la lógica reutilizable vive en `.ts` (composables/stores/services), testable con Vitest sin montar componentes. `core/` es 100% `.ts` y no admite `.vue`.
 
 ### 4.3. Especificación de Configuración & Entorno
 
 #### A. Gestión de Entorno (`.env.local`, `.env.example`, `.gitignore`)
-* **Regla de Seguridad:** `.env.local` contiene variables de desarrollo y **NUNCA** se commitea. `.gitignore` excluye `.env.local`, `node_modules`, `dist` y `coverage`.
-* **Regla Crítica de Vite:** Solo las variables con prefijo `VITE_` se exponen al bundle del cliente. **Prohibido** usar `VITE_*` para secretos (API keys privadas, tokens, claves de firma); estos residen exclusivamente en el backend.
-* **Variables de la WebApp (`.env.example`):**
-  * `VITE_API_URL=http://localhost:8000` — base URL de `datamaq-telemetry` (REST).
-  * `VITE_WS_URL=ws://localhost:8000/ws/live` — endpoint del stream WebSocket.
+
+- **Regla de Seguridad:** `.env.local` contiene variables de desarrollo y **NUNCA** se commitea. `.gitignore` excluye `.env.local`, `node_modules`, `dist` y `coverage`.
+- **Regla Crítica de Vite:** Solo las variables con prefijo `VITE_` se exponen al bundle del cliente. **Prohibido** usar `VITE_*` para secretos (API keys privadas, tokens, claves de firma); estos residen exclusivamente en el backend.
+- **Variables de la WebApp (`.env.example`):**
+  - `VITE_API_URL=http://localhost:8000` — base URL de `datamaq-telemetry` (REST).
+  - `VITE_WS_URL=ws://localhost:8000/ws/live` — endpoint del stream WebSocket.
 
 #### B. `vite.config.ts` (alias `@/` → `src/` + proxy dev)
+
 ```typescript
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -243,6 +254,7 @@ export default defineConfig({
 ```
 
 #### C. `tsconfig.json` (modo estricto)
+
 ```json
 {
   "compilerOptions": {
@@ -261,35 +273,37 @@ export default defineConfig({
 ### 4.4. Las Siete Reglas Innegociables de Arquitectura Frontend
 
 1. **Regla de Dependencia de Capas (Validada por `test_architecture.mjs`):**
-   * `shared` no importa de `core`, `features` ni `app`.
-   * `core` solo importa de `shared`.
-   * `features` importa de `core` y `shared` (nunca de `app` ni de otras features; comunicación entre features vía core/composables).
-   * `app` puede importar de `features`, `core` y `shared` (nunca al revés).
+   - `shared` no importa de `core`, `features` ni `app`.
+   - `core` solo importa de `shared`.
+   - `features` importa de `core` y `shared` (nunca de `app` ni de otras features; comunicación entre features vía core/composables).
+   - `app` puede importar de `features`, `core` y `shared` (nunca al revés).
 2. **Barriles Controlados (`index.ts`):**
-   * El re-export en cascada (`export *`) solo se permite como barril de API pública en `features/{feature}/index.ts`.
-   * Fuera de `features/`, los archivos `index.ts` (p. ej. `app/router/index.ts`) son módulos normales: prohibido `export *`; solo exports explícitos (`export { nombre }`) o símbolos definidos localmente.
+   - El re-export en cascada (`export *`) solo se permite como barril de API pública en `features/{feature}/index.ts`.
+   - Fuera de `features/`, los archivos `index.ts` (p. ej. `app/router/index.ts`) son módulos normales: prohibido `export *`; solo exports explícitos (`export { nombre }`) o símbolos definidos localmente.
 3. **Imports Absolutos:**
-   * Prohibidos los imports relativos entre capas (`../`); se exige alias `@/`.
+   - Prohibidos los imports relativos entre capas (`../`); se exige alias `@/`.
 4. **Tipado Estricto Exhaustivo:**
-   * Prohibido `any`, `@ts-ignore`, `@ts-nocheck` y `as` casts sin restricción. `vue-tsc --noEmit` debe reportar 0 diagnósticos.
-5. **Controladores/Componentes Delgados (*Thin Views*):**
-   * Las vistas (`views/`) no contienen lógica de negocio; delegan en composables, stores y servicios de `core/`.
+   - Prohibido `any`, `@ts-ignore`, `@ts-nocheck` y `as` casts sin restricción. `vue-tsc --noEmit` debe reportar 0 diagnósticos.
+5. **Controladores/Componentes Delgados (_Thin Views_):**
+   - Las vistas (`views/`) no contienen lógica de negocio; delegan en composables, stores y servicios de `core/`.
 6. **Gobernanza Antialucinación de Parámetros Críticos:**
-   * URLs de APIs (`VITE_API_URL`, `VITE_WS_URL`), timeouts y constantes de integración provienen de variables `VITE_*` (públicas) o de configuración en `shared/config/`, nunca hardcodeadas.
+   - URLs de APIs (`VITE_API_URL`, `VITE_WS_URL`), timeouts y constantes de integración provienen de variables `VITE_*` (públicas) o de configuración en `shared/config/`, nunca hardcodeadas.
 7. **Cero Secretos en el Cliente:**
-   * Prohibido hardcodear tokens, API keys privadas o credenciales en `src/`. El bundle cliente solo expone lo estrictamente público.
+   - Prohibido hardcodear tokens, API keys privadas o credenciales en `src/`. El bundle cliente solo expone lo estrictamente público.
 
 ---
 
 ## 5. Gobernanza Normativa, Calidad & Matriz de Pruebas
 
 ### 5.1. Filosofía de Desarrollo Asistido por Agentes IA ("The Constraint Gauntlet")
-> *"Mi estrategia actual es no leer el código generado por mis agentes. Lo que hago en su lugar es rodearlos de **restricciones extremas**: Unit tests, QA procedures, métricas de calidad, mutation testing, coverage... Tengo muy alta confianza en el código porque tiene que superar todo mi guantelete de restricciones."*
+
+> _"Mi estrategia actual es no leer el código generado por mis agentes. Lo que hago en su lugar es rodearlos de **restricciones extremas**: Unit tests, QA procedures, métricas de calidad, mutation testing, coverage... Tengo muy alta confianza en el código porque tiene que superar todo mi guantelete de restricciones."_
 > — **Robert C. Martin ("Uncle Bob")**
 
 Bajo este paradigma, el equipo de ingeniería y los agentes de IA operan dentro de un marco de verificación estricto, automatizado y determinista donde ningún código se fusiona a producción sin superar el 100% de los invariantes formales.
 
 ### 5.2. Las 5 Baterías del Guantelete (`test_architecture.mjs`)
+
 1. **`check_layer_dependencies`:** Valida la regla de dependencia de capas FSD (shared puro, core acotado, features desacopladas, app orquestadora).
 2. **`check_no_explicit_any`:** Prohíbe `any`, `@ts-ignore` y `@ts-nocheck` en `src/`.
 3. **`check_barrel_control`:** Prohíbe `export *` en cascada fuera de `features/`; el barril de API pública (`export *`) solo se permite en `features/{feature}/index.ts`.
@@ -297,8 +311,9 @@ Bajo este paradigma, el equipo de ingeniería y los agentes de IA operan dentro 
 5. **`check_no_hardcoded_secrets`:** Detecta y bloquea API keys, tokens JWT o credenciales quemadas en código fuente.
 
 ### 5.3. Estándares de Calidad & Trazabilidad
-* **Marco de Referencia:** Alineación con buenas prácticas de calidad de producto (ISO/IEC 25010), accesibilidad (WCAG 2.1 AA) y seguridad de la información (ISO/IEC 27001).
-* **Trazabilidad de Cambios:** Commits bajo la convención estándar [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`); commits pequeños y atómicos.
+
+- **Marco de Referencia:** Alineación con buenas prácticas de calidad de producto (ISO/IEC 25010), accesibilidad (WCAG 2.1 AA) y seguridad de la información (ISO/IEC 27001).
+- **Trazabilidad de Cambios:** Commits bajo la convención estándar [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`); commits pequeños y atómicos.
 
 ### 5.4. Matriz de Verificación Automatizada Previa a Despliegues
 
@@ -328,16 +343,16 @@ npm run test:e2e
 
 Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/application/dtos/`) deben quedar tipados en `core/types/` y validados en `core/schemas/`:
 
-| Schema Zod | Campos |
-| :--- | :--- |
-| `PlanSchema` | `id: string`, `nombre: string`, `descripcion: string`, `precio_mensual_ars: number`, `visibilidad: 'PUBLICO' \| 'PRIVADO'`, `retencion_dias: number`, `granularidad_minutos: number`, `max_dispositivos: number`, `canales_notificacion: string[]`, `creado_en: string`, `actualizado_en: string` |
-| `DispositivoSchema` | `id: string`, `device_uid: string`, `nombre: string`, `modelo: string`, `planta_id: string \| null`, `numero_serie: string \| null`, `version_hw: string \| null`, `version_fw: string \| null`, `ubicacion_tag: string \| null`, `esta_activo: boolean`, `estado: string`, `visto_por_ultima_vez: string \| null`, `creado_en: string`, `actualizado_en: string` |
-| `MedicionFaseSchema` | `voltage_V: number \| null`, `current_A: number \| null`, `net_active_power_W: number \| null`, `net_reactive_power_VAR: number \| null`, `net_apparent_power_VA: number \| null`, `power_factor: number \| null` |
-| `LecturaInstantaneaSchema` | `id: number \| null`, `dispositivo_id: string`, `registrado_en: string`, `fase_r/fase_s/fase_t: MedicionFaseSchema`, `potencia_activa_total_W: number \| null`, `potencia_reactiva_total_VAR: number \| null`, `potencia_aparente_total_VA: number \| null`, `factor_potencia_total: number \| null` |
-| `AcumuladoEnergiaSchema` | `id: number \| null`, `dispositivo_id: string`, `registrado_en: string`, `net_active_energy_kwh: number \| null`, `net_reactive_energy_kvarh: number \| null`, `imported_active_energy_kwh: number \| null`, `exported_active_energy_kwh: number \| null`, `imported_reactive_energy_kvarh: number \| null`, `exported_reactive_energy_kvarh: number \| null` |
-| `TelemetriaLatestSchema` | `device_id: string`, `instantanea: LecturaInstantaneaSchema \| null`, `energia: AcumuladoEnergiaSchema \| null` |
-| `AlertaSchema` | `id: number`, `dispositivo_id: string`, `tipo_alerta: string`, `severidad: string`, `mensaje: string`, `esta_resuelta: boolean`, `disparada_en: string`, `resuelta_en: string \| null` |
-| `MensajeWSSchema` | `topic: string`, `data: Record<string, unknown>`, `received_at: string` |
+| Schema Zod                 | Campos                                                                                                                                                                                                                                                                                                                                                            |
+| :------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PlanSchema`               | `id: string`, `nombre: string`, `descripcion: string`, `precio_mensual_ars: number`, `visibilidad: 'PUBLICO' \| 'PRIVADO'`, `retencion_dias: number`, `granularidad_minutos: number`, `max_dispositivos: number`, `canales_notificacion: string[]`, `creado_en: string`, `actualizado_en: string`                                                                 |
+| `DispositivoSchema`        | `id: string`, `device_uid: string`, `nombre: string`, `modelo: string`, `planta_id: string \| null`, `numero_serie: string \| null`, `version_hw: string \| null`, `version_fw: string \| null`, `ubicacion_tag: string \| null`, `esta_activo: boolean`, `estado: string`, `visto_por_ultima_vez: string \| null`, `creado_en: string`, `actualizado_en: string` |
+| `MedicionFaseSchema`       | `voltage_V: number \| null`, `current_A: number \| null`, `net_active_power_W: number \| null`, `net_reactive_power_VAR: number \| null`, `net_apparent_power_VA: number \| null`, `power_factor: number \| null`                                                                                                                                                 |
+| `LecturaInstantaneaSchema` | `id: number \| null`, `dispositivo_id: string`, `registrado_en: string`, `fase_r/fase_s/fase_t: MedicionFaseSchema`, `potencia_activa_total_W: number \| null`, `potencia_reactiva_total_VAR: number \| null`, `potencia_aparente_total_VA: number \| null`, `factor_potencia_total: number \| null`                                                              |
+| `AcumuladoEnergiaSchema`   | `id: number \| null`, `dispositivo_id: string`, `registrado_en: string`, `net_active_energy_kwh: number \| null`, `net_reactive_energy_kvarh: number \| null`, `imported_active_energy_kwh: number \| null`, `exported_active_energy_kwh: number \| null`, `imported_reactive_energy_kvarh: number \| null`, `exported_reactive_energy_kvarh: number \| null`     |
+| `TelemetriaLatestSchema`   | `device_id: string`, `instantanea: LecturaInstantaneaSchema \| null`, `energia: AcumuladoEnergiaSchema \| null`                                                                                                                                                                                                                                                   |
+| `AlertaSchema`             | `id: number`, `dispositivo_id: string`, `tipo_alerta: string`, `severidad: string`, `mensaje: string`, `esta_resuelta: boolean`, `disparada_en: string`, `resuelta_en: string \| null`                                                                                                                                                                            |
+| `MensajeWSSchema`          | `topic: string`, `data: Record<string, unknown>`, `received_at: string`                                                                                                                                                                                                                                                                                           |
 
 **Casos de prueba unitarios mínimos (Vitest, `tests/unit/`):**
 
@@ -364,18 +379,18 @@ Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/appl
 
 La tabla §5.5 fue contrastada contra el código real del backend (`src/application/dtos/`, routers FastAPI). Resultado: **los 9 schemas coinciden 1:1** con los DTOs Pydantic. Detalles verificados:
 
-| Aspecto | Verificación en backend |
-| :--- | :--- |
-| Autenticación | **No existe.** Cero endpoints de login/token; CORS abierto (`server.py`). La SPA usa login demo local (ver FR-04). |
-| `PlanResponseDTO` | `precio_mensual_ars: Decimal` → `number`; `visibilidad` enum `PUBLICO\|PRIVADO`; `canales_notificacion: list[str]`. |
-| `DispositivoResponseDTO` | `planta_id/numero_serie/version_hw/version_fw/ubicacion_tag/visto_por_ultima_vez` nullable; `esta_activo: bool`; `estado: str`. |
-| `LecturaInstantaneaDTO` | `id: int\|None`; `fase_r/s/t: MedicionFaseDTO` (6 campos float nullable); 4 totales float nullable. |
-| `AcumuladoEnergiaDTO` | 6 campos de energía float nullable + `id/dispositivo_id/registrado_en`. |
-| `AlertaResponseDTO` | `id: int`; `resuelta_en: datetime\|None`; `disparada_en: datetime`. |
-| `MensajeWS` | `server.py:40` → `{"topic", "data", "received_at"}`; `data` = payload MQTT crudo. |
-| Topic MQTT | `ingestar_telemetria.py` → `partes[0]/partes[1]/{mac}/{subtopico}`; subtópicos `inst`, `acc`, `energyio`, `status`, `event`. |
-| Fechas | Pydantic serializa `datetime` a ISO 8601 string; los schemas Zod usan `z.string()` para fechas (robustez ante formato naive/UTC). |
-| Límites de query | `instantaneous/energy`: `limit ≤ 1000`; `alertas`: `limit ≤ 500`; defaults `100`. |
+| Aspecto                  | Verificación en backend                                                                                                           |
+| :----------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| Autenticación            | **No existe.** Cero endpoints de login/token; CORS abierto (`server.py`). La SPA usa login demo local (ver FR-04).                |
+| `PlanResponseDTO`        | `precio_mensual_ars: Decimal` → `number`; `visibilidad` enum `PUBLICO\|PRIVADO`; `canales_notificacion: list[str]`.               |
+| `DispositivoResponseDTO` | `planta_id/numero_serie/version_hw/version_fw/ubicacion_tag/visto_por_ultima_vez` nullable; `esta_activo: bool`; `estado: str`.   |
+| `LecturaInstantaneaDTO`  | `id: int\|None`; `fase_r/s/t: MedicionFaseDTO` (6 campos float nullable); 4 totales float nullable.                               |
+| `AcumuladoEnergiaDTO`    | 6 campos de energía float nullable + `id/dispositivo_id/registrado_en`.                                                           |
+| `AlertaResponseDTO`      | `id: int`; `resuelta_en: datetime\|None`; `disparada_en: datetime`.                                                               |
+| `MensajeWS`              | `server.py:40` → `{"topic", "data", "received_at"}`; `data` = payload MQTT crudo.                                                 |
+| Topic MQTT               | `ingestar_telemetria.py` → `partes[0]/partes[1]/{mac}/{subtopico}`; subtópicos `inst`, `acc`, `energyio`, `status`, `event`.      |
+| Fechas                   | Pydantic serializa `datetime` a ISO 8601 string; los schemas Zod usan `z.string()` para fechas (robustez ante formato naive/UTC). |
+| Límites de query         | `instantaneous/energy`: `limit ≤ 1000`; `alertas`: `limit ≤ 500`; defaults `100`.                                                 |
 
 ### Formato del payload MQTT crudo (subtópico `inst`)
 

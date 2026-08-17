@@ -46,8 +46,7 @@ function stripComments(content) {
 
 /** Devuelve la lista de specifiers importados/exportados en el contenido. */
 function extractSpecifiers(content) {
-  const re =
-    /(?:import|export)\s+(?:[\w\s{},*$]+?\s+from\s+)?['"]([^'"]+)['"]/g
+  const re = /(?:import|export)\s+(?:[\w\s{},*$]+?\s+from\s+)?['"]([^'"]+)['"]/g
   const out = []
   let m
   while ((m = re.exec(content)) !== null) {
@@ -75,7 +74,8 @@ function classifyTarget(p) {
     return { layer: 'features', feature: m ? m[1] : null }
   }
   if (p.startsWith('app/')) return { layer: 'app' }
-  return { layer: 'unknown' }
+  // Archivos raíz de src/ (App.vue, main.ts) pertenecen a la capa 'app' (bootstrap).
+  return { layer: 'app' }
 }
 
 const ALLOWED = {

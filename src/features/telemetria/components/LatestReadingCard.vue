@@ -2,11 +2,7 @@
 import { computed } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
-import {
-  formatearEnergia,
-  formatearFactorPotencia,
-  formatearPotencia,
-} from '@/shared/utils/format'
+import { formatearEnergia, formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 
 const props = defineProps<{
   instantanea: LecturaInstantanea | null

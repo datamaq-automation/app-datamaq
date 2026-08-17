@@ -21,10 +21,10 @@ shared/    UI reutilizable + utils + config (cero dependencias internas)
 
 ## Separación `.ts` vs `.vue`
 
-| Ext | Rol | Dónde |
-| :-- | :-- | :-- |
-| `.ts` | Lógica pura y estado | `core/**`, `app/router`, `app/stores`, `features/*/stores`, `features/*/composables`, `shared/**` |
-| `.vue` | Presentación | `App.vue`, `features/*/components`, `features/*/views`, `shared/ui` |
+| Ext    | Rol                  | Dónde                                                                                             |
+| :----- | :------------------- | :------------------------------------------------------------------------------------------------ |
+| `.ts`  | Lógica pura y estado | `core/**`, `app/router`, `app/stores`, `features/*/stores`, `features/*/composables`, `shared/**` |
+| `.vue` | Presentación         | `App.vue`, `features/*/components`, `features/*/views`, `shared/ui`                               |
 
 `core/` es 100% `.ts`.
 

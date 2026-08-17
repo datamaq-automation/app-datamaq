@@ -33,7 +33,10 @@ export const useTelemetriaStore = defineStore('telemetria', {
         this.cargando = false
       }
     },
-    async cargarInstantaneas(deviceId: string, hours: number = HORAS_HISTORICO_DEFAULT): Promise<void> {
+    async cargarInstantaneas(
+      deviceId: string,
+      hours: number = HORAS_HISTORICO_DEFAULT,
+    ): Promise<void> {
       this.cargando = true
       this.error = null
       try {

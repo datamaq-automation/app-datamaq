@@ -1,0 +1,219 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  WebSocketClient,
+  extraerDeviceIdDeTopic,
+  extraerSubtopico,
+  normalizarAcumuladoEnergia,
+  normalizarLecturaInstantanea,
+} from '@/core/services/websocket'
+import { fechaIso, mensajeWS } from '../fixtures'
+
+class FakeWebSocket {
+  static instances: FakeWebSocket[] = []
+  url: string
+  onopen: (() => void) | null = null
+  onmessage: ((evento: MessageEvent) => void) | null = null
+  onclose: (() => void) | null = null
+  cerrada = false
+
+  constructor(url: string) {
+    this.url = url
+    FakeWebSocket.instances.push(this)
+  }
+
+  close(): void {
+    this.cerrada = true
+  }
+
+  emitirOpen(): void {
+    this.onopen?.()
+  }
+
+  emitirMensaje(datos: unknown): void {
+    this.onmessage?.({ data: datos } as MessageEvent)
+  }
+
+  emitirClose(): void {
+    this.onclose?.()
+  }
+}
+
+describe('core/services/websocket — normalizadores', () => {
+  it('extrae device_id (MAC) del topic', () => {
+    expect(extraerDeviceIdDeTopic('datamaq/planta/aa:bb:cc:dd:ee:ff/inst')).toBe(
+      'aa:bb:cc:dd:ee:ff',
+    )
+    expect(extraerDeviceIdDeTopic('a/b')).toBeNull()
+  })
+
+  it('extrae subtópico del topic', () => {
+    expect(extraerSubtopico('datamaq/planta/aa:bb:cc:dd:ee:ff/energyio')).toBe('energyio')
+    expect(extraerSubtopico('a/b/c')).toBeNull()
+  })
+
+  it('normaliza lectura instantánea desde arreglo de fases', () => {
+    const lectura = normalizarLecturaInstantanea(mensajeWS.data, 'aa:bb:cc:dd:ee:ff', fechaIso)
+    expect(lectura).not.toBeNull()
+    expect(lectura?.dispositivo_id).toBe('aa:bb:cc:dd:ee:ff')
+    expect(lectura?.fase_r.voltage_V).toBe(223.4)
+    expect(lectura?.potencia_activa_total_W).toBe(755.0)
+    expect(lectura?.factor_potencia_total).toBe(0.99)
+  })
+
+  it('suma fases cuando total no trae potencias', () => {
+    const data = {
+      f: [
+        { n: 'R', p: 100 },
+        { n: 'S', p: 100 },
+        { n: 'T', p: 100 },
+      ],
+    }
+    const lectura = normalizarLecturaInstantanea(data, 'mac', fechaIso)
+    expect(lectura?.potencia_activa_total_W).toBe(300)
+  })
+
+  it('devuelve null sin fases', () => {
+    expect(normalizarLecturaInstantanea({}, 'mac', fechaIso)).toBeNull()
+  })
+
+  it('normaliza energía acumulada con total', () => {
+    const data = {
+      total: {
+        imported_active_energy_KWH: 100,
+        exported_active_energy_KWH: 20,
+        imported_reactive_energy_KVARH: 15,
+        exported_reactive_energy_KVARH: 5,
+      },
+    }
+    const energia = normalizarAcumuladoEnergia(data, 'mac', fechaIso)
+    expect(energia?.net_active_energy_kwh).toBe(80)
+    expect(energia?.net_reactive_energy_kvarh).toBe(10)
+  })
+
+  it('devuelve null para energía sin datos', () => {
+    expect(normalizarAcumuladoEnergia({}, 'mac', fechaIso)).toBeNull()
+  })
+
+  it('normaliza fases desde phase_r/s/t', () => {
+    const data = {
+      phase_r: { voltage_V: 223.4, net_active_power_W: 250 },
+      phase_s: { voltage_V: 222.1, net_active_power_W: 245 },
+      phase_t: { voltage_V: 223.9, net_active_power_W: 260 },
+    }
+    const lectura = normalizarLecturaInstantanea(data, 'mac', fechaIso)
+    expect(lectura?.fase_r.voltage_V).toBe(223.4)
+    expect(lectura?.potencia_activa_total_W).toBe(755)
+  })
+
+  it('convierte strings numéricos en fases', () => {
+    const data = { phase_r: { voltage_V: '223.4', net_active_power_W: '250' } }
+    const lectura = normalizarLecturaInstantanea(data, 'mac', fechaIso)
+    expect(lectura?.fase_r.voltage_V).toBe(223.4)
+    expect(lectura?.potencia_activa_total_W).toBe(250)
+  })
+
+  it('normaliza lectura con tot en lugar de total', () => {
+    const data = {
+      f: [{ n: 'R', p: 100 }],
+      tot: { net_active_power_W: 100, power_factor: 1 },
+    }
+    const lectura = normalizarLecturaInstantanea(data, 'mac', fechaIso)
+    expect(lectura?.potencia_activa_total_W).toBe(100)
+  })
+
+  it('normaliza energía con net directo', () => {
+    const data = { net_active_energy_KWH: 80, net_reactive_energy_KVARH: 10 }
+    const energia = normalizarAcumuladoEnergia(data, 'mac', fechaIso)
+    expect(energia?.net_active_energy_kwh).toBe(80)
+    expect(energia?.net_reactive_energy_kvarh).toBe(10)
+  })
+
+  it('deriva net de ae_imp y ae_exp', () => {
+    const data = { ae_imp: 100, ae_exp: 20 }
+    const energia = normalizarAcumuladoEnergia(data, 'mac', fechaIso)
+    expect(energia?.net_active_energy_kwh).toBe(80)
+  })
+})
+
+describe('core/services/websocket — WebSocketClient', () => {
+  beforeEach(() => {
+    FakeWebSocket.instances = []
+    vi.stubGlobal('WebSocket', FakeWebSocket)
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('emite estado conectado y mensajes parseados', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    const onMensaje = vi.fn()
+    const onEstado = vi.fn()
+    cliente.conectar(onMensaje, onEstado)
+
+    const socket = FakeWebSocket.instances[0]
+    expect(socket).toBeDefined()
+    socket?.emitirOpen()
+    expect(onEstado).toHaveBeenCalledWith(true)
+
+    socket?.emitirMensaje(JSON.stringify(mensajeWS))
+    expect(onMensaje).toHaveBeenCalledTimes(1)
+    expect(onMensaje).toHaveBeenCalledWith(expect.objectContaining({ topic: mensajeWS.topic }))
+  })
+
+  it('ignora payload JSON inválido', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    const onMensaje = vi.fn()
+    cliente.conectar(onMensaje)
+    FakeWebSocket.instances[0]?.emitirMensaje('no-es-json')
+    expect(onMensaje).not.toHaveBeenCalled()
+  })
+
+  it('ignora payload que no cumple schema', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    const onMensaje = vi.fn()
+    cliente.conectar(onMensaje)
+    FakeWebSocket.instances[0]?.emitirMensaje(JSON.stringify({ topic: 'sin-data' }))
+    expect(onMensaje).not.toHaveBeenCalled()
+  })
+
+  it('programa reconexión al cerrarse sin desconexión manual', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    cliente.conectar(vi.fn())
+    const socket = FakeWebSocket.instances[0]
+    socket?.emitirClose()
+    vi.advanceTimersByTime(1_000)
+    expect(FakeWebSocket.instances.length).toBe(2)
+  })
+
+  it('no reconecta tras desconexión manual', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    cliente.conectar(vi.fn())
+    const socket = FakeWebSocket.instances[0]
+    cliente.desconectar()
+    expect(socket?.cerrada).toBe(true)
+    socket?.emitirClose()
+    vi.advanceTimersByTime(1_000)
+    expect(FakeWebSocket.instances.length).toBe(1)
+  })
+
+  it('acepta payload objeto directo (sin JSON string)', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    const onMensaje = vi.fn()
+    cliente.conectar(onMensaje)
+    FakeWebSocket.instances[0]?.emitirMensaje(mensajeWS)
+    expect(onMensaje).toHaveBeenCalledTimes(1)
+  })
+
+  it('limpia temporizador de reconexión pendiente al desconectar', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    cliente.conectar(vi.fn())
+    FakeWebSocket.instances[0]?.emitirClose()
+    cliente.desconectar()
+    vi.advanceTimersByTime(5_000)
+    expect(FakeWebSocket.instances.length).toBe(1)
+  })
+})
