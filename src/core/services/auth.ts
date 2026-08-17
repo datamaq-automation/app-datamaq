@@ -8,3 +8,8 @@ export async function login(credenciales: LoginRequest): Promise<LoginResponse> 
   const { data } = await httpClient.post('/api/auth/login', payload)
   return LoginResponseSchema.parse(data)
 }
+
+/** Cierra la sesión en el backend (borra la cookie HttpOnly). No valida el cuerpo de respuesta. */
+export async function logout(): Promise<void> {
+  await httpClient.post('/api/auth/logout')
+}

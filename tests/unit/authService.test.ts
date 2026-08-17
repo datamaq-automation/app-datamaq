@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, httpClient } from '@/core/http/client'
-import { login } from '@/core/services/auth'
+import { login, logout } from '@/core/services/auth'
 
 vi.mock('@/core/http/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/core/http/client')>()
@@ -81,5 +81,16 @@ describe('core/services/auth', () => {
   it('rechaza respuesta del backend con expira_en no parseable', async () => {
     postMock.mockResolvedValue({ data: { token: 't', expira_en: 'no-es-fecha' } } as never)
     await expect(login({ usuario: 'x', contrasena: 'y' })).rejects.toThrow()
+  })
+
+  it('logout llama al endpoint de cierre de sesión', async () => {
+    postMock.mockResolvedValue({ data: {} } as never)
+    await logout()
+    expect(postMock).toHaveBeenCalledWith('/api/auth/logout')
+  })
+
+  it('logout propaga errores del backend', async () => {
+    postMock.mockRejectedValue(new ApiError('no autenticado', 401))
+    await expect(logout()).rejects.toMatchObject({ status: 401 })
   })
 })

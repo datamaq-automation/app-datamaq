@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router'
 
 import { ApiError } from '@/core/http/client'
 import { LoginRequestSchema } from '@/core/schemas/auth'
-import { login } from '@/core/services/auth'
+import { login, logout } from '@/core/services/auth'
 import type { LoginRequest } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
@@ -12,6 +12,11 @@ function mensajeDeError(error: unknown): string {
     if (error.status === 401) return 'Usuario o contraseña incorrectos'
     if (error.status === 403) return 'La cuenta está deshabilitada'
     if (error.status === 422) return 'Datos de entrada inválidos'
+    if (error.status === 429) {
+      return error.retryAfterSegundos !== undefined
+        ? `Demasiados intentos, reintentá en ${error.retryAfterSegundos} segundos`
+        : error.message
+    }
     return error.message
   }
   return error instanceof Error ? error.message : 'No se pudo iniciar sesión'
@@ -41,6 +46,11 @@ export function useLogin() {
   }
 
   async function cerrarSesion(): Promise<void> {
+    try {
+      await logout()
+    } catch {
+      // La cookie puede estar vencida o el backend inalcanzable: el cierre local es incondicional.
+    }
     auth.cerrarSesion()
     await router.push('/login')
   }

@@ -1,22 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ApiError, httpClient } from '@/core/http/client'
-import { SESION_STORAGE_KEY } from '@/shared/config/constants'
-
-function sesionEnStorage(): void {
-  localStorage.setItem(
-    SESION_STORAGE_KEY,
-    JSON.stringify({ token: 'jwt-abc', usuario: 'operador', expiraEnMs: 0 }),
-  )
-}
 
 describe('core/http/client', () => {
-  it('ApiError expone name y status', () => {
+  it('ApiError expone name, status, retryAfterSegundos y requestId', () => {
     const err = new ApiError('mensaje', 404)
     expect(err).toBeInstanceOf(Error)
     expect(err.name).toBe('ApiError')
     expect(err.status).toBe(404)
     expect(err.message).toBe('mensaje')
+    expect(err.retryAfterSegundos).toBeUndefined()
+    expect(err.requestId).toBeUndefined()
   })
 
   it('ApiError sin status deja status undefined', () => {
@@ -40,11 +34,11 @@ describe('core/http/client', () => {
     })
   })
 
-  it('el interceptor usa error.message sin detail', async () => {
+  it('usa mensaje genérico ante 500 sin detail', async () => {
     const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
-    const error = { response: { status: 500, data: {} }, message: 'fallo red' }
+    const error = { response: { status: 500, data: {} }, message: 'Request failed' }
     await expect(manejador?.(error)).rejects.toMatchObject({
-      message: 'fallo red',
+      message: 'Ocurrió un error en el servidor',
       status: 500,
     })
   })
@@ -58,38 +52,8 @@ describe('core/http/client', () => {
     })
   })
 
-  describe('interceptor de request', () => {
-    beforeEach(() => {
-      localStorage.clear()
-    })
-
-    it('inyecta Authorization Bearer con sesión', () => {
-      sesionEnStorage()
-      const handler = httpClient.interceptors.request.handlers?.[0]?.fulfilled
-      expect(handler).toBeDefined()
-      const setMock = vi.fn()
-      const config = { headers: { set: setMock } }
-      handler?.(config as never)
-      expect(setMock).toHaveBeenCalledWith('Authorization', 'Bearer jwt-abc')
-    })
-
-    it('no inyecta header sin sesión', () => {
-      const handler = httpClient.interceptors.request.handlers?.[0]?.fulfilled
-      expect(handler).toBeDefined()
-      const setMock = vi.fn()
-      const config = { headers: { set: setMock } }
-      handler?.(config as never)
-      expect(setMock).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('interceptor de response (401 y 422)', () => {
-    beforeEach(() => {
-      localStorage.clear()
-    })
-
-    it('limpia sesión y emite auth:unauthorized ante 401', async () => {
-      sesionEnStorage()
+  describe('interceptor de response (401, 429, 500)', () => {
+    it('emite auth:unauthorized ante 401 sin tocar storage', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
       const error = {
@@ -102,7 +66,6 @@ describe('core/http/client', () => {
         status: 401,
         message: 'credenciales_invalidas',
       })
-      expect(localStorage.getItem(SESION_STORAGE_KEY)).toBeNull()
       expect(dispatchMock).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'auth:unauthorized' }),
       )
@@ -125,6 +88,60 @@ describe('core/http/client', () => {
         name: 'ApiError',
         status: 422,
         message: 'Datos de entrada inválidos',
+      })
+    })
+
+    it('expone retryAfterSegundos ante 429 con header Retry-After', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const error = {
+        response: {
+          status: 429,
+          data: { detail: 'Demasiados intentos, reintentá más tarde' },
+          headers: { 'retry-after': '60' },
+        },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({
+        name: 'ApiError',
+        status: 429,
+        message: 'Demasiados intentos, reintentá más tarde',
+        retryAfterSegundos: 60,
+      })
+    })
+
+    it('deja retryAfterSegundos undefined si Retry-After no es numérico', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const error = {
+        response: {
+          status: 429,
+          data: { detail: 'lento' },
+          headers: { 'retry-after': 'no-numero' },
+        },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({
+        status: 429,
+        retryAfterSegundos: undefined,
+      })
+    })
+
+    it('expone requestId ante 500 con header X-Request-ID', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const error = {
+        response: {
+          status: 500,
+          data: {},
+          headers: { 'x-request-id': 'req-123' },
+        },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({
+        status: 500,
+        message: 'Ocurrió un error en el servidor',
+        requestId: 'req-123',
       })
     })
   })

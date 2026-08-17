@@ -1,14 +1,18 @@
-import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
+import axios, { AxiosError, type AxiosInstance } from 'axios'
 
-import { API_URL, HTTP_TIMEOUT_MS, SESION_STORAGE_KEY } from '@/shared/config/constants'
+import { API_URL, HTTP_TIMEOUT_MS } from '@/shared/config/constants'
 
 export class ApiError extends Error {
   readonly status: number | undefined
+  readonly retryAfterSegundos: number | undefined
+  readonly requestId: string | undefined
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, retryAfterSegundos?: number, requestId?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.retryAfterSegundos = retryAfterSegundos
+    this.requestId = requestId
   }
 }
 
@@ -16,16 +20,16 @@ function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
 }
 
-function leerToken(): string | null {
-  const crudo = localStorage.getItem(SESION_STORAGE_KEY)
-  if (!crudo) return null
-  try {
-    const parsed: unknown = JSON.parse(crudo)
-    const token = esObjeto(parsed) ? parsed['token'] : undefined
-    return typeof token === 'string' ? token : null
-  } catch {
-    return null
-  }
+function encabezado(headers: unknown, nombre: string): string | undefined {
+  if (!esObjeto(headers)) return undefined
+  const valor = headers[nombre]
+  return typeof valor === 'string' ? valor : undefined
+}
+
+function segundosDeRetryAfter(valor: string | undefined): number | undefined {
+  if (valor === undefined) return undefined
+  const n = Number(valor)
+  return Number.isFinite(n) && n >= 0 ? n : undefined
 }
 
 export const httpClient: AxiosInstance = axios.create({
@@ -34,32 +38,31 @@ export const httpClient: AxiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-httpClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = leerToken()
-  if (token) config.headers.set('Authorization', `Bearer ${token}`)
-  return config
-})
-
 httpClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     const status = error.response?.status
     const data = error.response?.data
+    const headers = error.response?.headers
 
     if (status === 401) {
-      localStorage.removeItem(SESION_STORAGE_KEY)
       window.dispatchEvent(new CustomEvent('auth:unauthorized'))
     }
+
+    const retryAfterSegundos = segundosDeRetryAfter(encabezado(headers, 'retry-after'))
+    const requestId = encabezado(headers, 'x-request-id')
 
     let message: string
     if (esObjeto(data) && typeof data['detail'] === 'string') {
       message = data['detail']
     } else if (status === 422) {
       message = 'Datos de entrada inválidos'
+    } else if (status !== undefined && status >= 500) {
+      message = 'Ocurrió un error en el servidor'
     } else {
       message = error.message ?? 'Error de red inesperado'
     }
 
-    return Promise.reject(new ApiError(message, status))
+    return Promise.reject(new ApiError(message, status, retryAfterSegundos, requestId))
   },
 )

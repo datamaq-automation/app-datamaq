@@ -1,7 +1,7 @@
 /** Constantes públicas de configuración de UI e integración. */
 
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
-export const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:8000/ws/live'
+export const API_URL = import.meta.env.VITE_API_URL ?? ''
+export const WS_URL = import.meta.env.VITE_WS_URL ?? '/ws/live'
 
 export const HTTP_TIMEOUT_MS = 10_000
 
@@ -20,5 +20,5 @@ export const HORAS_HISTORICO_DEFAULT = 24
 export const DIAS_HISTORICO_DEFAULT = 7
 
 /** Claves de persistencia local (sin secretos). */
-export const SESION_STORAGE_KEY = 'datamaq.sesion'
+export const USUARIO_STORAGE_KEY = 'datamaq.usuario'
 export const TEMA_STORAGE_KEY = 'datamaq.tema'

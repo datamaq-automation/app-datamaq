@@ -3,18 +3,24 @@ import { createApp } from 'vue'
 
 import { router } from '@/app/router'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { restaurarSesion } from '@/features/auth/services/restaurarSesion'
 import App from '@/App.vue'
 import '@/app/styles/main.css'
 
-const app = createApp(App)
-const pinia = createPinia()
+async function arrancar(): Promise<void> {
+  const app = createApp(App)
+  const pinia = createPinia()
 
-app.use(pinia)
-app.use(router)
+  app.use(pinia)
+  app.use(router)
 
-window.addEventListener('auth:unauthorized', () => {
-  useAuthStore(pinia).cerrarSesion()
-  void router.push('/login')
-})
+  window.addEventListener('auth:unauthorized', () => {
+    useAuthStore(pinia).cerrarSesion()
+    void router.push('/login')
+  })
 
-app.mount('#app')
+  await restaurarSesion(pinia)
+  app.mount('#app')
+}
+
+void arrancar()

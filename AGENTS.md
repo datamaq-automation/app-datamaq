@@ -23,5 +23,5 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 
 ## Decisión de arquitectura vigente (Fase 2)
 
-- **Autenticación:** login real contra `datamaq-telemetry` (`POST /api/auth/login`, JWT HS256, vigencia 480 min). La SPA consume el token emitido por backend y lo adjunta como `Authorization: Bearer <token>`; nunca firma tokens. Contrato: `docs/contrato-auth.md`. Las guardas de token del backend (`get_usuario_actual`) están listas pero inactivas y su activación se coordina vía `docs/delegacion-backend-auth.md`.
+- **Autenticación:** login real contra `datamaq-telemetry` (`POST /api/auth/login`, JWT HS256, vigencia 480 min). La sesión viaja en la cookie HttpOnly `datamaq_token` emitida por el backend (el navegador la adjunta automáticamente); la SPA nunca lee ni almacena el token, nunca firma tokens y solo mantiene `{usuario, expiraEnMs}` en memoria. El cierre de sesión llama `POST /api/auth/logout`. Contrato: `docs/contrato-auth.md`. Las guardas de token del backend (`get_usuario_actual`) están activas; las mejoras se coordinan vía `docs/delegacion-backend-auth.md`.
 - **WS `data`:** payload MQTT crudo → normalizador en `core/services/websocket.ts`.

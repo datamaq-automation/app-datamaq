@@ -5,8 +5,9 @@ import { ApiError } from '@/core/http/client'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
-const { loginMock, pushMock } = vi.hoisted(() => ({
+const { loginMock, logoutMock, pushMock } = vi.hoisted(() => ({
   loginMock: vi.fn(),
+  logoutMock: vi.fn(),
   pushMock: vi.fn(),
 }))
 
@@ -16,13 +17,15 @@ vi.mock('vue-router', () => ({
 
 vi.mock('@/core/services/auth', () => ({
   login: loginMock,
+  logout: logoutMock,
 }))
 
 describe('features/auth/composables/useLogin', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    localStorage.clear()
+    sessionStorage.clear()
     loginMock.mockReset()
+    logoutMock.mockReset()
     pushMock.mockReset()
   })
 
@@ -84,6 +87,26 @@ describe('features/auth/composables/useLogin', () => {
     expect(error.value).toBe('Datos de entrada inválidos')
   })
 
+  it('muestra detail del backend ante 429 sin Retry-After', async () => {
+    loginMock.mockRejectedValue(new ApiError('Demasiados intentos, reintentá más tarde', 429))
+    const { error, iniciarSesion } = useLogin()
+
+    const ok = await iniciarSesion({ usuario: 'operador', contrasena: 'x' })
+
+    expect(ok).toBe(false)
+    expect(error.value).toBe('Demasiados intentos, reintentá más tarde')
+  })
+
+  it('muestra segundos ante 429 con Retry-After', async () => {
+    loginMock.mockRejectedValue(new ApiError('Demasiados intentos, reintentá más tarde', 429, 45))
+    const { error, iniciarSesion } = useLogin()
+
+    const ok = await iniciarSesion({ usuario: 'operador', contrasena: 'x' })
+
+    expect(ok).toBe(false)
+    expect(error.value).toBe('Demasiados intentos, reintentá en 45 segundos')
+  })
+
   it('muestra mensaje de red sin status', async () => {
     loginMock.mockRejectedValue(new ApiError('Error de red inesperado'))
     const { error, iniciarSesion } = useLogin()
@@ -94,7 +117,20 @@ describe('features/auth/composables/useLogin', () => {
     expect(error.value).toBe('Error de red inesperado')
   })
 
-  it('cierra sesión y navega a login', async () => {
+  it('cierra sesión llamando al backend, limpia y navega a login', async () => {
+    logoutMock.mockResolvedValue(undefined)
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const { cerrarSesion } = useLogin()
+
+    await cerrarSesion()
+
+    expect(logoutMock).toHaveBeenCalled()
+    expect(useAuthStore().estaAutenticado).toBe(false)
+    expect(pushMock).toHaveBeenCalledWith('/login')
+  })
+
+  it('cierra sesión local incluso si el logout del backend falla', async () => {
+    logoutMock.mockRejectedValue(new ApiError('no autenticado', 401))
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const { cerrarSesion } = useLogin()
 
