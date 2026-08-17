@@ -6,9 +6,9 @@ defineProps<{
 }>()
 
 const CLASES: Record<string, string> = {
-  primario: 'bg-blue-600 text-white hover:bg-blue-700',
-  secundario: 'bg-slate-200 text-slate-800 hover:bg-slate-300',
-  peligro: 'bg-red-600 text-white hover:bg-red-700',
+  primario: 'bg-dm-primary text-dm-bg-0 hover:brightness-110 active:scale-95',
+  secundario: 'border border-dm-border-0 text-dm-text-0 hover:bg-white/5',
+  peligro: 'bg-dm-danger text-white hover:brightness-110',
 }
 </script>
 
@@ -16,7 +16,7 @@ const CLASES: Record<string, string> = {
   <button
     :type="tipo ?? 'button'"
     :disabled="deshabilitado ?? false"
-    class="rounded px-4 py-2 text-sm font-medium transition disabled:opacity-50"
+    class="inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-medium transition disabled:opacity-50"
     :class="CLASES[variante ?? 'primario']"
   >
     <slot />

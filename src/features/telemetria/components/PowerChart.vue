@@ -34,13 +34,19 @@ const tieneDatos = computed(() => props.lecturas.length > 0)
     role="img"
     aria-label="Gráfico de potencia activa"
   >
-    <polyline v-if="tieneDatos" :points="puntos" fill="none" stroke="#2563eb" stroke-width="2" />
+    <polyline
+      v-if="tieneDatos"
+      :points="puntos"
+      fill="none"
+      stroke-width="2"
+      class="stroke-dm-primary"
+    />
     <text
       v-if="!tieneDatos"
       :x="ANCHO / 2"
       :y="ALTO / 2"
       text-anchor="middle"
-      class="fill-slate-400 text-xs"
+      class="fill-dm-text-muted text-xs"
     >
       Sin datos
     </text>

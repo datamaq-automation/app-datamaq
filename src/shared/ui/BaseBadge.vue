@@ -5,16 +5,16 @@ defineProps<{
 }>()
 
 const CLASES: Record<string, string> = {
-  exito: 'bg-green-100 text-green-800',
-  peligro: 'bg-red-100 text-red-800',
-  info: 'bg-blue-100 text-blue-800',
-  neutro: 'bg-slate-100 text-slate-700',
+  exito: 'bg-dm-success/15 text-dm-success',
+  peligro: 'bg-dm-danger/15 text-dm-danger',
+  info: 'bg-dm-info/15 text-dm-info',
+  neutro: 'bg-dm-text-0/10 text-dm-text-0',
 }
 </script>
 
 <template>
   <span
-    class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium"
+    class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
     :class="CLASES[variante ?? 'neutro']"
   >
     {{ etiqueta }}

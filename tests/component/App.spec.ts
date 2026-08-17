@@ -33,6 +33,12 @@ describe('App', () => {
     expect(wrapper.find('header').exists()).toBe(false)
   })
 
+  it('renderiza skip-link y footer siempre', () => {
+    const wrapper = mount(App, { global: { stubs: { RouterView: true } } })
+    expect(wrapper.find('a.skip-link').exists()).toBe(true)
+    expect(wrapper.find('footer').exists()).toBe(true)
+  })
+
   it('muestra cabecera con sesión activa', () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs: { RouterView: true } } })

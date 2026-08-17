@@ -19,11 +19,15 @@ async function resolverAlerta(id: number): Promise<void> {
     <div class="mb-4 flex items-center gap-2">
       <span
         class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
-        :class="telemetria.conectado ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+        :class="
+          telemetria.conectado
+            ? 'bg-dm-success/15 text-dm-success'
+            : 'bg-dm-danger/15 text-dm-danger'
+        "
       >
         <span
           class="h-2 w-2 rounded-full"
-          :class="telemetria.conectado ? 'bg-green-600' : 'bg-red-600'"
+          :class="telemetria.conectado ? 'bg-dm-success' : 'bg-dm-danger'"
         ></span>
         {{ telemetria.conectado ? 'En vivo' : 'Desconectado' }}
       </span>
@@ -32,7 +36,7 @@ async function resolverAlerta(id: number): Promise<void> {
     <p
       v-if="dispositivos.error"
       role="alert"
-      class="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      class="mb-4 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-4 py-3 text-sm text-dm-danger"
     >
       {{ dispositivos.error }}
     </p>

@@ -18,7 +18,7 @@ async function enviar(): Promise<void> {
   <BaseCard titulo="Iniciar sesión">
     <form class="flex flex-col gap-4" @submit.prevent="enviar">
       <div class="flex flex-col gap-1">
-        <label for="usuario" class="text-sm font-medium text-slate-700">Usuario</label>
+        <label for="usuario" class="text-sm font-semibold text-dm-text-muted">Usuario</label>
         <input
           id="usuario"
           v-model="usuario"
@@ -26,12 +26,12 @@ async function enviar(): Promise<void> {
           type="text"
           required
           autocomplete="username"
-          class="rounded border border-slate-300 px-3 py-2 text-sm"
+          class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
         />
       </div>
 
       <div class="flex flex-col gap-1">
-        <label for="contrasena" class="text-sm font-medium text-slate-700">Contraseña</label>
+        <label for="contrasena" class="text-sm font-semibold text-dm-text-muted">Contraseña</label>
         <input
           id="contrasena"
           v-model="contrasena"
@@ -39,11 +39,11 @@ async function enviar(): Promise<void> {
           type="password"
           required
           autocomplete="current-password"
-          class="rounded border border-slate-300 px-3 py-2 text-sm"
+          class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
         />
       </div>
 
-      <p v-if="error" role="alert" class="text-sm text-red-600">
+      <p v-if="error" role="alert" class="text-sm text-dm-danger">
         {{ error }}
       </p>
 

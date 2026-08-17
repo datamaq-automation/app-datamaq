@@ -19,20 +19,22 @@ const energiaNeta = computed(() => formatearEnergia(props.energia?.net_active_en
 </script>
 
 <template>
-  <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-    <h2 class="mb-2 text-lg font-semibold text-slate-800">Última lectura</h2>
+  <section
+    class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-5 shadow-lg backdrop-blur"
+  >
+    <h2 class="mb-2 text-lg font-semibold text-dm-text-0">Última lectura</h2>
     <dl class="grid grid-cols-3 gap-4 text-center">
       <div>
-        <dt class="text-xs uppercase text-slate-500">Potencia activa</dt>
-        <dd data-test="potencia" class="text-xl font-bold text-slate-900">{{ potenciaActiva }}</dd>
+        <dt class="text-xs uppercase text-dm-text-muted">Potencia activa</dt>
+        <dd data-test="potencia" class="text-xl font-bold text-dm-text-0">{{ potenciaActiva }}</dd>
       </div>
       <div>
-        <dt class="text-xs uppercase text-slate-500">Factor de potencia</dt>
-        <dd data-test="factor" class="text-xl font-bold text-slate-900">{{ factorPotencia }}</dd>
+        <dt class="text-xs uppercase text-dm-text-muted">Factor de potencia</dt>
+        <dd data-test="factor" class="text-xl font-bold text-dm-text-0">{{ factorPotencia }}</dd>
       </div>
       <div>
-        <dt class="text-xs uppercase text-slate-500">Energía neta</dt>
-        <dd data-test="energia" class="text-xl font-bold text-slate-900">{{ energiaNeta }}</dd>
+        <dt class="text-xs uppercase text-dm-text-muted">Energía neta</dt>
+        <dd data-test="energia" class="text-xl font-bold text-dm-text-0">{{ energiaNeta }}</dd>
       </div>
     </dl>
   </section>

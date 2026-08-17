@@ -22,6 +22,6 @@ describe('shared/ui/BaseButton', () => {
 
   it('aplica variante peligro', () => {
     const wrapper = mount(BaseButton, { props: { variante: 'peligro' } })
-    expect(wrapper.classes()).toContain('bg-red-600')
+    expect(wrapper.classes()).toContain('bg-dm-danger')
   })
 })
