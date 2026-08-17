@@ -7,5 +7,7 @@ export const LoginRequestSchema = z.object({
 
 export const LoginResponseSchema = z.object({
   token: z.string().min(1),
-  expira_en: z.string(),
+  expira_en: z.string().refine((valor) => !Number.isNaN(Date.parse(valor)), {
+    message: 'expira_en debe ser una fecha ISO parseable',
+  }),
 })

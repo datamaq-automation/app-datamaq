@@ -1,11 +1,22 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { ApiError } from '@/core/http/client'
 import { LoginRequestSchema } from '@/core/schemas/auth'
+import { login } from '@/core/services/auth'
 import type { LoginRequest } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
-/** Composable de login demo local (Fase 1; ver docs/contrato-auth.md). */
+function mensajeDeError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Usuario o contraseña incorrectos'
+    if (error.status === 403) return 'La cuenta está deshabilitada'
+    if (error.status === 422) return 'Datos de entrada inválidos'
+    return error.message
+  }
+  return error instanceof Error ? error.message : 'No se pudo iniciar sesión'
+}
+
 export function useLogin() {
   const auth = useAuthStore()
   const router = useRouter()
@@ -17,13 +28,12 @@ export function useLogin() {
     error.value = null
     try {
       const validas = LoginRequestSchema.parse(credenciales)
-      // Simulación de latencia de red; sin endpoint real en Fase 1.
-      await new Promise((resolve) => setTimeout(resolve, 200))
-      auth.iniciarSesion(validas.usuario)
+      const respuesta = await login(validas)
+      auth.iniciarSesion(validas.usuario, respuesta)
       await router.push('/')
       return true
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'No se pudo iniciar sesión'
+      error.value = mensajeDeError(e)
       return false
     } finally {
       cargando.value = false

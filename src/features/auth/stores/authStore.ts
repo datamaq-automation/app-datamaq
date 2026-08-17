@@ -1,12 +1,17 @@
 import { defineStore } from 'pinia'
 
-import type { SesionUsuario } from '@/core/types/auth'
+import type { LoginResponse, SesionUsuario } from '@/core/types/auth'
+import { sesionExpirada } from '@/core/types/auth'
 import { SESION_STORAGE_KEY } from '@/shared/config/constants'
 
 function esSesionUsuario(valor: unknown): valor is SesionUsuario {
   if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) return false
   const obj = valor as Record<string, unknown>
-  return typeof obj['token'] === 'string' && typeof obj['usuario'] === 'string'
+  return (
+    typeof obj['token'] === 'string' &&
+    typeof obj['usuario'] === 'string' &&
+    typeof obj['expiraEnMs'] === 'number'
+  )
 }
 
 function leerSesion(): SesionUsuario | null {
@@ -25,14 +30,18 @@ export const useAuthStore = defineStore('auth', {
     sesion: leerSesion(),
   }),
   getters: {
-    estaAutenticado: (state) => state.sesion !== null,
+    estaAutenticado: (state) => state.sesion !== null && !sesionExpirada(state.sesion),
     usuario: (state) => state.sesion?.usuario ?? null,
   },
   actions: {
-    iniciarSesion(usuario: string): void {
-      const token = `demo-${usuario}-${Date.now()}`
-      this.sesion = { token, usuario }
-      localStorage.setItem(SESION_STORAGE_KEY, JSON.stringify(this.sesion))
+    iniciarSesion(usuario: string, respuesta: LoginResponse): void {
+      const sesion: SesionUsuario = {
+        token: respuesta.token,
+        usuario,
+        expiraEnMs: Date.parse(respuesta.expira_en),
+      }
+      this.sesion = sesion
+      localStorage.setItem(SESION_STORAGE_KEY, JSON.stringify(sesion))
     },
     cerrarSesion(): void {
       this.sesion = null

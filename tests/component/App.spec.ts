@@ -34,13 +34,13 @@ describe('App', () => {
   })
 
   it('muestra cabecera con sesión activa', () => {
-    useAuthStore().iniciarSesion('operador')
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs: { RouterView: true } } })
     expect(wrapper.find('header').exists()).toBe(true)
   })
 
   it('llama cerrarSesion al pulsar Salir', async () => {
-    useAuthStore().iniciarSesion('operador')
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs: { RouterView: true } } })
     await wrapper.find('header button').trigger('click')
     expect(cerrarSesionMock).toHaveBeenCalled()

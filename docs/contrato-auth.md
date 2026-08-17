@@ -1,8 +1,9 @@
 # Contrato de Integración — Autenticación (`datamaq-telemetry`)
 
-> **Estado:** propuesta pendiente de implementación en backend.
-> **Origen:** `app-datamaq` Fase 1 implementa login demo local porque `datamaq-telemetry` no expone endpoint de autenticación (verificado en su código fuente).
-> **Objetivo:** alinear al equipo backend sobre el contrato a implementar para habilitar la autenticación real.
+> **Estado:** implementado y verificado en backend (dev).
+> **Origen:** contrato consumido por `app-datamaq` Fase 2 (autenticación real) contra `datamaq-telemetry`.
+> **Referencia de implementación:** `datamaq-telemetry/docs/integracion-auth-frontend.md`.
+> **Delegación de tareas pendientes del backend:** `docs/delegacion-backend-auth.md`.
 
 ## Endpoint propuesto
 
@@ -41,11 +42,11 @@ Content-Type: application/json
 
 ### Errores
 
-| Código | `detail`                 | Significado                          |
-| :----- | :----------------------- | :----------------------------------- |
-| `401`  | `credenciales_invalidas` | Usuario o contraseña incorrectos.    |
-| `403`  | `usuario_inactivo`       | Cuenta deshabilitada.                |
-| `422`  | `cuerpo_invalido`        | Validación de DTO fallida (FastAPI). |
+| Código | `detail`                                     | Significado                                           |
+| :----- | :------------------------------------------- | :---------------------------------------------------- |
+| `401`  | `credenciales_invalidas`                     | Usuario o contraseña incorrectos.                     |
+| `403`  | `usuario_inactivo`                           | Cuenta deshabilitada.                                 |
+| `422`  | `detail` = array `[{type, loc, msg, input}]` | Validación de DTO fallida (formato estándar FastAPI). |
 
 ## Expectativas de la SPA
 
@@ -55,9 +56,10 @@ Content-Type: application/json
 
 ## Impacto en `app-datamaq` al habilitarse
 
-Cambios contenidos en capa `core`/`features`:
+Cambios ya aplicados en capa `core`/`features` (Fase 2):
 
-- `core/types/auth.ts`, `core/schemas/auth.ts` (ya tipados como contrato).
-- `features/auth/stores/authStore.ts` (reemplazar simulación por llamada real).
-- `core/services/auth.ts` (nuevo servicio HTTP).
-- Sin impacto en `app/` ni `shared/`.
+- `core/types/auth.ts`, `core/schemas/auth.ts` (tipados como contrato; `expira_en` validado como fecha parseable).
+- `features/auth/stores/authStore.ts` (persiste `{token, usuario, expiraEnMs}` y valida vigencia).
+- `core/services/auth.ts` (servicio HTTP `login()`; reemplaza la simulación demo).
+- `core/http/client.ts` (interceptor `Authorization: Bearer` + manejo global 401 + normalización de `detail`).
+- Sin impacto en `app/` (vistas) ni `shared/ui/`.

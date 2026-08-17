@@ -21,7 +21,7 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 3. Prohibido relajar, comentar o borrar tests para ocultar fallos.
 4. Gauntlet: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E) debe terminar con exit code 0.
 
-## Decisión de arquitectura vigente (Fase 1)
+## Decisión de arquitectura vigente (Fase 2)
 
-- **Autenticación:** login demo local (sesión simulada en `localStorage`). El backend `datamaq-telemetry` no expone endpoint de auth. Contrato futuro: `docs/contrato-auth.md`.
+- **Autenticación:** login real contra `datamaq-telemetry` (`POST /api/auth/login`, JWT HS256, vigencia 480 min). La SPA consume el token emitido por backend y lo adjunta como `Authorization: Bearer <token>`; nunca firma tokens. Contrato: `docs/contrato-auth.md`. Las guardas de token del backend (`get_usuario_actual`) están listas pero inactivas y su activación se coordina vía `docs/delegacion-backend-auth.md`.
 - **WS `data`:** payload MQTT crudo → normalizador en `core/services/websocket.ts`.
