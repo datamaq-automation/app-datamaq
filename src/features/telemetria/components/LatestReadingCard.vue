@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import { formatearEnergia, formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 
@@ -37,5 +38,7 @@ const energiaNeta = computed(() => formatearEnergia(props.energia?.net_active_en
         <dd data-test="energia" class="text-xl font-bold text-dm-text-0">{{ energiaNeta }}</dd>
       </div>
     </dl>
+
+    <PhaseReadingsTable :instantanea="instantanea" />
   </section>
 </template>
