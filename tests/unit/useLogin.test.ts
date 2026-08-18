@@ -166,4 +166,76 @@ describe('features/auth/composables/useLogin', () => {
     expect(error.value).toBe('Demasiados intentos, reintentá más tarde')
     expect(pushMock).not.toHaveBeenCalled()
   })
+
+  it('loguea auth:login:fallo ante credenciales inválidas', async () => {
+    loginMock.mockRejectedValue(new ApiError('credenciales_invalidas', 401))
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { iniciarSesion } = useLogin()
+
+    await iniciarSesion({ usuario: 'operador', contrasena: 'mal' })
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      '[datamaq]',
+      'auth:login:fallo',
+      expect.objectContaining({ status: 401 }),
+    )
+    consoleSpy.mockRestore()
+  })
+
+  it('loguea auth:invitado:fallo ante 404 (D-04 no implementado)', async () => {
+    invitadoMock.mockRejectedValue(new ApiError('no encontrado', 404))
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { entrarComoInvitado } = useLogin()
+
+    await entrarComoInvitado()
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      '[datamaq]',
+      'auth:invitado:fallo',
+      expect.objectContaining({ status: 404 }),
+    )
+    consoleSpy.mockRestore()
+  })
+
+  it('loguea auth:login:ok al iniciar sesión', async () => {
+    loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const { iniciarSesion } = useLogin()
+
+    await iniciarSesion({ usuario: 'operador', contrasena: 'secreto' })
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[datamaq]',
+      'auth:login:ok',
+      expect.objectContaining({ usuario: 'operador' }),
+    )
+    infoSpy.mockRestore()
+  })
+
+  it('loguea auth:invitado:ok al entrar como invitado', async () => {
+    invitadoMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const { entrarComoInvitado } = useLogin()
+
+    await entrarComoInvitado()
+
+    expect(infoSpy).toHaveBeenCalledWith('[datamaq]', 'auth:invitado:ok', {})
+    infoSpy.mockRestore()
+  })
+
+  it('loguea auth:logout:fallo (info) si el backend rechaza el cierre', async () => {
+    logoutMock.mockRejectedValue(new ApiError('no autenticado', 401))
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const { cerrarSesion } = useLogin()
+
+    await cerrarSesion()
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[datamaq]',
+      'auth:logout:fallo',
+      expect.objectContaining({ status: 401 }),
+    )
+    infoSpy.mockRestore()
+  })
 })

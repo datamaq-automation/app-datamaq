@@ -1,0 +1,27 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { logError, logInfo } from '@/shared/utils/logger'
+
+describe('shared/utils/logger', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('logError llama console.error con prefijo, contexto y metadatos', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    logError('http:error', { status: 404 })
+    expect(spy).toHaveBeenCalledWith('[datamaq]', 'http:error', { status: 404 })
+  })
+
+  it('logError sin metadatos usa objeto vacío', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    logError('auth:fallo')
+    expect(spy).toHaveBeenCalledWith('[datamaq]', 'auth:fallo', {})
+  })
+
+  it('logInfo llama console.info con prefijo, contexto y metadatos', () => {
+    const spy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    logInfo('auth:restauracion:anonimo')
+    expect(spy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:anonimo', {})
+  })
+})

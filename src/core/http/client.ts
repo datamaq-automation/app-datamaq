@@ -1,6 +1,7 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 
 import { API_URL, HTTP_TIMEOUT_MS } from '@/shared/config/constants'
+import { logError } from '@/shared/utils/logger'
 
 export class ApiError extends Error {
   readonly status: number | undefined
@@ -62,6 +63,15 @@ httpClient.interceptors.response.use(
     } else {
       message = error.message ?? 'Error de red inesperado'
     }
+
+    logError('http:error', {
+      endpoint: error.config?.url,
+      metodo: error.config?.method,
+      status,
+      detalle: message,
+      request_id: requestId,
+      retry_after: retryAfterSegundos,
+    })
 
     return Promise.reject(new ApiError(message, status, retryAfterSegundos, requestId))
   },

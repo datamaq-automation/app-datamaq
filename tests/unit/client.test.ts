@@ -144,5 +144,29 @@ describe('core/http/client', () => {
         requestId: 'req-123',
       })
     })
+
+    it('loguea http:error con contexto del endpoint', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const error = {
+        config: { url: '/api/auth/guest', method: 'post' },
+        response: { status: 404, data: { detail: 'no encontrado' } },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 404 })
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        '[datamaq]',
+        'http:error',
+        expect.objectContaining({
+          endpoint: '/api/auth/guest',
+          metodo: 'post',
+          status: 404,
+          detalle: 'no encontrado',
+        }),
+      )
+      consoleSpy.mockRestore()
+    })
   })
 })
