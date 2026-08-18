@@ -47,7 +47,11 @@ httpClient.interceptors.response.use(
     const headers = error.response?.headers
 
     if (status === 401) {
-      window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+      const url = error.config?.url ?? ''
+      const esEndpointAuth = url === '/api/auth/login' || url === '/api/auth/guest'
+      if (!esEndpointAuth) {
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+      }
     }
 
     const retryAfterSegundos = segundosDeRetryAfter(encabezado(headers, 'retry-after'))

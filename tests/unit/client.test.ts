@@ -72,6 +72,34 @@ describe('core/http/client', () => {
       dispatchMock.mockRestore()
     })
 
+    it('no emite auth:unauthorized ante 401 del login', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+      const error = {
+        config: { url: '/api/auth/login', method: 'post' },
+        response: { status: 401, data: { detail: 'credenciales_invalidas' } },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
+      expect(dispatchMock).not.toHaveBeenCalled()
+      dispatchMock.mockRestore()
+    })
+
+    it('no emite auth:unauthorized ante 401 del endpoint guest', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+      const error = {
+        config: { url: '/api/auth/guest', method: 'post' },
+        response: { status: 401, data: { detail: 'limite_alcanzado' } },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
+      expect(dispatchMock).not.toHaveBeenCalled()
+      dispatchMock.mockRestore()
+    })
+
     it('normaliza detail array (422) a mensaje genérico', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const error = {

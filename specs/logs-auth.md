@@ -86,3 +86,28 @@ Listener `auth:unauthorized` → `logInfo('auth:unauthorized', { ruta: router.cu
 - `./scripts/pre-push.sh` termina con exit code 0.
 - ESLint, `vue-tsc --noEmit`, Prettier, `test_architecture.mjs` superados.
 - Cobertura global `>= 85%`.
+
+## 6. Refinamiento (5b) — evento `auth:unauthorized`
+
+El interceptor de `client.ts` dispara `auth:unauthorized` solo ante 401 de endpoints
+autenticados (sesión expirada). Quedan **excluidos** del dispatch los endpoints de
+autenticación explícita `/api/auth/login` y `/api/auth/guest`, donde un 401 significa
+"credenciales inválidas" o límite alcanzado, no sesión expirada.
+
+Regla de implementación:
+
+```ts
+if (status === 401) {
+  const url = error.config?.url ?? ''
+  const esEndpointAuth = url === '/api/auth/login' || url === '/api/auth/guest'
+  if (!esEndpointAuth) {
+    window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+  }
+}
+```
+
+Matriz de pruebas (ampliar `tests/unit/client.test.ts`):
+
+- 401 en `/api/auth/login` → **no** dispara `auth:unauthorized`.
+- 401 en `/api/auth/guest` → **no** dispara `auth:unauthorized`.
+- (El test existente de 401 sin `config.url` sigue disparando el evento.)
