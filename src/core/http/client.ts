@@ -69,6 +69,7 @@ httpClient.interceptors.response.use(
     }
 
     logError('http:error', {
+      baseURL: httpClient.defaults.baseURL,
       endpoint: error.config?.url,
       metodo: error.config?.method,
       status,

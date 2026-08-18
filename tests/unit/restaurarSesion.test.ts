@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
+import { ApiError } from '@/core/http/client'
 import { restaurarSesion } from '@/features/auth/services/restaurarSesion'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
@@ -42,7 +43,7 @@ describe('features/auth/services/restaurarSesion', () => {
   })
 
   it('queda anónima cuando /me rechaza (401)', async () => {
-    obtenerUsuarioActualMock.mockRejectedValue(new Error('401'))
+    obtenerUsuarioActualMock.mockRejectedValue(new ApiError('no autorizado', 401))
 
     await restaurarSesion(pinia)
 
@@ -51,12 +52,54 @@ describe('features/auth/services/restaurarSesion', () => {
   })
 
   it('loguea auth:restauracion:anonimo cuando /me rechaza', async () => {
-    obtenerUsuarioActualMock.mockRejectedValue(new Error('401'))
+    obtenerUsuarioActualMock.mockRejectedValue(new ApiError('no autorizado', 401))
     const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
 
     await restaurarSesion(pinia)
 
     expect(infoSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:anonimo', {})
     infoSpy.mockRestore()
+  })
+
+  it('queda anónima y loguea auth:restauracion:error cuando /me responde 404', async () => {
+    obtenerUsuarioActualMock.mockRejectedValue(new ApiError('Not Found', 404))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await restaurarSesion(pinia)
+
+    expect(useAuthStore(pinia).estaAutenticado).toBe(false)
+    expect(errorSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:error', {
+      status: 404,
+      detalle: 'Not Found',
+    })
+    errorSpy.mockRestore()
+  })
+
+  it('loguea auth:restauracion:error con mensaje genérico y request_id ante 500', async () => {
+    obtenerUsuarioActualMock.mockRejectedValue(
+      new ApiError('Ocurrió un error en el servidor', 500, undefined, 'req-123'),
+    )
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await restaurarSesion(pinia)
+
+    expect(errorSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:error', {
+      status: 500,
+      detalle: 'Ocurrió un error en el servidor',
+      request_id: 'req-123',
+    })
+    errorSpy.mockRestore()
+  })
+
+  it('loguea auth:restauracion:error ante error de red', async () => {
+    obtenerUsuarioActualMock.mockRejectedValue(new Error('Network Error'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await restaurarSesion(pinia)
+
+    expect(errorSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:error', {
+      detalle: 'Network Error',
+    })
+    errorSpy.mockRestore()
   })
 })

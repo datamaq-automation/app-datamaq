@@ -192,6 +192,7 @@ describe('core/http/client', () => {
           metodo: 'post',
           status: 404,
           detalle: 'no encontrado',
+          baseURL: httpClient.defaults.baseURL,
         }),
       )
       consoleSpy.mockRestore()
