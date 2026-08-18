@@ -1,0 +1,92 @@
+name: CD Deploy
+
+# Despliegue manual del build estático al VPS (rsync de dist/ + nginx).
+# Activar el trigger automático en push a main una vez que existan:
+#   - server block de nginx para el SPA (proxying de /api y /ws al backend),
+#   - secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / DEPLOY_HEALTH_URL configurados.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build de producción
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Build
+        env:
+          # Por defecto la SPA usa URLs relativas (mismo origen). Ajustar por
+          # variables de entorno del repo si se despliega en otro dominio.
+          VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
+          VITE_WS_URL: ${{ vars.VITE_WS_URL || '/ws/live' }}
+        run: npm run build
+
+      - name: Publicar artefacto dist/
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+
+  deploy:
+    name: Desplegar al VPS
+    runs-on: ubuntu-latest
+    needs: build
+    environment: production
+    concurrency:
+      group: deploy-app
+      cancel-in-progress: false
+    steps:
+      - name: Descargar artefacto dist/
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          log-public-key: false
+
+      - name: Agregar known hosts
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "$DEPLOY_SSH_PORT" -H "$DEPLOY_SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sincronizar dist/ al VPS
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq' }}
+        run: |
+          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "mkdir -p '$DEPLOY_REMOTE_DIR'"
+          rsync -az --delete \
+            -e "ssh -p $DEPLOY_SSH_PORT" \
+            dist/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR/"
+
+      - name: Verificar despliegue
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq' }}
+        run: |
+          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "test -f '$DEPLOY_REMOTE_DIR/index.html' && echo 'Deploy OK: index.html presente'"
