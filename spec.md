@@ -370,7 +370,7 @@ Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/appl
 
 **Casos de prueba de componente mínimos (Vitest + Vue Test Utils, `tests/component/`):**
 
-6. `LatestReadingCard` renderiza potencia activa, factor de potencia y energía desde props tipadas.
+6. `LatestReadingCard` renderiza potencia activa, factor de potencia y energía desde props tipadas, y tensión/amperaje en vivo por fase (R/S/T) mediante `formatearTension`/`formatearAmperaje`.
 7. `DeviceSelector` emite el cambio de dispositivo seleccionado.
 8. `DashboardView` muestra estado de conexión y error amigable ante backend caído.
 
