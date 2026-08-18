@@ -3,7 +3,6 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import { sesionExpirada } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { USUARIO_STORAGE_KEY } from '@/shared/config/constants'
 
 function respuesta(token = 'jwt-token', expiraEn = '2099-01-01T00:00:00Z') {
   return { token, expira_en: expiraEn }
@@ -11,14 +10,14 @@ function respuesta(token = 'jwt-token', expiraEn = '2099-01-01T00:00:00Z') {
 
 describe('core/types/auth — sesionExpirada', () => {
   it('indica sesión vigente y expirada según marca de tiempo', () => {
-    const sesion = { usuario: 'op', expiraEnMs: 200 }
+    const sesion = { usuario: 'op', rol: null, expiraEnMs: 200 }
     expect(sesionExpirada(sesion, 100)).toBe(false)
     expect(sesionExpirada(sesion, 200)).toBe(true)
     expect(sesionExpirada(sesion, 300)).toBe(true)
   })
 
   it('no expira cuando expiraEnMs es null (sesión restaurada)', () => {
-    const sesion = { usuario: 'op', expiraEnMs: null }
+    const sesion = { usuario: 'op', rol: null, expiraEnMs: null }
     expect(sesionExpirada(sesion, 100)).toBe(false)
   })
 })
@@ -26,15 +25,14 @@ describe('core/types/auth — sesionExpirada', () => {
 describe('features/auth/stores/authStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    sessionStorage.clear()
   })
 
-  it('inicia sesión y guarda usuario/expiraEnMs en memoria (sin token)', () => {
+  it('inicia sesión y guarda usuario/expiraEnMs en memoria con rol null (sin token ni sessionStorage)', () => {
     const store = useAuthStore()
     store.iniciarSesion('operador@planta.local', respuesta())
     expect(store.estaAutenticado).toBe(true)
     expect(store.usuario).toBe('operador@planta.local')
-    expect(sessionStorage.getItem(USUARIO_STORAGE_KEY)).toBe('operador@planta.local')
+    expect(store.rol).toBeNull()
   })
 
   it('estaAutenticado es true con sesión vigente', () => {
@@ -49,19 +47,29 @@ describe('features/auth/stores/authStore', () => {
     expect(store.estaAutenticado).toBe(false)
   })
 
-  it('cierra sesión y limpia memoria + sessionStorage', () => {
+  it('cierra sesión y limpia memoria sin tocar sessionStorage', () => {
     const store = useAuthStore()
     store.iniciarSesion('operador', respuesta())
     store.cerrarSesion()
     expect(store.estaAutenticado).toBe(false)
     expect(store.usuario).toBeNull()
-    expect(sessionStorage.getItem(USUARIO_STORAGE_KEY)).toBeNull()
+    expect(store.rol).toBeNull()
   })
 
-  it('restaura sesión sin marca de expiración local', () => {
+  it('restaura sesión con usuario y rol sin marca de expiración local', () => {
     const store = useAuthStore()
-    store.restaurarSesion('operador@planta.local')
+    store.restaurarSesion({ usuario: 'operador@planta.local', rol: 'operador' })
     expect(store.estaAutenticado).toBe(true)
     expect(store.usuario).toBe('operador@planta.local')
+    expect(store.rol).toBe('operador')
+  })
+
+  it('inicia sesión como invitado con rol invitado y expiraEnMs parseada', () => {
+    const store = useAuthStore()
+    store.iniciarSesionInvitado(respuesta('jwt-invitado', '2099-01-01T00:00:00Z'))
+    expect(store.estaAutenticado).toBe(true)
+    expect(store.usuario).toBe('invitado')
+    expect(store.rol).toBe('invitado')
+    expect(store.sesion?.expiraEnMs).toBe(Date.parse('2099-01-01T00:00:00Z'))
   })
 })

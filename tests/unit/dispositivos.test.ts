@@ -1,20 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-import { listarDispositivos } from '@/core/services/telemetry'
+import { listarDispositivos, listarPlantas } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { dispositivoValido } from '../fixtures'
+import { dispositivoValido, plantaValida } from '../fixtures'
 
 vi.mock('@/core/services/telemetry', () => ({
   listarDispositivos: vi.fn(),
+  listarPlantas: vi.fn(),
 }))
 
 const listarMock = vi.mocked(listarDispositivos)
+const plantasMock = vi.mocked(listarPlantas)
 
 describe('features/telemetria/stores/dispositivos', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     listarMock.mockReset()
+    plantasMock.mockReset()
   })
 
   it('carga catálogo y selecciona el primero', async () => {
@@ -62,5 +65,30 @@ describe('features/telemetria/stores/dispositivos', () => {
     const store = useDispositivosStore()
     await store.cargarCatalogo()
     expect(store.error).toBe('Error al cargar dispositivos')
+  })
+
+  it('cargarPlantas carga el catálogo de plantas', async () => {
+    plantasMock.mockResolvedValue([plantaValida])
+    const store = useDispositivosStore()
+    await store.cargarPlantas('org-1')
+    expect(plantasMock).toHaveBeenCalledWith('org-1')
+    expect(store.plantas).toEqual([plantaValida])
+    expect(store.error).toBeNull()
+  })
+
+  it('cargarPlantas captura error y no rompe estado', async () => {
+    plantasMock.mockRejectedValue(new Error('fallo'))
+    const store = useDispositivosStore()
+    await store.cargarPlantas()
+    expect(store.error).toBe('fallo')
+    expect(store.plantas).toEqual([])
+    expect(store.cargando).toBe(false)
+  })
+
+  it('cargarPlantas captura rechazo no-Error', async () => {
+    plantasMock.mockRejectedValue('fallo plano')
+    const store = useDispositivosStore()
+    await store.cargarPlantas()
+    expect(store.error).toBe('Error al cargar plantas')
   })
 })

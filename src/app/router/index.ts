@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import type { RolUsuario } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const router = createRouter({
@@ -17,15 +18,34 @@ const router = createRouter({
       component: () => import('@/features/telemetria/views/DashboardView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/dispositivos',
+      name: 'dispositivos',
+      component: () => import('@/features/telemetria/views/DispositivosView.vue'),
+      meta: { requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
+
+function esRol(valor: unknown): valor is RolUsuario {
+  return valor === 'admin' || valor === 'operador' || valor === 'invitado'
+}
+
+function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean {
+  if (!Array.isArray(requerido)) return true
+  const roles = requerido.filter(esRol)
+  if (roles.length === 0) return true
+  return rol !== null && roles.includes(rol)
+}
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
   const requiereAuth = to.meta.requiresAuth === true
 
   if (requiereAuth && !auth.estaAutenticado) return { name: 'login' }
+  if (requiereAuth && !tieneRolRequerido(to.meta.requiereRol, auth.rol))
+    return { name: 'dashboard' }
   if (to.name === 'login' && auth.estaAutenticado) return { name: 'dashboard' }
   return true
 })

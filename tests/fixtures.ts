@@ -1,6 +1,7 @@
 import type { Alerta } from '@/core/types/alerta'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Plan } from '@/core/types/plan'
+import type { Planta } from '@/core/types/planta'
 import type {
   AcumuladoEnergia,
   LecturaInstantanea,
@@ -38,6 +39,17 @@ export const dispositivoValido: Dispositivo = {
   esta_activo: true,
   estado: 'activo',
   visto_por_ultima_vez: null,
+  creado_en: fechaIso,
+  actualizado_en: fechaIso,
+}
+
+export const plantaValida: Planta = {
+  id: 'planta-1',
+  organizacion_id: 'org-1',
+  nombre: 'Planta Córdoba',
+  direccion: 'Av. Siempre Viva 742',
+  latitud: -31.4201,
+  longitud: -64.1888,
   creado_en: fechaIso,
   actualizado_en: fechaIso,
 }

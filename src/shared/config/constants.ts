@@ -20,5 +20,4 @@ export const HORAS_HISTORICO_DEFAULT = 24
 export const DIAS_HISTORICO_DEFAULT = 7
 
 /** Claves de persistencia local (sin secretos). */
-export const USUARIO_STORAGE_KEY = 'datamaq.usuario'
 export const TEMA_STORAGE_KEY = 'datamaq.tema'

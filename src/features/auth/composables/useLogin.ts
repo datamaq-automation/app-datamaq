@@ -3,7 +3,11 @@ import { useRouter } from 'vue-router'
 
 import { ApiError } from '@/core/http/client'
 import { LoginRequestSchema } from '@/core/schemas/auth'
-import { login, logout } from '@/core/services/auth'
+import {
+  entrarComoInvitado as entrarComoInvitadoService,
+  login,
+  logout,
+} from '@/core/services/auth'
 import type { LoginRequest } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
@@ -45,6 +49,22 @@ export function useLogin() {
     }
   }
 
+  async function entrarComoInvitado(): Promise<boolean> {
+    cargando.value = true
+    error.value = null
+    try {
+      const respuesta = await entrarComoInvitadoService()
+      auth.iniciarSesionInvitado(respuesta)
+      await router.push('/')
+      return true
+    } catch (e) {
+      error.value = mensajeDeError(e)
+      return false
+    } finally {
+      cargando.value = false
+    }
+  }
+
   async function cerrarSesion(): Promise<void> {
     try {
       await logout()
@@ -55,5 +75,5 @@ export function useLogin() {
     await router.push('/login')
   }
 
-  return { cargando, error, iniciarSesion, cerrarSesion }
+  return { cargando, error, iniciarSesion, entrarComoInvitado, cerrarSesion }
 }

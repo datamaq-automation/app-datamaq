@@ -3,12 +3,11 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import { restaurarSesion } from '@/features/auth/services/restaurarSesion'
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { USUARIO_STORAGE_KEY } from '@/shared/config/constants'
 
-const getMock = vi.hoisted(() => vi.fn())
+const obtenerUsuarioActualMock = vi.hoisted(() => vi.fn())
 
-vi.mock('@/core/http/client', () => ({
-  httpClient: { get: getMock },
+vi.mock('@/core/services/auth', () => ({
+  obtenerUsuarioActual: obtenerUsuarioActualMock,
 }))
 
 describe('features/auth/services/restaurarSesion', () => {
@@ -17,34 +16,37 @@ describe('features/auth/services/restaurarSesion', () => {
   beforeEach(() => {
     pinia = createPinia()
     setActivePinia(pinia)
-    sessionStorage.clear()
-    getMock.mockReset()
+    obtenerUsuarioActualMock.mockReset()
   })
 
-  it('restaura sesión con usuario persistido cuando el probe responde 200', async () => {
-    getMock.mockResolvedValue({ data: [] })
-    sessionStorage.setItem(USUARIO_STORAGE_KEY, 'operador@planta.local')
+  it('restaura sesión con usuario y rol cuando /me responde 200', async () => {
+    obtenerUsuarioActualMock.mockResolvedValue({
+      usuario: 'operador@planta.local',
+      rol: 'operador',
+    })
 
     await restaurarSesion(pinia)
 
-    expect(getMock).toHaveBeenCalledWith('/api/planes')
+    expect(obtenerUsuarioActualMock).toHaveBeenCalledOnce()
     expect(useAuthStore(pinia).usuario).toBe('operador@planta.local')
+    expect(useAuthStore(pinia).rol).toBe('operador')
     expect(useAuthStore(pinia).estaAutenticado).toBe(true)
   })
 
-  it('no restaura sesión cuando el probe rechaza (401)', async () => {
-    getMock.mockRejectedValue(new Error('401'))
+  it('restaura sesión con rol admin', async () => {
+    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'admin', rol: 'admin' })
 
     await restaurarSesion(pinia)
 
-    expect(useAuthStore(pinia).estaAutenticado).toBe(false)
+    expect(useAuthStore(pinia).rol).toBe('admin')
   })
 
-  it('no restaura sesión sin usuario persistido', async () => {
-    getMock.mockResolvedValue({ data: [] })
+  it('queda anónima cuando /me rechaza (401)', async () => {
+    obtenerUsuarioActualMock.mockRejectedValue(new Error('401'))
 
     await restaurarSesion(pinia)
 
     expect(useAuthStore(pinia).estaAutenticado).toBe(false)
+    expect(useAuthStore(pinia).usuario).toBeNull()
   })
 })

@@ -11,3 +11,10 @@ export const LoginResponseSchema = z.object({
     message: 'expira_en debe ser una fecha ISO parseable',
   }),
 })
+
+export const RolUsuarioSchema = z.enum(['admin', 'operador', 'invitado'])
+
+export const MeResponseSchema = z.object({
+  usuario: z.string().min(1),
+  rol: RolUsuarioSchema,
+})

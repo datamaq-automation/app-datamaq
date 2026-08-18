@@ -7,10 +7,14 @@ import BaseCard from '@/shared/ui/BaseCard.vue'
 
 const usuario = ref('')
 const contrasena = ref('')
-const { cargando, error, iniciarSesion } = useLogin()
+const { cargando, error, iniciarSesion, entrarComoInvitado } = useLogin()
 
 async function enviar(): Promise<void> {
   await iniciarSesion({ usuario: usuario.value, contrasena: contrasena.value })
+}
+
+async function entrarInvitado(): Promise<void> {
+  await entrarComoInvitado()
 }
 </script>
 
@@ -49,6 +53,15 @@ async function enviar(): Promise<void> {
 
       <BaseButton tipo="submit" :deshabilitado="cargando">
         {{ cargando ? 'Ingresando…' : 'Ingresar' }}
+      </BaseButton>
+
+      <BaseButton
+        tipo="button"
+        variante="secundario"
+        :deshabilitado="cargando"
+        @click="entrarInvitado"
+      >
+        Entrar como invitado
       </BaseButton>
     </form>
   </BaseCard>

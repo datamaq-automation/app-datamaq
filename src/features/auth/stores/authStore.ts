@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia'
 
-import type { LoginResponse, SesionUsuario } from '@/core/types/auth'
+import type { LoginResponse, MeResponse, RolUsuario, SesionUsuario } from '@/core/types/auth'
 import { sesionExpirada } from '@/core/types/auth'
-import { USUARIO_STORAGE_KEY } from '@/shared/config/constants'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -11,21 +10,28 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     estaAutenticado: (state) => state.sesion !== null && !sesionExpirada(state.sesion),
     usuario: (state) => state.sesion?.usuario ?? null,
+    rol: (state): RolUsuario | null => state.sesion?.rol ?? null,
   },
   actions: {
     iniciarSesion(usuario: string, respuesta: LoginResponse): void {
       this.sesion = {
         usuario,
+        rol: null,
         expiraEnMs: Date.parse(respuesta.expira_en),
       }
-      sessionStorage.setItem(USUARIO_STORAGE_KEY, usuario)
+    },
+    iniciarSesionInvitado(respuesta: LoginResponse): void {
+      this.sesion = {
+        usuario: 'invitado',
+        rol: 'invitado',
+        expiraEnMs: Date.parse(respuesta.expira_en),
+      }
     },
     cerrarSesion(): void {
       this.sesion = null
-      sessionStorage.removeItem(USUARIO_STORAGE_KEY)
     },
-    restaurarSesion(usuario: string): void {
-      this.sesion = { usuario, expiraEnMs: null }
+    restaurarSesion(me: MeResponse): void {
+      this.sesion = { usuario: me.usuario, rol: me.rol, expiraEnMs: null }
     },
   },
 })

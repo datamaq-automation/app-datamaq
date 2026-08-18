@@ -1,9 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { estado, iniciarSesionMock } = vi.hoisted(() => ({
+const { estado, iniciarSesionMock, entrarComoInvitadoMock } = vi.hoisted(() => ({
   estado: { cargando: false, error: null as string | null },
   iniciarSesionMock: vi.fn(),
+  entrarComoInvitadoMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/composables/useLogin', () => ({
@@ -11,6 +12,7 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
     cargando: estado.cargando,
     error: estado.error,
     iniciarSesion: iniciarSesionMock,
+    entrarComoInvitado: entrarComoInvitadoMock,
     cerrarSesion: vi.fn(),
   }),
 }))
@@ -22,6 +24,7 @@ describe('features/auth/components/LoginForm', () => {
     estado.error = null
     estado.cargando = false
     iniciarSesionMock.mockReset()
+    entrarComoInvitadoMock.mockReset()
   })
 
   it('renderiza inputs y botón de envío', () => {
@@ -50,5 +53,15 @@ describe('features/auth/components/LoginForm', () => {
     const wrapper = mount(LoginForm)
     expect(wrapper.find('button').text()).toContain('Ingresando')
     expect(wrapper.find('button').attributes('disabled')).toBeDefined()
+  })
+
+  it('renderiza botón de invitado y lo invoca al pulsarlo', async () => {
+    const wrapper = mount(LoginForm)
+    const botonInvitado = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Entrar como invitado'))
+    expect(botonInvitado).toBeTruthy()
+    await botonInvitado?.trigger('click')
+    expect(entrarComoInvitadoMock).toHaveBeenCalledTimes(1)
   })
 })

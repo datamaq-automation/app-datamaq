@@ -1,18 +1,16 @@
 import type { Pinia } from 'pinia'
 
-import { httpClient } from '@/core/http/client'
+import { obtenerUsuarioActual } from '@/core/services/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { USUARIO_STORAGE_KEY } from '@/shared/config/constants'
 
 /**
- * Restaura la sesión al arrancar: sondea un endpoint protegido.
- * La cookie HttpOnly viaja automáticamente; 200 confirma sesión activa.
+ * Restaura la sesión al arrancar mediante `GET /api/auth/me` (D-01).
+ * La cookie HttpOnly viaja automáticamente; 200 confirma sesión activa y provee usuario/rol.
  */
 export async function restaurarSesion(pinia: Pinia): Promise<void> {
   try {
-    await httpClient.get('/api/planes')
-    const usuario = sessionStorage.getItem(USUARIO_STORAGE_KEY)
-    if (usuario) useAuthStore(pinia).restaurarSesion(usuario)
+    const me = await obtenerUsuarioActual()
+    useAuthStore(pinia).restaurarSesion(me)
   } catch {
     // Sin cookie válida: la sesión queda anónima.
   }

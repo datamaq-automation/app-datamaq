@@ -6,6 +6,7 @@ import {
   listarEnergias,
   listarInstantaneas,
   listarPlanes,
+  listarPlantas,
   obtenerDispositivo,
   obtenerUltimaTelemetria,
   resolverAlerta,
@@ -17,6 +18,7 @@ import {
   dispositivoValido,
   lecturaInstantanea,
   planValido,
+  plantaValida,
   telemetriaLatest,
 } from '../fixtures'
 
@@ -42,6 +44,20 @@ describe('core/services/telemetry', () => {
     getMock.mockResolvedValue({ data: [planValido] })
     await expect(listarPlanes(true)).resolves.toEqual([planValido])
     expect(getMock).toHaveBeenCalledWith('/api/planes', { params: { solo_publicos: true } })
+  })
+
+  it('listarPlantas sin organizacion_id consulta sin params', async () => {
+    getMock.mockResolvedValue({ data: [plantaValida] })
+    await expect(listarPlantas()).resolves.toEqual([plantaValida])
+    expect(getMock).toHaveBeenCalledWith('/api/plantas', { params: undefined })
+  })
+
+  it('listarPlantas envía organizacion_id y parsea', async () => {
+    getMock.mockResolvedValue({ data: [plantaValida] })
+    await expect(listarPlantas('org-1')).resolves.toEqual([plantaValida])
+    expect(getMock).toHaveBeenCalledWith('/api/plantas', {
+      params: { organizacion_id: 'org-1' },
+    })
   })
 
   it('listarDispositivos envía planta_id y parsea', async () => {

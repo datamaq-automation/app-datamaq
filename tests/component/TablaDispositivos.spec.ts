@@ -1,0 +1,27 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import TablaDispositivos from '@/features/telemetria/components/TablaDispositivos.vue'
+import { dispositivoValido } from '../fixtures'
+
+describe('features/telemetria/components/TablaDispositivos', () => {
+  it('muestra mensaje vacío sin dispositivos', () => {
+    const wrapper = mount(TablaDispositivos, {
+      props: { dispositivos: [], seleccionadoId: null },
+    })
+    expect(wrapper.text()).toContain('Sin dispositivos')
+  })
+
+  it('renderiza columnas y emite selección al hacer clic en una fila', async () => {
+    const wrapper = mount(TablaDispositivos, {
+      props: { dispositivos: [dispositivoValido], seleccionadoId: 'dev-1' },
+    })
+    const fila = wrapper.find('tbody tr')
+    expect(fila.exists()).toBe(true)
+    expect(fila.text()).toContain(dispositivoValido.nombre)
+    expect(fila.text()).toContain(dispositivoValido.modelo)
+    expect(fila.text()).toContain(dispositivoValido.estado)
+    await fila.trigger('click')
+    expect(wrapper.emitted('seleccionar')?.[0]).toEqual(['dev-1'])
+  })
+})

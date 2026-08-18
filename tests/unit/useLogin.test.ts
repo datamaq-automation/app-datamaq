@@ -5,9 +5,10 @@ import { ApiError } from '@/core/http/client'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
-const { loginMock, logoutMock, pushMock } = vi.hoisted(() => ({
+const { loginMock, logoutMock, invitadoMock, pushMock } = vi.hoisted(() => ({
   loginMock: vi.fn(),
   logoutMock: vi.fn(),
+  invitadoMock: vi.fn(),
   pushMock: vi.fn(),
 }))
 
@@ -18,6 +19,7 @@ vi.mock('vue-router', () => ({
 vi.mock('@/core/services/auth', () => ({
   login: loginMock,
   logout: logoutMock,
+  entrarComoInvitado: invitadoMock,
 }))
 
 describe('features/auth/composables/useLogin', () => {
@@ -26,6 +28,7 @@ describe('features/auth/composables/useLogin', () => {
     sessionStorage.clear()
     loginMock.mockReset()
     logoutMock.mockReset()
+    invitadoMock.mockReset()
     pushMock.mockReset()
   })
 
@@ -138,5 +141,29 @@ describe('features/auth/composables/useLogin', () => {
 
     expect(useAuthStore().estaAutenticado).toBe(false)
     expect(pushMock).toHaveBeenCalledWith('/login')
+  })
+
+  it('entra como invitado, fija sesión invitado y navega al dashboard', async () => {
+    invitadoMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const { entrarComoInvitado } = useLogin()
+
+    const ok = await entrarComoInvitado()
+
+    expect(ok).toBe(true)
+    expect(invitadoMock).toHaveBeenCalledTimes(1)
+    expect(useAuthStore().usuario).toBe('invitado')
+    expect(useAuthStore().rol).toBe('invitado')
+    expect(pushMock).toHaveBeenCalledWith('/')
+  })
+
+  it('entrarComoInvitado muestra error 429 y no navega', async () => {
+    invitadoMock.mockRejectedValue(new ApiError('Demasiados intentos, reintentá más tarde', 429))
+    const { error, entrarComoInvitado } = useLogin()
+
+    const ok = await entrarComoInvitado()
+
+    expect(ok).toBe(false)
+    expect(error.value).toBe('Demasiados intentos, reintentá más tarde')
+    expect(pushMock).not.toHaveBeenCalled()
   })
 })

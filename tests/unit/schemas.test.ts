@@ -1,7 +1,13 @@
 import { AlertaSchema } from '@/core/schemas/alerta'
-import { LoginRequestSchema, LoginResponseSchema } from '@/core/schemas/auth'
+import {
+  LoginRequestSchema,
+  LoginResponseSchema,
+  MeResponseSchema,
+  RolUsuarioSchema,
+} from '@/core/schemas/auth'
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { PlanSchema, VisibilidadPlanSchema } from '@/core/schemas/plan'
+import { PlantaSchema } from '@/core/schemas/planta'
 import {
   AcumuladoEnergiaSchema,
   LecturaInstantaneaSchema,
@@ -18,6 +24,7 @@ import {
   lecturaInstantanea,
   mensajeWS,
   planValido,
+  plantaValida,
   telemetriaLatest,
 } from '../fixtures'
 
@@ -33,6 +40,20 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
 
   it('PlanSchema rechaza visibilidad inválida', () => {
     expect(() => PlanSchema.parse({ ...planValido, visibilidad: 'X' })).toThrow()
+  })
+
+  it('PlantaSchema acepta payload válido y null en geolocalización', () => {
+    expect(PlantaSchema.parse(plantaValida)).toEqual(plantaValida)
+    expect(
+      PlantaSchema.parse({ ...plantaValida, direccion: null, latitud: null, longitud: null }),
+    ).toMatchObject({ direccion: null, latitud: null, longitud: null })
+  })
+
+  it('PlantaSchema rechaza organizacion_id faltante y latitud no numérica', () => {
+    const { organizacion_id: _org, ...sinOrg } = plantaValida
+    expect(_org).toBe('org-1')
+    expect(() => PlantaSchema.parse(sinOrg)).toThrow()
+    expect(() => PlantaSchema.parse({ ...plantaValida, latitud: 'x' })).toThrow()
   })
 
   it('DispositivoSchema acepta payload válido y rechaza faltantes', () => {
@@ -98,5 +119,22 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       expira_en: '2026-08-17T13:00:00Z',
     })
     expect(() => LoginResponseSchema.parse({ token: '', expira_en: 'x' })).toThrow()
+  })
+
+  it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
+    for (const rol of ['admin', 'operador', 'invitado']) {
+      expect(RolUsuarioSchema.parse(rol)).toBe(rol)
+    }
+    expect(RolUsuarioSchema.safeParse('superadmin').success).toBe(false)
+    expect(RolUsuarioSchema.safeParse('').success).toBe(false)
+  })
+
+  it('MeResponseSchema acepta {usuario, rol} y rechaza rol inválido o faltante', () => {
+    expect(MeResponseSchema.parse({ usuario: 'operador', rol: 'operador' })).toEqual({
+      usuario: 'operador',
+      rol: 'operador',
+    })
+    expect(() => MeResponseSchema.parse({ usuario: 'operador', rol: 'superadmin' })).toThrow()
+    expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 })

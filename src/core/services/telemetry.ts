@@ -4,6 +4,7 @@ import { httpClient } from '@/core/http/client'
 import { AlertaSchema } from '@/core/schemas/alerta'
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { PlanSchema } from '@/core/schemas/plan'
+import { PlantaSchema } from '@/core/schemas/planta'
 import {
   AcumuladoEnergiaSchema,
   LecturaInstantaneaSchema,
@@ -12,6 +13,7 @@ import {
 import type { Alerta } from '@/core/types/alerta'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Plan } from '@/core/types/plan'
+import type { Planta } from '@/core/types/planta'
 import type {
   AcumuladoEnergia,
   LecturaInstantanea,
@@ -35,6 +37,12 @@ export async function listarDispositivos(plantaId?: string): Promise<Dispositivo
   const params = plantaId ? { planta_id: plantaId } : undefined
   const { data } = await httpClient.get<unknown>('/api/dispositivos', { params })
   return z.array(DispositivoSchema).parse(data)
+}
+
+export async function listarPlantas(organizacionId?: string): Promise<Planta[]> {
+  const params = organizacionId ? { organizacion_id: organizacionId } : undefined
+  const { data } = await httpClient.get<unknown>('/api/plantas', { params })
+  return z.array(PlantaSchema).parse(data)
 }
 
 export async function obtenerDispositivo(deviceId: string): Promise<Dispositivo> {
