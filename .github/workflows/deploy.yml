@@ -1,10 +1,11 @@
 name: CD Deploy
 
-# Despliegue manual del build estático al VPS (rsync de dist/ + nginx).
-# Activar el trigger automático en push a main una vez que existan:
-#   - server block de nginx para el SPA (proxying de /api y /ws al backend),
-#   - secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / DEPLOY_HEALTH_URL configurados.
+# Despliegue del build estático al VPS (rsync de dist/ + nginx).
+# Trigger automático en push a main + manual (workflow_dispatch).
+# Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -73,7 +74,7 @@ jobs:
           DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
           DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
           DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq' }}
+          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq/dist' }}
         run: |
           ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
             "mkdir -p '$DEPLOY_REMOTE_DIR'"
@@ -86,7 +87,7 @@ jobs:
           DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
           DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
           DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq' }}
+          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq/dist' }}
         run: |
           ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
             "test -f '$DEPLOY_REMOTE_DIR/index.html' && echo 'Deploy OK: index.html presente'"

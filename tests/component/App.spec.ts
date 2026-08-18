@@ -79,4 +79,9 @@ describe('App', () => {
     await wrapper.find('header button').trigger('click')
     expect(cerrarSesionMock).toHaveBeenCalled()
   })
+
+  it('renderiza el badge de versión', () => {
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('.version-badge').exists()).toBe(true)
+  })
 })

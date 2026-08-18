@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import VersionBadge from '@/shared/ui/VersionBadge.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -70,5 +71,6 @@ const mostrarCabecera = computed(() => {
         <p class="mt-2 text-xs text-dm-text-muted opacity-60">© 2026 DataMaq</p>
       </div>
     </footer>
+    <VersionBadge />
   </div>
 </template>
