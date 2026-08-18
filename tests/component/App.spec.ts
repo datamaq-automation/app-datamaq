@@ -84,4 +84,13 @@ describe('App', () => {
     const wrapper = mount(App, { global: { stubs } })
     expect(wrapper.find('.version-badge').exists()).toBe(true)
   })
+
+  it('el logo del header enlaza al sitio institucional con sesión activa', () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    const logo = wrapper.find('header a[aria-label="DataMaq, sitio institucional"]')
+    expect(logo.exists()).toBe(true)
+    expect(logo.attributes('href')).toBe('https://datamaq.com.ar')
+    expect(logo.attributes('target')).toBeUndefined()
+  })
 })

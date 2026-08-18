@@ -1,9 +1,9 @@
 # SRS-SPECS: app-datamaq — Telemetría Industrial WebApp (SSOT & Especificación del Sistema — Frontend SPA)
 
 > **Documento:** `spec.md`
-> **Versión:** `1.3.0`
+> **Versión:** `1.4.0`
 > **Estado:** `aprobado`
-> **Fecha:** `2026-08-17`
+> **Fecha:** `2026-08-18`
 > **Autor(es):** `DataMaq — Agustín Bustos (CEO)`
 > **Repositorio / Módulo:** `proyectos_software/app-datamaq`
 > **Tipo de Aplicación:** Frontend puro (SPA) — consume `datamaq-telemetry` mediante HTTP + WebSocket; sin SSR ni backend embebido.
@@ -23,11 +23,11 @@
 
 ### 1.2. Pilares de Valor de la Solución
 
-| Pilar                                    | Enfoque                                                                                    | Implementación en este Sistema                                                                                                                                                                                                                        |
-| :--------------------------------------- | :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Experiencia & Interfaz de Usuario** | Navegación fluida, responsive y accesible (a11y) sobre la SPA.                             | Dashboard de telemetría con tarjetas de última lectura, gráficos de histórico y stream en vivo vía WebSocket; login y selector de dispositivo accesibles por teclado (WCAG AA).                                                                       |
-| **2. Estado & Lógica de Presentación**   | Consumo de APIs, normalización de datos, estado global (Pinia) y validación de DTOs (Zod). | Cliente Axios tipado + validación Zod de los DTOs del backend antes de ingresar a stores Pinia (`session`, `dispositivos`, `telemetria`, `alertas`).                                                                                                  |
-| **3. Impacto Económico & ROI**           | Conversión, retención o eficiencia operativa del usuario final.                            | Vitrina viva ("Máquinas + Datos + Dinero"): telemetría pública real (plan Gratuito) para prospectos y aislamiento privado por cliente (planes Privado y Predios) que habilita la escalera de monetización (instalación, análisis, integración Xubio). |
+| Pilar                                    | Enfoque                                                                                         | Implementación en este Sistema                                                                                                                                                                                                                        |
+| :--------------------------------------- | :---------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Experiencia & Interfaz de Usuario** | Navegación fluida, responsive y accesible (a11y) sobre la SPA; flujo bidireccional sitio ⇄ app. | Dashboard de telemetría con tarjetas de última lectura, gráficos de histórico y stream en vivo vía WebSocket; login y selector de dispositivo accesibles por teclado (WCAG AA).                                                                       |
+| **2. Estado & Lógica de Presentación**   | Consumo de APIs, normalización de datos, estado global (Pinia) y validación de DTOs (Zod).      | Cliente Axios tipado + validación Zod de los DTOs del backend antes de ingresar a stores Pinia (`session`, `dispositivos`, `telemetria`, `alertas`).                                                                                                  |
+| **3. Impacto Económico & ROI**           | Conversión, retención o eficiencia operativa del usuario final.                                 | Vitrina viva ("Máquinas + Datos + Dinero"): telemetría pública real (plan Gratuito) para prospectos y aislamiento privado por cliente (planes Privado y Predios) que habilita la escalera de monetización (instalación, análisis, integración Xubio). |
 
 ### 1.3. Coordinación Operativa, Roles & Seguridad
 
@@ -41,17 +41,17 @@
 
 ### 2.1. Matriz del Business Model Canvas
 
-| Bloque Canvas                       | Definición Estratégica                                                                             | Componentes Clave en el Software                                                                                  |
-| :---------------------------------- | :------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
-| **1. Socios Clave (KP)**            | Backend `datamaq-telemetry` (API REST + MQTT), fabricante Powermeter SAS, UNPAZ / IPAC / ISFT 199. | Cliente HTTP hacia `GET /api/*` y stream `WS /ws/live`.                                                           |
-| **2. Actividades Clave (KA)**       | Renderizado de telemetría, consumo de API, estado distribuido, soporte.                            | `features/telemetria` (dashboard, selector, gráficos, stream) y `features/auth` (login).                          |
-| **3. Recursos Clave (KR)**          | Design system UI, tipos de dominio, schemas de validación.                                         | `shared/ui/` (componentes base), `core/types/`, `core/schemas/`.                                                  |
-| **4. Propuesta de Valor (VP)**      | Telemetría energética en tiempo real sin simuladores ("vitrina pública real").                     | Dashboard en vivo, históricos instantaneous/energy, alertas abiertas/resueltas.                                   |
-| **5. Relación con Clientes (CR)**   | Autoservicio + alertas automáticas + soporte dedicado.                                             | Stream WebSocket con reconnect, toasts de alertas, estado de conexión.                                            |
-| **6. Canales de Distribución (CH)** | Web responsive (cloud).                                                                            | Vue Router 4 con rutas protegidas (`/login` pública, `/` dashboard).                                              |
-| **7. Segmentos de Clientes (CS)**   | PyMEs industriales GBA Norte, predios subdivididos, sub-metering.                                  | Guardias de ruta por sesión; aislamiento de datos por dispositivo/planta (backend).                               |
-| **8. Estructura de Costos (CS)**    | Opex ultraliviano (VPS DonWeb), control de SEM.                                                    | Code-splitting por ruta, bundle < 250 kB gzip, caché eficiente.                                                   |
-| **9. Fuentes de Ingresos (RS)**     | Instalación (5a), análisis (5b), integración Xubio (5c), financiamiento BAPRO.                     | La SPA habilita la escalera freemium (Gratuito público → Privado → Predios); sin pasarela de pago (cobro manual). |
+| Bloque Canvas                       | Definición Estratégica                                                                             | Componentes Clave en el Software                                                                                                                             |
+| :---------------------------------- | :------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Socios Clave (KP)**            | Backend `datamaq-telemetry` (API REST + MQTT), fabricante Powermeter SAS, UNPAZ / IPAC / ISFT 199. | Cliente HTTP hacia `GET /api/*` y stream `WS /ws/live`.                                                                                                      |
+| **2. Actividades Clave (KA)**       | Renderizado de telemetría, consumo de API, estado distribuido, soporte.                            | `features/telemetria` (dashboard, selector, gráficos, stream) y `features/auth` (login).                                                                     |
+| **3. Recursos Clave (KR)**          | Design system UI, tipos de dominio, schemas de validación.                                         | `shared/ui/` (componentes base), `core/types/`, `core/schemas/`.                                                                                             |
+| **4. Propuesta de Valor (VP)**      | Telemetría energética en tiempo real sin simuladores ("vitrina pública real").                     | Dashboard en vivo, históricos instantaneous/energy, alertas abiertas/resueltas.                                                                              |
+| **5. Relación con Clientes (CR)**   | Autoservicio + alertas automáticas + soporte dedicado.                                             | Stream WebSocket con reconnect, toasts de alertas, estado de conexión.                                                                                       |
+| **6. Canales de Distribución (CH)** | Web responsive (cloud).                                                                            | Vue Router 4 con rutas protegidas (`/login` pública, `/` dashboard); logo → sitio institucional y retorno en `/login` vía `SITIO_URL` (flujo bidireccional). |
+| **7. Segmentos de Clientes (CS)**   | PyMEs industriales GBA Norte, predios subdivididos, sub-metering.                                  | Guardias de ruta por sesión; aislamiento de datos por dispositivo/planta (backend).                                                                          |
+| **8. Estructura de Costos (CS)**    | Opex ultraliviano (VPS DonWeb), control de SEM.                                                    | Code-splitting por ruta, bundle < 250 kB gzip, caché eficiente.                                                                                              |
+| **9. Fuentes de Ingresos (RS)**     | Instalación (5a), análisis (5b), integración Xubio (5c), financiamiento BAPRO.                     | La SPA habilita la escalera freemium (Gratuito público → Privado → Predios); sin pasarela de pago (cobro manual).                                            |
 
 ### 2.2. Organigrama Operativo / Gobernanza de Agentes IA
 
@@ -89,6 +89,7 @@
 - **FR-05 - Accesibilidad & Responsive:** La interfaz debe cumplir WCAG 2.1 AA y renderizarse correctamente en breakpoints móvil (≤ 640 px), tablet (≤ 1024 px) y desktop.
 - **FR-06 - Dashboard en Vivo (WebSocket):** El sistema debe suscribirse a `WS /ws/live`, parsear el mensaje `{"topic", "data", "received_at"}`, actualizar el estado de telemetría en tiempo real y reconectar con backoff exponencial ante desconexiones. `data` es el payload MQTT **crudo** (sin normalizar): la SPA debe normalizarlo a `LecturaInstantaneaDTO`/`AcumuladoEnergiaDTO` mediante un normalizador dedicado en `core/services/websocket.ts`. Subtópicos MQTT verificados: `inst` (instantánea), `acc`/`energyio` (energía), `status`, `event`. El topic tiene forma `datamaq/{...}/{mac}/{subtopico}`; el `device_id` se obtiene del topic (`partes[2]`) o del payload.
 - **FR-07 - Históricos de Potencia y Energía:** El sistema debe graficar `GET /api/telemetria/instantaneous/{device_id}` (ventana de horas) y `GET /api/telemetria/energy/{device_id}` (ventana de días) para el dispositivo seleccionado.
+- **FR-08 - Navegación Bidireccional Sitio ⇄ App:** La SPA debe ofrecer camino de retorno al sitio institucional `https://datamaq.com.ar` para cerrar el ciclo con `www-datamaq` (que ya enlaza a la app vía CTA "Ver demo en vivo", navbar "Ir a la App" y redirect 301 `GET /monitoreo`). La URL vive en la constante pública `SITIO_URL` de `shared/config/constants.ts` (marca, no `VITE_*`); prohibido hardcodearla en componentes (Regla 6 §4.4). En las vistas autenticadas (`/`, `/dispositivos`, `/perfil`) el brand/logo del header (`App.vue`) enlaza a `SITIO_URL` en la misma pestaña (sin `target="_blank"`) con `aria-label` descriptivo. En `/login` (público, sin header) `LoginView.vue` muestra un enlace de retorno "Volver a datamaq.com.ar" a `SITIO_URL`. El footer mínimo no incorpora enlace (no-objetivo).
 
 ### 3.2. Requisitos No Funcionales (NFR)
 
@@ -228,6 +229,7 @@
 - **Variables de la WebApp (`.env.example`):**
   - `VITE_API_URL=http://localhost:8000` — base URL de `datamaq-telemetry` (REST).
   - `VITE_WS_URL=ws://localhost:8000/ws/live` — endpoint del stream WebSocket.
+- **Constante de marca (no `VITE_*`):** `SITIO_URL` en `shared/config/constants.ts` = `https://datamaq.com.ar` (sitio institucional). Es marca, no infraestructura de entorno; por eso no usa `VITE_*`.
 
 #### B. `vite.config.ts` (alias `@/` → `src/` + proxy dev)
 
@@ -286,7 +288,7 @@ export default defineConfig({
 5. **Controladores/Componentes Delgados (_Thin Views_):**
    - Las vistas (`views/`) no contienen lógica de negocio; delegan en composables, stores y servicios de `core/`.
 6. **Gobernanza Antialucinación de Parámetros Críticos:**
-   - URLs de APIs (`VITE_API_URL`, `VITE_WS_URL`), timeouts y constantes de integración provienen de variables `VITE_*` (públicas) o de configuración en `shared/config/`, nunca hardcodeadas.
+   - URLs de APIs (`VITE_API_URL`, `VITE_WS_URL`), timeouts y constantes de integración provienen de variables `VITE_*` (públicas) o de configuración en `shared/config/`, nunca hardcodeadas. Ejemplo: la URL del sitio institucional se expone como `SITIO_URL` en `shared/config/constants.ts` (marca), no quemada en los componentes.
 7. **Cero Secretos en el Cliente:**
    - Prohibido hardcodear tokens, API keys privadas o credenciales en `src/`. El bundle cliente solo expone lo estrictamente público.
 
@@ -367,12 +369,15 @@ Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/appl
 8. `http/client` — sin inyección de `Authorization` (la cookie viaja sola); interceptor response emite `auth:unauthorized` ante `401`; normaliza `detail` string y array (422) sin crash; expone `retryAfterSegundos` ante `429` (header `Retry-After`) y `requestId` ante `≥500` (header `X-Request-ID`) con mensaje genérico "Ocurrió un error en el servidor".
 9. `composables/useLogin` — delega en el servicio; éxito navega a `/`; 401/403/422/429 muestran mensaje amigable y no navegan; `cerrarSesion` llama `logout()` (tolerando fallo de red) y luego limpia y navega a `/login`; credenciales vacías se rechazan sin llamar al servicio.
 10. `services/restaurarSesion` — sondea `GET /api/auth/me` (D-01): con `200` restaura la sesión `{usuario, rol}`; con `401` (`ApiError`) deja la sesión anónima y loguea `auth:restauracion:anonimo`; con cualquier otro error (`404`, `≥500`, red) deja la sesión anónima y loguea `auth:restauracion:error` con `{status, detalle, request_id}`.
+11. `shared/config/constants` — `SITIO_URL` es exactamente `'https://datamaq.com.ar'` (constante pública de marca).
 
 **Casos de prueba de componente mínimos (Vitest + Vue Test Utils, `tests/component/`):**
 
 6. `LatestReadingCard` renderiza potencia activa, factor de potencia y energía desde props tipadas, y tensión/amperaje en vivo por fase (R/S/T) mediante `formatearTension`/`formatearAmperaje`.
 7. `DeviceSelector` emite el cambio de dispositivo seleccionado.
 8. `DashboardView` muestra estado de conexión y error amigable ante backend caído.
+9. `App` — con sesión autenticada, el brand/logo del header renderiza un `<a>` con `href === SITIO_URL` y `aria-label` descriptivo (navegación al sitio institucional en la misma pestaña, sin `target`).
+10. `LoginView` — renderiza un enlace "Volver a datamaq.com.ar" con `href === SITIO_URL` hacia el sitio institucional.
 
 **Casos E2E mínimos (Playwright, `tests/e2e/`):**
 
@@ -418,3 +423,7 @@ La tabla §5.5 fue contrastada contra el código real del backend (`src/applicat
 ```
 
 El normalizador de la SPA debe: extraer `device_id` del topic (`partes[2]`) o del payload; mapear `f[]` a `fase_r/s/t` (claves cortas `v/i/p/q/s/pf` o largas `voltage_V/current_A/...`); extraer `timestamp/t/time`; sumar totales si faltan; retornar `null` ante payload irreconocible.
+
+### Coordinación bidireccional con `www-datamaq`
+
+El ciclo sitio ⇄ app (FR-08) se coordina con `www-datamaq` (FastAPI + Jinja2, `datamaq.com.ar`), que ya enlaza a la SPA en tres puntos: CTA "Ver demo en vivo" (`data/content/home_sections.yaml`, `live_demo_href`), navbar "Ir a la App" y redirect 301 `GET /monitoreo` → `APP_DATAMAQ_URL` (`specs/desacoplamiento-spa.md`). El lado institucional NO se modifica en este repositorio; su posible anti-drift (`pricing.live_demo_href` hardcodeado) se delega al repo `www-datamaq` con su propio proceso SDD.

@@ -1,9 +1,9 @@
 # SPEC — Replicar el estilo visual de `www-datamaq` en `app-datamaq` (SPA)
 
 > **Documento:** `specs/replica-estilo-www.md`
-> **Versión:** `1.0.0`
+> **Versión:** `1.1.0`
 > **Estado:** `aprobado`
-> **Fecha:** `2026-08-17`
+> **Fecha:** `2026-08-18`
 > **Autor:** DataMaq — Agustín Bustos (CEO)
 > **Referencia:** `spec.md` (documento maestro §4.1, §5.5)
 
@@ -102,13 +102,13 @@ El "dominio" de esta spec es la paleta y los tokens de diseño. Se definen en
 
 - Raíz: `app-shell min-h-screen bg-dm-bg-0 text-dm-text-0`.
 - `a.skip-link` → `#contenido-principal` (accesibilidad WCAG).
-- Header (solo autenticado en `/`): `app-header sticky top-0 z-40 border-b border-dm-text-0/10 bg-dm-bg-0/80 backdrop-blur-md`, con brand (icono circular `bg-dm-accent/15 text-dm-accent` + "DataMaq") y CTA `BaseButton variante="secundario"` (Salir).
+- Header (solo autenticado en `/`, `/dispositivos`, `/perfil`): `app-header sticky top-0 z-40 border-b border-dm-text-0/10 bg-dm-bg-0/80 backdrop-blur-md`, con brand (icono circular `bg-dm-accent/15 text-dm-accent` + "DataMaq") que enlaza a `SITIO_URL` (`<a :href="SITIO_URL">`, misma pestaña, sin `target`, `aria-label="DataMaq, sitio institucional"`) y CTA `BaseButton variante="secundario"` (Salir). Ver `specs/navegacion-bidireccional.md` (FR-08).
 - `<main id="contenido-principal">`.
-- Footer mínimo: `app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-6` (marca + tagline "Telemetría industrial en tiempo real" + copyright).
+- Footer mínimo: `app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-6` (marca + tagline "Telemetría industrial en tiempo real" + copyright). Sin enlace al sitio institucional (no-objetivo de FR-08).
 
 ### 3.5. Vistas y componentes de `features`
 
-- `auth/views/LoginView.vue`: fondo tema (`bg-dm-bg-0`), título `text-dm-text-0`.
+- `auth/views/LoginView.vue`: fondo tema (`bg-dm-bg-0`), título `text-dm-text-0`; enlace de retorno "Volver a datamaq.com.ar" a `SITIO_URL` (`text-dm-text-muted hover:text-dm-text-0`). Ver `specs/navegacion-bidireccional.md` (FR-08).
 - `auth/components/LoginForm.vue`: labels `text-dm-text-muted`, inputs estilo `form-control` (bg `dm-surface-1`, borde `dm-border-0`, focus ring `dm-primary`), error `text-dm-danger`.
 - `telemetria/views/DashboardView.vue`: badge conexión `dm-success`/`dm-danger`; error box tema.
 - `telemetria/components/LatestReadingCard.vue`: tarjeta tema (mismos estilos que `BaseCard`), texto `dm-text-0` / `dm-text-muted`.
@@ -127,6 +127,7 @@ El "dominio" de esta spec es la paleta y los tokens de diseño. Se definen en
 | T2  | component | `tests/component/BaseButton.spec.ts` | **Dado** `BaseButton` con `variante="peligro"`, **cuando** se monta, **entonces** su clase contiene `bg-dm-danger`.                                                                                                                                                                                                                                  |
 | T3  | component | `tests/component/BaseBadge.spec.ts`  | **Dado** `BaseBadge` sin variante, **entonces** contiene `bg-dm-text-0/10`; **dado** `variante="peligro"`, **entonces** contiene `bg-dm-danger/15`.                                                                                                                                                                                                  |
 | T4  | component | `tests/component/App.spec.ts`        | **Dado** `App` montado sin sesión, **entonces** existe `a.skip-link` y `footer` (footer siempre visible).                                                                                                                                                                                                                                            |
+| T5  | component | `tests/component/App.spec.ts`        | **Dado** `App` montado con sesión autenticada, **entonces** el brand del header es un `<a>` con `href === SITIO_URL` (misma pestaña, sin `target`).                                                                                                                                                                                                  |
 
 ---
 

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { SITIO_URL } from '@/shared/config/constants'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
 
@@ -26,9 +27,9 @@ const mostrarCabecera = computed(() => {
     >
       <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4">
         <a
-          href="/"
+          :href="SITIO_URL"
           class="inline-flex items-center gap-2 font-extrabold tracking-wide text-dm-text-0 no-underline"
-          aria-label="DataMaq, inicio"
+          aria-label="DataMaq, sitio institucional"
         >
           <span
             class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-dm-accent/15 text-dm-accent"

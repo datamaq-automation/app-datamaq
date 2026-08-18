@@ -1,5 +1,8 @@
 /** Constantes públicas de configuración de UI e integración. */
 
+/** Sitio institucional de marca (flujo bidireccional sitio ⇄ app, FR-08). */
+export const SITIO_URL = 'https://datamaq.com.ar'
+
 export const API_URL = import.meta.env.VITE_API_URL ?? ''
 export const WS_URL = import.meta.env.VITE_WS_URL ?? '/ws/live'
 

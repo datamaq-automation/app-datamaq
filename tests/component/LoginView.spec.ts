@@ -9,4 +9,11 @@ describe('features/auth/views/LoginView', () => {
     expect(wrapper.find('h1').text()).toBe('DataMaq')
     expect(wrapper.findComponent({ name: 'LoginForm' }).exists()).toBe(true)
   })
+
+  it('renderiza enlace de retorno al sitio institucional', () => {
+    const wrapper = shallowMount(LoginView)
+    const link = wrapper.find('a[href="https://datamaq.com.ar"]')
+    expect(link.exists()).toBe(true)
+    expect(link.text()).toBe('Volver a datamaq.com.ar')
+  })
 })
