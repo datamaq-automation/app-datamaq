@@ -1,4 +1,5 @@
 import {
+  formatearAmperaje,
   formatearEnergia,
   formatearFactorPotencia,
   formatearFecha,
@@ -28,6 +29,11 @@ describe('shared/utils/format', () => {
   it('formatearTension maneja null y valor', () => {
     expect(formatearTension(null)).toBe('—')
     expect(formatearTension(223.44)).toBe('223.4 V')
+  })
+
+  it('formatearAmperaje maneja null y valor', () => {
+    expect(formatearAmperaje(null)).toBe('—')
+    expect(formatearAmperaje(1.2)).toBe('1.20 A')
   })
 
   it('formatearFecha maneja null, fechas inválidas y válidas', () => {
