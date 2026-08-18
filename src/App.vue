@@ -10,7 +10,10 @@ const auth = useAuthStore()
 const route = useRoute()
 const { cerrarSesion } = useLogin()
 
-const mostrarCabecera = computed(() => auth.estaAutenticado && route.name === 'dashboard')
+const mostrarCabecera = computed(() => {
+  if (!auth.estaAutenticado) return false
+  return route.name === 'dashboard' || route.name === 'dispositivos' || route.name === 'perfil'
+})
 </script>
 
 <template>
@@ -34,6 +37,26 @@ const mostrarCabecera = computed(() => auth.estaAutenticado && route.name === 'd
           </span>
           <span>DataMaq</span>
         </a>
+        <nav class="flex items-center gap-4" aria-label="Navegación principal">
+          <RouterLink
+            to="/"
+            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
+          >
+            Dashboard
+          </RouterLink>
+          <RouterLink
+            to="/dispositivos"
+            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
+          >
+            Dispositivos
+          </RouterLink>
+          <RouterLink
+            to="/perfil"
+            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
+          >
+            Mi cuenta
+          </RouterLink>
+        </nav>
         <BaseButton variante="secundario" @click="cerrarSesion">Salir</BaseButton>
       </div>
     </header>

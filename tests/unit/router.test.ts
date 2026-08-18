@@ -56,6 +56,17 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('dispositivos')
   })
 
+  it('redirige a login si no hay sesión en /perfil', async () => {
+    await router.push('/perfil')
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+
+  it('permite /perfil con sesión vigente (cualquier rol)', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'invitado', rol: 'invitado' })
+    await router.push('/perfil')
+    expect(router.currentRoute.value.name).toBe('perfil')
+  })
+
   it('redirige login a dashboard con sesión vigente', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     await router.push('/login')

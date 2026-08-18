@@ -24,6 +24,12 @@ const router = createRouter({
       component: () => import('@/features/telemetria/views/DispositivosView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/perfil',
+      name: 'perfil',
+      component: () => import('@/features/auth/views/PerfilView.vue'),
+      meta: { requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

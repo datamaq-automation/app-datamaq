@@ -1,8 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { defineComponent, h } from 'vue'
 
-const { cerrarSesionMock } = vi.hoisted(() => ({ cerrarSesionMock: vi.fn() }))
+const { cerrarSesionMock, routeState } = vi.hoisted(() => ({
+  cerrarSesionMock: vi.fn(),
+  routeState: { name: 'dashboard' as string | symbol | null | undefined },
+}))
 
 vi.mock('@/features/auth/composables/useLogin', () => ({
   useLogin: () => ({
@@ -14,40 +18,64 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
 }))
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ name: 'dashboard' }),
+  useRoute: () => routeState,
   useRouter: () => ({ push: vi.fn() }),
 }))
 
 import App from '@/App.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
+const stubs = {
+  RouterView: true,
+  RouterLink: defineComponent({
+    props: { to: { type: [String, Object], default: undefined } },
+    setup(_props, { slots }) {
+      return () => h('a', null, slots.default?.())
+    },
+  }),
+}
+
 describe('App', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
     cerrarSesionMock.mockReset()
+    routeState.name = 'dashboard'
   })
 
   it('no muestra cabecera sin sesión', () => {
-    const wrapper = mount(App, { global: { stubs: { RouterView: true } } })
+    const wrapper = mount(App, { global: { stubs } })
     expect(wrapper.find('header').exists()).toBe(false)
   })
 
   it('renderiza skip-link y footer siempre', () => {
-    const wrapper = mount(App, { global: { stubs: { RouterView: true } } })
+    const wrapper = mount(App, { global: { stubs } })
     expect(wrapper.find('a.skip-link').exists()).toBe(true)
     expect(wrapper.find('footer').exists()).toBe(true)
   })
 
   it('muestra cabecera con sesión activa', () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    const wrapper = mount(App, { global: { stubs: { RouterView: true } } })
+    const wrapper = mount(App, { global: { stubs } })
     expect(wrapper.find('header').exists()).toBe(true)
+  })
+
+  it('muestra cabecera en /perfil con sesión activa', () => {
+    routeState.name = 'perfil'
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('header').exists()).toBe(true)
+  })
+
+  it('muestra enlace Mi cuenta en la cabecera', () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('header').text()).toContain('Mi cuenta')
   })
 
   it('llama cerrarSesion al pulsar Salir', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    const wrapper = mount(App, { global: { stubs: { RouterView: true } } })
+    const wrapper = mount(App, { global: { stubs } })
     await wrapper.find('header button').trigger('click')
     expect(cerrarSesionMock).toHaveBeenCalled()
   })
