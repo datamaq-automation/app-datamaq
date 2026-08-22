@@ -111,19 +111,19 @@ const filas = computed(() => {
 
 <template>
   <div class="overflow-x-auto">
-    <table class="w-full text-center text-sm">
+    <table class="w-full min-w-105 text-center text-sm">
       <thead>
         <tr class="text-xs uppercase text-dm-text-muted">
-          <th scope="col" class="py-1">Fase</th>
-          <th scope="col" class="py-1">Tensión</th>
-          <th scope="col" class="py-1">Amperaje</th>
-          <th scope="col" class="py-1">Pot. Activa</th>
-          <th scope="col" class="py-1">Pot. Reactiva</th>
+          <th scope="col" class="px-2 py-1 whitespace-nowrap">Fase</th>
+          <th scope="col" class="px-2 py-1 whitespace-nowrap">Tensión</th>
+          <th scope="col" class="px-2 py-1 whitespace-nowrap">Amperaje</th>
+          <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Activa</th>
+          <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Reactiva</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="fila in filas" :key="fila.nombre" class="border-t border-dm-text-0/10">
-          <td class="py-2 font-semibold text-dm-text-0">
+          <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
             <div class="flex items-center justify-center">
               <span
                 class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
@@ -134,10 +134,13 @@ const filas = computed(() => {
               </span>
             </div>
           </td>
-          <td :data-test="`tension-${fila.nombre}`" class="py-2 font-bold text-dm-text-0">
+          <td
+            :data-test="`tension-${fila.nombre}`"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+          >
             {{ fila.tension }}
           </td>
-          <td class="py-2 font-bold text-dm-text-0">
+          <td class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0">
             <div class="flex items-center justify-center gap-1.5">
               <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
               <span
@@ -166,10 +169,16 @@ const filas = computed(() => {
               </span>
             </div>
           </td>
-          <td :data-test="`potencia-activa-${fila.nombre}`" class="py-2 font-bold text-dm-text-0">
+          <td
+            :data-test="`potencia-activa-${fila.nombre}`"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+          >
             {{ fila.potenciaActiva }}
           </td>
-          <td :data-test="`potencia-reactiva-${fila.nombre}`" class="py-2 font-bold text-dm-text-0">
+          <td
+            :data-test="`potencia-reactiva-${fila.nombre}`"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+          >
             {{ fila.potenciaReactiva }}
           </td>
         </tr>
