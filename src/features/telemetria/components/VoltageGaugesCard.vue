@@ -206,14 +206,14 @@ const clasesEstado = {
               :d="arcPeligroBajo"
               fill="none"
               stroke-width="8"
-              class="stroke-dm-danger/70"
+              class="stroke-dm-danger"
               stroke-linecap="butt"
             />
             <path
               :d="arcAdvertenciaBajo"
               fill="none"
               stroke-width="8"
-              class="stroke-dm-warning/80"
+              class="stroke-dm-warning"
               stroke-linecap="butt"
             />
             <path
@@ -227,14 +227,14 @@ const clasesEstado = {
               :d="arcAdvertenciaAlto"
               fill="none"
               stroke-width="8"
-              class="stroke-dm-warning/80"
+              class="stroke-dm-warning"
               stroke-linecap="butt"
             />
             <path
               :d="arcPeligroAlto"
               fill="none"
               stroke-width="8"
-              class="stroke-dm-danger/70"
+              class="stroke-dm-danger"
               stroke-linecap="butt"
             />
 
