@@ -72,19 +72,13 @@ function describeArc(
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
 }
 
-// Franjas de color sincronizadas con backend (180..260 V)
-const arcPeligroBajo = describeArc(
+// Arcos con degradé y zonas normativas ENRE (180..260 V)
+const arcFondo = describeArc(100, 100, 78, voltajeAAngulo(MIN_V), voltajeAAngulo(MAX_V))
+const arcSubtension = describeArc(
   100,
   100,
   78,
   voltajeAAngulo(MIN_V),
-  voltajeAAngulo(UMBRAL_CRITICO_BAJO),
-)
-const arcAdvertenciaBajo = describeArc(
-  100,
-  100,
-  78,
-  voltajeAAngulo(UMBRAL_CRITICO_BAJO),
   voltajeAAngulo(UMBRAL_ENRE_MIN),
 )
 const arcOptimo = describeArc(
@@ -94,20 +88,28 @@ const arcOptimo = describeArc(
   voltajeAAngulo(UMBRAL_ENRE_MIN),
   voltajeAAngulo(UMBRAL_ENRE_MAX),
 )
-const arcAdvertenciaAlto = describeArc(
+const arcSobretension = describeArc(
   100,
   100,
   78,
   voltajeAAngulo(UMBRAL_ENRE_MAX),
-  voltajeAAngulo(UMBRAL_CRITICO_ALTO),
-)
-const arcPeligroAlto = describeArc(
-  100,
-  100,
-  78,
-  voltajeAAngulo(UMBRAL_CRITICO_ALTO),
   voltajeAAngulo(MAX_V),
 )
+
+// Coordenadas para degradés lineales orientados por tramo
+const gradSubtensionCoords = {
+  x1: polarToCartesian(100, 100, 78, voltajeAAngulo(MIN_V)).x.toFixed(2),
+  y1: polarToCartesian(100, 100, 78, voltajeAAngulo(MIN_V)).y.toFixed(2),
+  x2: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MIN)).x.toFixed(2),
+  y2: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MIN)).y.toFixed(2),
+}
+
+const gradSobretensionCoords = {
+  x1: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MAX)).x.toFixed(2),
+  y1: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MAX)).y.toFixed(2),
+  x2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V)).x.toFixed(2),
+  y2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V)).y.toFixed(2),
+}
 
 // Marcas de escala principales simétricas (cada 20 V)
 const marcasPrincipales = [180, 200, 220, 240, 260].map((v) => {
@@ -258,6 +260,36 @@ const clasesEstado = {
                 <stop offset="0%" stop-color="currentColor" stop-opacity="0.06" />
                 <stop offset="100%" stop-color="currentColor" stop-opacity="0.02" />
               </linearGradient>
+
+              <!-- Degradé continuo para subtensión (Rojo -> Amarillo -> Verde) -->
+              <linearGradient
+                :id="`grad-subtension-${fase.id}`"
+                :x1="gradSubtensionCoords.x1"
+                :y1="gradSubtensionCoords.y1"
+                :x2="gradSubtensionCoords.x2"
+                :y2="gradSubtensionCoords.y2"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stop-color="var(--color-dm-danger, #ef4444)" />
+                <stop offset="55%" stop-color="var(--color-dm-danger, #ef4444)" />
+                <stop offset="82%" stop-color="var(--color-dm-warning, #f59e0b)" />
+                <stop offset="100%" stop-color="var(--color-dm-success, #25d366)" />
+              </linearGradient>
+
+              <!-- Degradé continuo para sobretensión (Verde -> Amarillo -> Rojo) -->
+              <linearGradient
+                :id="`grad-sobretension-${fase.id}`"
+                :x1="gradSobretensionCoords.x1"
+                :y1="gradSobretensionCoords.y1"
+                :x2="gradSobretensionCoords.x2"
+                :y2="gradSobretensionCoords.y2"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stop-color="var(--color-dm-success, #25d366)" />
+                <stop offset="25%" stop-color="var(--color-dm-warning, #f59e0b)" />
+                <stop offset="45%" stop-color="var(--color-dm-danger, #ef4444)" />
+                <stop offset="100%" stop-color="var(--color-dm-danger, #ef4444)" />
+              </linearGradient>
             </defs>
 
             <!-- Bisel exterior -->
@@ -280,22 +312,27 @@ const clasesEstado = {
               stroke-width="1"
             />
 
-            <!-- Franjas de color Google Gauge sincronizadas con 2 niveles ENRE -->
+            <!-- Pista base de fondo del dial -->
             <path
-              :d="arcPeligroBajo"
+              data-test="arco-fondo"
+              :d="arcFondo"
               fill="none"
               stroke-width="8"
-              class="stroke-dm-danger"
+              class="stroke-dm-text-0/10"
+              stroke-linecap="round"
+            />
+
+            <!-- Arcos continuos con degradé normativo ENRE -->
+            <path
+              data-test="arco-subtension"
+              :d="arcSubtension"
+              fill="none"
+              stroke-width="8"
+              :stroke="`url(#grad-subtension-${fase.id})`"
               stroke-linecap="butt"
             />
             <path
-              :d="arcAdvertenciaBajo"
-              fill="none"
-              stroke-width="8"
-              class="stroke-dm-warning"
-              stroke-linecap="butt"
-            />
-            <path
+              data-test="arco-optimo"
               :d="arcOptimo"
               fill="none"
               stroke-width="8"
@@ -303,17 +340,11 @@ const clasesEstado = {
               stroke-linecap="butt"
             />
             <path
-              :d="arcAdvertenciaAlto"
+              data-test="arco-sobretension"
+              :d="arcSobretension"
               fill="none"
               stroke-width="8"
-              class="stroke-dm-warning"
-              stroke-linecap="butt"
-            />
-            <path
-              :d="arcPeligroAlto"
-              fill="none"
-              stroke-width="8"
-              class="stroke-dm-danger"
+              :stroke="`url(#grad-sobretension-${fase.id})`"
               stroke-linecap="butt"
             />
 

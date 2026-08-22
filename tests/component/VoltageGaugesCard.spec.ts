@@ -136,4 +136,25 @@ describe('VoltageGaugesCard', () => {
     expect(dialText).not.toContain('160')
     expect(dialText).not.toContain('280')
   })
+
+  it('renderiza los degradés SVG para subtensión y sobretensión en cada dial', () => {
+    const wrapper = mount(VoltageGaugesCard, {
+      props: {
+        instantanea: lecturaInstantanea,
+      },
+    })
+
+    const svgR = wrapper.find('[data-test="gauge-r"] svg')
+    expect(svgR.exists()).toBe(true)
+
+    // Gradientes definidos en <defs>
+    expect(svgR.find('#grad-subtension-r').exists()).toBe(true)
+    expect(svgR.find('#grad-sobretension-r').exists()).toBe(true)
+
+    // Arcos del dial usando degradé y zona óptima
+    expect(svgR.find('[data-test="arco-fondo"]').exists()).toBe(true)
+    expect(svgR.find('[data-test="arco-subtension"]').exists()).toBe(true)
+    expect(svgR.find('[data-test="arco-optimo"]').exists()).toBe(true)
+    expect(svgR.find('[data-test="arco-sobretension"]').exists()).toBe(true)
+  })
 })
