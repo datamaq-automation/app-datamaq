@@ -101,4 +101,48 @@ describe('features/telemetria/components/PowerChart', () => {
     // Simular mouseleave
     await svg.trigger('mouseleave')
   })
+
+  it('maneja eventos táctiles touchstart, touchmove y touchend para interacción mobile', async () => {
+    const lectura2 = {
+      ...lecturaInstantanea,
+      id: 2,
+      registrado_en: '2026-08-22T10:15:00Z',
+      potencia_activa_total_W: 800,
+    }
+
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [lecturaInstantanea, lectura2] },
+    })
+
+    const svg = wrapper.find('svg')
+    expect(svg.exists()).toBe(true)
+
+    svg.element.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 260,
+      right: 600,
+      bottom: 260,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+
+    // Simular touchstart
+    await svg.trigger('touchstart', {
+      touches: [{ clientX: 200, clientY: 100 }],
+    })
+    expect(wrapper.find('.hover-overlay').exists()).toBe(true)
+
+    // Simular touchmove
+    await svg.trigger('touchmove', {
+      touches: [{ clientX: 300, clientY: 100 }],
+    })
+    expect(wrapper.find('.hover-overlay').exists()).toBe(true)
+
+    // Simular touchend
+    await svg.trigger('touchend')
+    expect(wrapper.find('.hover-overlay').exists()).toBe(false)
+  })
 })

@@ -98,7 +98,7 @@ async function resolverAlerta(id: number): Promise<void> {
 
     <div class="mt-4 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
       <div class="lg:col-span-2">
-        <BaseCard titulo="Potencia activa (últimas horas)">
+        <BaseCard titulo="Potencia activa (últimas 24 horas)">
           <PowerChart :lecturas="telemetria.instantaneas" />
         </BaseCard>
       </div>

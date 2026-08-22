@@ -7,6 +7,7 @@ import {
   formatearPotencia,
   formatearPotenciaReactiva,
   formatearTension,
+  formatearTensionNeutro,
 } from '@/shared/utils/format'
 
 const props = defineProps<{
@@ -96,7 +97,7 @@ const filas = computed(() => {
       nombre: 'N',
       colorNombre: 'Celeste (Neutro)',
       badgeColor: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
-      tension: '—',
+      tension: formatearTensionNeutro(props.instantanea?.tension_neutro_estimada_V ?? null),
       corriente: formatearAmperaje(props.instantanea?.corriente_neutro_estimada_A ?? null),
       potenciaActiva: '—',
       potenciaReactiva: '—',

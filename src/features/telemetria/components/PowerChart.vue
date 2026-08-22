@@ -128,17 +128,7 @@ const puntosS = computed(() => generarPuntosSerie((l) => l.fase_s.net_active_pow
 const puntosT = computed(() => generarPuntosSerie((l) => l.fase_t.net_active_power_W))
 
 // Manejo de interacción de cursor / hover para tooltip
-function alMoverMouse(evento: MouseEvent): void {
-  const svg = (evento.currentTarget || evento.target) as SVGSVGElement | null
-  if (!svg || typeof svg.getBoundingClientRect !== 'function') {
-    indiceHover.value = null
-    return
-  }
-
-  const rect = svg.getBoundingClientRect()
-  const width = rect.width > 0 ? rect.width : ANCHO
-  const mouseX = ((evento.clientX - rect.left) / width) * ANCHO
-
+function actualizarHoverPorX(mouseX: number): void {
   if (mouseX < PADDING_LEFT || mouseX > ANCHO - PADDING_RIGHT || props.lecturas.length === 0) {
     indiceHover.value = null
     return
@@ -153,6 +143,36 @@ function alMoverMouse(evento: MouseEvent): void {
   const ratio = (mouseX - PADDING_LEFT) / PLOT_WIDTH
   const idx = Math.round(ratio * (n - 1))
   indiceHover.value = Math.max(0, Math.min(idx, n - 1))
+}
+
+function alMoverMouse(evento: MouseEvent): void {
+  const svg = (evento.currentTarget || evento.target) as SVGSVGElement | null
+  if (!svg || typeof svg.getBoundingClientRect !== 'function') {
+    indiceHover.value = null
+    return
+  }
+
+  const rect = svg.getBoundingClientRect()
+  const width = rect.width > 0 ? rect.width : ANCHO
+  const mouseX = ((evento.clientX - rect.left) / width) * ANCHO
+  actualizarHoverPorX(mouseX)
+}
+
+function alMoverTouch(evento: TouchEvent): void {
+  const touch = evento.touches[0]
+  if (!touch) {
+    indiceHover.value = null
+    return
+  }
+  const svg = (evento.currentTarget || evento.target) as SVGSVGElement | null
+  if (!svg || typeof svg.getBoundingClientRect !== 'function') {
+    indiceHover.value = null
+    return
+  }
+  const rect = svg.getBoundingClientRect()
+  const width = rect.width > 0 ? rect.width : ANCHO
+  const touchX = ((touch.clientX - rect.left) / width) * ANCHO
+  actualizarHoverPorX(touchX)
 }
 
 function alSalirMouse(): void {
@@ -181,10 +201,10 @@ function calcularY(valor: number | null): number {
 <template>
   <div class="flex flex-col gap-2">
     <!-- Leyenda interactiva superior estilo Google Charts (Total activo por defecto, fases on-demand) -->
-    <div v-if="tieneDatos" class="flex flex-wrap items-center justify-end gap-2.5 px-2 text-xs">
+    <div v-if="tieneDatos" class="flex flex-wrap items-center justify-end gap-2 px-1 text-xs">
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
         :class="
           verTotal
             ? 'border-dm-primary/40 bg-dm-primary/15 text-dm-primary shadow-sm font-semibold'
@@ -193,13 +213,14 @@ function calcularY(valor: number | null): number {
         @click="verTotal = !verTotal"
       >
         <span class="h-2.5 w-2.5 rounded-full bg-dm-primary"></span>
-        <span>Total Trifásico</span>
+        <span class="sm:hidden">Total</span>
+        <span class="hidden sm:inline">Total Trifásico</span>
       </button>
 
       <!-- Fase R: Marrón -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
         :class="
           verFaseR
             ? 'border-[#854d0e]/50 bg-[#854d0e]/25 text-[#d97706] shadow-sm font-semibold'
@@ -211,13 +232,14 @@ function calcularY(valor: number | null): number {
           class="h-2.5 w-2.5 rounded-full"
           :class="verFaseR ? 'bg-[#854d0e]' : 'bg-dm-text-muted/40'"
         ></span>
-        <span>Fase R (Marrón)</span>
+        <span class="sm:hidden">R</span>
+        <span class="hidden sm:inline">Fase R (Marrón)</span>
       </button>
 
       <!-- Fase S: Negro -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
         :class="
           verFaseS
             ? 'border-neutral-500 bg-neutral-800 text-neutral-100 shadow-sm font-semibold'
@@ -229,13 +251,14 @@ function calcularY(valor: number | null): number {
           class="h-2.5 w-2.5 rounded-full border border-neutral-400"
           :class="verFaseS ? 'bg-neutral-900' : 'bg-dm-text-muted/40'"
         ></span>
-        <span>Fase S (Negro)</span>
+        <span class="sm:hidden">S</span>
+        <span class="hidden sm:inline">Fase S (Negro)</span>
       </button>
 
       <!-- Fase T: Rojo -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
         :class="
           verFaseT
             ? 'border-red-500/50 bg-red-500/20 text-red-400 shadow-sm font-semibold'
@@ -247,7 +270,8 @@ function calcularY(valor: number | null): number {
           class="h-2.5 w-2.5 rounded-full"
           :class="verFaseT ? 'bg-red-500' : 'bg-dm-text-muted/40'"
         ></span>
-        <span>Fase T (Rojo)</span>
+        <span class="sm:hidden">T</span>
+        <span class="hidden sm:inline">Fase T (Rojo)</span>
       </button>
     </div>
 
@@ -260,6 +284,9 @@ function calcularY(valor: number | null): number {
         aria-label="Gráfico interactivo de potencia trifásica"
         @mousemove="alMoverMouse"
         @mouseleave="alSalirMouse"
+        @touchstart.passive="alMoverTouch"
+        @touchmove.passive="alMoverTouch"
+        @touchend="alSalirMouse"
       >
         <!-- Grilla cartesiana horizontal y etiquetas del eje Y -->
         <g class="grilla-y">

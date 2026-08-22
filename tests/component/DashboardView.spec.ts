@@ -96,4 +96,9 @@ describe('features/telemetria/views/DashboardView', () => {
     wrapper.findComponent(AlertsPanel).vm.$emit('resolver', 7)
     expect(resolverMock).toHaveBeenCalledWith(7)
   })
+
+  it('renderiza la tarjeta con título Potencia activa (últimas 24 horas)', () => {
+    const wrapper = shallowMount(DashboardView)
+    expect(wrapper.html()).toContain('Potencia activa (últimas 24 horas)')
+  })
 })
