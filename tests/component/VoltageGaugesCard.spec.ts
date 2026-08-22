@@ -45,6 +45,43 @@ describe('VoltageGaugesCard', () => {
     expect(desbalance.text()).toContain('%')
   })
 
+  it('usa desbalance_tension_porcentaje provisto directamente por el backend si está presente', () => {
+    const instantaneaConDesbalanceBackend = {
+      ...lecturaInstantanea,
+      desbalance_tension_porcentaje: 2.75,
+    }
+
+    const wrapper = mount(VoltageGaugesCard, {
+      props: {
+        instantanea: instantaneaConDesbalanceBackend,
+      },
+    })
+
+    const desbalance = wrapper.find('[data-test="desbalance-voltaje"]')
+    expect(desbalance.text()).toBe('2.75%')
+
+    const badge = wrapper.find('[data-test="alerta-desbalance-badge"]')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('Desbalance > 2%')
+  })
+
+  it('muestra badge crítico cuando el desbalance supera el 3%', () => {
+    const instantaneaCritica = {
+      ...lecturaInstantanea,
+      desbalance_tension_porcentaje: 4.25,
+    }
+
+    const wrapper = mount(VoltageGaugesCard, {
+      props: {
+        instantanea: instantaneaCritica,
+      },
+    })
+
+    const badge = wrapper.find('[data-test="alerta-desbalance-badge"]')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('Desbalance Crítico > 3%')
+  })
+
   it('muestra estado vacío cuando instantanea es null', () => {
     const wrapper = mount(VoltageGaugesCard, {
       props: {
@@ -59,12 +96,12 @@ describe('VoltageGaugesCard', () => {
     expect(wrapper.find('[data-test="desbalance-voltaje"]').text()).toBe('—')
   })
 
-  it('aplica clases de estado según los rangos de tensión sincronizados con backend', () => {
+  it('aplica clases de estado según los rangos de tensión de 2 niveles (ENRE vs Crítico)', () => {
     const instantaneaAnormal = {
       ...lecturaInstantanea,
       fase_r: { ...lecturaInstantanea.fase_r, voltage_V: 185.0 }, // Peligro (<190V)
-      fase_s: { ...lecturaInstantanea.fase_s, voltage_V: 195.0 }, // Advertencia (190-200V)
-      fase_t: { ...lecturaInstantanea.fase_t, voltage_V: 220.0 }, // Óptimo (200-240V)
+      fase_s: { ...lecturaInstantanea.fase_s, voltage_V: 195.0 }, // Advertencia ENRE (190-198V)
+      fase_t: { ...lecturaInstantanea.fase_t, voltage_V: 220.0 }, // Óptimo (198-242V)
     }
 
     const wrapper = mount(VoltageGaugesCard, {
@@ -80,25 +117,5 @@ describe('VoltageGaugesCard', () => {
     expect(gaugeR.classes()).toContain('estado-peligro')
     expect(gaugeS.classes()).toContain('estado-advertencia')
     expect(gaugeT.classes()).toContain('estado-optimo')
-  })
-
-  it('muestra badge de alerta cuando el desbalance supera el 2%', () => {
-    const instantaneaDesbalanceada = {
-      ...lecturaInstantanea,
-      fase_r: { ...lecturaInstantanea.fase_r, voltage_V: 235.0 },
-      fase_s: { ...lecturaInstantanea.fase_s, voltage_V: 220.0 },
-      fase_t: { ...lecturaInstantanea.fase_t, voltage_V: 205.0 },
-      // Promedio = 220.0, max desviación = 15.0, desbalance = 15/220 * 100 = 6.82% (> 2%)
-    }
-
-    const wrapper = mount(VoltageGaugesCard, {
-      props: {
-        instantanea: instantaneaDesbalanceada,
-      },
-    })
-
-    const badge = wrapper.find('[data-test="alerta-desbalance-badge"]')
-    expect(badge.exists()).toBe(true)
-    expect(badge.text()).toContain('Desbalance > 2%')
   })
 })

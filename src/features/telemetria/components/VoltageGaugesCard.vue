@@ -16,21 +16,23 @@ const START_ANGLE = -120
 const END_ANGLE = 120
 const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 240 degrees
 
-// Umbrales sincronizados con el backend datamaq-telemetry y normas ENRE/IEC
-const UMBRAL_OPTIMO_MIN = 200
-const UMBRAL_OPTIMO_MAX = 240
-const UMBRAL_ALERTA_BAJA = 190
-const UMBRAL_ALERTA_ALTA = 245
-const UMBRAL_DESBALANCE_MAX = 2.0 // Límite IEEE/NEMA de 2.0% VUR
+// Umbrales de 2 niveles sincronizados con backend y normativa ENRE / IRAM
+const UMBRAL_ENRE_MIN = 198.0 // Límite inferior contractual ENRE (-10%)
+const UMBRAL_ENRE_MAX = 242.0 // Límite superior contractual ENRE (+10%)
+const UMBRAL_CRITICO_BAJO = 190.0 // Disparo crítico de subtensión
+const UMBRAL_CRITICO_ALTO = 248.0 // Disparo crítico de sobretensión
+
+const UMBRAL_DESBALANCE_WARN = 2.0 // Límite normativo IEEE/NEMA de 2.0% VUR
+const UMBRAL_DESBALANCE_CRIT = 3.0 // Límite crítico NEMA MG-1 (daño motores)
 
 type EstadoTension = 'optimo' | 'advertencia' | 'peligro' | 'vacio'
 
 function obtenerEstado(voltaje: number | null): EstadoTension {
   if (voltaje === null || voltaje === undefined || Number.isNaN(voltaje)) return 'vacio'
-  if (voltaje >= UMBRAL_OPTIMO_MIN && voltaje <= UMBRAL_OPTIMO_MAX) return 'optimo'
+  if (voltaje >= UMBRAL_ENRE_MIN && voltaje <= UMBRAL_ENRE_MAX) return 'optimo'
   if (
-    (voltaje >= UMBRAL_ALERTA_BAJA && voltaje < UMBRAL_OPTIMO_MIN) ||
-    (voltaje > UMBRAL_OPTIMO_MAX && voltaje <= UMBRAL_ALERTA_ALTA)
+    (voltaje >= UMBRAL_CRITICO_BAJO && voltaje < UMBRAL_ENRE_MIN) ||
+    (voltaje > UMBRAL_ENRE_MAX && voltaje <= UMBRAL_CRITICO_ALTO)
   ) {
     return 'advertencia'
   }
@@ -76,34 +78,34 @@ const arcPeligroBajo = describeArc(
   100,
   78,
   voltajeAAngulo(MIN_V),
-  voltajeAAngulo(UMBRAL_ALERTA_BAJA),
+  voltajeAAngulo(UMBRAL_CRITICO_BAJO),
 )
 const arcAdvertenciaBajo = describeArc(
   100,
   100,
   78,
-  voltajeAAngulo(UMBRAL_ALERTA_BAJA),
-  voltajeAAngulo(UMBRAL_OPTIMO_MIN),
+  voltajeAAngulo(UMBRAL_CRITICO_BAJO),
+  voltajeAAngulo(UMBRAL_ENRE_MIN),
 )
 const arcOptimo = describeArc(
   100,
   100,
   78,
-  voltajeAAngulo(UMBRAL_OPTIMO_MIN),
-  voltajeAAngulo(UMBRAL_OPTIMO_MAX),
+  voltajeAAngulo(UMBRAL_ENRE_MIN),
+  voltajeAAngulo(UMBRAL_ENRE_MAX),
 )
 const arcAdvertenciaAlto = describeArc(
   100,
   100,
   78,
-  voltajeAAngulo(UMBRAL_OPTIMO_MAX),
-  voltajeAAngulo(UMBRAL_ALERTA_ALTA),
+  voltajeAAngulo(UMBRAL_ENRE_MAX),
+  voltajeAAngulo(UMBRAL_CRITICO_ALTO),
 )
 const arcPeligroAlto = describeArc(
   100,
   100,
   78,
-  voltajeAAngulo(UMBRAL_ALERTA_ALTA),
+  voltajeAAngulo(UMBRAL_CRITICO_ALTO),
   voltajeAAngulo(MAX_V),
 )
 
@@ -167,6 +169,15 @@ const promedioTrifasico = computed(() => {
 })
 
 const desbalanceTrifasico = computed(() => {
+  // 1. Si el backend provee desbalance_tension_porcentaje calculado nativamente, usarlo
+  if (
+    props.instantanea?.desbalance_tension_porcentaje !== undefined &&
+    props.instantanea.desbalance_tension_porcentaje !== null
+  ) {
+    return props.instantanea.desbalance_tension_porcentaje
+  }
+
+  // 2. Fallback de cálculo en tiempo real en la SPA
   const prom = promedioTrifasico.value
   const valores = fases.value.map((f) => f.voltaje).filter((v): v is number => v !== null)
   if (prom === null || valores.length < 3) return null
@@ -175,8 +186,12 @@ const desbalanceTrifasico = computed(() => {
   return (maxDesviacion / prom) * 100
 })
 
-const hayDesbalanceCritico = computed(() => {
-  return desbalanceTrifasico.value !== null && desbalanceTrifasico.value > UMBRAL_DESBALANCE_MAX
+const estadoDesbalance = computed(() => {
+  const vur = desbalanceTrifasico.value
+  if (vur === null) return 'normal'
+  if (vur > UMBRAL_DESBALANCE_CRIT) return 'critico'
+  if (vur > UMBRAL_DESBALANCE_WARN) return 'advertencia'
+  return 'normal'
 })
 
 const clasesEstado = {
@@ -197,17 +212,29 @@ const clasesEstado = {
       <div>
         <h2 class="text-lg font-semibold text-dm-text-0">Tensión por fase (V_LN)</h2>
         <p class="text-xs text-dm-text-muted">
-          Nominal: {{ NOMINAL_V }} V | Umbrales: 190 V – 245 V
+          Nominal: {{ NOMINAL_V }} V | ENRE: {{ UMBRAL_ENRE_MIN }}–{{ UMBRAL_ENRE_MAX }} V
         </p>
       </div>
-      <span
-        v-if="hayDesbalanceCritico"
-        data-test="alerta-desbalance-badge"
-        class="inline-flex items-center gap-1.5 rounded-full border border-dm-warning/40 bg-dm-warning/15 px-2.5 py-1 text-xs font-bold text-dm-warning"
-      >
-        <span class="h-2 w-2 animate-pulse rounded-full bg-dm-warning"></span>
-        Desbalance > 2%
-      </span>
+
+      <!-- Badges de Desbalance Trifásico según severidad -->
+      <div v-if="estadoDesbalance !== 'normal'" class="flex items-center gap-2">
+        <span
+          v-if="estadoDesbalance === 'critico'"
+          data-test="alerta-desbalance-badge"
+          class="inline-flex items-center gap-1.5 rounded-full border border-dm-danger/40 bg-dm-danger/15 px-2.5 py-1 text-xs font-bold text-dm-danger animate-pulse"
+        >
+          <span class="h-2 w-2 rounded-full bg-dm-danger"></span>
+          Desbalance Crítico > 3% (Riesgo Motores)
+        </span>
+        <span
+          v-else-if="estadoDesbalance === 'advertencia'"
+          data-test="alerta-desbalance-badge"
+          class="inline-flex items-center gap-1.5 rounded-full border border-dm-warning/40 bg-dm-warning/15 px-2.5 py-1 text-xs font-bold text-dm-warning"
+        >
+          <span class="h-2 w-2 rounded-full bg-dm-warning"></span>
+          Desbalance > 2% (Alerta ENRE)
+        </span>
+      </div>
     </div>
 
     <!-- 3 Relojes Simétricos Estilo Google Charts Gauge -->
@@ -255,7 +282,7 @@ const clasesEstado = {
               stroke-width="1"
             />
 
-            <!-- Franjas de color Google Gauge sincronizadas -->
+            <!-- Franjas de color Google Gauge sincronizadas con 2 niveles ENRE -->
             <path
               :d="arcPeligroBajo"
               fill="none"
@@ -420,9 +447,13 @@ const clasesEstado = {
         <strong
           data-test="desbalance-voltaje"
           class="font-bold"
-          :class="hayDesbalanceCritico ? 'text-dm-warning' : 'text-dm-text-0'"
+          :class="{
+            'text-dm-danger': estadoDesbalance === 'critico',
+            'text-dm-warning': estadoDesbalance === 'advertencia',
+            'text-dm-text-0': estadoDesbalance === 'normal',
+          }"
         >
-          {{ desbalanceTrifasico !== null ? `${desbalanceTrifasico.toFixed(1)}%` : '—' }}
+          {{ desbalanceTrifasico !== null ? `${desbalanceTrifasico.toFixed(2)}%` : '—' }}
         </strong>
       </div>
     </div>
