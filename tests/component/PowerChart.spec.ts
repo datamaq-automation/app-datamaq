@@ -145,4 +145,32 @@ describe('features/telemetria/components/PowerChart', () => {
     await svg.trigger('touchend')
     expect(wrapper.find('.hover-overlay').exists()).toBe(false)
   })
+
+  it('renderiza selector de rango temporal al pie y emite eventos al cambiar de rango', async () => {
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [lecturaInstantanea] },
+    })
+
+    const boton2h = wrapper.find('[data-test="rango-2h"]')
+    const boton24h = wrapper.find('[data-test="rango-24h"]')
+    const boton7d = wrapper.find('[data-test="rango-7d"]')
+
+    expect(boton2h.exists()).toBe(true)
+    expect(boton24h.exists()).toBe(true)
+    expect(boton7d.exists()).toBe(true)
+
+    // 24h activo por defecto
+    expect(boton24h.classes()).toContain('text-dm-primary')
+
+    // Clic en 2 horas
+    await boton2h.trigger('click')
+    expect(wrapper.emitted('cambiarRango')).toBeTruthy()
+    expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([2])
+    expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([2])
+
+    // Clic en Semana (168h)
+    await boton7d.trigger('click')
+    expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([168])
+    expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([168])
+  })
 })

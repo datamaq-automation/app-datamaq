@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
@@ -10,6 +12,21 @@ import BaseCard from '@/shared/ui/BaseCard.vue'
 
 const { dispositivos, telemetria, alertas, seleccionarDispositivo, reconectar } =
   useTelemetryDashboard()
+
+const rangoPotencia = ref(24)
+
+const tituloPotencia = computed(() => {
+  if (rangoPotencia.value === 2) return 'Potencia activa (últimas 2 horas)'
+  if (rangoPotencia.value === 168) return 'Potencia activa (últimos 7 días)'
+  return 'Potencia activa (últimas 24 horas)'
+})
+
+async function alCambiarRangoPotencia(horas: number): Promise<void> {
+  rangoPotencia.value = horas
+  if (dispositivos.seleccionadoId) {
+    await telemetria.cargarInstantaneas(dispositivos.seleccionadoId, horas)
+  }
+}
 
 async function resolverAlerta(id: number): Promise<void> {
   await alertas.resolver(id)
@@ -101,8 +118,12 @@ async function resolverAlerta(id: number): Promise<void> {
 
       <!-- 3. Gráfico de potencia activa (Promovido en Mobile a orden 3, en Desktop orden 4 ocupando 2 columnas) -->
       <div data-test="contenedor-power-chart" class="order-3 lg:order-4 lg:col-span-2">
-        <BaseCard titulo="Potencia activa (últimas 24 horas)">
-          <PowerChart :lecturas="telemetria.instantaneas" />
+        <BaseCard :titulo="tituloPotencia">
+          <PowerChart
+            :lecturas="telemetria.instantaneas"
+            :rango-horas="rangoPotencia"
+            @cambiar-rango="alCambiarRangoPotencia"
+          />
         </BaseCard>
       </div>
 

@@ -1,12 +1,38 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { formatearPotencia } from '@/shared/utils/format'
 
-const props = defineProps<{
-  lecturas: LecturaInstantanea[]
+const props = withDefaults(
+  defineProps<{
+    lecturas: LecturaInstantanea[]
+    rangoHoras?: number
+  }>(),
+  {
+    rangoHoras: 24,
+  },
+)
+
+const emit = defineEmits<{
+  (e: 'cambiarRango', horas: number): void
+  (e: 'update:rangoHoras', horas: number): void
 }>()
+
+const rangoActivo = ref(props.rangoHoras)
+
+watch(
+  () => props.rangoHoras,
+  (nuevo) => {
+    rangoActivo.value = nuevo
+  },
+)
+
+function seleccionarRango(horas: number): void {
+  rangoActivo.value = horas
+  emit('update:rangoHoras', horas)
+  emit('cambiarRango', horas)
+}
 
 const ANCHO = 600
 const ALTO = 260
@@ -101,6 +127,11 @@ function formatearHora(isoString?: string): string {
   if (!isoString) return ''
   try {
     const d = new Date(isoString)
+    if (rangoActivo.value > 24) {
+      const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+      const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+      return `${fecha} ${hora}`
+    }
     return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
   } catch {
     return ''
@@ -499,6 +530,61 @@ function calcularY(valor: number | null): number {
             <span>{{ formatearPotencia(lecturaActiva.fase_t.net_active_power_W) }}</span>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Selector inferior de Rango Temporal (2 horas, 24 horas, Semana) -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 border-t border-dm-text-0/5 pt-2.5 px-1 text-xs"
+    >
+      <span class="text-[11px] font-medium text-dm-text-muted">Ventana temporal:</span>
+      <div
+        class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"
+      >
+        <button
+          data-test="rango-2h"
+          type="button"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          :class="
+            rangoActivo === 2
+              ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
+              : 'text-dm-text-muted hover:text-dm-text-0'
+          "
+          @click="seleccionarRango(2)"
+        >
+          <span class="sm:hidden">2h</span>
+          <span class="hidden sm:inline">2 horas</span>
+        </button>
+
+        <button
+          data-test="rango-24h"
+          type="button"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          :class="
+            rangoActivo === 24
+              ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
+              : 'text-dm-text-muted hover:text-dm-text-0'
+          "
+          @click="seleccionarRango(24)"
+        >
+          <span class="sm:hidden">24h</span>
+          <span class="hidden sm:inline">24 horas</span>
+        </button>
+
+        <button
+          data-test="rango-7d"
+          type="button"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          :class="
+            rangoActivo === 168
+              ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
+              : 'text-dm-text-muted hover:text-dm-text-0'
+          "
+          @click="seleccionarRango(168)"
+        >
+          <span class="sm:hidden">7d</span>
+          <span class="hidden sm:inline">Semana</span>
+        </button>
       </div>
     </div>
   </div>
