@@ -22,7 +22,7 @@ function ubicacionTexto(tag: string | null): string {
   <div>
     <p v-if="dispositivos.length === 0" class="text-sm text-dm-text-muted">Sin dispositivos</p>
     <div v-else class="overflow-x-auto">
-      <table class="w-full min-w-[640px] border-collapse text-left text-sm">
+      <table class="w-full min-w-160 border-collapse text-left text-sm">
         <thead>
           <tr class="border-b border-dm-border-0 text-dm-text-muted">
             <th class="px-2 py-2 font-semibold">Nombre</th>
