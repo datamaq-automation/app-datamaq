@@ -29,6 +29,7 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="potencia-reactiva-S"]').text()).toBe('—')
     expect(wrapper.get('[data-test="potencia-reactiva-T"]').text()).toBe('—')
     expect(wrapper.get('[data-test="potencia-reactiva-N"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="fecha-lectura"]').text()).toBe('—')
   })
 
   it('formatea valores presentes incluyendo potencias por fase, Neutro estimado y Standby', () => {
@@ -39,6 +40,9 @@ describe('features/telemetria/components/LatestReadingCard', () => {
         fasesConTi: 'R,S,T',
       },
     })
+    expect(wrapper.get('[data-test="fecha-lectura"]').text()).not.toBe('—')
+    expect(wrapper.get('[data-test="fecha-lectura"]').text().length).toBeGreaterThan(5)
+
     expect(wrapper.get('[data-test="tension-R"]').text()).toBe('223.4 V')
     expect(wrapper.get('[data-test="tension-S"]').text()).toBe('222.1 V')
     expect(wrapper.get('[data-test="tension-T"]').text()).toBe('223.9 V')
