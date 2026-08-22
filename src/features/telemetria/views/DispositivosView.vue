@@ -27,8 +27,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="p-4">
-    <h1 class="mb-4 text-xl font-semibold text-dm-text-0">Mis dispositivos</h1>
+  <div class="p-3 sm:p-4">
+    <h1 class="mb-3 text-lg font-semibold text-dm-text-0 sm:mb-4 sm:text-xl">Mis dispositivos</h1>
 
     <p
       v-if="dispositivos.error"

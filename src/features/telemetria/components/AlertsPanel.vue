@@ -32,7 +32,7 @@ function esAdvertencia(severidad: string): boolean {
       <li
         v-for="alerta in alertas"
         :key="alerta.id"
-        class="flex items-center justify-between gap-3 rounded-lg border border-dm-text-0/10 px-3 py-2"
+        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dm-text-0/10 px-3 py-2 sm:flex-nowrap sm:gap-3"
         :class="{
           'border-dm-danger/30 bg-dm-danger/5': esCritica(alerta.severidad),
           'border-dm-warning/30 bg-dm-warning/5': esAdvertencia(alerta.severidad),

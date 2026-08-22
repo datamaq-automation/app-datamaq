@@ -431,7 +431,7 @@ function calcularY(valor: number | null): number {
         v-if="lecturaActiva"
         class="pointer-events-none absolute z-20 rounded-xl border border-dm-border-0 bg-dm-surface-0/95 p-3 text-xs shadow-2xl backdrop-blur transition-transform duration-75"
         :style="{
-          left: `${(posicionHoverX / ANCHO) * 100}%`,
+          left: `${Math.min(Math.max((posicionHoverX / ANCHO) * 100, 5), 95)}%`,
           top: '10px',
           transform: posicionHoverX > ANCHO * 0.65 ? 'translateX(-105%)' : 'translateX(10px)',
         }"

@@ -33,7 +33,7 @@ function formatoDispositivo(d: Dispositivo): string {
     <select
       id="selector-dispositivo"
       :value="seleccionadoId ?? ''"
-      class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+      class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
       @change="alCambiar"
     >
       <option v-if="dispositivos.length === 0" value="" disabled>Sin dispositivos</option>

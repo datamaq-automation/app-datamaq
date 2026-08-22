@@ -9,8 +9,8 @@ const { cerrarSesion } = useLogin()
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-4 py-8">
-    <h1 class="mb-6 text-3xl font-bold text-dm-text-0">Mi cuenta</h1>
+  <main class="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
+    <h1 class="mb-4 text-2xl font-bold text-dm-text-0 sm:mb-6 sm:text-3xl">Mi cuenta</h1>
     <BaseCard titulo="Datos de la cuenta">
       <dl class="space-y-3">
         <div>

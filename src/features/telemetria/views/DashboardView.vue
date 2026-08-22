@@ -17,7 +17,7 @@ async function resolverAlerta(id: number): Promise<void> {
 </script>
 
 <template>
-  <div class="p-4">
+  <div class="p-3 sm:p-4">
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <span
         data-test="estado-conexion"
@@ -78,7 +78,7 @@ async function resolverAlerta(id: number): Promise<void> {
       {{ dispositivos.error }}
     </p>
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       <BaseCard>
         <DeviceSelector
           :dispositivos="dispositivos.catalogo"
@@ -96,7 +96,7 @@ async function resolverAlerta(id: number): Promise<void> {
       <VoltageGaugesCard :instantanea="telemetria.ultima?.instantanea ?? null" />
     </div>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <div class="mt-4 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
       <div class="lg:col-span-2">
         <BaseCard titulo="Potencia activa (últimas horas)">
           <PowerChart :lecturas="telemetria.instantaneas" />

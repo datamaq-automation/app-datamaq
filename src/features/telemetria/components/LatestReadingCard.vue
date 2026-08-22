@@ -25,7 +25,7 @@ const energiaNeta = computed(() => formatearEnergia(props.energia?.net_active_en
     class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-5 shadow-lg backdrop-blur"
   >
     <h2 class="mb-2 text-lg font-semibold text-dm-text-0">Última lectura</h2>
-    <dl class="grid grid-cols-3 gap-4 text-center">
+    <dl class="grid grid-cols-1 gap-3 text-center sm:grid-cols-3 sm:gap-4">
       <div>
         <dt class="text-xs uppercase text-dm-text-muted">Potencia activa</dt>
         <dd data-test="potencia" class="text-xl font-bold text-dm-text-0">{{ potenciaActiva }}</dd>
