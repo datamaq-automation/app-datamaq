@@ -48,13 +48,13 @@ const mostrarCabecera = computed(() => {
 </script>
 
 <template>
-  <div class="app-shell min-h-screen bg-dm-bg-0 text-dm-text-0">
+  <div class="app-shell flex h-screen flex-col overflow-hidden bg-dm-bg-0 text-dm-text-0">
     <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
     <header
       v-if="mostrarCabecera"
       class="app-header sticky top-0 z-40 border-b border-dm-text-0/10 bg-dm-bg-0/80 backdrop-blur-md"
     >
-      <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4">
+      <div class="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:min-h-16 sm:gap-4 sm:px-4">
         <a
           :href="SITIO_URL"
           class="inline-flex items-center gap-2 font-extrabold tracking-wide text-dm-text-0 no-underline"
@@ -136,10 +136,10 @@ const mostrarCabecera = computed(() => {
         </div>
       </div>
     </header>
-    <main id="contenido-principal">
+    <main id="contenido-principal" class="flex-1 overflow-y-auto">
       <RouterView />
     </main>
-    <footer class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-6">
+    <footer class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-3 sm:py-6">
       <div class="mx-auto max-w-7xl px-4 text-center">
         <p class="text-lg font-extrabold tracking-wide text-dm-text-0">DataMaq</p>
         <p class="mt-1 text-sm text-dm-text-muted">Telemetría industrial en tiempo real</p>
