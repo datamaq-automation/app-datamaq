@@ -20,7 +20,7 @@ async function entrarInvitado(): Promise<void> {
 
 <template>
   <BaseCard titulo="Iniciar sesión">
-    <form class="flex flex-col gap-4" @submit.prevent="enviar">
+    <form class="flex flex-col gap-3" @submit.prevent="enviar">
       <div class="flex flex-col gap-1">
         <label for="usuario" class="text-sm font-semibold text-dm-text-muted">Usuario</label>
         <input
@@ -30,7 +30,7 @@ async function entrarInvitado(): Promise<void> {
           type="text"
           required
           autocomplete="username"
-          class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+          class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-1.5 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
         />
       </div>
 
@@ -43,7 +43,7 @@ async function entrarInvitado(): Promise<void> {
           type="password"
           required
           autocomplete="current-password"
-          class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+          class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-1.5 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
         />
       </div>
 
