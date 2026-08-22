@@ -8,18 +8,20 @@ const props = defineProps<{
   instantanea: LecturaInstantanea | null
 }>()
 
-const MIN_V = 0
-const MAX_V = 260
-const START_ANGLE = -135
-const END_ANGLE = 135
-const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 270 degrees
+// Escala simétrica centrada en 220 V (±60 V: 160 V a 280 V)
+const MIN_V = 160
+const MAX_V = 280
+const NOMINAL_V = 220
+const START_ANGLE = -120
+const END_ANGLE = 120
+const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 240 degrees
 
 type EstadoTension = 'optimo' | 'advertencia' | 'peligro' | 'vacio'
 
 function obtenerEstado(voltaje: number | null): EstadoTension {
   if (voltaje === null || voltaje === undefined || Number.isNaN(voltaje)) return 'vacio'
   if (voltaje >= 200 && voltaje <= 240) return 'optimo'
-  if ((voltaje >= 180 && voltaje < 200) || (voltaje > 240 && voltaje <= 250)) return 'advertencia'
+  if ((voltaje >= 180 && voltaje < 200) || (voltaje > 240 && voltaje <= 260)) return 'advertencia'
   return 'peligro'
 }
 
@@ -56,24 +58,28 @@ function describeArc(
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
 }
 
-// Zonas de color Google Gauge style (0..260V)
-const arcPeligroBajo = describeArc(100, 100, 78, voltajeAAngulo(0), voltajeAAngulo(180))
+// Zonas de color perfectamente simétricas centradas en 220V:
+// Izquierda: 160-180 (rojo), 180-200 (amarillo)
+// Centro: 200-240 (verde óptimo)
+// Derecha: 240-260 (amarillo), 260-280 (rojo)
+const arcPeligroBajo = describeArc(100, 100, 78, voltajeAAngulo(160), voltajeAAngulo(180))
 const arcAdvertenciaBajo = describeArc(100, 100, 78, voltajeAAngulo(180), voltajeAAngulo(200))
 const arcOptimo = describeArc(100, 100, 78, voltajeAAngulo(200), voltajeAAngulo(240))
-const arcAdvertenciaAlto = describeArc(100, 100, 78, voltajeAAngulo(240), voltajeAAngulo(250))
-const arcPeligroAlto = describeArc(100, 100, 78, voltajeAAngulo(250), voltajeAAngulo(260))
+const arcAdvertenciaAlto = describeArc(100, 100, 78, voltajeAAngulo(240), voltajeAAngulo(260))
+const arcPeligroAlto = describeArc(100, 100, 78, voltajeAAngulo(260), voltajeAAngulo(280))
 
-// Marcas de escala (Ticks principales y secundarios)
-const marcasPrincipales = [0, 50, 100, 150, 200, 250].map((v) => {
+// Marcas de escala principales simétricas (cada 20 V)
+const marcasPrincipales = [160, 180, 200, 220, 240, 260, 280].map((v) => {
   const angulo = voltajeAAngulo(v)
   const p1 = polarToCartesian(100, 100, 84, angulo)
   const p2 = polarToCartesian(100, 100, 72, angulo)
-  const textPos = polarToCartesian(100, 100, 62, angulo)
+  const textPos = polarToCartesian(100, 100, 60, angulo)
   return { v, p1, p2, textPos }
 })
 
+// Marcas secundarias simétricas (cada 5 V intermedias)
 const marcasSecundarias = [
-  10, 20, 30, 40, 60, 70, 80, 90, 110, 120, 130, 140, 160, 170, 180, 190, 210, 220, 230, 240, 260,
+  165, 170, 175, 185, 190, 195, 205, 210, 215, 225, 230, 235, 245, 250, 255, 265, 270, 275,
 ].map((v) => {
   const angulo = voltajeAAngulo(v)
   const p1 = polarToCartesian(100, 100, 84, angulo)
@@ -146,10 +152,10 @@ const clasesEstado = {
   >
     <div class="mb-3 flex items-center justify-between">
       <h2 class="text-lg font-semibold text-dm-text-0">Tensión por fase</h2>
-      <span class="text-xs font-medium text-dm-text-muted">Nominal: 220 V</span>
+      <span class="text-xs font-medium text-dm-text-muted">Nominal: {{ NOMINAL_V }} V</span>
     </div>
 
-    <!-- 3 Relojes Estilo Google Charts Gauge -->
+    <!-- 3 Relojes Simétricos Estilo Google Charts Gauge -->
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div
         v-for="fase in fases"
@@ -159,7 +165,7 @@ const clasesEstado = {
         :class="clasesEstado[fase.estado]"
         :aria-label="`${fase.nombre}: ${fase.formateado}`"
       >
-        <!-- Dial SVG estilo Google Gauge -->
+        <!-- Dial SVG simétrico estilo Google Gauge -->
         <div class="relative h-44 w-44">
           <svg viewBox="0 0 200 200" class="h-full w-full select-none" role="img">
             <defs>
@@ -195,7 +201,7 @@ const clasesEstado = {
               stroke-width="1"
             />
 
-            <!-- Franjas de color Google Gauge perimetrales -->
+            <!-- Franjas de color Google Gauge simétricas (160..280 V) -->
             <path
               :d="arcPeligroBajo"
               fill="none"
@@ -271,7 +277,7 @@ const clasesEstado = {
             <!-- Etiqueta superior dentro del dial (ej: FASE R) -->
             <text
               x="100"
-              y="74"
+              y="145"
               text-anchor="middle"
               font-size="11"
               font-weight="800"
@@ -281,7 +287,7 @@ const clasesEstado = {
               {{ fase.nombre }}
             </text>
 
-            <!-- Aguja pivotada con rotación animada -->
+            <!-- Aguja pivotada con rotación animada centrada -->
             <g
               :style="{
                 transform: `rotate(${fase.angulo}deg)`,
