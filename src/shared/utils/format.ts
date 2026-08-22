@@ -30,6 +30,11 @@ export function formatearAmperaje(amperios: number | null): string {
   return `${amperios.toFixed(2)} A`
 }
 
+export function formatearTensionNeutro(voltios: number | null): string {
+  if (voltios === null) return GUION
+  return `${voltios.toFixed(2)} V`
+}
+
 export function formatearFecha(iso: string | null): string {
   if (iso === null) return GUION
   const fecha = new Date(iso)
