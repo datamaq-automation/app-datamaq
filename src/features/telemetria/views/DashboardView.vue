@@ -18,7 +18,7 @@ async function resolverAlerta(id: number): Promise<void> {
 
 <template>
   <div class="p-4">
-    <div class="mb-4 flex items-center gap-3">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
       <span
         data-test="estado-conexion"
         class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
@@ -78,7 +78,7 @@ async function resolverAlerta(id: number): Promise<void> {
       {{ dispositivos.error }}
     </p>
 
-    <div class="grid gap-4 lg:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <BaseCard>
         <DeviceSelector
           :dispositivos="dispositivos.catalogo"
