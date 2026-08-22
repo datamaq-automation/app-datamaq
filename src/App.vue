@@ -54,7 +54,9 @@ const mostrarCabecera = computed(() => {
       v-if="mostrarCabecera"
       class="app-header sticky top-0 z-40 border-b border-dm-text-0/10 bg-dm-bg-0/80 backdrop-blur-md"
     >
-      <div class="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:min-h-16 sm:gap-4 sm:px-4">
+      <div
+        class="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:min-h-16 sm:gap-4 sm:px-4"
+      >
         <a
           :href="SITIO_URL"
           class="inline-flex items-center gap-2 font-extrabold tracking-wide text-dm-text-0 no-underline"

@@ -23,6 +23,8 @@ const { cerrarSesion } = useLogin()
         </div>
       </dl>
     </BaseCard>
-    <BaseButton variante="secundario" class="mt-6 w-full sm:w-auto" @click="cerrarSesion">Salir</BaseButton>
+    <BaseButton variante="secundario" class="mt-6 w-full sm:w-auto" @click="cerrarSesion"
+      >Salir</BaseButton
+    >
   </main>
 </template>
