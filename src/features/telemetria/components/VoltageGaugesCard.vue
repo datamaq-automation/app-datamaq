@@ -8,7 +8,7 @@ const props = defineProps<{
   instantanea: LecturaInstantanea | null
 }>()
 
-// Escala simétrica centrada en 220 V (±60 V: 160 V a 280 V)
+// Escala simétrica centrada en 220 V (160 V a 280 V)
 const MIN_V = 160
 const MAX_V = 280
 const NOMINAL_V = 220
@@ -16,12 +16,24 @@ const START_ANGLE = -120
 const END_ANGLE = 120
 const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 240 degrees
 
+// Umbrales sincronizados con el backend datamaq-telemetry y normas ENRE/IEC
+const UMBRAL_OPTIMO_MIN = 200
+const UMBRAL_OPTIMO_MAX = 240
+const UMBRAL_ALERTA_BAJA = 190
+const UMBRAL_ALERTA_ALTA = 245
+const UMBRAL_DESBALANCE_MAX = 2.0 // Límite IEEE/NEMA de 2.0% VUR
+
 type EstadoTension = 'optimo' | 'advertencia' | 'peligro' | 'vacio'
 
 function obtenerEstado(voltaje: number | null): EstadoTension {
   if (voltaje === null || voltaje === undefined || Number.isNaN(voltaje)) return 'vacio'
-  if (voltaje >= 200 && voltaje <= 240) return 'optimo'
-  if ((voltaje >= 180 && voltaje < 200) || (voltaje > 240 && voltaje <= 260)) return 'advertencia'
+  if (voltaje >= UMBRAL_OPTIMO_MIN && voltaje <= UMBRAL_OPTIMO_MAX) return 'optimo'
+  if (
+    (voltaje >= UMBRAL_ALERTA_BAJA && voltaje < UMBRAL_OPTIMO_MIN) ||
+    (voltaje > UMBRAL_OPTIMO_MAX && voltaje <= UMBRAL_ALERTA_ALTA)
+  ) {
+    return 'advertencia'
+  }
   return 'peligro'
 }
 
@@ -58,15 +70,42 @@ function describeArc(
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
 }
 
-// Zonas de color perfectamente simétricas centradas en 220V:
-// Izquierda: 160-180 (rojo), 180-200 (amarillo)
-// Centro: 200-240 (verde óptimo)
-// Derecha: 240-260 (amarillo), 260-280 (rojo)
-const arcPeligroBajo = describeArc(100, 100, 78, voltajeAAngulo(160), voltajeAAngulo(180))
-const arcAdvertenciaBajo = describeArc(100, 100, 78, voltajeAAngulo(180), voltajeAAngulo(200))
-const arcOptimo = describeArc(100, 100, 78, voltajeAAngulo(200), voltajeAAngulo(240))
-const arcAdvertenciaAlto = describeArc(100, 100, 78, voltajeAAngulo(240), voltajeAAngulo(260))
-const arcPeligroAlto = describeArc(100, 100, 78, voltajeAAngulo(260), voltajeAAngulo(280))
+// Franjas de color sincronizadas con backend (160..280 V)
+const arcPeligroBajo = describeArc(
+  100,
+  100,
+  78,
+  voltajeAAngulo(MIN_V),
+  voltajeAAngulo(UMBRAL_ALERTA_BAJA),
+)
+const arcAdvertenciaBajo = describeArc(
+  100,
+  100,
+  78,
+  voltajeAAngulo(UMBRAL_ALERTA_BAJA),
+  voltajeAAngulo(UMBRAL_OPTIMO_MIN),
+)
+const arcOptimo = describeArc(
+  100,
+  100,
+  78,
+  voltajeAAngulo(UMBRAL_OPTIMO_MIN),
+  voltajeAAngulo(UMBRAL_OPTIMO_MAX),
+)
+const arcAdvertenciaAlto = describeArc(
+  100,
+  100,
+  78,
+  voltajeAAngulo(UMBRAL_OPTIMO_MAX),
+  voltajeAAngulo(UMBRAL_ALERTA_ALTA),
+)
+const arcPeligroAlto = describeArc(
+  100,
+  100,
+  78,
+  voltajeAAngulo(UMBRAL_ALERTA_ALTA),
+  voltajeAAngulo(MAX_V),
+)
 
 // Marcas de escala principales simétricas (cada 20 V)
 const marcasPrincipales = [160, 180, 200, 220, 240, 260, 280].map((v) => {
@@ -136,6 +175,10 @@ const desbalanceTrifasico = computed(() => {
   return (maxDesviacion / prom) * 100
 })
 
+const hayDesbalanceCritico = computed(() => {
+  return desbalanceTrifasico.value !== null && desbalanceTrifasico.value > UMBRAL_DESBALANCE_MAX
+})
+
 const clasesEstado = {
   optimo: 'estado-optimo text-dm-success',
   advertencia: 'estado-advertencia text-dm-warning',
@@ -151,8 +194,20 @@ const clasesEstado = {
     aria-label="Voltajes trifásicos por fase"
   >
     <div class="mb-3 flex items-center justify-between">
-      <h2 class="text-lg font-semibold text-dm-text-0">Tensión por fase</h2>
-      <span class="text-xs font-medium text-dm-text-muted">Nominal: {{ NOMINAL_V }} V</span>
+      <div>
+        <h2 class="text-lg font-semibold text-dm-text-0">Tensión por fase (V_LN)</h2>
+        <p class="text-xs text-dm-text-muted">
+          Nominal: {{ NOMINAL_V }} V | Umbrales: 190 V – 245 V
+        </p>
+      </div>
+      <span
+        v-if="hayDesbalanceCritico"
+        data-test="alerta-desbalance-badge"
+        class="inline-flex items-center gap-1.5 rounded-full border border-dm-warning/40 bg-dm-warning/15 px-2.5 py-1 text-xs font-bold text-dm-warning"
+      >
+        <span class="h-2 w-2 animate-pulse rounded-full bg-dm-warning"></span>
+        Desbalance > 2%
+      </span>
     </div>
 
     <!-- 3 Relojes Simétricos Estilo Google Charts Gauge -->
@@ -169,7 +224,6 @@ const clasesEstado = {
         <div class="relative h-44 w-44">
           <svg viewBox="0 0 200 200" class="h-full w-full select-none" role="img">
             <defs>
-              <!-- Bisel exterior metalizado Google Gauge -->
               <radialGradient :id="`bezel-${fase.id}`" cx="50%" cy="50%" r="50%">
                 <stop offset="85%" stop-color="currentColor" stop-opacity="0.12" />
                 <stop offset="95%" stop-color="currentColor" stop-opacity="0.28" />
@@ -181,7 +235,7 @@ const clasesEstado = {
               </linearGradient>
             </defs>
 
-            <!-- Bisel exterior con sombra -->
+            <!-- Bisel exterior -->
             <circle
               cx="100"
               cy="100"
@@ -201,7 +255,7 @@ const clasesEstado = {
               stroke-width="1"
             />
 
-            <!-- Franjas de color Google Gauge simétricas (160..280 V) -->
+            <!-- Franjas de color Google Gauge sincronizadas -->
             <path
               :d="arcPeligroBajo"
               fill="none"
@@ -274,7 +328,7 @@ const clasesEstado = {
               </text>
             </g>
 
-            <!-- Etiqueta superior dentro del dial (ej: FASE R) -->
+            <!-- Etiqueta superior dentro del dial -->
             <text
               x="100"
               y="145"
@@ -287,7 +341,7 @@ const clasesEstado = {
               {{ fase.nombre }}
             </text>
 
-            <!-- Aguja pivotada con rotación animada centrada -->
+            <!-- Aguja pivotada animada -->
             <g
               :style="{
                 transform: `rotate(${fase.angulo}deg)`,
@@ -301,13 +355,13 @@ const clasesEstado = {
                 fill="rgba(0,0,0,0.35)"
                 transform="translate(1, 2)"
               />
-              <!-- Cuerpo de la aguja (rojo intenso con punta afilada) -->
+              <!-- Cuerpo de la aguja -->
               <polygon points="97.8,100 102.2,100 100.6,26 99.4,26" class="fill-red-500" />
-              <!-- Contrapeso de la aguja -->
+              <!-- Contrapeso -->
               <polygon points="97.8,100 102.2,100 101,114 99,114" class="fill-red-700" />
             </g>
 
-            <!-- Tapa / Pivote central metálico -->
+            <!-- Tapa central metálica -->
             <circle
               cx="100"
               cy="100"
@@ -340,7 +394,7 @@ const clasesEstado = {
               fase.estado === 'optimo'
                 ? 'ÓPTIMO'
                 : fase.estado === 'advertencia'
-                  ? 'DESVIADO'
+                  ? 'ADVERTENCIA'
                   : fase.estado === 'peligro'
                     ? 'CRÍTICO'
                     : 'SIN DATOS'
@@ -362,15 +416,11 @@ const clasesEstado = {
       </div>
       <div class="h-4 w-px bg-dm-text-0/10"></div>
       <div>
-        <span class="text-dm-text-muted">Desbalance: </span>
+        <span class="text-dm-text-muted">Desbalance (VUR): </span>
         <strong
           data-test="desbalance-voltaje"
           class="font-bold"
-          :class="
-            desbalanceTrifasico !== null && desbalanceTrifasico > 2
-              ? 'text-dm-warning'
-              : 'text-dm-text-0'
-          "
+          :class="hayDesbalanceCritico ? 'text-dm-warning' : 'text-dm-text-0'"
         >
           {{ desbalanceTrifasico !== null ? `${desbalanceTrifasico.toFixed(1)}%` : '—' }}
         </strong>

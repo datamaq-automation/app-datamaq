@@ -40,8 +40,6 @@ describe('VoltageGaugesCard', () => {
     expect(promedio.exists()).toBe(true)
     expect(promedio.text()).toBe('223.1 V')
 
-    // Desbalance: max(|223.4-223.13|, |222.1-223.13|, |223.9-223.13|) / 223.13 * 100
-    // = 1.03 / 223.13 * 100 = ~0.5%
     const desbalance = wrapper.find('[data-test="desbalance-voltaje"]')
     expect(desbalance.exists()).toBe(true)
     expect(desbalance.text()).toContain('%')
@@ -61,11 +59,11 @@ describe('VoltageGaugesCard', () => {
     expect(wrapper.find('[data-test="desbalance-voltaje"]').text()).toBe('—')
   })
 
-  it('aplica clases de estado según los rangos de tensión', () => {
+  it('aplica clases de estado según los rangos de tensión sincronizados con backend', () => {
     const instantaneaAnormal = {
       ...lecturaInstantanea,
-      fase_r: { ...lecturaInstantanea.fase_r, voltage_V: 175.0 }, // Peligro (<180V)
-      fase_s: { ...lecturaInstantanea.fase_s, voltage_V: 190.0 }, // Advertencia (180-200V)
+      fase_r: { ...lecturaInstantanea.fase_r, voltage_V: 185.0 }, // Peligro (<190V)
+      fase_s: { ...lecturaInstantanea.fase_s, voltage_V: 195.0 }, // Advertencia (190-200V)
       fase_t: { ...lecturaInstantanea.fase_t, voltage_V: 220.0 }, // Óptimo (200-240V)
     }
 
@@ -82,5 +80,25 @@ describe('VoltageGaugesCard', () => {
     expect(gaugeR.classes()).toContain('estado-peligro')
     expect(gaugeS.classes()).toContain('estado-advertencia')
     expect(gaugeT.classes()).toContain('estado-optimo')
+  })
+
+  it('muestra badge de alerta cuando el desbalance supera el 2%', () => {
+    const instantaneaDesbalanceada = {
+      ...lecturaInstantanea,
+      fase_r: { ...lecturaInstantanea.fase_r, voltage_V: 235.0 },
+      fase_s: { ...lecturaInstantanea.fase_s, voltage_V: 220.0 },
+      fase_t: { ...lecturaInstantanea.fase_t, voltage_V: 205.0 },
+      // Promedio = 220.0, max desviación = 15.0, desbalance = 15/220 * 100 = 6.82% (> 2%)
+    }
+
+    const wrapper = mount(VoltageGaugesCard, {
+      props: {
+        instantanea: instantaneaDesbalanceada,
+      },
+    })
+
+    const badge = wrapper.find('[data-test="alerta-desbalance-badge"]')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('Desbalance > 2%')
   })
 })
