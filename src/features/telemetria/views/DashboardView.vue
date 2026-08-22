@@ -14,6 +14,7 @@ const { dispositivos, telemetria, alertas, seleccionarDispositivo, reconectar } 
   useTelemetryDashboard()
 
 const rangoPotencia = ref(24)
+const rangoEnergia = ref<'30d' | '12m'>('30d')
 
 const tituloPotencia = computed(() => {
   if (rangoPotencia.value === 2) return 'Potencia activa (últimas 2 horas)'
@@ -21,10 +22,22 @@ const tituloPotencia = computed(() => {
   return 'Potencia activa (últimas 24 horas)'
 })
 
+const tituloEnergia = computed(() => {
+  if (rangoEnergia.value === '12m') return 'Energía activa (últimos 12 meses)'
+  return 'Energía activa (últimos 30 días)'
+})
+
 async function alCambiarRangoPotencia(horas: number): Promise<void> {
   rangoPotencia.value = horas
   if (dispositivos.seleccionadoId) {
     await telemetria.cargarInstantaneas(dispositivos.seleccionadoId, horas)
+  }
+}
+
+async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promise<void> {
+  rangoEnergia.value = rango
+  if (dispositivos.seleccionadoId) {
+    await telemetria.cargarEnergias(dispositivos.seleccionadoId, dias)
   }
 }
 
@@ -139,8 +152,12 @@ async function resolverAlerta(id: number): Promise<void> {
 
       <!-- 6. Gráfico de energía (En Mobile orden 6, en Desktop orden 6 ocupando 3 columnas) -->
       <div data-test="contenedor-energy-chart" class="order-6 lg:order-6 lg:col-span-3">
-        <BaseCard titulo="Energía (últimos días)">
-          <EnergyChart :energias="telemetria.energias" />
+        <BaseCard :titulo="tituloEnergia">
+          <EnergyChart
+            :energias="telemetria.energias"
+            :rango="rangoEnergia"
+            @cambiar-rango="alCambiarRangoEnergia"
+          />
         </BaseCard>
       </div>
     </div>

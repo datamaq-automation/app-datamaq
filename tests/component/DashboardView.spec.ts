@@ -102,6 +102,11 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.html()).toContain('Potencia activa (últimas 24 horas)')
   })
 
+  it('renderiza la tarjeta con título Energía activa (últimos 30 días) por defecto', () => {
+    const wrapper = shallowMount(DashboardView)
+    expect(wrapper.html()).toContain('Energía activa (últimos 30 días)')
+  })
+
   it('aplica ordenamiento responsivo mobile-first con PowerChart promovido sobre VoltageGaugesCard', () => {
     const wrapper = shallowMount(DashboardView)
     const powerChartContenedor = wrapper.find('[data-test="contenedor-power-chart"]')
