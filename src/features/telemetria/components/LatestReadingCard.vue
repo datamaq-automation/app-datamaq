@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
+import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { formatearEnergia, formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 
 const props = defineProps<{
   instantanea: LecturaInstantanea | null
   energia: AcumuladoEnergia | null
+  fasesConTi?: string | null
 }>()
 
 const potenciaActiva = computed(() =>
@@ -39,6 +40,6 @@ const energiaNeta = computed(() => formatearEnergia(props.energia?.net_active_en
       </div>
     </dl>
 
-    <PhaseReadingsTable :instantanea="instantanea" />
+    <PhaseReadingsTable :instantanea="instantanea" :fases-con-ti="fasesConTi" />
   </section>
 </template>

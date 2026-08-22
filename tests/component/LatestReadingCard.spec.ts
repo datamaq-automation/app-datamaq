@@ -22,9 +22,13 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="corriente-N"]').text()).toBe('—')
   })
 
-  it('formatea valores presentes, muestra Neutro estimado y badge de Standby cuando corresponde', () => {
+  it('formatea valores presentes, muestra Neutro estimado y badge de Standby en 3 TIs', () => {
     const wrapper = mount(LatestReadingCard, {
-      props: { instantanea: lecturaInstantanea, energia: acumuladoEnergia },
+      props: {
+        instantanea: lecturaInstantanea,
+        energia: acumuladoEnergia,
+        fasesConTi: 'R,S,T',
+      },
     })
     expect(wrapper.get('[data-test="potencia"]').text()).not.toBe('—')
     expect(wrapper.get('[data-test="energia"]').text()).not.toBe('—')
@@ -41,8 +45,28 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.find('[data-test="badge-estimado-N"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="badge-estimado-N"]').text()).toBe('Est.')
 
-    // Como las corrientes de prueba son < 3A con tensión > 180V, se activa el badge de standby en fases
+    // Como las corrientes de prueba son < 3A con tensión > 180V, se activa el badge de standby
     expect(wrapper.find('[data-test="badge-standby-R"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="badge-standby-R"]').text()).toBe('Standby')
+  })
+
+  it('muestra badge Sin TI y oculta corriente residual cuando la fase no tiene TI instalado (ej. 2-TI "S,T")', () => {
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        instantanea: lecturaInstantanea,
+        energia: acumuladoEnergia,
+        fasesConTi: 'S,T',
+      },
+    })
+    // Tensión sigue presente
+    expect(wrapper.get('[data-test="tension-R"]').text()).toBe('223.4 V')
+    // Corriente de R se muestra como '—' con badge Sin TI
+    expect(wrapper.get('[data-test="corriente-R"]').text()).toContain('—')
+    expect(wrapper.find('[data-test="badge-sinti-R"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-sinti-R"]').text()).toBe('Sin TI')
+
+    // Fases S y T con TI muestran amperaje normal
+    expect(wrapper.get('[data-test="corriente-S"]').text()).toBe('1.10 A')
+    expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('1.30 A')
   })
 })

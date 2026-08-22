@@ -26,6 +26,7 @@ function ubicacionTexto(tag: string | null): string {
         <tr class="border-b border-dm-border-0 text-dm-text-muted">
           <th class="px-2 py-2 font-semibold">Nombre</th>
           <th class="px-2 py-2 font-semibold">Modelo</th>
+          <th class="px-2 py-2 font-semibold">Instalación</th>
           <th class="px-2 py-2 font-semibold">Estado</th>
           <th class="px-2 py-2 font-semibold">Activo</th>
           <th class="px-2 py-2 font-semibold">Última vez visto</th>
@@ -40,8 +41,17 @@ function ubicacionTexto(tag: string | null): string {
           :class="seleccionadoId === dispositivo.id ? 'bg-dm-primary/10' : ''"
           @click="emit('seleccionar', dispositivo.id)"
         >
-          <td class="px-2 py-2 text-dm-text-0">{{ dispositivo.nombre }}</td>
+          <td class="px-2 py-2 text-dm-text-0 font-medium">{{ dispositivo.nombre }}</td>
           <td class="px-2 py-2 text-dm-text-0">{{ dispositivo.modelo }}</td>
+          <td class="px-2 py-2 text-dm-text-0">
+            <span
+              class="inline-flex items-center gap-1 rounded-md border border-dm-border-0 bg-dm-surface-0 px-2 py-0.5 text-xs font-semibold text-dm-text-muted"
+            >
+              {{ dispositivo.tipo_instalacion ?? 'CONSUMO' }} ({{
+                dispositivo.fases_con_ti ?? 'R,S,T'
+              }})
+            </span>
+          </td>
           <td class="px-2 py-2 text-dm-text-0">{{ dispositivo.estado }}</td>
           <td class="px-2 py-2 text-dm-text-0">{{ activoTexto(dispositivo.esta_activo) }}</td>
           <td class="px-2 py-2 text-dm-text-0">

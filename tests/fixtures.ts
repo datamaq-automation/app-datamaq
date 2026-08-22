@@ -31,6 +31,8 @@ export const dispositivoValido: Dispositivo = {
   device_uid: 'aa:bb:cc:dd:ee:ff',
   nombre: 'Medidor Planta 1',
   modelo: 'SmartPlus',
+  tipo_instalacion: 'CONSUMO',
+  fases_con_ti: 'R,S,T',
   planta_id: null,
   numero_serie: 'SN-001',
   version_hw: null,

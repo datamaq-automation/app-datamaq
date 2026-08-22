@@ -90,6 +90,7 @@ async function resolverAlerta(id: number): Promise<void> {
       <LatestReadingCard
         :instantanea="telemetria.ultima?.instantanea ?? null"
         :energia="telemetria.ultima?.energia ?? null"
+        :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
       />
 
       <VoltageGaugesCard :instantanea="telemetria.ultima?.instantanea ?? null" />

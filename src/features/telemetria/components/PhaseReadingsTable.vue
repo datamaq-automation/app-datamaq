@@ -6,12 +6,22 @@ import { formatearAmperaje, formatearTension } from '@/shared/utils/format'
 
 const props = defineProps<{
   instantanea: LecturaInstantanea | null
+  fasesConTi?: string | null
 }>()
+
+function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
+  if (!props.fasesConTi) return true
+  return props.fasesConTi.toUpperCase().includes(faseLetra)
+}
 
 const filas = computed(() => {
   const r = props.instantanea?.fase_r
   const s = props.instantanea?.fase_s
   const t = props.instantanea?.fase_t
+
+  const tieneTiR = tieneTiInstalado('R')
+  const tieneTiS = tieneTiInstalado('S')
+  const tieneTiT = tieneTiInstalado('T')
 
   return [
     {
@@ -19,14 +29,16 @@ const filas = computed(() => {
       colorNombre: 'Marrón',
       badgeColor: 'bg-[#854d0e]/20 text-[#d97706] border-[#854d0e]/40',
       tension: formatearTension(r?.voltage_V ?? null),
-      corriente: formatearAmperaje(r?.current_A ?? null),
+      corriente: !tieneTiR ? '—' : formatearAmperaje(r?.current_A ?? null),
       esStandby:
+        tieneTiR &&
         r?.voltage_V !== null &&
         r?.voltage_V !== undefined &&
         r.voltage_V > 180 &&
         r?.current_A !== null &&
         r?.current_A !== undefined &&
         r.current_A < 3.0,
+      sinTi: !tieneTiR,
       esEstimado: false,
     },
     {
@@ -34,14 +46,16 @@ const filas = computed(() => {
       colorNombre: 'Negro',
       badgeColor: 'bg-neutral-800 text-neutral-200 border-neutral-600',
       tension: formatearTension(s?.voltage_V ?? null),
-      corriente: formatearAmperaje(s?.current_A ?? null),
+      corriente: !tieneTiS ? '—' : formatearAmperaje(s?.current_A ?? null),
       esStandby:
+        tieneTiS &&
         s?.voltage_V !== null &&
         s?.voltage_V !== undefined &&
         s.voltage_V > 180 &&
         s?.current_A !== null &&
         s?.current_A !== undefined &&
         s.current_A < 3.0,
+      sinTi: !tieneTiS,
       esEstimado: false,
     },
     {
@@ -49,14 +63,16 @@ const filas = computed(() => {
       colorNombre: 'Rojo',
       badgeColor: 'bg-red-500/20 text-red-400 border-red-500/40',
       tension: formatearTension(t?.voltage_V ?? null),
-      corriente: formatearAmperaje(t?.current_A ?? null),
+      corriente: !tieneTiT ? '—' : formatearAmperaje(t?.current_A ?? null),
       esStandby:
+        tieneTiT &&
         t?.voltage_V !== null &&
         t?.voltage_V !== undefined &&
         t.voltage_V > 180 &&
         t?.current_A !== null &&
         t?.current_A !== undefined &&
         t.current_A < 3.0,
+      sinTi: !tieneTiT,
       esEstimado: false,
     },
     {
@@ -66,6 +82,7 @@ const filas = computed(() => {
       tension: '—',
       corriente: formatearAmperaje(props.instantanea?.corriente_neutro_estimada_A ?? null),
       esStandby: false,
+      sinTi: false,
       esEstimado: true,
     },
   ]
@@ -103,7 +120,15 @@ const filas = computed(() => {
             <div class="flex items-center justify-center gap-1.5">
               <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
               <span
-                v-if="fila.esStandby"
+                v-if="fila.sinTi"
+                :data-test="`badge-sinti-${fila.nombre}`"
+                class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
+                title="Transformador de corriente no instalado en esta fase"
+              >
+                Sin TI
+              </span>
+              <span
+                v-else-if="fila.esStandby"
                 :data-test="`badge-standby-${fila.nombre}`"
                 class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
                 title="Tensión nominal sin carga o TI en standby"
@@ -114,7 +139,7 @@ const filas = computed(() => {
                 v-if="fila.esEstimado"
                 :data-test="`badge-estimado-${fila.nombre}`"
                 class="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-400"
-                title="Corriente de retorno por neutro estimada por suma fasorial"
+                title="Corriente de retorno por neutro estimada por suma fasorial de Kirchhoff"
               >
                 Est.
               </span>
