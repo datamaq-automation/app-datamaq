@@ -12,12 +12,23 @@ function alCambiar(evento: Event): void {
   const objetivo = evento.target as HTMLSelectElement
   emit('seleccionar', objetivo.value)
 }
+
+function formatoDispositivo(d: Dispositivo): string {
+  const partes = [d.nombre]
+  if (d.device_uid) {
+    partes.push(`(${d.device_uid}${d.modelo ? ' · ' + d.modelo : ''})`)
+  }
+  return partes.join(' ')
+}
 </script>
 
 <template>
   <div class="flex flex-col gap-2">
     <label for="selector-dispositivo" class="text-sm font-semibold text-dm-text-muted">
       Dispositivo
+      <span v-if="dispositivos.length > 0" class="text-xs font-normal text-dm-text-muted/70">
+        ({{ dispositivos.length }})
+      </span>
     </label>
     <select
       id="selector-dispositivo"
@@ -27,7 +38,7 @@ function alCambiar(evento: Event): void {
     >
       <option v-if="dispositivos.length === 0" value="" disabled>Sin dispositivos</option>
       <option v-for="dispositivo in dispositivos" :key="dispositivo.id" :value="dispositivo.id">
-        {{ dispositivo.nombre }}
+        {{ formatoDispositivo(dispositivo) }}
       </option>
     </select>
   </div>

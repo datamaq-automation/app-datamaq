@@ -10,6 +10,7 @@ import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 import { DIAS_HISTORICO_DEFAULT, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
+import { logInfo } from '@/shared/utils/logger'
 
 export function useTelemetryDashboard() {
   const dispositivos = useDispositivosStore()
@@ -44,9 +45,28 @@ export function useTelemetryDashboard() {
         const delPayload =
           typeof mensaje.data['device_id'] === 'string' ? mensaje.data['device_id'] : null
         const deviceId = delTopic ?? delPayload
+
         if (subtopico === 'inst' && deviceId !== null) {
-          const lectura = normalizarLecturaInstantanea(mensaje.data, deviceId, mensaje.received_at)
-          if (lectura) telemetria.aplicarMensajeEnVivo(lectura)
+          const seleccionado = dispositivoSeleccionado.value
+          const esDispositivoActivo =
+            !seleccionado || seleccionado.id === deviceId || seleccionado.device_uid === deviceId
+
+          if (esDispositivoActivo) {
+            const lectura = normalizarLecturaInstantanea(
+              mensaje.data,
+              deviceId,
+              mensaje.received_at,
+            )
+            if (lectura) {
+              telemetria.aplicarMensajeEnVivo(lectura)
+              if (import.meta.env.DEV) {
+                logInfo('telemetria:ws_inst_aplicado', {
+                  deviceId,
+                  potencia_W: lectura.potencia_activa_total_W,
+                })
+              }
+            }
+          }
         }
       },
       (estado) => telemetria.fijarEstadoConexion(estado),

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { listarDispositivos, listarPlantas } from '@/core/services/telemetry'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
+import { logError, logInfo } from '@/shared/utils/logger'
 
 export const useDispositivosStore = defineStore('dispositivos', {
   state: () => ({
@@ -25,14 +26,24 @@ export const useDispositivosStore = defineStore('dispositivos', {
         if (this.seleccionadoId === null && this.catalogo.length > 0) {
           this.seleccionadoId = this.catalogo[0]?.id ?? null
         }
+        logInfo('dispositivos:catalogo_cargado', {
+          total: this.catalogo.length,
+          dispositivos: this.catalogo.map((d) => ({
+            id: d.id,
+            uid: d.device_uid,
+            nombre: d.nombre,
+          })),
+        })
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar dispositivos'
+        logError('dispositivos:error_cargar_catalogo', { error: this.error })
       } finally {
         this.cargando = false
       }
     },
     seleccionar(id: string): void {
       this.seleccionadoId = id
+      logInfo('dispositivos:seleccionado', { id })
     },
     async cargarPlantas(organizacionId?: string): Promise<void> {
       this.cargando = true
@@ -41,6 +52,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
         this.plantas = await listarPlantas(organizacionId)
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar plantas'
+        logError('dispositivos:error_cargar_plantas', { error: this.error })
       } finally {
         this.cargando = false
       }
