@@ -71,6 +71,10 @@ export function useTelemetryDashboard() {
     clienteWs.desconectar()
   })
 
+  function reconectar(): void {
+    clienteWs.reconectar()
+  }
+
   return {
     dispositivoSeleccionado,
     dispositivos,
@@ -80,5 +84,6 @@ export function useTelemetryDashboard() {
     cargarHistorico,
     seleccionarDispositivo,
     conectarEnVivo,
+    reconectar,
   }
 }

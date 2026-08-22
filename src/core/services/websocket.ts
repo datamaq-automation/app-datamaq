@@ -285,6 +285,21 @@ export class WebSocketClient {
     }, demora)
   }
 
+  reconectar(): void {
+    if (this.temporizadorReconexion !== null) {
+      clearTimeout(this.temporizadorReconexion)
+      this.temporizadorReconexion = null
+    }
+    if (this.socket) {
+      this.socket.onclose = null
+      this.socket.close()
+      this.socket = null
+    }
+    this.cerradoManualmente = false
+    this.reintentos = 0
+    this.abrir()
+  }
+
   desconectar(): void {
     this.cerradoManualmente = true
     if (this.temporizadorReconexion !== null) {

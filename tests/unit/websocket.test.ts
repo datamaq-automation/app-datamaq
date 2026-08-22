@@ -218,4 +218,17 @@ describe('core/services/websocket — WebSocketClient', () => {
     vi.advanceTimersByTime(5_000)
     expect(FakeWebSocket.instances.length).toBe(1)
   })
+
+  it('fuerza reconexión inmediata al invocar reconectar()', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    const onEstado = vi.fn()
+    cliente.conectar(vi.fn(), onEstado)
+
+    expect(FakeWebSocket.instances.length).toBe(1)
+    FakeWebSocket.instances[0]?.emitirClose()
+
+    cliente.reconectar()
+    expect(FakeWebSocket.instances.length).toBe(2)
+    expect(onEstado).toHaveBeenCalledWith('conectando')
+  })
 })

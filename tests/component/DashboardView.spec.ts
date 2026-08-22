@@ -1,7 +1,7 @@
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { estado, seleccionarDispositivoMock, resolverMock } = vi.hoisted(() => ({
+const { estado, seleccionarDispositivoMock, resolverMock, reconectarMock } = vi.hoisted(() => ({
   estado: {
     dispositivos: {
       catalogo: [] as unknown[],
@@ -19,6 +19,7 @@ const { estado, seleccionarDispositivoMock, resolverMock } = vi.hoisted(() => ({
   },
   seleccionarDispositivoMock: vi.fn(),
   resolverMock: vi.fn(),
+  reconectarMock: vi.fn(),
 }))
 
 vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
@@ -27,6 +28,7 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
     telemetria: estado.telemetria,
     alertas: estado.alertas,
     seleccionarDispositivo: seleccionarDispositivoMock,
+    reconectar: reconectarMock,
     dispositivoSeleccionado: null,
     cargarDispositivos: vi.fn(),
     cargarHistorico: vi.fn(),
@@ -51,23 +53,36 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.alertas.resolver = resolverMock
     seleccionarDispositivoMock.mockReset()
     resolverMock.mockReset()
+    reconectarMock.mockReset()
   })
 
-  it('muestra estado Desconectado por defecto', () => {
+  it('muestra estado Desconectado y botón de reconexión por defecto', () => {
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.text()).toContain('Desconectado')
+    const boton = wrapper.find('[data-test="boton-reconectar"]')
+    expect(boton.exists()).toBe(true)
+    expect(boton.text()).toContain('Reconectar')
   })
 
-  it('muestra Conectando... cuando el websocket está en proceso de handshake', () => {
+  it('ejecuta reconectar al hacer clic en el botón de reconexión', async () => {
+    const wrapper = shallowMount(DashboardView)
+    const boton = wrapper.find('[data-test="boton-reconectar"]')
+    await boton.trigger('click')
+    expect(reconectarMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('muestra Conectando... cuando el websocket está en proceso de handshake y oculta botón', () => {
     estado.telemetria.estadoConexion = 'conectando'
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.text()).toContain('Conectando...')
+    expect(wrapper.find('[data-test="boton-reconectar"]').exists()).toBe(false)
   })
 
-  it('muestra En vivo cuando el websocket está conectado', () => {
+  it('muestra En vivo cuando el websocket está conectado y oculta botón', () => {
     estado.telemetria.estadoConexion = 'conectado'
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.text()).toContain('En vivo')
+    expect(wrapper.find('[data-test="boton-reconectar"]').exists()).toBe(false)
   })
 
   it('muestra el error de dispositivos', () => {
