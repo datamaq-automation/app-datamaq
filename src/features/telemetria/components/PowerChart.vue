@@ -102,7 +102,7 @@ const marcasX = computed(() => {
   const n = props.lecturas.length
   if (n === 0) return []
   if (n === 1) {
-    const hora = formatearHora(props.lecturas[0]?.registrado_en)
+    const hora = formatearEjeX(props.lecturas[0]?.registrado_en)
     return [{ x: PADDING_LEFT + PLOT_WIDTH / 2, etiqueta: hora }]
   }
 
@@ -117,13 +117,26 @@ const marcasX = computed(() => {
     const x = PADDING_LEFT + (idx / (n - 1)) * PLOT_WIDTH
     marcas.push({
       x,
-      etiqueta: formatearHora(lectura.registrado_en),
+      etiqueta: formatearEjeX(lectura.registrado_en),
     })
   }
   return marcas
 })
 
-function formatearHora(isoString?: string): string {
+function formatearEjeX(isoString?: string): string {
+  if (!isoString) return ''
+  try {
+    const d = new Date(isoString)
+    if (rangoActivo.value > 24) {
+      return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+    }
+    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+  } catch {
+    return ''
+  }
+}
+
+function formatearTooltipFecha(isoString?: string): string {
   if (!isoString) return ''
   try {
     const d = new Date(isoString)
@@ -254,14 +267,14 @@ function calcularY(valor: number | null): number {
         class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
         :class="
           verFaseR
-            ? 'border-[#854d0e]/50 bg-[#854d0e]/25 text-[#d97706] shadow-sm font-semibold'
+            ? 'border-dm-fase-r/50 bg-dm-fase-r/25 text-[#d97706] shadow-sm font-semibold'
             : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
         "
         @click="verFaseR = !verFaseR"
       >
         <span
           class="h-2.5 w-2.5 rounded-full"
-          :class="verFaseR ? 'bg-[#854d0e]' : 'bg-dm-text-muted/40'"
+          :class="verFaseR ? 'bg-dm-fase-r' : 'bg-dm-text-muted/40'"
         ></span>
         <span class="sm:hidden">R</span>
         <span class="hidden sm:inline">Fase R (Marrón)</span>
@@ -495,7 +508,7 @@ function calcularY(valor: number | null): number {
         }"
       >
         <div class="mb-1.5 border-b border-dm-text-0/10 pb-1 font-bold text-dm-text-0">
-          {{ formatearHora(lecturaActiva.registrado_en) }}
+          {{ formatearTooltipFecha(lecturaActiva.registrado_en) }}
         </div>
         <div class="space-y-1">
           <div
@@ -510,7 +523,7 @@ function calcularY(valor: number | null): number {
           </div>
           <div v-if="verFaseR" class="flex items-center justify-between gap-3 text-[#d97706]">
             <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-[#854d0e]"></span>
+              <span class="h-2 w-2 rounded-full bg-dm-fase-r"></span>
               Fase R (Marrón):
             </span>
             <span>{{ formatearPotencia(lecturaActiva.fase_r.net_active_power_W) }}</span>

@@ -34,7 +34,7 @@ const filas = computed(() => {
     {
       nombre: 'R',
       colorNombre: 'Marrón',
-      badgeColor: 'bg-[#854d0e]/20 text-[#d97706] border-[#854d0e]/40',
+      badgeColor: 'bg-dm-fase-r/20 text-[#d97706] border-dm-fase-r/40',
       tension: formatearTension(r?.voltage_V ?? null),
       corriente: !tieneTiR ? '—' : formatearAmperaje(r?.current_A ?? null),
       potenciaActiva: !tieneTiR ? '—' : formatearPotencia(r?.net_active_power_W ?? null),

@@ -173,4 +173,29 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([168])
     expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([168])
   })
+
+  it('adapta el formateo de marcas del eje X y tooltip según rango horario vs semanal', async () => {
+    const lecturaSemana1 = {
+      ...lecturaInstantanea,
+      id: 10,
+      registrado_en: '2026-08-15T12:00:00Z',
+    }
+    const lecturaSemana2 = {
+      ...lecturaInstantanea,
+      id: 11,
+      registrado_en: '2026-08-22T12:00:00Z',
+    }
+
+    const wrapper = mount(PowerChart, {
+      props: {
+        lecturas: [lecturaSemana1, lecturaSemana2],
+        rangoHoras: 168,
+      },
+    })
+
+    // En modo semanal (168h), el eje X debe contener formato de fecha (ej. 15/08 o 22/08)
+    const ejeX = wrapper.find('.eje-x')
+    expect(ejeX.exists()).toBe(true)
+    expect(ejeX.text()).toContain('/')
+  })
 })
