@@ -4,6 +4,7 @@ import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
+import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 
@@ -55,13 +56,20 @@ async function resolverAlerta(id: number): Promise<void> {
         :energia="telemetria.ultima?.energia ?? null"
       />
 
+      <VoltageGaugesCard :instantanea="telemetria.ultima?.instantanea ?? null" />
+    </div>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-3">
+      <div class="lg:col-span-2">
+        <BaseCard titulo="Potencia activa (últimas horas)">
+          <PowerChart :lecturas="telemetria.instantaneas" />
+        </BaseCard>
+      </div>
+
       <AlertsPanel :alertas="alertas.items" @resolver="resolverAlerta" />
     </div>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
-      <BaseCard titulo="Potencia activa (últimas horas)">
-        <PowerChart :lecturas="telemetria.instantaneas" />
-      </BaseCard>
+    <div class="mt-4">
       <BaseCard titulo="Energía (últimos días)">
         <EnergyChart :energias="telemetria.energias" />
       </BaseCard>
