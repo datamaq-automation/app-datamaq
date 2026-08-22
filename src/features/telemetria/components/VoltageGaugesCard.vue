@@ -8,9 +8,9 @@ const props = defineProps<{
   instantanea: LecturaInstantanea | null
 }>()
 
-// Escala simétrica centrada en 220 V (160 V a 280 V)
-const MIN_V = 160
-const MAX_V = 280
+// Escala simétrica centrada en 220 V (180 V a 260 V)
+const MIN_V = 180
+const MAX_V = 260
 const NOMINAL_V = 220
 const START_ANGLE = -120
 const END_ANGLE = 120
@@ -72,7 +72,7 @@ function describeArc(
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
 }
 
-// Franjas de color sincronizadas con backend (160..280 V)
+// Franjas de color sincronizadas con backend (180..260 V)
 const arcPeligroBajo = describeArc(
   100,
   100,
@@ -110,7 +110,7 @@ const arcPeligroAlto = describeArc(
 )
 
 // Marcas de escala principales simétricas (cada 20 V)
-const marcasPrincipales = [160, 180, 200, 220, 240, 260, 280].map((v) => {
+const marcasPrincipales = [180, 200, 220, 240, 260].map((v) => {
   const angulo = voltajeAAngulo(v)
   const p1 = polarToCartesian(100, 100, 84, angulo)
   const p2 = polarToCartesian(100, 100, 72, angulo)
@@ -119,9 +119,7 @@ const marcasPrincipales = [160, 180, 200, 220, 240, 260, 280].map((v) => {
 })
 
 // Marcas secundarias simétricas (cada 5 V intermedias)
-const marcasSecundarias = [
-  165, 170, 175, 185, 190, 195, 205, 210, 215, 225, 230, 235, 245, 250, 255, 265, 270, 275,
-].map((v) => {
+const marcasSecundarias = [185, 190, 195, 205, 210, 215, 225, 230, 235, 245, 250, 255].map((v) => {
   const angulo = voltajeAAngulo(v)
   const p1 = polarToCartesian(100, 100, 84, angulo)
   const p2 = polarToCartesian(100, 100, 78, angulo)

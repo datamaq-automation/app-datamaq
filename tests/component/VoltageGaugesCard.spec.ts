@@ -118,4 +118,22 @@ describe('VoltageGaugesCard', () => {
     expect(gaugeS.classes()).toContain('estado-advertencia')
     expect(gaugeT.classes()).toContain('estado-optimo')
   })
+
+  it('muestra marcas del dial entre 180 V y 260 V centradas en 220 V', () => {
+    const wrapper = mount(VoltageGaugesCard, {
+      props: {
+        instantanea: lecturaInstantanea,
+      },
+    })
+
+    const dialText = wrapper.find('[data-test="gauge-r"]').text()
+    expect(dialText).toContain('180')
+    expect(dialText).toContain('200')
+    expect(dialText).toContain('220')
+    expect(dialText).toContain('240')
+    expect(dialText).toContain('260')
+
+    expect(dialText).not.toContain('160')
+    expect(dialText).not.toContain('280')
+  })
 })
