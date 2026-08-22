@@ -4,6 +4,7 @@ import {
   formatearFactorPotencia,
   formatearFecha,
   formatearPotencia,
+  formatearPotenciaReactiva,
   formatearTension,
 } from '@/shared/utils/format'
 
@@ -13,6 +14,14 @@ describe('shared/utils/format', () => {
     expect(formatearPotencia(999)).toBe('999.0 W')
     expect(formatearPotencia(1_500)).toBe('1.50 kW')
     expect(formatearPotencia(2_500_000)).toBe('2.50 MW')
+  })
+
+  it('formatearPotenciaReactiva maneja null y magnitudes positivas/negativas', () => {
+    expect(formatearPotenciaReactiva(null)).toBe('—')
+    expect(formatearPotenciaReactiva(450.5)).toBe('450.5 VAR')
+    expect(formatearPotenciaReactiva(25_400)).toBe('25.40 kVAR')
+    expect(formatearPotenciaReactiva(-18_700)).toBe('-18.70 kVAR')
+    expect(formatearPotenciaReactiva(1_800_000)).toBe('1.80 MVAR')
   })
 
   it('formatearEnergia maneja null y magnitudes', () => {

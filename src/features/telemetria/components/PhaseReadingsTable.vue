@@ -2,7 +2,12 @@
 import { computed } from 'vue'
 
 import type { LecturaInstantanea } from '@/core/types/telemetria'
-import { formatearAmperaje, formatearTension } from '@/shared/utils/format'
+import {
+  formatearAmperaje,
+  formatearPotencia,
+  formatearPotenciaReactiva,
+  formatearTension,
+} from '@/shared/utils/format'
 
 const props = defineProps<{
   instantanea: LecturaInstantanea | null
@@ -30,6 +35,10 @@ const filas = computed(() => {
       badgeColor: 'bg-[#854d0e]/20 text-[#d97706] border-[#854d0e]/40',
       tension: formatearTension(r?.voltage_V ?? null),
       corriente: !tieneTiR ? '—' : formatearAmperaje(r?.current_A ?? null),
+      potenciaActiva: !tieneTiR ? '—' : formatearPotencia(r?.net_active_power_W ?? null),
+      potenciaReactiva: !tieneTiR
+        ? '—'
+        : formatearPotenciaReactiva(r?.net_reactive_power_VAR ?? null),
       esStandby:
         tieneTiR &&
         r?.voltage_V !== null &&
@@ -47,6 +56,10 @@ const filas = computed(() => {
       badgeColor: 'bg-neutral-800 text-neutral-200 border-neutral-600',
       tension: formatearTension(s?.voltage_V ?? null),
       corriente: !tieneTiS ? '—' : formatearAmperaje(s?.current_A ?? null),
+      potenciaActiva: !tieneTiS ? '—' : formatearPotencia(s?.net_active_power_W ?? null),
+      potenciaReactiva: !tieneTiS
+        ? '—'
+        : formatearPotenciaReactiva(s?.net_reactive_power_VAR ?? null),
       esStandby:
         tieneTiS &&
         s?.voltage_V !== null &&
@@ -64,6 +77,10 @@ const filas = computed(() => {
       badgeColor: 'bg-red-500/20 text-red-400 border-red-500/40',
       tension: formatearTension(t?.voltage_V ?? null),
       corriente: !tieneTiT ? '—' : formatearAmperaje(t?.current_A ?? null),
+      potenciaActiva: !tieneTiT ? '—' : formatearPotencia(t?.net_active_power_W ?? null),
+      potenciaReactiva: !tieneTiT
+        ? '—'
+        : formatearPotenciaReactiva(t?.net_reactive_power_VAR ?? null),
       esStandby:
         tieneTiT &&
         t?.voltage_V !== null &&
@@ -81,6 +98,8 @@ const filas = computed(() => {
       badgeColor: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
       tension: '—',
       corriente: formatearAmperaje(props.instantanea?.corriente_neutro_estimada_A ?? null),
+      potenciaActiva: '—',
+      potenciaReactiva: '—',
       esStandby: false,
       sinTi: false,
       esEstimado: true,
@@ -90,19 +109,20 @@ const filas = computed(() => {
 </script>
 
 <template>
-  <section class="mt-4">
-    <h3 class="mb-2 text-sm font-semibold text-dm-text-0">Fases y Neutro (en vivo)</h3>
+  <div class="overflow-x-auto">
     <table class="w-full text-center text-sm">
       <thead>
         <tr class="text-xs uppercase text-dm-text-muted">
-          <th scope="col">Fase / Conductor</th>
-          <th scope="col">Tensión</th>
-          <th scope="col">Amperaje</th>
+          <th scope="col" class="py-1">Fase</th>
+          <th scope="col" class="py-1">Tensión</th>
+          <th scope="col" class="py-1">Amperaje</th>
+          <th scope="col" class="py-1">Pot. Activa</th>
+          <th scope="col" class="py-1">Pot. Reactiva</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="fila in filas" :key="fila.nombre" class="border-t border-dm-text-0/10">
-          <td class="font-semibold text-dm-text-0">
+          <td class="py-2 font-semibold text-dm-text-0">
             <div class="flex items-center justify-center">
               <span
                 class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
@@ -113,10 +133,10 @@ const filas = computed(() => {
               </span>
             </div>
           </td>
-          <td :data-test="`tension-${fila.nombre}`" class="font-bold text-dm-text-0">
+          <td :data-test="`tension-${fila.nombre}`" class="py-2 font-bold text-dm-text-0">
             {{ fila.tension }}
           </td>
-          <td class="font-bold text-dm-text-0">
+          <td class="py-2 font-bold text-dm-text-0">
             <div class="flex items-center justify-center gap-1.5">
               <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
               <span
@@ -145,8 +165,14 @@ const filas = computed(() => {
               </span>
             </div>
           </td>
+          <td :data-test="`potencia-activa-${fila.nombre}`" class="py-2 font-bold text-dm-text-0">
+            {{ fila.potenciaActiva }}
+          </td>
+          <td :data-test="`potencia-reactiva-${fila.nombre}`" class="py-2 font-bold text-dm-text-0">
+            {{ fila.potenciaReactiva }}
+          </td>
         </tr>
       </tbody>
     </table>
-  </section>
+  </div>
 </template>

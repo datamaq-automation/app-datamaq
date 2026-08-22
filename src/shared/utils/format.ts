@@ -9,6 +9,14 @@ export function formatearPotencia(vatios: number | null): string {
   return `${vatios.toFixed(1)} W`
 }
 
+export function formatearPotenciaReactiva(varVal: number | null): string {
+  if (varVal === null) return GUION
+  const abs = Math.abs(varVal)
+  if (abs >= 1_000_000) return `${(varVal / 1_000_000).toFixed(2)} MVAR`
+  if (abs >= 1_000) return `${(varVal / 1_000).toFixed(2)} kVAR`
+  return `${varVal.toFixed(1)} VAR`
+}
+
 export function formatearEnergia(kwh: number | null): string {
   if (kwh === null) return GUION
   if (kwh >= 1_000) return `${(kwh / 1_000).toFixed(2)} MWh`
