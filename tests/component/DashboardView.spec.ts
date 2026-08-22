@@ -10,6 +10,7 @@ const { estado, seleccionarDispositivoMock, resolverMock } = vi.hoisted(() => ({
     },
     telemetria: {
       conectado: false,
+      estadoConexion: 'desconectado',
       ultima: null as { instantanea: unknown; energia: unknown } | null,
       instantaneas: [] as unknown[],
       energias: [] as unknown[],
@@ -33,8 +34,8 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   }),
 }))
 
-import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
+import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 
 describe('features/telemetria/views/DashboardView', () => {
   beforeEach(() => {
@@ -42,6 +43,7 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.dispositivos.catalogo = []
     estado.dispositivos.seleccionadoId = null
     estado.telemetria.conectado = false
+    estado.telemetria.estadoConexion = 'desconectado'
     estado.telemetria.ultima = null
     estado.telemetria.instantaneas = []
     estado.telemetria.energias = []
@@ -56,8 +58,14 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.text()).toContain('Desconectado')
   })
 
+  it('muestra Conectando... cuando el websocket está en proceso de handshake', () => {
+    estado.telemetria.estadoConexion = 'conectando'
+    const wrapper = shallowMount(DashboardView)
+    expect(wrapper.text()).toContain('Conectando...')
+  })
+
   it('muestra En vivo cuando el websocket está conectado', () => {
-    estado.telemetria.conectado = true
+    estado.telemetria.estadoConexion = 'conectado'
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.text()).toContain('En vivo')
   })

@@ -49,7 +49,7 @@ export function useTelemetryDashboard() {
           if (lectura) telemetria.aplicarMensajeEnVivo(lectura)
         }
       },
-      (conectado) => telemetria.fijarConectado(conectado),
+      (estado) => telemetria.fijarEstadoConexion(estado),
     )
   }
 

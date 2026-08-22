@@ -217,7 +217,7 @@ export function extraerSubtopico(topic: string): string | null {
 }
 
 export type EscuchadorMensaje = (mensaje: MensajeWS) => void
-export type EscuchadorEstado = (conectado: boolean) => void
+export type EscuchadorEstado = (estado: import('@/core/types/websocket').EstadoConexion) => void
 
 export class WebSocketClient {
   private socket: WebSocket | null = null
@@ -240,21 +240,23 @@ export class WebSocketClient {
   }
 
   private abrir(): void {
+    this.escuchadorEstado?.('conectando')
     try {
       this.socket = new WebSocket(this.url)
     } catch {
+      this.escuchadorEstado?.('desconectado')
       this.programarReconexion()
       return
     }
     this.socket.onopen = () => {
       this.reintentos = 0
-      this.escuchadorEstado?.(true)
+      this.escuchadorEstado?.('conectado')
     }
     this.socket.onmessage = (evento: MessageEvent) => {
       this.procesar(evento.data)
     }
     this.socket.onclose = () => {
-      this.escuchadorEstado?.(false)
+      this.escuchadorEstado?.('desconectado')
       this.socket = null
       if (!this.cerradoManualmente) this.programarReconexion()
     }
@@ -294,5 +296,6 @@ export class WebSocketClient {
       this.socket.close()
       this.socket = null
     }
+    this.escuchadorEstado?.('desconectado')
   }
 }

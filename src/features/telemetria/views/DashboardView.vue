@@ -19,18 +19,29 @@ async function resolverAlerta(id: number): Promise<void> {
   <div class="p-4">
     <div class="mb-4 flex items-center gap-2">
       <span
+        data-test="estado-conexion"
         class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
-        :class="
-          telemetria.conectado
-            ? 'bg-dm-success/15 text-dm-success'
-            : 'bg-dm-danger/15 text-dm-danger'
-        "
+        :class="{
+          'bg-dm-success/15 text-dm-success': telemetria.estadoConexion === 'conectado',
+          'bg-dm-warning/15 text-dm-warning': telemetria.estadoConexion === 'conectando',
+          'bg-dm-danger/15 text-dm-danger': telemetria.estadoConexion === 'desconectado',
+        }"
       >
         <span
           class="h-2 w-2 rounded-full"
-          :class="telemetria.conectado ? 'bg-dm-success' : 'bg-dm-danger'"
+          :class="{
+            'bg-dm-success animate-pulse': telemetria.estadoConexion === 'conectado',
+            'bg-dm-warning animate-ping': telemetria.estadoConexion === 'conectando',
+            'bg-dm-danger': telemetria.estadoConexion === 'desconectado',
+          }"
         ></span>
-        {{ telemetria.conectado ? 'En vivo' : 'Desconectado' }}
+        {{
+          telemetria.estadoConexion === 'conectado'
+            ? 'En vivo'
+            : telemetria.estadoConexion === 'conectando'
+              ? 'Conectando...'
+              : 'Desconectado'
+        }}
       </span>
     </div>
 

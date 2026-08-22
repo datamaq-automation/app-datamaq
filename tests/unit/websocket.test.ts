@@ -148,16 +148,18 @@ describe('core/services/websocket — WebSocketClient', () => {
     vi.useRealTimers()
   })
 
-  it('emite estado conectado y mensajes parseados', () => {
+  it('emite estados conectando/conectado y mensajes parseados', () => {
     const cliente = new WebSocketClient('ws://test/live')
     const onMensaje = vi.fn()
     const onEstado = vi.fn()
     cliente.conectar(onMensaje, onEstado)
 
+    expect(onEstado).toHaveBeenCalledWith('conectando')
+
     const socket = FakeWebSocket.instances[0]
     expect(socket).toBeDefined()
     socket?.emitirOpen()
-    expect(onEstado).toHaveBeenCalledWith(true)
+    expect(onEstado).toHaveBeenCalledWith('conectado')
 
     socket?.emitirMensaje(JSON.stringify(mensajeWS))
     expect(onMensaje).toHaveBeenCalledTimes(1)

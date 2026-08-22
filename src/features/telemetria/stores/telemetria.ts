@@ -10,6 +10,7 @@ import type {
   LecturaInstantanea,
   TelemetriaLatest,
 } from '@/core/types/telemetria'
+import type { EstadoConexion } from '@/core/types/websocket'
 import { DIAS_HISTORICO_DEFAULT, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
 
 export const useTelemetriaStore = defineStore('telemetria', {
@@ -19,8 +20,13 @@ export const useTelemetriaStore = defineStore('telemetria', {
     energias: [] as AcumuladoEnergia[],
     cargando: false,
     error: null as string | null,
-    conectado: false,
+    estadoConexion: 'desconectado' as EstadoConexion,
   }),
+  getters: {
+    conectado: (state) => state.estadoConexion === 'conectado',
+    conectando: (state) => state.estadoConexion === 'conectando',
+    desconectado: (state) => state.estadoConexion === 'desconectado',
+  },
   actions: {
     async cargarUltima(deviceId: string): Promise<void> {
       this.cargando = true
@@ -65,8 +71,11 @@ export const useTelemetriaStore = defineStore('telemetria', {
         energia: this.ultima?.energia ?? null,
       }
     },
+    fijarEstadoConexion(estado: EstadoConexion): void {
+      this.estadoConexion = estado
+    },
     fijarConectado(conectado: boolean): void {
-      this.conectado = conectado
+      this.estadoConexion = conectado ? 'conectado' : 'desconectado'
     },
   },
 })

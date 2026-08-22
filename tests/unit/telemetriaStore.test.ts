@@ -58,10 +58,26 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.ultima?.device_id).toBe(lecturaInstantanea.dispositivo_id)
   })
 
-  it('fija estado de conexión', () => {
+  it('fija estado de conexión y evalúa getters reactivos', () => {
     const store = useTelemetriaStore()
-    store.fijarConectado(true)
+    expect(store.estadoConexion).toBe('desconectado')
+    expect(store.desconectado).toBe(true)
+    expect(store.conectando).toBe(false)
+    expect(store.conectado).toBe(false)
+
+    store.fijarEstadoConexion('conectando')
+    expect(store.estadoConexion).toBe('conectando')
+    expect(store.conectando).toBe(true)
+    expect(store.conectado).toBe(false)
+
+    store.fijarEstadoConexion('conectado')
+    expect(store.estadoConexion).toBe('conectado')
     expect(store.conectado).toBe(true)
+    expect(store.conectando).toBe(false)
+
+    store.fijarConectado(false)
+    expect(store.estadoConexion).toBe('desconectado')
+    expect(store.conectado).toBe(false)
   })
 
   it('captura rechazos no-Error en las tres cargas', async () => {
