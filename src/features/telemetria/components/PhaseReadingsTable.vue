@@ -17,7 +17,7 @@ const filas = computed(() => {
     {
       nombre: 'R',
       colorNombre: 'Marrón',
-      badgeColor: 'bg-[#b45309]/20 text-[#f59e0b] border-[#b45309]/40',
+      badgeColor: 'bg-[#854d0e]/20 text-[#d97706] border-[#854d0e]/40',
       tension: formatearTension(r?.voltage_V ?? null),
       corriente: formatearAmperaje(r?.current_A ?? null),
       esStandby:
@@ -27,6 +27,7 @@ const filas = computed(() => {
         r?.current_A !== null &&
         r?.current_A !== undefined &&
         r.current_A < 3.0,
+      esEstimado: false,
     },
     {
       nombre: 'S',
@@ -41,6 +42,7 @@ const filas = computed(() => {
         s?.current_A !== null &&
         s?.current_A !== undefined &&
         s.current_A < 3.0,
+      esEstimado: false,
     },
     {
       nombre: 'T',
@@ -55,6 +57,16 @@ const filas = computed(() => {
         t?.current_A !== null &&
         t?.current_A !== undefined &&
         t.current_A < 3.0,
+      esEstimado: false,
+    },
+    {
+      nombre: 'N',
+      colorNombre: 'Celeste (Neutro)',
+      badgeColor: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
+      tension: '—',
+      corriente: formatearAmperaje(props.instantanea?.corriente_neutro_estimada_A ?? null),
+      esStandby: false,
+      esEstimado: true,
     },
   ]
 })
@@ -62,11 +74,11 @@ const filas = computed(() => {
 
 <template>
   <section class="mt-4">
-    <h3 class="mb-2 text-sm font-semibold text-dm-text-0">Fases (en vivo)</h3>
+    <h3 class="mb-2 text-sm font-semibold text-dm-text-0">Fases y Neutro (en vivo)</h3>
     <table class="w-full text-center text-sm">
       <thead>
         <tr class="text-xs uppercase text-dm-text-muted">
-          <th scope="col">Fase</th>
+          <th scope="col">Fase / Conductor</th>
           <th scope="col">Tensión</th>
           <th scope="col">Amperaje</th>
         </tr>
@@ -78,7 +90,7 @@ const filas = computed(() => {
               <span
                 class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
                 :class="fila.badgeColor"
-                :title="`Fase ${fila.nombre} (${fila.colorNombre})`"
+                :title="`Conductor ${fila.nombre} (${fila.colorNombre})`"
               >
                 {{ fila.nombre }}
               </span>
@@ -97,6 +109,14 @@ const filas = computed(() => {
                 title="Tensión nominal sin carga o TI en standby"
               >
                 Standby
+              </span>
+              <span
+                v-if="fila.esEstimado"
+                :data-test="`badge-estimado-${fila.nombre}`"
+                class="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-400"
+                title="Corriente de retorno por neutro estimada por suma fasorial"
+              >
+                Est.
               </span>
             </div>
           </td>

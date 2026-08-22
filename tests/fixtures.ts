@@ -92,6 +92,7 @@ export const lecturaInstantanea: LecturaInstantanea = {
   potencia_reactiva_total_VAR: 90.0,
   potencia_aparente_total_VA: 760.0,
   factor_potencia_total: 0.99,
+  corriente_neutro_estimada_A: 45.2,
 }
 
 export const acumuladoEnergia: AcumuladoEnergia = {

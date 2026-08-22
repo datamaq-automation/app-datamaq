@@ -138,6 +138,13 @@ export function normalizarLecturaInstantanea(
     fpTot = pTot / sTot
   }
 
+  const iNeutro = aNumero(
+    obtener(data, ['corriente_neutro_estimada_A', 'i_n', 'in_est', 'neutral_current_A']),
+  )
+  const desbalanceV = aNumero(
+    obtener(data, ['desbalance_tension_porcentaje', 'desbalance_vur', 'vur']),
+  )
+
   return {
     id: null,
     dispositivo_id: deviceId,
@@ -149,6 +156,8 @@ export function normalizarLecturaInstantanea(
     potencia_reactiva_total_VAR: qTot,
     potencia_aparente_total_VA: sTot,
     factor_potencia_total: fpTot,
+    desbalance_tension_porcentaje: desbalanceV,
+    corriente_neutro_estimada_A: iNeutro,
   }
 }
 

@@ -23,6 +23,7 @@ export const LecturaInstantaneaSchema = z.object({
   potencia_aparente_total_VA: numeroNullable,
   factor_potencia_total: numeroNullable,
   desbalance_tension_porcentaje: numeroNullable.optional(),
+  corriente_neutro_estimada_A: numeroNullable.optional(),
 })
 
 export const AcumuladoEnergiaSchema = z.object({

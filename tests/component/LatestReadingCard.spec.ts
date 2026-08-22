@@ -15,12 +15,14 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="tension-R"]').text()).toBe('—')
     expect(wrapper.get('[data-test="tension-S"]').text()).toBe('—')
     expect(wrapper.get('[data-test="tension-T"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="tension-N"]').text()).toBe('—')
     expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('—')
     expect(wrapper.get('[data-test="corriente-S"]').text()).toBe('—')
     expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="corriente-N"]').text()).toBe('—')
   })
 
-  it('formatea valores presentes y muestra badge de Standby cuando corresponde (ej. instalación 2-TI)', () => {
+  it('formatea valores presentes, muestra Neutro estimado y badge de Standby cuando corresponde', () => {
     const wrapper = mount(LatestReadingCard, {
       props: { instantanea: lecturaInstantanea, energia: acumuladoEnergia },
     })
@@ -29,11 +31,17 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="tension-R"]').text()).toBe('223.4 V')
     expect(wrapper.get('[data-test="tension-S"]').text()).toBe('222.1 V')
     expect(wrapper.get('[data-test="tension-T"]').text()).toBe('223.9 V')
+    expect(wrapper.get('[data-test="tension-N"]').text()).toBe('—')
     expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('1.20 A')
     expect(wrapper.get('[data-test="corriente-S"]').text()).toBe('1.10 A')
     expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('1.30 A')
+    expect(wrapper.get('[data-test="corriente-N"]').text()).toBe('45.20 A')
 
-    // Como las corrientes de prueba son < 3A con tensión > 180V, se activa el badge de standby
+    // Badge de neutro estimado
+    expect(wrapper.find('[data-test="badge-estimado-N"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-estimado-N"]').text()).toBe('Est.')
+
+    // Como las corrientes de prueba son < 3A con tensión > 180V, se activa el badge de standby en fases
     expect(wrapper.find('[data-test="badge-standby-R"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="badge-standby-R"]').text()).toBe('Standby')
   })
