@@ -248,7 +248,7 @@ const clasesEstado = {
         :aria-label="`${fase.nombre}: ${fase.formateado}`"
       >
         <!-- Dial SVG simétrico con tamaño fluido y aspect-square -->
-        <div class="relative aspect-square w-full max-w-[150px] sm:max-w-[170px]">
+        <div class="relative aspect-square w-full max-w-37.5 sm:max-w-42.5">
           <svg viewBox="0 0 200 200" class="h-full w-full select-none" role="img">
             <defs>
               <radialGradient :id="`bezel-${fase.id}`" cx="50%" cy="50%" r="50%">
