@@ -20,7 +20,7 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('—')
   })
 
-  it('formatea valores presentes', () => {
+  it('formatea valores presentes y muestra badge de Standby cuando corresponde (ej. instalación 2-TI)', () => {
     const wrapper = mount(LatestReadingCard, {
       props: { instantanea: lecturaInstantanea, energia: acumuladoEnergia },
     })
@@ -32,5 +32,9 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('1.20 A')
     expect(wrapper.get('[data-test="corriente-S"]').text()).toBe('1.10 A')
     expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('1.30 A')
+
+    // Como las corrientes de prueba son < 3A con tensión > 180V, se activa el badge de standby
+    expect(wrapper.find('[data-test="badge-standby-R"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-standby-R"]').text()).toBe('Standby')
   })
 })

@@ -8,23 +8,50 @@ const props = defineProps<{
   instantanea: LecturaInstantanea | null
 }>()
 
-const filas = computed(() => [
-  {
-    nombre: 'R',
-    tension: formatearTension(props.instantanea?.fase_r?.voltage_V ?? null),
-    corriente: formatearAmperaje(props.instantanea?.fase_r?.current_A ?? null),
-  },
-  {
-    nombre: 'S',
-    tension: formatearTension(props.instantanea?.fase_s?.voltage_V ?? null),
-    corriente: formatearAmperaje(props.instantanea?.fase_s?.current_A ?? null),
-  },
-  {
-    nombre: 'T',
-    tension: formatearTension(props.instantanea?.fase_t?.voltage_V ?? null),
-    corriente: formatearAmperaje(props.instantanea?.fase_t?.current_A ?? null),
-  },
-])
+const filas = computed(() => {
+  const r = props.instantanea?.fase_r
+  const s = props.instantanea?.fase_s
+  const t = props.instantanea?.fase_t
+
+  return [
+    {
+      nombre: 'R',
+      tension: formatearTension(r?.voltage_V ?? null),
+      corriente: formatearAmperaje(r?.current_A ?? null),
+      esStandby:
+        r?.voltage_V !== null &&
+        r?.voltage_V !== undefined &&
+        r.voltage_V > 180 &&
+        r?.current_A !== null &&
+        r?.current_A !== undefined &&
+        r.current_A < 3.0,
+    },
+    {
+      nombre: 'S',
+      tension: formatearTension(s?.voltage_V ?? null),
+      corriente: formatearAmperaje(s?.current_A ?? null),
+      esStandby:
+        s?.voltage_V !== null &&
+        s?.voltage_V !== undefined &&
+        s.voltage_V > 180 &&
+        s?.current_A !== null &&
+        s?.current_A !== undefined &&
+        s.current_A < 3.0,
+    },
+    {
+      nombre: 'T',
+      tension: formatearTension(t?.voltage_V ?? null),
+      corriente: formatearAmperaje(t?.current_A ?? null),
+      esStandby:
+        t?.voltage_V !== null &&
+        t?.voltage_V !== undefined &&
+        t.voltage_V > 180 &&
+        t?.current_A !== null &&
+        t?.current_A !== undefined &&
+        t.current_A < 3.0,
+    },
+  ]
+})
 </script>
 
 <template>
@@ -44,8 +71,18 @@ const filas = computed(() => [
           <td :data-test="`tension-${fila.nombre}`" class="font-bold text-dm-text-0">
             {{ fila.tension }}
           </td>
-          <td :data-test="`corriente-${fila.nombre}`" class="font-bold text-dm-text-0">
-            {{ fila.corriente }}
+          <td class="font-bold text-dm-text-0">
+            <div class="flex items-center justify-center gap-1.5">
+              <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
+              <span
+                v-if="fila.esStandby"
+                :data-test="`badge-standby-${fila.nombre}`"
+                class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
+                title="Tensión nominal sin carga o TI en standby"
+              >
+                Standby
+              </span>
+            </div>
           </td>
         </tr>
       </tbody>
