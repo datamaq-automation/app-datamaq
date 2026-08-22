@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  DEFAULT_LOCAL_API_URL,
+  DEFAULT_LOCAL_WS_URL,
+  DEFAULT_PROD_API_URL,
+  DEFAULT_PROD_WS_URL,
+  resolverProxyConfig,
+} from '../../vite.proxy'
+
+describe('resolverProxyConfig', () => {
+  it('expone constantes de targets por defecto', () => {
+    expect(DEFAULT_LOCAL_API_URL).toBe('http://localhost:8000')
+    expect(DEFAULT_LOCAL_WS_URL).toBe('ws://localhost:8000')
+    expect(DEFAULT_PROD_API_URL).toBe('https://api.datamaq.com.ar')
+    expect(DEFAULT_PROD_WS_URL).toBe('wss://api.datamaq.com.ar')
+  })
+
+  it('resuelve el backend local por defecto cuando mode es development', () => {
+    const proxy = resolverProxyConfig('development', {})
+
+    expect(proxy['/api']).toBeDefined()
+    expect(proxy['/api']?.target).toBe('http://localhost:8000')
+    expect(proxy['/api']?.changeOrigin).toBe(true)
+
+    expect(proxy['/ws']).toBeDefined()
+    expect(proxy['/ws']?.target).toBe('ws://localhost:8000')
+    expect(proxy['/ws']?.ws).toBe(true)
+  })
+
+  it('resuelve el backend local cuando mode es local', () => {
+    const proxy = resolverProxyConfig('local', {})
+
+    expect(proxy['/api']?.target).toBe('http://localhost:8000')
+    expect(proxy['/ws']?.target).toBe('ws://localhost:8000')
+  })
+
+  it('resuelve el backend de producción cuando mode es prod', () => {
+    const proxy = resolverProxyConfig('prod', {})
+
+    expect(proxy['/api']?.target).toBe('https://api.datamaq.com.ar')
+    expect(proxy['/api']?.changeOrigin).toBe(true)
+    expect(proxy['/api']?.cookieDomainRewrite).toBe('localhost')
+    expect(proxy['/api']?.secure).toBe(true)
+
+    expect(proxy['/ws']?.target).toBe('wss://api.datamaq.com.ar')
+    expect(proxy['/ws']?.ws).toBe(true)
+  })
+
+  it('permite sobrescribir targets mediante variables de entorno', () => {
+    const proxy = resolverProxyConfig('custom', {
+      VITE_BACKEND_TARGET: 'custom',
+      VITE_LOCAL_API_URL: 'http://127.0.0.1:8888',
+      VITE_LOCAL_WS_URL: 'ws://127.0.0.1:8888',
+    })
+
+    expect(proxy['/api']?.target).toBe('http://127.0.0.1:8888')
+    expect(proxy['/ws']?.target).toBe('ws://127.0.0.1:8888')
+  })
+
+  it('respeta VITE_BACKEND_TARGET=prod independientemente del mode', () => {
+    const proxy = resolverProxyConfig('development', {
+      VITE_BACKEND_TARGET: 'prod',
+    })
+
+    expect(proxy['/api']?.target).toBe('https://api.datamaq.com.ar')
+    expect(proxy['/ws']?.target).toBe('wss://api.datamaq.com.ar')
+  })
+})
