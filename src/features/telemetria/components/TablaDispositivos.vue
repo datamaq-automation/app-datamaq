@@ -62,5 +62,6 @@ function ubicacionTexto(tag: string | null): string {
         </tr>
       </tbody>
     </table>
+    </div>
   </div>
 </template>
