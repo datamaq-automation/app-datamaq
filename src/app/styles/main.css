@@ -18,10 +18,40 @@
   --color-dm-warning: #f59e0b;
   --color-dm-danger: #ef4444;
   --color-dm-info: #99a9d1;
+
+  /* Código de Colores Normativo IRAM 2183 / IEC 60446 */
+  --color-dm-fase-r: #854d0e; /* Marrón chocolate / café oscuro (diferenciable del naranja) */
+  --color-dm-fase-s: #94a3b8; /* Negro / Grafito visible en dark mode */
+  --color-dm-fase-t: #ef4444; /* Rojo */
+  --color-dm-fase-n: #38bdf8; /* Celeste */
 }
 
 :root {
   color-scheme: dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --color-dm-bg-0: #f8fafc;
+  --color-dm-bg-1: #f1f5f9;
+  --color-dm-bg-2: #e2e8f0;
+  --color-dm-surface-0: #ffffff;
+  --color-dm-surface-1: #f8fafc;
+  --color-dm-border-0: #e2e8f0;
+  --color-dm-border-1: #cbd5e1;
+  --color-dm-text-0: #0f172a;
+  --color-dm-text-muted: #64748b;
+  --color-dm-primary: #ea580c;
+  --color-dm-accent: #f97316;
+  --color-dm-success: #16a34a;
+  --color-dm-warning: #d97706;
+  --color-dm-danger: #dc2626;
+  --color-dm-info: #64748b;
+
+  --color-dm-fase-r: #5c2810; /* Marrón café puro IRAM (no anaranjado) */
+  --color-dm-fase-s: #0f172a; /* Negro puro IRAM */
+  --color-dm-fase-t: #dc2626; /* Rojo puro IRAM */
+  --color-dm-fase-n: #0284c7; /* Celeste puro IRAM */
 }
 
 body {
@@ -29,6 +59,9 @@ body {
   background-color: var(--color-dm-bg-0);
   color: var(--color-dm-text-0);
   overflow-x: hidden;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 :focus-visible {
@@ -56,6 +89,12 @@ body {
       var(--color-dm-bg-1) 38%,
       var(--color-dm-bg-2) 100%
     );
+}
+
+[data-theme='light'] .app-shell {
+  background:
+    radial-gradient(circle at top left, rgba(234, 88, 12, 0.08), transparent 30%),
+    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 45%, #e2e8f0 100%);
 }
 
 .skip-link {

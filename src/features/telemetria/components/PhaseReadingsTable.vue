@@ -16,6 +16,8 @@ const filas = computed(() => {
   return [
     {
       nombre: 'R',
+      colorNombre: 'Marrón',
+      badgeColor: 'bg-[#b45309]/20 text-[#f59e0b] border-[#b45309]/40',
       tension: formatearTension(r?.voltage_V ?? null),
       corriente: formatearAmperaje(r?.current_A ?? null),
       esStandby:
@@ -28,6 +30,8 @@ const filas = computed(() => {
     },
     {
       nombre: 'S',
+      colorNombre: 'Negro',
+      badgeColor: 'bg-neutral-800 text-neutral-200 border-neutral-600',
       tension: formatearTension(s?.voltage_V ?? null),
       corriente: formatearAmperaje(s?.current_A ?? null),
       esStandby:
@@ -40,6 +44,8 @@ const filas = computed(() => {
     },
     {
       nombre: 'T',
+      colorNombre: 'Rojo',
+      badgeColor: 'bg-red-500/20 text-red-400 border-red-500/40',
       tension: formatearTension(t?.voltage_V ?? null),
       corriente: formatearAmperaje(t?.current_A ?? null),
       esStandby:
@@ -67,7 +73,17 @@ const filas = computed(() => {
       </thead>
       <tbody>
         <tr v-for="fila in filas" :key="fila.nombre" class="border-t border-dm-text-0/10">
-          <td class="font-semibold text-dm-text-0">{{ fila.nombre }}</td>
+          <td class="font-semibold text-dm-text-0">
+            <div class="flex items-center justify-center">
+              <span
+                class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
+                :class="fila.badgeColor"
+                :title="`Fase ${fila.nombre} (${fila.colorNombre})`"
+              >
+                {{ fila.nombre }}
+              </span>
+            </div>
+          </td>
           <td :data-test="`tension-${fila.nombre}`" class="font-bold text-dm-text-0">
             {{ fila.tension }}
           </td>

@@ -204,13 +204,13 @@ const clasesEstado = {
 
 <template>
   <section
-    class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-5 shadow-lg backdrop-blur"
+    class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 sm:p-5 shadow-lg backdrop-blur"
     role="region"
     aria-label="Voltajes trifásicos por fase"
   >
-    <div class="mb-3 flex items-center justify-between">
+    <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 class="text-lg font-semibold text-dm-text-0">Tensión por fase (V_LN)</h2>
+        <h2 class="text-base sm:text-lg font-semibold text-dm-text-0">Tensión por fase (V_LN)</h2>
         <p class="text-xs text-dm-text-muted">
           Nominal: {{ NOMINAL_V }} V | ENRE: {{ UMBRAL_ENRE_MIN }}–{{ UMBRAL_ENRE_MAX }} V
         </p>
@@ -224,7 +224,7 @@ const clasesEstado = {
           class="inline-flex items-center gap-1.5 rounded-full border border-dm-danger/40 bg-dm-danger/15 px-2.5 py-1 text-xs font-bold text-dm-danger animate-pulse"
         >
           <span class="h-2 w-2 rounded-full bg-dm-danger"></span>
-          Desbalance Crítico > 3% (Riesgo Motores)
+          Desbalance Crítico > 3%
         </span>
         <span
           v-else-if="estadoDesbalance === 'advertencia'"
@@ -232,23 +232,23 @@ const clasesEstado = {
           class="inline-flex items-center gap-1.5 rounded-full border border-dm-warning/40 bg-dm-warning/15 px-2.5 py-1 text-xs font-bold text-dm-warning"
         >
           <span class="h-2 w-2 rounded-full bg-dm-warning"></span>
-          Desbalance > 2% (Alerta ENRE)
+          Desbalance > 2%
         </span>
       </div>
     </div>
 
-    <!-- 3 Relojes Simétricos Estilo Google Charts Gauge -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <!-- 3 Relojes Simétricos Estilo Google Charts Gauge con escalado fluido -->
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
       <div
         v-for="fase in fases"
         :key="fase.id"
         :data-test="`gauge-${fase.id}`"
-        class="flex flex-col items-center rounded-2xl border border-dm-text-0/5 bg-dm-surface-1/40 p-3 shadow-inner"
+        class="flex flex-col items-center rounded-2xl border border-dm-text-0/5 bg-dm-surface-1/40 p-2.5 sm:p-3 shadow-inner"
         :class="clasesEstado[fase.estado]"
         :aria-label="`${fase.nombre}: ${fase.formateado}`"
       >
-        <!-- Dial SVG simétrico estilo Google Gauge -->
-        <div class="relative h-44 w-44">
+        <!-- Dial SVG simétrico con tamaño fluido y aspect-square -->
+        <div class="relative aspect-square w-full max-w-[150px] sm:max-w-[170px]">
           <svg viewBox="0 0 200 200" class="h-full w-full select-none" role="img">
             <defs>
               <radialGradient :id="`bezel-${fase.id}`" cx="50%" cy="50%" r="50%">
@@ -355,7 +355,7 @@ const clasesEstado = {
               </text>
             </g>
 
-            <!-- Etiqueta superior dentro del dial -->
+            <!-- Etiqueta de Fase dentro del dial con color normativo IRAM -->
             <text
               x="100"
               y="145"
@@ -363,7 +363,12 @@ const clasesEstado = {
               font-size="11"
               font-weight="800"
               letter-spacing="0.05em"
-              class="fill-dm-text-0 uppercase select-none"
+              class="uppercase select-none"
+              :class="{
+                'fill-[#d97706]': fase.id === 'r',
+                'fill-neutral-300': fase.id === 's',
+                'fill-red-400': fase.id === 't',
+              }"
             >
               {{ fase.nombre }}
             </text>
@@ -404,7 +409,7 @@ const clasesEstado = {
         <div class="mt-1 flex flex-col items-center">
           <span
             :data-test="`voltaje-${fase.id}`"
-            class="text-xl font-extrabold tracking-tight text-dm-text-0"
+            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
           >
             {{ fase.formateado }}
           </span>
@@ -431,18 +436,17 @@ const clasesEstado = {
       </div>
     </div>
 
-    <!-- Consolidado Trifásico al pie: Promedio y Desbalance -->
+    <!-- Consolidado Trifásico al pie: Promedio y Desbalance en grid responsivo -->
     <div
-      class="mt-4 flex flex-wrap items-center justify-around gap-2 rounded-xl border border-dm-text-0/5 bg-dm-surface-1/30 px-4 py-2.5 text-center text-xs"
+      class="mt-4 grid grid-cols-2 divide-x divide-dm-text-0/10 rounded-xl border border-dm-text-0/5 bg-dm-surface-1/30 py-2.5 text-center text-xs"
     >
-      <div>
-        <span class="text-dm-text-muted">Voltaje promedio: </span>
+      <div class="px-2">
+        <span class="text-dm-text-muted">Promedio: </span>
         <strong data-test="voltaje-promedio" class="font-bold text-dm-text-0">
           {{ formatearTension(promedioTrifasico) }}
         </strong>
       </div>
-      <div class="h-4 w-px bg-dm-text-0/10"></div>
-      <div>
+      <div class="px-2">
         <span class="text-dm-text-muted">Desbalance (VUR): </span>
         <strong
           data-test="desbalance-voltaje"

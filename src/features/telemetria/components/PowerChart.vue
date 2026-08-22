@@ -18,26 +18,38 @@ const PADDING_RIGHT = 20
 const PLOT_WIDTH = ANCHO - PADDING_LEFT - PADDING_RIGHT
 const PLOT_HEIGHT = ALTO - PADDING_TOP - PADDING_BOTTOM
 
-// Control de visibilidad de series en leyenda
+// Control de visibilidad de series en leyenda (Por defecto SOLO Total Trifásico activo)
 const verTotal = ref(true)
-const verFaseR = ref(true)
-const verFaseS = ref(true)
-const verFaseT = ref(true)
+const verFaseR = ref(false)
+const verFaseS = ref(false)
+const verFaseT = ref(false)
 
 // Control de tooltip interactivo
 const indiceHover = ref<number | null>(null)
 
 const tieneDatos = computed(() => props.lecturas.length > 0)
 
-// Cálculo del valor máximo para la escala del eje Y
+// Cálculo del valor máximo para la escala del eje Y considerando las series visibles
 const valorMaximo = computed(() => {
   if (props.lecturas.length === 0) return 1000
   let max = 0
   for (const l of props.lecturas) {
-    if (l.potencia_activa_total_W) max = Math.max(max, l.potencia_activa_total_W)
-    if (l.fase_r.net_active_power_W) max = Math.max(max, l.fase_r.net_active_power_W)
-    if (l.fase_s.net_active_power_W) max = Math.max(max, l.fase_s.net_active_power_W)
-    if (l.fase_t.net_active_power_W) max = Math.max(max, l.fase_t.net_active_power_W)
+    if (verTotal.value && l.potencia_activa_total_W) {
+      max = Math.max(max, l.potencia_activa_total_W)
+    }
+    if (verFaseR.value && l.fase_r.net_active_power_W) {
+      max = Math.max(max, l.fase_r.net_active_power_W)
+    }
+    if (verFaseS.value && l.fase_s.net_active_power_W) {
+      max = Math.max(max, l.fase_s.net_active_power_W)
+    }
+    if (verFaseT.value && l.fase_t.net_active_power_W) {
+      max = Math.max(max, l.fase_t.net_active_power_W)
+    }
+    // Fallback si todas están apagadas
+    if (!verTotal.value && !verFaseR.value && !verFaseS.value && !verFaseT.value) {
+      if (l.potencia_activa_total_W) max = Math.max(max, l.potencia_activa_total_W)
+    }
   }
   // Redondeo hacia arriba a números limpios para la escala
   const base = max > 0 ? max * 1.15 : 1000
@@ -168,46 +180,74 @@ function calcularY(valor: number | null): number {
 
 <template>
   <div class="flex flex-col gap-2">
-    <!-- Leyenda interactiva superior estilo Google Charts -->
-    <div v-if="tieneDatos" class="flex flex-wrap items-center justify-end gap-3 px-2 text-xs">
+    <!-- Leyenda interactiva superior estilo Google Charts (Total activo por defecto, fases on-demand) -->
+    <div v-if="tieneDatos" class="flex flex-wrap items-center justify-end gap-2.5 px-2 text-xs">
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-medium transition cursor-pointer"
-        :class="verTotal ? 'bg-dm-primary/15 text-dm-primary' : 'text-dm-text-muted opacity-50'"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        :class="
+          verTotal
+            ? 'border-dm-primary/40 bg-dm-primary/15 text-dm-primary shadow-sm font-semibold'
+            : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+        "
         @click="verTotal = !verTotal"
       >
-        <span class="h-2 w-2 rounded-full bg-dm-primary"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-dm-primary"></span>
         <span>Total Trifásico</span>
       </button>
 
+      <!-- Fase R: Marrón -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-medium transition cursor-pointer"
-        :class="verFaseR ? 'bg-sky-500/15 text-sky-400' : 'text-dm-text-muted opacity-50'"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        :class="
+          verFaseR
+            ? 'border-[#854d0e]/50 bg-[#854d0e]/25 text-[#d97706] shadow-sm font-semibold'
+            : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+        "
         @click="verFaseR = !verFaseR"
       >
-        <span class="h-2 w-2 rounded-full bg-sky-400"></span>
-        <span>Fase R</span>
+        <span
+          class="h-2.5 w-2.5 rounded-full"
+          :class="verFaseR ? 'bg-[#854d0e]' : 'bg-dm-text-muted/40'"
+        ></span>
+        <span>Fase R (Marrón)</span>
       </button>
 
+      <!-- Fase S: Negro -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-medium transition cursor-pointer"
-        :class="verFaseS ? 'bg-purple-500/15 text-purple-400' : 'text-dm-text-muted opacity-50'"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        :class="
+          verFaseS
+            ? 'border-neutral-500 bg-neutral-800 text-neutral-100 shadow-sm font-semibold'
+            : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+        "
         @click="verFaseS = !verFaseS"
       >
-        <span class="h-2 w-2 rounded-full bg-purple-400"></span>
-        <span>Fase S</span>
+        <span
+          class="h-2.5 w-2.5 rounded-full border border-neutral-400"
+          :class="verFaseS ? 'bg-neutral-900' : 'bg-dm-text-muted/40'"
+        ></span>
+        <span>Fase S (Negro)</span>
       </button>
 
+      <!-- Fase T: Rojo -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-medium transition cursor-pointer"
-        :class="verFaseT ? 'bg-emerald-500/15 text-emerald-400' : 'text-dm-text-muted opacity-50'"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition cursor-pointer"
+        :class="
+          verFaseT
+            ? 'border-red-500/50 bg-red-500/20 text-red-400 shadow-sm font-semibold'
+            : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+        "
         @click="verFaseT = !verFaseT"
       >
-        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-        <span>Fase T</span>
+        <span
+          class="h-2.5 w-2.5 rounded-full"
+          :class="verFaseT ? 'bg-red-500' : 'bg-dm-text-muted/40'"
+        ></span>
+        <span>Fase T (Rojo)</span>
       </button>
     </div>
 
@@ -272,42 +312,45 @@ function calcularY(valor: number | null): number {
           </text>
         </g>
 
-        <!-- Líneas de series multilínea estilo Google Charts -->
+        <!-- Líneas de series multilínea estilo Google Charts con colores IRAM dinámicos -->
         <g v-if="tieneDatos">
-          <!-- Serie Fase R (Azul/Cyan) -->
+          <!-- Serie Fase R: Marrón chocolate (on-demand) -->
           <polyline
             v-if="verFaseR"
             :points="puntosR"
             fill="none"
-            stroke-width="2"
+            stroke="var(--color-dm-fase-r)"
+            stroke-width="2.5"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="stroke-sky-400/90 transition-all duration-300"
+            class="transition-all duration-300 opacity-90"
           />
 
-          <!-- Serie Fase S (Púrpura) -->
+          <!-- Serie Fase S: Negro / Grafito visible (on-demand) -->
           <polyline
             v-if="verFaseS"
             :points="puntosS"
             fill="none"
-            stroke-width="2"
+            stroke="var(--color-dm-fase-s)"
+            stroke-width="2.5"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="stroke-purple-400/90 transition-all duration-300"
+            class="transition-all duration-300 opacity-90"
           />
 
-          <!-- Serie Fase T (Verde) -->
+          <!-- Serie Fase T: Rojo (on-demand) -->
           <polyline
             v-if="verFaseT"
             :points="puntosT"
             fill="none"
-            stroke-width="2"
+            stroke="var(--color-dm-fase-t)"
+            stroke-width="2.5"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="stroke-emerald-400/90 transition-all duration-300"
+            class="transition-all duration-300 opacity-90"
           />
 
-          <!-- Serie Total Trifásico (Línea gruesa principal Naranja DataMaq) -->
+          <!-- Serie Total Trifásico: Línea gruesa Naranja DataMaq (Activa por defecto) -->
           <polyline
             v-if="verTotal"
             :points="puntosTotal"
@@ -333,13 +376,14 @@ function calcularY(valor: number | null): number {
             stroke-dasharray="2 2"
           />
 
-          <!-- Puntos destacados sobre las líneas -->
+          <!-- Puntos destacados sobre las líneas visibles -->
           <circle
             v-if="verFaseR && lecturaActiva.fase_r.net_active_power_W !== null"
             :cx="posicionHoverX"
             :cy="calcularY(lecturaActiva.fase_r.net_active_power_W)"
             r="4.5"
-            class="fill-sky-400 stroke-dm-bg-0"
+            style="fill: var(--color-dm-fase-r)"
+            class="stroke-dm-bg-0"
             stroke-width="2"
           />
           <circle
@@ -347,7 +391,8 @@ function calcularY(valor: number | null): number {
             :cx="posicionHoverX"
             :cy="calcularY(lecturaActiva.fase_s.net_active_power_W)"
             r="4.5"
-            class="fill-purple-400 stroke-dm-bg-0"
+            style="fill: var(--color-dm-fase-s)"
+            class="stroke-dm-bg-0"
             stroke-width="2"
           />
           <circle
@@ -355,7 +400,8 @@ function calcularY(valor: number | null): number {
             :cx="posicionHoverX"
             :cy="calcularY(lecturaActiva.fase_t.net_active_power_W)"
             r="4.5"
-            class="fill-emerald-400 stroke-dm-bg-0"
+            style="fill: var(--color-dm-fase-t)"
+            class="stroke-dm-bg-0"
             stroke-width="2"
           />
           <circle
@@ -404,24 +450,24 @@ function calcularY(valor: number | null): number {
             </span>
             <span>{{ formatearPotencia(lecturaActiva.potencia_activa_total_W) }}</span>
           </div>
-          <div v-if="verFaseR" class="flex items-center justify-between gap-3 text-sky-400">
+          <div v-if="verFaseR" class="flex items-center justify-between gap-3 text-[#d97706]">
             <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-sky-400"></span>
-              Fase R:
+              <span class="h-2 w-2 rounded-full bg-[#854d0e]"></span>
+              Fase R (Marrón):
             </span>
             <span>{{ formatearPotencia(lecturaActiva.fase_r.net_active_power_W) }}</span>
           </div>
-          <div v-if="verFaseS" class="flex items-center justify-between gap-3 text-purple-400">
+          <div v-if="verFaseS" class="flex items-center justify-between gap-3 text-neutral-200">
             <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-purple-400"></span>
-              Fase S:
+              <span class="h-2 w-2 rounded-full bg-neutral-900 border border-neutral-400"></span>
+              Fase S (Negro):
             </span>
             <span>{{ formatearPotencia(lecturaActiva.fase_s.net_active_power_W) }}</span>
           </div>
-          <div v-if="verFaseT" class="flex items-center justify-between gap-3 text-emerald-400">
+          <div v-if="verFaseT" class="flex items-center justify-between gap-3 text-red-400">
             <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-              Fase T:
+              <span class="h-2 w-2 rounded-full bg-red-500"></span>
+              Fase T (Rojo):
             </span>
             <span>{{ formatearPotencia(lecturaActiva.fase_t.net_active_power_W) }}</span>
           </div>

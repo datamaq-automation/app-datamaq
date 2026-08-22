@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { cerrarSesionMock, routeState } = vi.hoisted(() => ({
   cerrarSesionMock: vi.fn(),
@@ -76,8 +76,21 @@ describe('App', () => {
   it('llama cerrarSesion al pulsar Salir', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
-    await wrapper.find('header button').trigger('click')
+    await wrapper.find('[data-test="boton-salir"]').trigger('click')
     expect(cerrarSesionMock).toHaveBeenCalled()
+  })
+
+  it('alterna tema entre dark y light al pulsar el boton de tema', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    const botonTema = wrapper.find('[data-test="boton-tema"]')
+    expect(botonTema.exists()).toBe(true)
+
+    await botonTema.trigger('click')
+    expect(localStorage.getItem('datamaq_theme')).toBe('light')
+
+    await botonTema.trigger('click')
+    expect(localStorage.getItem('datamaq_theme')).toBe('dark')
   })
 
   it('renderiza el badge de versión', () => {
