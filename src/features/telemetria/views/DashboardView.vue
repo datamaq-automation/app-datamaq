@@ -78,38 +78,50 @@ async function resolverAlerta(id: number): Promise<void> {
       {{ dispositivos.error }}
     </p>
 
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-      <BaseCard>
-        <DeviceSelector
-          :dispositivos="dispositivos.catalogo"
-          :seleccionado-id="dispositivos.seleccionadoId"
-          @seleccionar="seleccionarDispositivo"
+    <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
+      <!-- 1. Selector de dispositivos -->
+      <div data-test="contenedor-device-selector" class="order-1 lg:order-1">
+        <BaseCard>
+          <DeviceSelector
+            :dispositivos="dispositivos.catalogo"
+            :seleccionado-id="dispositivos.seleccionadoId"
+            @seleccionar="seleccionarDispositivo"
+          />
+        </BaseCard>
+      </div>
+
+      <!-- 2. Última lectura instantánea -->
+      <div data-test="contenedor-latest-reading" class="order-2 lg:order-2">
+        <LatestReadingCard
+          :instantanea="telemetria.ultima?.instantanea ?? null"
+          :energia="telemetria.ultima?.energia ?? null"
+          :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
         />
-      </BaseCard>
+      </div>
 
-      <LatestReadingCard
-        :instantanea="telemetria.ultima?.instantanea ?? null"
-        :energia="telemetria.ultima?.energia ?? null"
-        :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
-      />
-
-      <VoltageGaugesCard :instantanea="telemetria.ultima?.instantanea ?? null" />
-    </div>
-
-    <div class="mt-4 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
-      <div class="lg:col-span-2">
+      <!-- 3. Gráfico de potencia activa (Promovido en Mobile a orden 3, en Desktop orden 4 ocupando 2 columnas) -->
+      <div data-test="contenedor-power-chart" class="order-3 lg:order-4 lg:col-span-2">
         <BaseCard titulo="Potencia activa (últimas 24 horas)">
           <PowerChart :lecturas="telemetria.instantaneas" />
         </BaseCard>
       </div>
 
-      <AlertsPanel :alertas="alertas.items" @resolver="resolverAlerta" />
-    </div>
+      <!-- 4. Voltímetros trifásicos (En Mobile orden 4, en Desktop orden 3) -->
+      <div data-test="contenedor-voltage-gauges" class="order-4 lg:order-3">
+        <VoltageGaugesCard :instantanea="telemetria.ultima?.instantanea ?? null" />
+      </div>
 
-    <div class="mt-4">
-      <BaseCard titulo="Energía (últimos días)">
-        <EnergyChart :energias="telemetria.energias" />
-      </BaseCard>
+      <!-- 5. Panel de alertas (En Mobile orden 5, en Desktop orden 5) -->
+      <div data-test="contenedor-alerts-panel" class="order-5 lg:order-5">
+        <AlertsPanel :alertas="alertas.items" @resolver="resolverAlerta" />
+      </div>
+
+      <!-- 6. Gráfico de energía (En Mobile orden 6, en Desktop orden 6 ocupando 3 columnas) -->
+      <div data-test="contenedor-energy-chart" class="order-6 lg:order-6 lg:col-span-3">
+        <BaseCard titulo="Energía (últimos días)">
+          <EnergyChart :energias="telemetria.energias" />
+        </BaseCard>
+      </div>
     </div>
   </div>
 </template>

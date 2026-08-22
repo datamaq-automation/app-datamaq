@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import {
   formatearAmperaje,
+  formatearFactorPotencia,
   formatearPotencia,
   formatearPotenciaReactiva,
   formatearTension,
@@ -40,6 +41,7 @@ const filas = computed(() => {
       potenciaReactiva: !tieneTiR
         ? '—'
         : formatearPotenciaReactiva(r?.net_reactive_power_VAR ?? null),
+      factorPotencia: !tieneTiR ? '—' : formatearFactorPotencia(r?.power_factor ?? null),
       esStandby:
         tieneTiR &&
         r?.voltage_V !== null &&
@@ -49,7 +51,6 @@ const filas = computed(() => {
         r?.current_A !== undefined &&
         r.current_A < 3.0,
       sinTi: !tieneTiR,
-      esEstimado: false,
     },
     {
       nombre: 'S',
@@ -61,6 +62,7 @@ const filas = computed(() => {
       potenciaReactiva: !tieneTiS
         ? '—'
         : formatearPotenciaReactiva(s?.net_reactive_power_VAR ?? null),
+      factorPotencia: !tieneTiS ? '—' : formatearFactorPotencia(s?.power_factor ?? null),
       esStandby:
         tieneTiS &&
         s?.voltage_V !== null &&
@@ -70,7 +72,6 @@ const filas = computed(() => {
         s?.current_A !== undefined &&
         s.current_A < 3.0,
       sinTi: !tieneTiS,
-      esEstimado: false,
     },
     {
       nombre: 'T',
@@ -82,6 +83,7 @@ const filas = computed(() => {
       potenciaReactiva: !tieneTiT
         ? '—'
         : formatearPotenciaReactiva(t?.net_reactive_power_VAR ?? null),
+      factorPotencia: !tieneTiT ? '—' : formatearFactorPotencia(t?.power_factor ?? null),
       esStandby:
         tieneTiT &&
         t?.voltage_V !== null &&
@@ -91,7 +93,6 @@ const filas = computed(() => {
         t?.current_A !== undefined &&
         t.current_A < 3.0,
       sinTi: !tieneTiT,
-      esEstimado: false,
     },
     {
       nombre: 'N',
@@ -101,12 +102,35 @@ const filas = computed(() => {
       corriente: formatearAmperaje(props.instantanea?.corriente_neutro_estimada_A ?? null),
       potenciaActiva: '—',
       potenciaReactiva: '—',
+      factorPotencia: '—',
       esStandby: false,
       sinTi: false,
-      esEstimado: true,
     },
   ]
 })
+
+const tensionPromedio = computed(() => {
+  const r = props.instantanea?.fase_r?.voltage_V
+  const s = props.instantanea?.fase_s?.voltage_V
+  const t = props.instantanea?.fase_t?.voltage_V
+  const voltajes = [r, s, t].filter(
+    (v): v is number => v !== null && v !== undefined && !Number.isNaN(v),
+  )
+  if (voltajes.length === 0) return null
+  return voltajes.reduce((acc, curr) => acc + curr, 0) / voltajes.length
+})
+
+const potenciaActivaTotal = computed(() =>
+  formatearPotencia(props.instantanea?.potencia_activa_total_W ?? null),
+)
+
+const potenciaReactivaTotal = computed(() =>
+  formatearPotenciaReactiva(props.instantanea?.potencia_reactiva_total_VAR ?? null),
+)
+
+const factorPotenciaTotal = computed(() =>
+  formatearFactorPotencia(props.instantanea?.factor_potencia_total ?? null),
+)
 </script>
 
 <template>
@@ -119,6 +143,7 @@ const filas = computed(() => {
           <th scope="col" class="px-2 py-1 whitespace-nowrap">Amperaje</th>
           <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Activa</th>
           <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Reactiva</th>
+          <th scope="col" class="px-2 py-1 whitespace-nowrap">FP</th>
         </tr>
       </thead>
       <tbody>
@@ -159,14 +184,6 @@ const filas = computed(() => {
               >
                 Standby
               </span>
-              <span
-                v-if="fila.esEstimado"
-                :data-test="`badge-estimado-${fila.nombre}`"
-                class="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-400"
-                title="Corriente de retorno por neutro estimada por suma fasorial de Kirchhoff"
-              >
-                Est.
-              </span>
             </div>
           </td>
           <td
@@ -181,8 +198,59 @@ const filas = computed(() => {
           >
             {{ fila.potenciaReactiva }}
           </td>
+          <td
+            :data-test="`factor-potencia-${fila.nombre}`"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+          >
+            {{ fila.factorPotencia }}
+          </td>
         </tr>
       </tbody>
+      <tfoot>
+        <tr class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
+          <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
+            <div class="flex items-center justify-center">
+              <span
+                data-test="badge-fase-total"
+                class="inline-flex h-5 w-6 items-center justify-center rounded border border-dm-primary/40 bg-dm-primary/15 text-[10px] font-extrabold text-dm-primary"
+                title="Consolidado Trifásico Total (3Φ)"
+              >
+                3Φ
+              </span>
+            </div>
+          </td>
+          <td
+            data-test="tension-total"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+          >
+            {{ formatearTension(tensionPromedio) }}
+          </td>
+          <td
+            data-test="corriente-total"
+            class="px-2 py-2 whitespace-nowrap font-normal text-dm-text-muted"
+          >
+            —
+          </td>
+          <td
+            data-test="potencia-activa-total"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary"
+          >
+            {{ potenciaActivaTotal }}
+          </td>
+          <td
+            data-test="potencia-reactiva-total"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+          >
+            {{ potenciaReactivaTotal }}
+          </td>
+          <td
+            data-test="factor-potencia-total"
+            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+          >
+            {{ factorPotenciaTotal }}
+          </td>
+        </tr>
+      </tfoot>
     </table>
   </div>
 </template>

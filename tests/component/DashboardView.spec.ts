@@ -101,4 +101,19 @@ describe('features/telemetria/views/DashboardView', () => {
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.html()).toContain('Potencia activa (últimas 24 horas)')
   })
+
+  it('aplica ordenamiento responsivo mobile-first con PowerChart promovido sobre VoltageGaugesCard', () => {
+    const wrapper = shallowMount(DashboardView)
+    const powerChartContenedor = wrapper.find('[data-test="contenedor-power-chart"]')
+    const voltageGaugesContenedor = wrapper.find('[data-test="contenedor-voltage-gauges"]')
+
+    expect(powerChartContenedor.exists()).toBe(true)
+    expect(voltageGaugesContenedor.exists()).toBe(true)
+
+    expect(powerChartContenedor.classes()).toContain('order-3')
+    expect(powerChartContenedor.classes()).toContain('lg:order-4')
+
+    expect(voltageGaugesContenedor.classes()).toContain('order-4')
+    expect(voltageGaugesContenedor.classes()).toContain('lg:order-3')
+  })
 })

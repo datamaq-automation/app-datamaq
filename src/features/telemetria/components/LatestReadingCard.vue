@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
-import { formatearFecha } from '@/shared/utils/format'
+import { formatearFactorPotencia, formatearFecha, formatearPotencia } from '@/shared/utils/format'
 
 const props = defineProps<{
   instantanea: LecturaInstantanea | null
@@ -12,6 +12,22 @@ const props = defineProps<{
 }>()
 
 const fechaLectura = computed(() => formatearFecha(props.instantanea?.registrado_en ?? null))
+
+const potenciaTotal = computed(() =>
+  formatearPotencia(props.instantanea?.potencia_activa_total_W ?? null),
+)
+
+const factorPotencia = computed(() =>
+  formatearFactorPotencia(props.instantanea?.factor_potencia_total ?? null),
+)
+
+const estadoFp = computed(() => {
+  const fp = props.instantanea?.factor_potencia_total
+  if (fp === null || fp === undefined || Number.isNaN(fp)) return 'vacio'
+  if (fp >= 0.95) return 'optimo'
+  if (fp >= 0.85) return 'advertencia'
+  return 'critico'
+})
 </script>
 
 <template>
@@ -42,6 +58,58 @@ const fechaLectura = computed(() => formatearFecha(props.instantanea?.registrado
         <span>{{ fechaLectura }}</span>
       </span>
     </div>
+
+    <!-- Banner superior de KPIs Trifásicos: Potencia Activa 3Φ (Pot III) y Factor de Potencia -->
+    <div class="mb-3.5 grid grid-cols-2 gap-2.5 sm:gap-3">
+      <div
+        class="flex flex-col justify-between rounded-xl border border-dm-primary/20 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
+      >
+        <span class="text-[11px] font-semibold text-dm-text-muted"
+          >Potencia Activa 3Φ (Pot III)</span
+        >
+        <div class="mt-1 flex items-baseline justify-between gap-1">
+          <span
+            data-test="kpi-potencia-trifasica"
+            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+          >
+            {{ potenciaTotal }}
+          </span>
+          <span
+            class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
+          >
+            3Φ
+          </span>
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col justify-between rounded-xl border border-dm-text-0/5 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
+      >
+        <span class="text-[11px] font-semibold text-dm-text-muted">Factor de Potencia (FP)</span>
+        <div class="mt-1 flex items-baseline justify-between gap-1">
+          <span
+            data-test="kpi-factor-potencia"
+            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+          >
+            {{ factorPotencia }}
+          </span>
+          <span
+            v-if="estadoFp !== 'vacio'"
+            class="rounded px-1.5 py-0.5 text-[10px] font-bold"
+            :class="{
+              'bg-dm-success/15 text-dm-success': estadoFp === 'optimo',
+              'bg-dm-warning/15 text-dm-warning': estadoFp === 'advertencia',
+              'bg-dm-danger/15 text-dm-danger': estadoFp === 'critico',
+            }"
+          >
+            {{
+              estadoFp === 'optimo' ? 'ÓPTIMO' : estadoFp === 'advertencia' ? 'ALERTA' : 'PENALIZA'
+            }}
+          </span>
+        </div>
+      </div>
+    </div>
+
     <PhaseReadingsTable :instantanea="instantanea" :fases-con-ti="fasesConTi" />
   </section>
 </template>
