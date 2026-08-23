@@ -183,7 +183,7 @@ const mostrarCabecera = computed(() => {
             <div class="flex h-3.5 w-4 flex-col justify-between" aria-hidden="true">
               <span
                 class="h-0.5 w-full rounded-full bg-current transition-transform duration-300 ease-out origin-center"
-                :class="{ 'translate-y-[6px] rotate-45': menuMovilAbierto }"
+                :class="{ 'translate-y-1.5 rotate-45': menuMovilAbierto }"
               />
               <span
                 class="h-0.5 w-full rounded-full bg-current transition-opacity duration-200 ease-out"
@@ -191,7 +191,7 @@ const mostrarCabecera = computed(() => {
               />
               <span
                 class="h-0.5 w-full rounded-full bg-current transition-transform duration-300 ease-out origin-center"
-                :class="{ '-translate-y-[6px] -rotate-45': menuMovilAbierto }"
+                :class="{ '-translate-y-1.5 -rotate-45': menuMovilAbierto }"
               />
             </div>
           </button>
