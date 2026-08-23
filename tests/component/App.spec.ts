@@ -106,4 +106,65 @@ describe('App', () => {
     expect(logo.attributes('href')).toBe('https://datamaq.com.ar')
     expect(logo.attributes('target')).toBeUndefined()
   })
+
+  it('renderiza el boton de menu movil con atributos ARIA y cerrado por defecto', () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
+    expect(botonMenu.exists()).toBe(true)
+    expect(botonMenu.attributes('aria-expanded')).toBe('false')
+    expect(botonMenu.attributes('aria-controls')).toBe('menu-movil')
+    expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(false)
+  })
+
+  it('abre y cierra el panel de menu movil al pulsar el boton hamburguesa', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
+
+    // Abrir menú
+    await botonMenu.trigger('click')
+    expect(botonMenu.attributes('aria-expanded')).toBe('true')
+    const panel = wrapper.find('[data-test="panel-menu-movil"]')
+    expect(panel.exists()).toBe(true)
+    expect(panel.text()).toContain('Dashboard')
+    expect(panel.text()).toContain('Dispositivos')
+    expect(panel.text()).toContain('Mi cuenta')
+
+    // Cerrar menú con el botón
+    await botonMenu.trigger('click')
+    expect(botonMenu.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(false)
+  })
+
+  it('cierra el menu movil al presionar la tecla Escape', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs }, attachTo: document.body })
+    const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
+
+    await botonMenu.trigger('click')
+    expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(true)
+
+    // Emitir evento keydown Escape en window
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('cierra el menu movil al hacer clic en un enlace de navegacion', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
+
+    await botonMenu.trigger('click')
+    expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(true)
+
+    const linkDispositivos = wrapper.find('[data-test="link-movil-dispositivos"]')
+    expect(linkDispositivos.exists()).toBe(true)
+    await linkDispositivos.trigger('click')
+
+    expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(false)
+  })
 })

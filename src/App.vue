@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
@@ -13,6 +13,7 @@ const route = useRoute()
 const { cerrarSesion } = useLogin()
 
 const tema = ref<'dark' | 'light'>('dark')
+const menuMovilAbierto = ref(false)
 
 function aplicarTema(nuevoTema: 'dark' | 'light'): void {
   tema.value = nuevoTema
@@ -30,6 +31,20 @@ function alternarTema(): void {
   aplicarTema(tema.value === 'dark' ? 'light' : 'dark')
 }
 
+function alternarMenuMovil(): void {
+  menuMovilAbierto.value = !menuMovilAbierto.value
+}
+
+function cerrarMenuMovil(): void {
+  menuMovilAbierto.value = false
+}
+
+function manejarKeydown(evento: KeyboardEvent): void {
+  if (evento.key === 'Escape' && menuMovilAbierto.value) {
+    cerrarMenuMovil()
+  }
+}
+
 onMounted(() => {
   try {
     const guardado = localStorage.getItem('datamaq_theme') as 'dark' | 'light' | null
@@ -39,7 +54,24 @@ onMounted(() => {
   } catch {
     // ignorar
   }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', manejarKeydown)
+  }
 })
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', manejarKeydown)
+  }
+})
+
+watch(
+  () => route.name,
+  () => {
+    cerrarMenuMovil()
+  },
+)
 
 const mostrarCabecera = computed(() => {
   if (!auth.estaAutenticado) return false
@@ -70,7 +102,7 @@ const mostrarCabecera = computed(() => {
           </span>
           <span>DataMaq</span>
         </a>
-        <nav class="flex items-center gap-4" aria-label="Navegación principal">
+        <nav class="hidden md:flex items-center gap-4" aria-label="Navegación principal">
           <RouterLink
             to="/"
             class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
@@ -135,7 +167,78 @@ const mostrarCabecera = computed(() => {
           <BaseButton data-test="boton-salir" variante="secundario" @click="cerrarSesion">
             Salir
           </BaseButton>
+
+          <!-- Botón Menú Hamburguesa Móvil (md:hidden) -->
+          <button
+            data-test="boton-menu-movil"
+            type="button"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 md:hidden cursor-pointer"
+            :aria-label="
+              menuMovilAbierto ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+            "
+            :aria-expanded="menuMovilAbierto ? 'true' : 'false'"
+            aria-controls="menu-movil"
+            @click="alternarMenuMovil"
+          >
+            <!-- Icono 3 barras cuando está cerrado -->
+            <svg
+              v-if="!menuMovilAbierto"
+              class="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <!-- Icono X cuando está abierto -->
+            <svg
+              v-else
+              class="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
+      </div>
+
+      <!-- Panel Desplegable de Navegación Móvil -->
+      <div
+        v-if="menuMovilAbierto"
+        id="menu-movil"
+        data-test="panel-menu-movil"
+        class="border-t border-dm-text-0/10 bg-dm-bg-0/95 px-4 py-4 backdrop-blur-md md:hidden"
+      >
+        <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
+          <RouterLink
+            to="/"
+            data-test="link-movil-dashboard"
+            class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline hover:bg-dm-surface-1 hover:text-dm-text-0"
+            @click="cerrarMenuMovil"
+          >
+            Dashboard
+          </RouterLink>
+          <RouterLink
+            to="/dispositivos"
+            data-test="link-movil-dispositivos"
+            class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline hover:bg-dm-surface-1 hover:text-dm-text-0"
+            @click="cerrarMenuMovil"
+          >
+            Dispositivos
+          </RouterLink>
+          <RouterLink
+            to="/perfil"
+            data-test="link-movil-perfil"
+            class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline hover:bg-dm-surface-1 hover:text-dm-text-0"
+            @click="cerrarMenuMovil"
+          >
+            Mi cuenta
+          </RouterLink>
+        </nav>
       </div>
     </header>
     <main id="contenido-principal" class="flex-1 overflow-y-auto">
