@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue'
 
+import { CRITERIOS_NORMATIVOS } from '@/features/telemetria/content/criteriosNormativos'
+
 const props = defineProps<{
   abierto: boolean
 }>()
@@ -8,6 +10,29 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'cerrar'): void
 }>()
+
+const clasesPorColor = {
+  primary: {
+    titulo: 'text-dm-primary',
+    badge: 'bg-dm-primary/15 text-dm-primary',
+  },
+  success: {
+    titulo: 'text-dm-success',
+    badge: 'bg-dm-success/15 text-dm-success',
+  },
+  warning: {
+    titulo: 'text-dm-warning',
+    badge: 'bg-dm-warning/15 text-dm-warning',
+  },
+  info: {
+    titulo: 'text-sky-400',
+    badge: 'bg-sky-500/15 text-sky-400',
+  },
+  neutral: {
+    titulo: 'text-dm-text-0',
+    badge: 'bg-dm-surface-2 text-dm-text-0',
+  },
+} as const
 
 function manejarKeydown(e: KeyboardEvent): void {
   if (e.key === 'Escape' && props.abierto) {
@@ -89,141 +114,65 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <!-- Cuerpo / Grilla de Criterios -->
+      <!-- Cuerpo / Grilla Dinámica de Criterios -->
       <div class="flex flex-col gap-4 overflow-y-auto py-4 pr-1 text-xs sm:text-sm">
-        <!-- 1. Factor de Potencia -->
         <div
+          v-for="criterio in CRITERIOS_NORMATIVOS"
+          :key="criterio.id"
+          :data-test="`criterio-${criterio.id}`"
           class="flex flex-col gap-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4"
         >
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-dm-primary">
-              1. Factor de Potencia (FP / cos &phi;) — Regulación ENRE
+          <!-- Título y Badge del Criterio -->
+          <div class="flex items-center justify-between gap-2">
+            <h3
+              class="font-bold text-xs sm:text-sm"
+              :class="clasesPorColor[criterio.colorClase].titulo"
+            >
+              {{ criterio.numero }}. {{ criterio.titulo }} &mdash; {{ criterio.norma }}
             </h3>
             <span
-              class="rounded-full bg-dm-primary/15 px-2 py-0.5 text-[11px] font-bold text-dm-primary"
+              class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"
+              :class="clasesPorColor[criterio.colorClase].badge"
             >
-              Límite &ge; 0.95
+              {{ criterio.limiteBadge }}
             </span>
           </div>
-          <p class="text-dm-text-muted">
-            Según la reglamentación de suministro eléctrico (Resolución ENRE 184/2000 y
-            actualizaciones), las instalaciones comerciales e industriales deben mantener un factor
-            de potencia medio igual o superior a <strong>0.95</strong>. Valores inferiores generan
-            recargos tarifarios automáticos por exceso de energía reactiva inductiva en la
-            facturación de las distribuidoras (Edenor, Edesur, EPE, EPEC).
-          </p>
-        </div>
 
-        <!-- 2. Tensión de Suministro -->
-        <div
-          class="flex flex-col gap-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-dm-success">
-              2. Tensión de Suministro — Banda Contractual ENRE
-            </h3>
-            <span
-              class="rounded-full bg-dm-success/15 px-2 py-0.5 text-[11px] font-bold text-dm-success"
-            >
-              220 V &plusmn; 10%
-            </span>
-          </div>
+          <!-- Descripción Principal -->
           <p class="text-dm-text-muted">
-            La tensión de fase nominal es de <strong>220 V</strong> (380 V trifásica). La tolerancia
-            contractual admisible según el marco regulatorio es de &plusmn;10%:
+            {{ criterio.descripcion }}
           </p>
-          <ul class="list-disc pl-5 text-dm-text-muted space-y-1">
-            <li>
-              <strong>Banda Normal (Verde):</strong> 198.0 V a 242.0 V (Operación reglamentaria).
-            </li>
-            <li>
-              <strong>Advertencia (Amarillo):</strong> 190.0 V &ndash; 198.0 V (Subtensión) o 242.0
-              V &ndash; 248.0 V (Sobretensión).
-            </li>
-            <li>
-              <strong>Crítico (Rojo):</strong> &lt; 190.0 V o &gt; 248.0 V (Riesgo inminente de
-              falla en equipamiento electrónico y motores).
+
+          <!-- Puntos de Detalle (si existen) -->
+          <ul
+            v-if="criterio.puntosDetalle && criterio.puntosDetalle.length > 0"
+            class="list-disc pl-5 text-dm-text-muted space-y-1"
+          >
+            <li v-for="(punto, idx) in criterio.puntosDetalle" :key="idx">
+              <strong>{{ punto.etiqueta }}:</strong> {{ punto.descripcion }}
             </li>
           </ul>
-        </div>
 
-        <!-- 3. Desbalance de Fases -->
-        <div
-          class="flex flex-col gap-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-dm-warning">
-              3. Desbalance de Fases (VUR) — NEMA MG-1 / IEC 61000
-            </h3>
-            <span
-              class="rounded-full bg-dm-warning/15 px-2 py-0.5 text-[11px] font-bold text-dm-warning"
-            >
-              Máx. 2.0%
-            </span>
-          </div>
-          <p class="text-dm-text-muted">
-            La tasa de desbalance de tensiones (<em>Voltage Unbalance Rate</em>) no debe superar el
-            <strong>2.0%</strong>. Un desbalance del 2% en tensiones induce entre un 12% y un 20% de
-            asimetría en corrientes en motores de inducción por componentes de secuencia negativa,
-            elevando drásticamente la temperatura interna de los devanados y reduciendo a la mitad
-            la vida útil del aislamiento (Ley de Arrhenius). Desbalances superiores al
-            <strong>3.0%</strong> exigen desclasificación obligatoria de potencia.
-          </p>
-        </div>
-
-        <!-- 4. Código de Conductores -->
-        <div
-          class="flex flex-col gap-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-dm-text-0">
-              4. Código de Conductores — Norma IRAM 2183 / 2001
-            </h3>
-            <span
-              class="rounded-full bg-dm-surface-2 px-2 py-0.5 text-[11px] font-bold text-dm-text-0"
-            >
-              Norma IRAM
-            </span>
-          </div>
-          <p class="text-dm-text-muted">
-            Identificación cromática normalizada de fases y conductores activos:
-          </p>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+          <!-- Badges de Conductores (si existen) -->
+          <div
+            v-if="criterio.conductores && criterio.conductores.length > 0"
+            class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1"
+          >
             <div
-              class="flex items-center gap-2 rounded-lg border border-dm-fase-r/40 bg-dm-fase-r/10 p-2"
+              v-for="cond in criterio.conductores"
+              :key="cond.fase"
+              class="flex items-center gap-2 rounded-lg border p-2"
+              :class="cond.bordeClase"
             >
               <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-dm-fase-r text-[10px] font-bold text-white"
-                >R</span
+                class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold"
+                :class="cond.badgeClase"
               >
-              <span class="text-xs font-semibold text-dm-text-0">Fase R (Marrón)</span>
-            </div>
-            <div
-              class="flex items-center gap-2 rounded-lg border border-neutral-600 bg-neutral-900/60 p-2"
-            >
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-neutral-800 border border-neutral-600 text-[10px] font-bold text-white"
-                >S</span
-              >
-              <span class="text-xs font-semibold text-neutral-200">Fase S (Negro)</span>
-            </div>
-            <div
-              class="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-2"
-            >
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white"
-                >T</span
-              >
-              <span class="text-xs font-semibold text-red-400">Fase T (Rojo)</span>
-            </div>
-            <div
-              class="flex items-center gap-2 rounded-lg border border-sky-500/40 bg-sky-500/10 p-2"
-            >
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-500 text-[10px] font-bold text-white"
-                >N</span
-              >
-              <span class="text-xs font-semibold text-sky-400">Neutro (Celeste)</span>
+                {{ cond.fase }}
+              </span>
+              <span class="text-xs font-semibold" :class="cond.textoColorClase">
+                {{ cond.colorNombre }}
+              </span>
             </div>
           </div>
         </div>
