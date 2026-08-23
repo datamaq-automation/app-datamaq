@@ -75,7 +75,7 @@ watch(
 
 const mostrarCabecera = computed(() => {
   if (!auth.estaAutenticado) return false
-  return route.name === 'dashboard' || route.name === 'dispositivos' || route.name === 'perfil'
+  return route.name !== 'login'
 })
 </script>
 

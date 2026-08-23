@@ -25,7 +25,10 @@ export function useTelemetryDashboard() {
     await dispositivos.cargarCatalogo()
   }
 
+  let idCargadoActualmente: string | null = null
+
   async function cargarHistorico(deviceId: string): Promise<void> {
+    idCargadoActualmente = deviceId
     await Promise.allSettled([
       telemetria.cargarUltima(deviceId),
       telemetria.cargarInstantaneas(deviceId, HORAS_HISTORICO_DEFAULT),
@@ -95,16 +98,21 @@ export function useTelemetryDashboard() {
   onMounted(() => {
     void (async () => {
       await cargarDispositivos()
-      if (dispositivoSeleccionado.value) {
-        await cargarHistorico(dispositivoSeleccionado.value.id)
+      if (dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idCargadoActualmente) {
+        await cargarHistorico(dispositivos.seleccionadoId)
       }
     })()
     conectarEnVivo()
   })
 
-  watch(dispositivoSeleccionado, (dispositivo) => {
-    if (dispositivo) void cargarHistorico(dispositivo.id)
-  })
+  watch(
+    () => dispositivos.seleccionadoId,
+    (nuevoId) => {
+      if (nuevoId && nuevoId !== idCargadoActualmente) {
+        void cargarHistorico(nuevoId)
+      }
+    },
+  )
 
   onUnmounted(() => {
     clienteWs.desconectar()

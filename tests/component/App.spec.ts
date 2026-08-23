@@ -67,6 +67,19 @@ describe('App', () => {
     expect(wrapper.find('header').exists()).toBe(true)
   })
 
+  it('muestra cabecera y menu desplegable en /unifilar y /layout con sesión activa', () => {
+    routeState.name = 'unifilar'
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('header').exists()).toBe(true)
+    expect(wrapper.find('[data-test="boton-menu-movil"]').exists()).toBe(true)
+
+    routeState.name = 'layout'
+    const wrapperLayout = mount(App, { global: { stubs } })
+    expect(wrapperLayout.find('header').exists()).toBe(true)
+    expect(wrapperLayout.find('[data-test="boton-menu-movil"]').exists()).toBe(true)
+  })
+
   it('muestra enlace Mi cuenta en la cabecera', () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
