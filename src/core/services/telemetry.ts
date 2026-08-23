@@ -98,7 +98,10 @@ export async function listarAlertas(opciones?: OpcionesListarAlertas): Promise<A
   return z.array(AlertaSchema).parse(data)
 }
 
-export async function resolverAlerta(alertaId: number): Promise<Alerta> {
-  const { data } = await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`)
+export async function resolverAlerta(alertaId: number, observaciones?: string): Promise<Alerta> {
+  const { data } =
+    observaciones !== undefined
+      ? await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`, { observaciones })
+      : await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`)
   return AlertaSchema.parse(data)
 }

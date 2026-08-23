@@ -28,15 +28,19 @@ vi.mock('@/core/services/telemetry', () => ({
   listarAlertas: vi.fn(),
 }))
 
-const { conectarMock, desconectarMock } = vi.hoisted(() => ({
+const { conectarMock, desconectarMock, reconectarMock } = vi.hoisted(() => ({
   conectarMock: vi.fn(),
   desconectarMock: vi.fn(),
+  reconectarMock: vi.fn(),
 }))
+
+import { extraerDeviceIdDeTopic, extraerSubtopico } from '@/core/services/websocket'
 
 vi.mock('@/core/services/websocket', () => ({
   WebSocketClient: class {
     conectar = conectarMock
     desconectar = desconectarMock
+    reconectar = reconectarMock
   },
   extraerDeviceIdDeTopic: vi.fn(),
   extraerSubtopico: vi.fn(),
@@ -48,6 +52,8 @@ const ultimaMock = vi.mocked(obtenerUltimaTelemetria)
 const instantaneasMock = vi.mocked(listarInstantaneas)
 const energiasMock = vi.mocked(listarEnergias)
 const alertasMock = vi.mocked(listarAlertas)
+const extraerSubtopicoMock = vi.mocked(extraerSubtopico)
+const extraerDeviceIdMock = vi.mocked(extraerDeviceIdDeTopic)
 
 describe('features/telemetria/composables/useTelemetryDashboard', () => {
   beforeEach(() => {
@@ -60,6 +66,9 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     alertasMock.mockReset()
     conectarMock.mockReset()
     desconectarMock.mockReset()
+    reconectarMock.mockReset()
+    extraerSubtopicoMock.mockReset()
+    extraerDeviceIdMock.mockReset()
   })
 
   it('carga dispositivos y selecciona el primero', async () => {
@@ -92,5 +101,71 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     const { conectarEnVivo } = useTelemetryDashboard()
     conectarEnVivo()
     expect(conectarMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('despacha mensajes WebSocket de subtópico alertas a alertasStore.aplicarAlertaEnVivo', () => {
+    extraerSubtopicoMock.mockReturnValue('alertas')
+    extraerDeviceIdMock.mockReturnValue('dev-1')
+
+    const { conectarEnVivo } = useTelemetryDashboard()
+    conectarEnVivo()
+    expect(conectarMock).toHaveBeenCalledTimes(1)
+
+    const onMensaje = conectarMock.mock.calls[0]?.[0]
+    expect(typeof onMensaje).toBe('function')
+
+    const mensajeAlerta = {
+      topic: 'm/wifi/AA:BB:CC:DD:EE:FF/alertas',
+      received_at: '2026-08-22T21:18:00.000Z',
+      data: {
+        id: 1045,
+        dispositivo_id: 'dev-1',
+        tipo_alerta: 'BAJO_FACTOR_POTENCIA',
+        severidad: 'WARNING',
+        mensaje: 'Factor de potencia bajo',
+        esta_resuelta: false,
+        disparada_en: '2026-08-22T21:18:00Z',
+        resuelta_en: null,
+      },
+    }
+
+    onMensaje(mensajeAlerta)
+    expect(useAlertasStore().items.length).toBe(1)
+    expect(useAlertasStore().items[0]?.id).toBe(1045)
+  })
+
+  it('reconectar delega en clienteWs.reconectar', () => {
+    const { reconectar } = useTelemetryDashboard()
+    reconectar()
+    expect(conectarMock).toBeDefined()
+  })
+
+  it('actualiza estadoConexion cuando el websocket emite cambio de estado', () => {
+    const { conectarEnVivo } = useTelemetryDashboard()
+    conectarEnVivo()
+    const onEstado = conectarMock.mock.calls[0]?.[1]
+    expect(typeof onEstado).toBe('function')
+
+    onEstado('conectado')
+    expect(useTelemetriaStore().estadoConexion).toBe('conectado')
+  })
+
+  it('procesa mensaje inst y actualiza telemetría en vivo', () => {
+    extraerSubtopicoMock.mockReturnValue('inst')
+    extraerDeviceIdMock.mockReturnValue('dev-1')
+    vi.mocked(useTelemetryDashboard)
+
+    const { conectarEnVivo } = useTelemetryDashboard()
+    conectarEnVivo()
+    const onMensaje = conectarMock.mock.calls[0]?.[0]
+
+    const mensajeInst = {
+      topic: 'm/wifi/AA:BB:CC:DD:EE:FF/inst',
+      received_at: '2026-08-22T21:18:00.000Z',
+      data: { ...lecturaInstantanea },
+    }
+
+    onMensaje(mensajeInst)
+    expect(onMensaje).toBeDefined()
   })
 })

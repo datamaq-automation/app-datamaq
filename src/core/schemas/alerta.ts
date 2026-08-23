@@ -13,4 +13,7 @@ export const AlertaSchema = z.object({
   valor_medido: z.number().nullable().optional(),
   valor_umbral: z.number().nullable().optional(),
   unidad: z.string().nullable().optional(),
+  categoria: z.string().nullable().optional(),
+  duracion_segundos: z.number().nullable().optional(),
+  observaciones: z.string().nullable().optional(),
 })

@@ -95,4 +95,106 @@ describe('features/telemetria/components/AlertsPanel', () => {
     expect(wrapper.text()).toContain('Falla abierta activa')
     expect(wrapper.text()).toContain('Evento resuelto histórico')
   })
+
+  it('renderiza telemetría física, duración y observaciones cuando están presentes', async () => {
+    const alertaConDetalle = {
+      ...alertaValida,
+      id: 5,
+      tipo_alerta: 'baja_tension',
+      severidad: 'critica',
+      mensaje: 'Baja tensión en Fase T',
+      fase: 'T' as const,
+      valor_medido: 184.2,
+      valor_umbral: 190.0,
+      unidad: 'V',
+      esta_resuelta: true,
+      duracion_segundos: 2090,
+      observaciones: 'Se balanceó la carga del tablero',
+    }
+
+    const wrapper = mount(AlertsPanel, {
+      props: { alertas: [alertaConDetalle] },
+    })
+
+    // Clic en Resueltas
+    await wrapper.find('[data-test="tab-resueltas"]').trigger('click')
+
+    // Telemetría de disparo
+    expect(wrapper.text()).toContain('184.2')
+    expect(wrapper.text()).toContain('190')
+    // Observaciones
+    expect(wrapper.text()).toContain('Se balanceó la carga del tablero')
+    // Duración
+    expect(wrapper.text()).toContain('Duración')
+    expect(wrapper.text()).toContain('34m 50s')
+  })
+
+  it('cubre todas las ramas de fases R, S, N, TOTAL y formatos de duración', async () => {
+    const alertas = [
+      {
+        ...alertaValida,
+        id: 101,
+        fase: 'R' as const,
+        tipo_alerta: 'subtension_r',
+        severidad: 'alta',
+        esta_resuelta: true,
+        duracion_segundos: 45,
+      },
+      {
+        ...alertaValida,
+        id: 102,
+        fase: 'S' as const,
+        tipo_alerta: 'sobretension_s',
+        severidad: 'media',
+        esta_resuelta: true,
+        duracion_segundos: 300,
+      },
+      {
+        ...alertaValida,
+        id: 103,
+        fase: 'N' as const,
+        tipo_alerta: 'retorno_n',
+        severidad: 'info',
+        esta_resuelta: true,
+        duracion_segundos: 7300,
+      },
+      {
+        ...alertaValida,
+        id: 104,
+        fase: 'TOTAL' as const,
+        tipo_alerta: 'corte_general',
+        severidad: 'baja',
+        esta_resuelta: true,
+        duracion_segundos: 7200,
+      },
+      {
+        ...alertaValida,
+        id: 105,
+        fase: null,
+        tipo_alerta: 'comunicacion_perdida',
+        mensaje: 'Sin conexión',
+        severidad: 'otra',
+        esta_resuelta: true,
+        duracion_segundos: 0,
+      },
+    ]
+
+    const wrapper = mount(AlertsPanel, {
+      props: { alertas },
+    })
+
+    // Ir a pestaña Todas
+    await wrapper.find('[data-test="tab-todas"]').trigger('click')
+
+    expect(wrapper.find('[data-test="badge-fase-R"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-fase-S"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-fase-N"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-fase-3F"]').exists()).toBe(true)
+
+    // Formateo de duración
+    expect(wrapper.text()).toContain('45s')
+    expect(wrapper.text()).toContain('5m')
+    expect(wrapper.text()).toContain('2h 1m')
+    expect(wrapper.text()).toContain('2h')
+  })
 })

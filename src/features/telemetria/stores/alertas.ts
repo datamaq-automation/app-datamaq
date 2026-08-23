@@ -21,11 +21,22 @@ export const useAlertasStore = defineStore('alertas', {
         this.cargando = false
       }
     },
-    async resolver(id: number): Promise<void> {
+    aplicarAlertaEnVivo(alerta: Alerta): void {
+      const indice = this.items.findIndex((a) => a.id === alerta.id)
+      if (indice >= 0) {
+        this.items[indice] = alerta
+      } else {
+        this.items.unshift(alerta)
+      }
+    },
+    async resolver(id: number, observaciones?: string): Promise<void> {
       this.cargando = true
       this.error = null
       try {
-        const actualizada = await resolverAlerta(id)
+        const actualizada =
+          observaciones !== undefined
+            ? await resolverAlerta(id, observaciones)
+            : await resolverAlerta(id)
         this.items = this.items.map((a) => (a.id === id ? actualizada : a))
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al resolver alerta'

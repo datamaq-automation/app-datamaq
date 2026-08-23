@@ -51,4 +51,33 @@ describe('features/telemetria/stores/alertas', () => {
     await store.resolver(2)
     expect(store.items[0]?.esta_resuelta).toBe(false)
   })
+
+  it('aplica alerta en vivo agregando nueva o actualizando existente', () => {
+    const store = useAlertasStore()
+    const a1 = { ...alertaValida, id: 1, mensaje: 'Original' }
+    store.aplicarAlertaEnVivo(a1)
+    expect(store.items).toEqual([a1])
+
+    const a1Actualizada = { ...alertaValida, id: 1, mensaje: 'Actualizada', esta_resuelta: true }
+    store.aplicarAlertaEnVivo(a1Actualizada)
+    expect(store.items).toEqual([a1Actualizada])
+
+    const a2 = { ...alertaValida, id: 2, mensaje: 'Nueva alerta' }
+    store.aplicarAlertaEnVivo(a2)
+    expect(store.items).toEqual([a2, a1Actualizada])
+  })
+
+  it('resuelve alerta enviando observaciones opcionales', async () => {
+    const store = useAlertasStore()
+    store.items = [alertaValida]
+    resolverMock.mockResolvedValue({
+      ...alertaValida,
+      esta_resuelta: true,
+      observaciones: 'Resuelto OK',
+    })
+    await store.resolver(1, 'Resuelto OK')
+    expect(store.items[0]?.esta_resuelta).toBe(true)
+    expect(store.items[0]?.observaciones).toBe('Resuelto OK')
+    expect(resolverMock).toHaveBeenCalledWith(1, 'Resuelto OK')
+  })
 })

@@ -100,6 +100,20 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => AlertaSchema.parse({ ...alertaValida, esta_resuelta: 'no' })).toThrow()
   })
 
+  it('AlertaSchema acepta campos de ingeniería (fase, valor_medido, valor_umbral, unidad, categoria, duracion_segundos, observaciones)', () => {
+    const alertaEnriquecida = {
+      ...alertaValida,
+      fase: 'T' as const,
+      valor_medido: 184.2,
+      valor_umbral: 190.0,
+      unidad: 'V',
+      categoria: 'TENSION',
+      duracion_segundos: 120.5,
+      observaciones: 'Ajuste de transformador',
+    }
+    expect(AlertaSchema.parse(alertaEnriquecida)).toEqual(alertaEnriquecida)
+  })
+
   it('MensajeWSSchema acepta topic/data/received_at', () => {
     expect(MensajeWSSchema.parse(mensajeWS)).toEqual(mensajeWS)
     expect(() => MensajeWSSchema.parse({ topic: 'x', received_at: 'y' })).toThrow()

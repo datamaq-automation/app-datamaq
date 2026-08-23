@@ -82,6 +82,20 @@ function formatearHoraAlerta(iso: string): string {
     return iso
   }
 }
+
+function formatearDuracion(segundos: number | null | undefined): string | null {
+  if (segundos === null || segundos === undefined || segundos <= 0) return null
+  const s = Math.round(segundos)
+  if (s < 60) return `${s}s`
+  const min = Math.floor(s / 60)
+  const segRestantes = s % 60
+  if (min < 60) {
+    return segRestantes > 0 ? `${min}m ${segRestantes}s` : `${min}m`
+  }
+  const horas = Math.floor(min / 60)
+  const minRestantes = min % 60
+  return minRestantes > 0 ? `${horas}h ${minRestantes}m` : `${horas}h`
+}
 </script>
 
 <template>
@@ -268,6 +282,38 @@ function formatearHoraAlerta(iso: string): string {
           <p class="text-xs sm:text-sm font-medium text-dm-text-0">
             {{ alerta.mensaje }}
           </p>
+
+          <!-- Telemetría física y metadatos de ingeniería -->
+          <div
+            v-if="alerta.valor_medido !== null && alerta.valor_medido !== undefined"
+            class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-dm-text-muted"
+          >
+            <span>
+              Medido:
+              <strong class="text-dm-text-0">
+                {{ alerta.valor_medido }} {{ alerta.unidad ?? '' }}
+              </strong>
+            </span>
+            <span v-if="alerta.valor_umbral !== null && alerta.valor_umbral !== undefined">
+              Umbral:
+              <strong class="text-dm-text-0">
+                {{ alerta.valor_umbral }} {{ alerta.unidad ?? '' }}
+              </strong>
+            </span>
+          </div>
+
+          <!-- Metadatos de Resolución (duración y observaciones) -->
+          <div
+            v-if="alerta.esta_resuelta && (alerta.duracion_segundos || alerta.observaciones)"
+            class="mt-1 flex flex-col gap-0.5 rounded-md bg-dm-surface-0/60 p-2 text-[11px] text-dm-text-muted border border-dm-text-0/5"
+          >
+            <span v-if="alerta.duracion_segundos">
+              ⏱️ <strong>Duración:</strong> {{ formatearDuracion(alerta.duracion_segundos) }}
+            </span>
+            <span v-if="alerta.observaciones">
+              📝 <strong>Notas:</strong> {{ alerta.observaciones }}
+            </span>
+          </div>
         </div>
 
         <!-- Lado Derecho: Estado / Botón Resolver -->

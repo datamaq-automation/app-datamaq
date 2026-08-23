@@ -1,5 +1,6 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 
+import { AlertaSchema } from '@/core/schemas/alerta'
 import {
   WebSocketClient,
   extraerDeviceIdDeTopic,
@@ -65,6 +66,17 @@ export function useTelemetryDashboard() {
                   potencia_W: lectura.potencia_activa_total_W,
                 })
               }
+            }
+          }
+        } else if (subtopico === 'alertas') {
+          const resultado = AlertaSchema.safeParse(mensaje.data)
+          if (resultado.success) {
+            alertas.aplicarAlertaEnVivo(resultado.data)
+            if (import.meta.env.DEV) {
+              logInfo('telemetria:ws_alerta_aplicada', {
+                alertaId: resultado.data.id,
+                tipo: resultado.data.tipo_alerta,
+              })
             }
           }
         }

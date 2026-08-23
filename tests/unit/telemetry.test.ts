@@ -131,6 +131,17 @@ describe('core/services/telemetry', () => {
     postMock.mockResolvedValue({ data: { ...alertaValida, esta_resuelta: true } })
     await expect(resolverAlerta(1)).resolves.toMatchObject({ id: 1, esta_resuelta: true })
     expect(postMock).toHaveBeenCalledWith('/api/alertas/1/resolver')
+
+    postMock.mockResolvedValue({
+      data: { ...alertaValida, esta_resuelta: true, observaciones: 'Ajuste OK' },
+    })
+    await expect(resolverAlerta(1, 'Ajuste OK')).resolves.toMatchObject({
+      id: 1,
+      observaciones: 'Ajuste OK',
+    })
+    expect(postMock).toHaveBeenCalledWith('/api/alertas/1/resolver', {
+      observaciones: 'Ajuste OK',
+    })
   })
 
   it('lanza ApiError de Zod ante payload inválido', async () => {
