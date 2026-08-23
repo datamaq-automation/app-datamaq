@@ -1,4 +1,5 @@
 import {
+  calcularCompensacionReactiva,
   formatearAmperaje,
   formatearEnergia,
   formatearFactorPotencia,
@@ -22,6 +23,23 @@ describe('shared/utils/format', () => {
     expect(formatearPotenciaReactiva(25_400)).toBe('25.40 kVAR')
     expect(formatearPotenciaReactiva(-18_700)).toBe('-18.70 kVAR')
     expect(formatearPotenciaReactiva(1_800_000)).toBe('1.80 MVAR')
+  })
+
+  it('calcularCompensacionReactiva calcula Qc necesario para FP 0.95', () => {
+    // Casos nulos o sin consumo
+    expect(calcularCompensacionReactiva(null, 0.8)).toBe(0)
+    expect(calcularCompensacionReactiva(10000, null)).toBe(0)
+    expect(calcularCompensacionReactiva(0, 0.8)).toBe(0)
+
+    // Si el FP ya es >= 0.95, no se requiere compensación
+    expect(calcularCompensacionReactiva(100_000, 0.95)).toBe(0)
+    expect(calcularCompensacionReactiva(100_000, 0.98)).toBe(0)
+
+    // Con P = 100 kW y FP = 0.80 -> Qc ≈ 42.13 kVAR (42132 VAR)
+    const qc = calcularCompensacionReactiva(100_000, 0.8)
+    expect(qc).toBeGreaterThan(40_000)
+    expect(qc).toBeLessThan(45_000)
+    expect(qc).toBe(42132)
   })
 
   it('formatearEnergia maneja null y magnitudes', () => {

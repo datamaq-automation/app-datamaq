@@ -17,6 +17,33 @@ export function formatearPotenciaReactiva(varVal: number | null): string {
   return `${varVal.toFixed(1)} VAR`
 }
 
+/**
+ * Calcula la potencia reactiva necesaria (en VAR) para elevar el factor de potencia actual al objetivo normativo (por defecto 0.95).
+ * Fórmula: Qc = P * (tan(acos(fp_actual)) - tan(acos(fp_objetivo)))
+ */
+export function calcularCompensacionReactiva(
+  potenciaActivaW: number | null,
+  factorPotenciaActual: number | null,
+  factorPotenciaObjetivo = 0.95,
+): number {
+  if (
+    potenciaActivaW === null ||
+    factorPotenciaActual === null ||
+    potenciaActivaW <= 0 ||
+    factorPotenciaActual <= 0 ||
+    factorPotenciaActual >= factorPotenciaObjetivo ||
+    factorPotenciaActual > 1
+  ) {
+    return 0
+  }
+  const phiActual = Math.acos(factorPotenciaActual)
+  const phiObjetivo = Math.acos(factorPotenciaObjetivo)
+  const tanPhiActual = Math.tan(phiActual)
+  const tanPhiObjetivo = Math.tan(phiObjetivo)
+  const deltaTan = tanPhiActual - tanPhiObjetivo
+  return deltaTan > 0 ? Math.round(potenciaActivaW * deltaTan) : 0
+}
+
 export function formatearEnergia(kwh: number | null): string {
   if (kwh === null) return GUION
   if (kwh >= 1_000) return `${(kwh / 1_000).toFixed(2)} MWh`

@@ -3,7 +3,13 @@ import { computed } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
-import { formatearFactorPotencia, formatearFecha, formatearPotencia } from '@/shared/utils/format'
+import {
+  calcularCompensacionReactiva,
+  formatearFactorPotencia,
+  formatearFecha,
+  formatearPotencia,
+  formatearPotenciaReactiva,
+} from '@/shared/utils/format'
 
 const props = defineProps<{
   instantanea: LecturaInstantanea | null
@@ -28,6 +34,13 @@ const estadoFp = computed(() => {
   if (fp >= 0.85) return 'advertencia'
   return 'critico'
 })
+
+const compensacionReactiva = computed(() =>
+  calcularCompensacionReactiva(
+    props.instantanea?.potencia_activa_total_W ?? null,
+    props.instantanea?.factor_potencia_total ?? null,
+  ),
+)
 </script>
 
 <template>
@@ -106,6 +119,17 @@ const estadoFp = computed(() => {
               estadoFp === 'optimo' ? 'ÓPTIMO' : estadoFp === 'advertencia' ? 'ALERTA' : 'PENALIZA'
             }}
           </span>
+        </div>
+
+        <!-- Indicador de Potencia Reactiva a Compensar (Qc) -->
+        <div
+          v-if="compensacionReactiva > 0"
+          data-test="badge-compensacion-reactiva"
+          class="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-dm-warning"
+          title="Potencia reactiva estimada a compensar para alcanzar FP = 0.95"
+        >
+          <span>⚡ Comp. Qc:</span>
+          <strong>{{ formatearPotenciaReactiva(compensacionReactiva) }}</strong>
         </div>
       </div>
     </div>

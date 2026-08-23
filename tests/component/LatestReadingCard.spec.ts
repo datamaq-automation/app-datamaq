@@ -119,4 +119,21 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="factor-potencia-S"]').text()).toBe('0.99')
     expect(wrapper.get('[data-test="factor-potencia-T"]').text()).toBe('0.99')
   })
+
+  it('renderiza sugerencia de compensación reactiva Qc cuando FP < 0.95', () => {
+    const lecturaBajoFp = {
+      ...lecturaInstantanea,
+      potencia_activa_total_W: 100_000,
+      factor_potencia_total: 0.8,
+    }
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        instantanea: lecturaBajoFp,
+        energia: acumuladoEnergia,
+      },
+    })
+    const badgeQc = wrapper.find('[data-test="badge-compensacion-reactiva"]')
+    expect(badgeQc.exists()).toBe(true)
+    expect(badgeQc.text()).toContain('42.13 kVAR')
+  })
 })
