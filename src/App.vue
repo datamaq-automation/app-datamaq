@@ -172,7 +172,7 @@ const mostrarCabecera = computed(() => {
           <button
             data-test="boton-menu-movil"
             type="button"
-            class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 md:hidden cursor-pointer"
+            class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition-all duration-200 ease-out hover:bg-dm-surface-1 active:scale-95 md:hidden cursor-pointer touch-manipulation"
             :aria-label="
               menuMovilAbierto ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
             "
@@ -182,15 +182,15 @@ const mostrarCabecera = computed(() => {
           >
             <div class="flex h-3.5 w-4 flex-col justify-between" aria-hidden="true">
               <span
-                class="h-0.5 w-full rounded-full bg-current transition-transform duration-200 ease-out origin-center"
+                class="h-0.5 w-full rounded-full bg-current transition-transform duration-300 ease-out origin-center"
                 :class="{ 'translate-y-[6px] rotate-45': menuMovilAbierto }"
               />
               <span
-                class="h-0.5 w-full rounded-full bg-current transition-opacity duration-150 ease-out"
+                class="h-0.5 w-full rounded-full bg-current transition-opacity duration-200 ease-out"
                 :class="{ 'opacity-0': menuMovilAbierto }"
               />
               <span
-                class="h-0.5 w-full rounded-full bg-current transition-transform duration-200 ease-out origin-center"
+                class="h-0.5 w-full rounded-full bg-current transition-transform duration-300 ease-out origin-center"
                 :class="{ '-translate-y-[6px] -rotate-45': menuMovilAbierto }"
               />
             </div>
@@ -198,20 +198,38 @@ const mostrarCabecera = computed(() => {
         </div>
       </div>
 
-      <!-- Panel Desplegable de Navegación Móvil con Transición Suave -->
+      <!-- Telón Backdrop Semitransparente con Blur (Evita layout shift y cierra al tocar fuera) -->
       <Transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0 -translate-y-2 scale-98"
+        enter-active-class="transition-opacity duration-300 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-200 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="menuMovilAbierto"
+          data-test="backdrop-menu-movil"
+          class="fixed inset-0 top-14 sm:top-16 z-40 bg-dm-bg-0/60 backdrop-blur-xs md:hidden cursor-pointer"
+          aria-hidden="true"
+          @click="cerrarMenuMovil"
+        />
+      </Transition>
+
+      <!-- Panel Overlay Flotante de Navegación Móvil (Sin desplazar el contenido de la app) -->
+      <Transition
+        enter-active-class="transition duration-350 ease-out"
+        enter-from-class="opacity-0 -translate-y-3 scale-[0.98]"
         enter-to-class="opacity-100 translate-y-0 scale-100"
-        leave-active-class="transition duration-150 ease-in"
+        leave-active-class="transition duration-250 ease-in"
         leave-from-class="opacity-100 translate-y-0 scale-100"
-        leave-to-class="opacity-0 -translate-y-2 scale-98"
+        leave-to-class="opacity-0 -translate-y-3 scale-[0.98]"
       >
         <div
           v-if="menuMovilAbierto"
           id="menu-movil"
           data-test="panel-menu-movil"
-          class="border-t border-dm-text-0/10 bg-dm-bg-0/95 px-4 py-4 backdrop-blur-md md:hidden"
+          class="absolute top-full inset-x-0 z-50 border-b border-dm-text-0/10 bg-dm-bg-0/98 px-4 py-4 shadow-2xl backdrop-blur-xl md:hidden"
         >
           <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
             <RouterLink

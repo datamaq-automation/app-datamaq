@@ -167,4 +167,17 @@ describe('App', () => {
 
     expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(false)
   })
+
+  it('cierra el menu movil al hacer clic en el backdrop de fondo', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
+
+    await botonMenu.trigger('click')
+    const backdrop = wrapper.find('[data-test="backdrop-menu-movil"]')
+    expect(backdrop.exists()).toBe(true)
+
+    await backdrop.trigger('click')
+    expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(false)
+  })
 })
