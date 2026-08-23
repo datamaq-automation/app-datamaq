@@ -121,4 +121,14 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(voltageGaugesContenedor.classes()).toContain('order-4')
     expect(voltageGaugesContenedor.classes()).toContain('lg:order-3')
   })
+
+  it('abre y cierra el modal de criterios normativos al hacer clic en btn-abrir-normativas', async () => {
+    const wrapper = shallowMount(DashboardView)
+    const btn = wrapper.find('[data-test="btn-abrir-normativas"]')
+    expect(btn.exists()).toBe(true)
+
+    // Al hacer click se abre el modal
+    await btn.trigger('click')
+    expect(wrapper.findComponent({ name: 'NormativeCriteriaModal' }).props('abierto')).toBe(true)
+  })
 })

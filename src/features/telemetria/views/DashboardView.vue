@@ -5,6 +5,7 @@ import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
+import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
@@ -15,6 +16,7 @@ const { dispositivos, telemetria, alertas, seleccionarDispositivo, reconectar } 
 
 const rangoPotencia = ref(24)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
+const mostrarNormativas = ref(false)
 
 const tituloPotencia = computed(() => {
   if (rangoPotencia.value === 2) return 'Potencia activa (últimas 2 horas)'
@@ -98,6 +100,18 @@ async function resolverAlerta(id: number): Promise<void> {
         </svg>
         <span>Reconectar</span>
       </button>
+
+      <!-- Botón de Normativas y Criterios Electrotécnicos -->
+      <button
+        data-test="btn-abrir-normativas"
+        type="button"
+        class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition hover:bg-dm-surface-2 hover:border-dm-text-0/30 cursor-pointer shadow-sm"
+        @click="mostrarNormativas = true"
+      >
+        <span>📚</span>
+        <span class="hidden sm:inline">Criterios Normativos</span>
+        <span class="sm:hidden">Normativas</span>
+      </button>
     </div>
 
     <p
@@ -161,5 +175,8 @@ async function resolverAlerta(id: number): Promise<void> {
         </BaseCard>
       </div>
     </div>
+
+    <!-- Modal de Criterios y Normativas Electrotécnicas -->
+    <NormativeCriteriaModal :abierto="mostrarNormativas" @cerrar="mostrarNormativas = false" />
   </div>
 </template>
