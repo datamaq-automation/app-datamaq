@@ -116,6 +116,18 @@ const mostrarCabecera = computed(() => {
             Dispositivos
           </RouterLink>
           <RouterLink
+            to="/unifilar"
+            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
+          >
+            Unifilar
+          </RouterLink>
+          <RouterLink
+            to="/layout"
+            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
+          >
+            Layout
+          </RouterLink>
+          <RouterLink
             to="/perfil"
             class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
           >
@@ -247,6 +259,22 @@ const mostrarCabecera = computed(() => {
               @click="cerrarMenuMovil"
             >
               Dispositivos
+            </RouterLink>
+            <RouterLink
+              to="/unifilar"
+              data-test="link-movil-unifilar"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              @click="cerrarMenuMovil"
+            >
+              Unifilar
+            </RouterLink>
+            <RouterLink
+              to="/layout"
+              data-test="link-movil-layout"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              @click="cerrarMenuMovil"
+            >
+              Layout
             </RouterLink>
             <RouterLink
               to="/perfil"

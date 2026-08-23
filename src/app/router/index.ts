@@ -25,6 +25,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/unifilar',
+      name: 'unifilar',
+      component: () => import('@/features/telemetria/views/UnifilarView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/layout',
+      name: 'layout',
+      component: () => import('@/features/telemetria/views/LayoutView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/perfil',
       name: 'perfil',
       component: () => import('@/features/auth/views/PerfilView.vue'),
