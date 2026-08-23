@@ -110,4 +110,36 @@ export const CRITERIOS_NORMATIVOS: readonly CriterioNormativo[] = [
       },
     ],
   },
+  {
+    id: 'distorsion-armonica',
+    numero: 5,
+    titulo: 'Distorsión Armónica Total (THD / Harmonics)',
+    norma: 'Norma IEEE 519-2022 / IEC 61000-2-4',
+    limiteBadge: 'THD(V) \u2264 5.0%',
+    colorClase: 'warning',
+    descripcion:
+      'La proliferación de cargas no lineales (variadores de frecuencia VFD, fuentes conmutadas, rectificadores e iluminación LED) inyecta corrientes armónicas que distorsionan la onda de tensión en toda la planta.',
+    puntosDetalle: [
+      {
+        etiqueta: 'Límite de Tensión (IEEE 519)',
+        descripcion:
+          'La distorsión armónica total de tensión THD(V) no debe superar el 5.0% en el punto de suministro (ningún armónico individual > 3.0%).',
+      },
+      {
+        etiqueta: 'Riesgo en Capacitores (Resonancia)',
+        descripcion:
+          'A frecuencias armónicas (250 Hz / 350 Hz), los bancos de condensadores convencionales pueden entrar en resonancia paralelo con el transformador, multiplicando las corrientes armónicas hasta su destrucción térmica o explosión.',
+      },
+      {
+        etiqueta: 'Sobrecarga en Neutro (Armónicos Triplens)',
+        descripcion:
+          'Los armónicos múltiplos de tres (3°, 9°, 15°) no se cancelan en el neutro sino que se suman algebraicamente (In = 3 × I3), pudiendo alcanzar 130%–170% de la corriente de fase.',
+      },
+      {
+        etiqueta: 'Pérdidas en Motores y Transformadores',
+        descripcion:
+          'Aumento exponencial de pérdidas por corrientes de Foucault (proporcionales a f²) y pulsaciones de par por armónicos de secuencia negativa (5°, 11°).',
+      },
+    ],
+  },
 ]

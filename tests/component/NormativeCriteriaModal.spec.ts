@@ -36,6 +36,11 @@ describe('features/telemetria/components/NormativeCriteriaModal', () => {
     expect(wrapper.text()).toContain('Código de Conductores')
     expect(wrapper.text()).toContain('IRAM 2183')
 
+    // 5. Distorsión armónica IEEE 519
+    expect(wrapper.text()).toContain('Distorsión Armónica')
+    expect(wrapper.text()).toContain('IEEE 519')
+    expect(wrapper.text()).toContain('5.0%')
+
     // Enlace a la web pública
     const link = wrapper.find('[data-test="link-web-normativas"]')
     expect(link.exists()).toBe(true)

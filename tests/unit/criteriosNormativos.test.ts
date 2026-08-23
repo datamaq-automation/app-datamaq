@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { CRITERIOS_NORMATIVOS } from '@/features/telemetria/content/criteriosNormativos'
 
 describe('features/telemetria/content/criteriosNormativos', () => {
-  it('exporta la lista de 4 criterios normativos requeridos', () => {
-    expect(CRITERIOS_NORMATIVOS.length).toBeGreaterThanOrEqual(4)
+  it('exporta la lista de 5 criterios normativos requeridos', () => {
+    expect(CRITERIOS_NORMATIVOS.length).toBeGreaterThanOrEqual(5)
 
     const ids = CRITERIOS_NORMATIVOS.map((c) => c.id)
     expect(ids).toContain('factor-potencia')
     expect(ids).toContain('tension-suministro')
     expect(ids).toContain('desbalance-fases')
     expect(ids).toContain('codigo-conductores')
+    expect(ids).toContain('distorsion-armonica')
   })
 
   it('cada criterio tiene estructura válida con título, norma, límite y descripción', () => {
@@ -23,6 +24,14 @@ describe('features/telemetria/content/criteriosNormativos', () => {
       expect(c.colorClase).toBeTruthy()
       expect(c.descripcion).toBeTruthy()
     }
+  })
+
+  it('el criterio de distorsión armónica incluye límites IEEE 519 y puntos de riesgo', () => {
+    const thd = CRITERIOS_NORMATIVOS.find((c) => c.id === 'distorsion-armonica')
+    expect(thd).toBeDefined()
+    expect(thd?.norma).toContain('IEEE 519')
+    expect(thd?.limiteBadge).toContain('5.0%')
+    expect(thd?.puntosDetalle && thd.puntosDetalle.length >= 3).toBe(true)
   })
 
   it('el criterio de conductores incluye las 4 fases R, S, T, N con colores IRAM', () => {
