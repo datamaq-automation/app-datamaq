@@ -73,4 +73,36 @@ describe('features/telemetria/stores/unifilar', () => {
     store.alternarEstadoInterruptorAlimentador('alim-01')
     expect(store.topologia.alimentadores[0]?.estado_interruptor).toBe('cerrado')
   })
+
+  it('permite asociar un dispositivo específico a cualquier alimentador', () => {
+    const store = useUnifilarStore()
+    store.asociarDispositivoAlimentador('alim-02', 'dev-custom-99')
+    const alim2 = store.topologia.alimentadores.find((a) => a.id === 'alim-02')
+    expect(alim2?.device_uid).toBe('dev-custom-99')
+
+    store.asociarDispositivoAlimentador('alim-02', null)
+    expect(alim2?.device_uid).toBeNull()
+  })
+
+  it('calcula métricas de carga de subestación cuando hay telemetría activa', () => {
+    const dispStore = useDispositivosStore()
+    const telemStore = useTelemetriaStore()
+    const unifilarStore = useUnifilarStore()
+
+    dispStore.catalogo = [dispositivoValido]
+    dispStore.seleccionadoId = dispositivoValido.id
+    telemStore.ultima = telemetriaLatest
+
+    expect(unifilarStore.potenciaActivaTotalPlantaW).toBe(755)
+    expect(unifilarStore.cargaTrafoPorcentaje).toBeGreaterThan(0)
+    expect(unifilarStore.cargaBarraPorcentaje).toBeGreaterThan(0)
+
+    unifilarStore.seleccionarNodo('trafo')
+    const datosTrafo = unifilarStore.nodoSeleccionado?.datos
+    expect(datosTrafo?.some((d) => d.etiqueta.includes('Carga Estimada'))).toBe(true)
+
+    unifilarStore.seleccionarNodo('tgbt')
+    const datosTgbt = unifilarStore.nodoSeleccionado?.datos
+    expect(datosTgbt?.some((d) => d.etiqueta.includes('Demanda Activa'))).toBe(true)
+  })
 })

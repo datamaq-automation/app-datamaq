@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import type { TelemetriaLatest } from '@/core/types/telemetria'
 import NodoAlimentador from '@/features/telemetria/components/unifilar/NodoAlimentador.vue'
-import { telemetriaLatest } from '../fixtures'
+import { lecturaInstantanea, telemetriaLatest } from '../fixtures'
 
 const alimMock = {
   id: 'alim-01',
@@ -34,7 +35,7 @@ describe('features/telemetria/components/unifilar/NodoAlimentador', () => {
     expect(wrapper.text()).toContain('Q01')
     expect(wrapper.text()).toContain('TS-PROD')
     expect(wrapper.text()).toContain('400/5A')
-    expect(wrapper.text()).toContain('755 W')
+    expect(wrapper.text()).toContain('755.0 W')
 
     await wrapper.find('g').trigger('click')
     expect(wrapper.emitted('click')).toBeTruthy()
@@ -91,5 +92,45 @@ describe('features/telemetria/components/unifilar/NodoAlimentador', () => {
       },
     })
     expect(wrapperCalidad.text()).toContain('Sin Analizador Enlazado')
+  })
+
+  it('renderiza estado de circuito abierto / seccionado cuando el interruptor está abierto', () => {
+    const alimAbierto = {
+      ...alimMock,
+      estado_interruptor: 'abierto' as const,
+    }
+    const wrapper = mount(NodoAlimentador, {
+      props: {
+        x: 100,
+        y: 100,
+        alimentador: alimAbierto,
+        modo: 'potencia',
+        telemetria: telemetriaLatest,
+      },
+    })
+    expect(wrapper.text()).toContain('Circuito Abierto')
+  })
+
+  it('alerta visualmente cuando la corriente supera el calibre nominal', () => {
+    const telemetriaSobrecarga: TelemetriaLatest = {
+      device_id: 'aa:bb:cc:dd:ee:ff',
+      instantanea: {
+        ...lecturaInstantanea,
+        fase_r: { ...lecturaInstantanea.fase_r, current_A: 450 },
+        fase_s: { ...lecturaInstantanea.fase_s, current_A: 450 },
+        fase_t: { ...lecturaInstantanea.fase_t, current_A: 450 },
+      },
+      energia: null,
+    }
+    const wrapper = mount(NodoAlimentador, {
+      props: {
+        x: 100,
+        y: 100,
+        alimentador: alimMock,
+        modo: 'potencia',
+        telemetria: telemetriaSobrecarga,
+      },
+    })
+    expect(wrapper.find('[data-test="badge-sobrecarga"]').exists()).toBe(true)
   })
 })

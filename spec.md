@@ -1,7 +1,7 @@
 # SRS-SPECS: app-datamaq — Telemetría Industrial WebApp (SSOT & Especificación del Sistema — Frontend SPA)
 
 > **Documento:** `spec.md`
-> **Versión:** `1.5.0`
+> **Versión:** `1.6.0`
 > **Estado:** `aprobado`
 > **Fecha:** `2026-08-23`
 > **Autor(es):** `DataMaq — Agustín Bustos (CEO)`
@@ -92,6 +92,7 @@
 - **FR-10 - Analítica de Compensación Reactiva y Factor de Potencia:** El sistema debe calcular en cliente la potencia reactiva requerida ($Q_c$ en VAR/kVAR) para corregir el factor de potencia actual al objetivo normativo ($\text{FP} \ge 0.95$, Res. ENRE) mediante la fórmula $Q_c = P \cdot (\tan(\arccos(\text{FP})) - \tan(\arccos(0.95)))$. Cuando $\text{FP} < 0.95$ y $P > 0$, `LatestReadingCard` debe renderizar la sugerencia de compensación (`data-test="badge-compensacion-reactiva"`) con la potencia reactiva a instalar formateada con `formatearPotenciaReactiva`.
 - **FR-11 - Navegación Unifilar y Layout de Planta:** La aplicación debe exponer rutas autenticadas `/unifilar` (`UnifilarView.vue`) y `/layout` (`LayoutView.vue`) accesibles desde la barra de navegación superior (desktop y menú móvil), permitiendo la visualización de la topología de potencia eléctrica y el mapa espacial de la planta.
 - **FR-12 - Configuración Electrotécnica y Metrología de Medidores:** La vista `DispositivosView.vue` y `TablaDispositivos.vue` debe proporcionar una acción de configuración (`data-test="btn-configurar-dispositivo"`) que despliega el modal accesible `DeviceSettingsModal.vue` (`data-test="modal-configuracion-dispositivo"`). El usuario puede editar los metadatos operativos (`nombre`, `ubicacion_tag`, `numero_serie`) y los parámetros electrotécnicos de metrología (`tipo_instalacion`: `3P4W`/`3P3W`/`1P2W`, `fases_con_ti`: `R,S,T`/`S,T`/`R,T`). Al guardar, se actualiza el store de Pinia y se invoca `actualizarDispositivo` en `telemetry.ts`, manteniendo resiliencia de interfaz.
+- **FR-13 - Analítica Electrotécnica Avanzada y Topología Unifilar:** El diagrama unifilar interactivo y su panel de detalle (`UnifilarDetalleDrawer.vue`, `NodoAlimentador.vue`, `unifilar.ts`) calculan y exponen magnitudes electrotécnicas en tiempo real: (1) potencia aparente total ($S = \sqrt{P^2 + Q^2}\text{ kVA}$), (2) porcentaje de carga respecto al calibre ($I_{\text{prom}} / I_n \times 100$) y del transformador principal ($S / S_n \times 100$), (3) desbalance de corrientes entre fases ($I_{\text{desb}}\%$) según método IEC 61000-4-30 / NEMA, (4) sugerencia de compensación reactiva ($Q_c$) por alimentador cuando $\text{FP} < 0.95$, (5) consistencia física de seccionamiento: cuando un interruptor se abre (`estado_interruptor === 'abierto'`), el circuito refleja estado seccionado/desconectado ($0\text{ W} \cdot 0\text{ A}$) y (6) flexibilidad para asociar dispositivos del catálogo a cualquier alimentador mediante `asociarDispositivoAlimentador(alimId, deviceUid)`.
 
 ### 3.2. Requisitos No Funcionales (NFR)
 

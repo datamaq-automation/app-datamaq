@@ -5,6 +5,7 @@ import {
   formatearAmperaje,
   formatearFactorPotencia,
   formatearPotencia,
+  formatearPotenciaReactiva,
   formatearTension,
 } from '@/shared/utils/format'
 
@@ -22,7 +23,56 @@ const alimentador = computed(() => {
   return null
 })
 
+const estaAbierto = computed(() => alimentador.value?.estado_interruptor === 'abierto')
+
 const telemetria = computed(() => alimentador.value?.telemetria_en_vivo?.instantanea ?? null)
+
+const potenciaAparenteVA = computed(() => {
+  if (!telemetria.value) return null
+  if (telemetria.value.potencia_aparente_total_VA !== null) {
+    return telemetria.value.potencia_aparente_total_VA
+  }
+  const p = telemetria.value.potencia_activa_total_W ?? 0
+  const q = telemetria.value.potencia_reactiva_total_VAR ?? 0
+  return Math.sqrt(p * p + q * q)
+})
+
+const corrientes = computed(() => {
+  if (!telemetria.value) return []
+  const { fase_r, fase_s, fase_t } = telemetria.value
+  return [fase_r.current_A, fase_s.current_A, fase_t.current_A].filter(
+    (c): c is number => typeof c === 'number',
+  )
+})
+
+const corrientePromedioA = computed(() => {
+  if (corrientes.value.length === 0) return null
+  return corrientes.value.reduce((acc, v) => acc + v, 0) / corrientes.value.length
+})
+
+const porcentajeCargaAlim = computed(() => {
+  if (!corrientePromedioA.value || !alimentador.value?.calibre_in_A) return null
+  return (corrientePromedioA.value / alimentador.value.calibre_in_A) * 100
+})
+
+const desbalanceCorrientesPorcentaje = computed(() => {
+  if (corrientes.value.length < 2 || !corrientePromedioA.value || corrientePromedioA.value === 0) {
+    return null
+  }
+  const maxDesviacion = Math.max(
+    ...corrientes.value.map((c) => Math.abs(c - (corrientePromedioA.value ?? 0))),
+  )
+  return (maxDesviacion / corrientePromedioA.value) * 100
+})
+
+const compensacionReactivaRequeridaVAR = computed(() => {
+  const p = telemetria.value?.potencia_activa_total_W
+  const fp = telemetria.value?.factor_potencia_total
+  if (!p || p <= 0 || !fp || fp >= 0.95 || fp <= 0) return null
+  const phiActual = Math.acos(Math.min(fp, 1))
+  const phiObjetivo = Math.acos(0.95)
+  return Math.max(0, p * (Math.tan(phiActual) - Math.tan(phiObjetivo)))
+})
 </script>
 
 <template>
@@ -64,6 +114,21 @@ const telemetria = computed(() => alimentador.value?.telemetria_en_vivo?.instant
       </button>
     </div>
 
+    <!-- Advertencia de Interruptor Abierto (Seccionado) -->
+    <div
+      v-if="estaAbierto"
+      class="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300"
+      data-test="alerta-interruptor-abierto"
+    >
+      <div class="flex items-center gap-2 font-bold">
+        <span>⚠️</span>
+        <span>Interruptor Abierto — Circuito Seccionado</span>
+      </div>
+      <p class="mt-1 text-[11px] text-amber-200/80">
+        El alimentador se encuentra en condición segura / desenergizado (0 W · 0 A).
+      </p>
+    </div>
+
     <!-- Parámetros Electrotécnicos Nominales -->
     <div class="mt-4">
       <h4 class="text-xs font-bold uppercase tracking-wider text-dm-text-muted">
@@ -80,7 +145,7 @@ const telemetria = computed(() => alimentador.value?.telemetria_en_vivo?.instant
     </div>
 
     <!-- Telemetría en Vivo si está Asociado a un Medidor -->
-    <div v-if="telemetria" class="mt-5 border-t border-dm-text-0/10 pt-4">
+    <div v-if="telemetria && !estaAbierto" class="mt-5 border-t border-dm-text-0/10 pt-4">
       <div class="flex items-center justify-between">
         <h4 class="text-xs font-bold uppercase tracking-wider text-dm-text-muted">
           Telemetría en Tiempo Real
@@ -91,7 +156,7 @@ const telemetria = computed(() => alimentador.value?.telemetria_en_vivo?.instant
         </span>
       </div>
 
-      <!-- Resumen General -->
+      <!-- Resumen General con Magnitudes Aparente, Carga y Desbalance -->
       <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
           <span class="text-[10px] text-dm-text-muted">Potencia Activa</span>
@@ -130,6 +195,66 @@ const telemetria = computed(() => alimentador.value?.telemetria_en_vivo?.instant
             }}
           </p>
         </div>
+
+        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
+          <span class="text-[10px] text-dm-text-muted">Potencia Aparente</span>
+          <p class="font-mono text-sm font-bold text-sky-400">
+            {{
+              potenciaAparenteVA !== null ? `${(potenciaAparenteVA / 1000).toFixed(1)} kVA` : '--'
+            }}
+          </p>
+        </div>
+
+        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
+          <span class="text-[10px] text-dm-text-muted">% Carga Calibre</span>
+          <p
+            class="font-mono text-sm font-bold"
+            :class="
+              porcentajeCargaAlim !== null && porcentajeCargaAlim > 100
+                ? 'text-red-400'
+                : 'text-dm-text-0'
+            "
+          >
+            {{ porcentajeCargaAlim !== null ? `${porcentajeCargaAlim.toFixed(1)}%` : '--' }}
+          </p>
+        </div>
+
+        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
+          <span class="text-[10px] text-dm-text-muted">Desbalance (IEC)</span>
+          <p
+            class="font-mono text-sm font-bold"
+            :class="
+              desbalanceCorrientesPorcentaje !== null && desbalanceCorrientesPorcentaje > 10
+                ? 'text-amber-400'
+                : 'text-dm-text-0'
+            "
+          >
+            {{
+              desbalanceCorrientesPorcentaje !== null
+                ? `${desbalanceCorrientesPorcentaje.toFixed(1)}%`
+                : '--'
+            }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Sugerencia de Compensación de Factor de Potencia si es menor a 0.95 -->
+      <div
+        v-if="compensacionReactivaRequeridaVAR !== null"
+        class="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300"
+        data-test="badge-compensacion-unifilar"
+      >
+        <div class="flex items-center gap-1.5 font-bold">
+          <span>⚡</span>
+          <span>Compensación Sugerida (FP &lt; 0.95)</span>
+        </div>
+        <p class="mt-1 text-[11px] text-amber-200/90">
+          Instalar banco de capacitores local de al menos
+          <strong class="font-mono text-amber-100">{{
+            formatearPotenciaReactiva(compensacionReactivaRequeridaVAR)
+          }}</strong>
+          para evitar penalización de reactiva.
+        </p>
       </div>
 
       <!-- Mediciones por Fase R-S-T -->

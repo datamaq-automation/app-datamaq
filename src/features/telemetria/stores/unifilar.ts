@@ -132,6 +132,42 @@ export const useUnifilarStore = defineStore('unifilar', () => {
     })
   })
 
+  const potenciaActivaTotalPlantaW = computed(() => {
+    return alimentadoresConTelemetria.value.reduce((acc, a) => {
+      if (a.estado_interruptor === 'abierto') return acc
+      return acc + (a.telemetria_en_vivo?.instantanea?.potencia_activa_total_W ?? 0)
+    }, 0)
+  })
+
+  const potenciaReactivaTotalPlantaVAR = computed(() => {
+    return alimentadoresConTelemetria.value.reduce((acc, a) => {
+      if (a.estado_interruptor === 'abierto') return acc
+      return acc + (a.telemetria_en_vivo?.instantanea?.potencia_reactiva_total_VAR ?? 0)
+    }, 0)
+  })
+
+  const potenciaAparenteTotalPlantaVA = computed(() => {
+    const p = potenciaActivaTotalPlantaW.value
+    const q = potenciaReactivaTotalPlantaVAR.value
+    return Math.sqrt(p * p + q * q)
+  })
+
+  const cargaTrafoPorcentaje = computed(() => {
+    const trafoKva = topologia.value.trafo.potencia_kVA
+    if (!trafoKva || trafoKva <= 0) return 0
+    const sKva = potenciaAparenteTotalPlantaVA.value / 1000
+    return (sKva / trafoKva) * 100
+  })
+
+  const cargaBarraPorcentaje = computed(() => {
+    const inBarra = topologia.value.tgbt.corriente_barra_A
+    if (!inBarra || inBarra <= 0) return 0
+    const vNominal = topologia.value.tgbt.tension_nominal_V || 380
+    const sVa = potenciaAparenteTotalPlantaVA.value
+    const iTotal = sVa / (Math.sqrt(3) * vNominal)
+    return (iTotal / inBarra) * 100
+  })
+
   const nodoSeleccionado = computed(() => {
     if (!nodoSeleccionadoId.value) return null
     if (nodoSeleccionadoId.value === 'acometida') {
@@ -148,48 +184,74 @@ export const useUnifilarStore = defineStore('unifilar', () => {
       }
     }
     if (nodoSeleccionadoId.value === 'trafo') {
+      const datos = [
+        { etiqueta: 'Potencia Nominal', valor: `${topologia.value.trafo.potencia_kVA} kVA` },
+        {
+          etiqueta: 'Relación de Transformación',
+          valor: `${topologia.value.trafo.tension_primaria_V} V / ${topologia.value.trafo.tension_secundaria_V} V`,
+        },
+        { etiqueta: 'Grupo de Conexión', valor: topologia.value.trafo.grupo_conexion },
+        {
+          etiqueta: 'Tensión Cortocircuito (ucc)',
+          valor: `${topologia.value.trafo.ucc_porcentaje}%`,
+        },
+        { etiqueta: 'Régimen de Neutro', valor: topologia.value.trafo.regimen_neutro },
+      ]
+      if (potenciaActivaTotalPlantaW.value > 0) {
+        datos.push(
+          {
+            etiqueta: 'Carga Estimada Trafo',
+            valor: `${cargaTrafoPorcentaje.value.toFixed(1)}%`,
+          },
+          {
+            etiqueta: 'Demanda Aparente Total',
+            valor: `${(potenciaAparenteTotalPlantaVA.value / 1000).toFixed(1)} kVA`,
+          },
+        )
+      }
       return {
         tipo: 'transformador' as const,
         titulo: `Transformador Principal ${topologia.value.trafo.tag}`,
         subtitulo: `${topologia.value.trafo.potencia_kVA} kVA · ${topologia.value.trafo.grupo_conexion}`,
-        datos: [
-          { etiqueta: 'Potencia Nominal', valor: `${topologia.value.trafo.potencia_kVA} kVA` },
-          {
-            etiqueta: 'Relación de Transformación',
-            valor: `${topologia.value.trafo.tension_primaria_V} V / ${topologia.value.trafo.tension_secundaria_V} V`,
-          },
-          { etiqueta: 'Grupo de Conexión', valor: topologia.value.trafo.grupo_conexion },
-          {
-            etiqueta: 'Tensión Cortocircuito (ucc)',
-            valor: `${topologia.value.trafo.ucc_porcentaje}%`,
-          },
-          { etiqueta: 'Régimen de Neutro', valor: topologia.value.trafo.regimen_neutro },
-        ],
+        datos,
       }
     }
     if (nodoSeleccionadoId.value === 'tgbt') {
+      const datos = [
+        {
+          etiqueta: 'Tensión Nominal',
+          valor: `${topologia.value.tgbt.tension_nominal_V} V (3F+N+PE)`,
+        },
+        {
+          etiqueta: 'Capacidad de Barra (In)',
+          valor: `${topologia.value.tgbt.corriente_barra_A} A`,
+        },
+        {
+          etiqueta: 'Cortocircuito Admisible (Icw)',
+          valor: `${topologia.value.tgbt.icw_kA} kA / 1s`,
+        },
+        {
+          etiqueta: 'Interruptor General (Q0)',
+          valor: `${topologia.value.interruptor_general.tipo} - ${topologia.value.interruptor_general.in_A}A`,
+        },
+      ]
+      if (potenciaActivaTotalPlantaW.value > 0) {
+        datos.push(
+          {
+            etiqueta: 'Demanda Activa Total',
+            valor: `${(potenciaActivaTotalPlantaW.value / 1000).toFixed(1)} kW`,
+          },
+          {
+            etiqueta: 'Carga Barra Colectora',
+            valor: `${cargaBarraPorcentaje.value.toFixed(1)}%`,
+          },
+        )
+      }
       return {
         tipo: 'tgbt' as const,
         titulo: `Barra Colectora Principal ${topologia.value.tgbt.tag}`,
         subtitulo: `${topologia.value.tgbt.fases} · ${topologia.value.tgbt.tension_nominal_V} V`,
-        datos: [
-          {
-            etiqueta: 'Tensión Nominal',
-            valor: `${topologia.value.tgbt.tension_nominal_V} V (3F+N+PE)`,
-          },
-          {
-            etiqueta: 'Capacidad de Barra (In)',
-            valor: `${topologia.value.tgbt.corriente_barra_A} A`,
-          },
-          {
-            etiqueta: 'Cortocircuito Admisible (Icw)',
-            valor: `${topologia.value.tgbt.icw_kA} kA / 1s`,
-          },
-          {
-            etiqueta: 'Interruptor General (Q0)',
-            valor: `${topologia.value.interruptor_general.tipo} - ${topologia.value.interruptor_general.in_A}A`,
-          },
-        ],
+        datos,
       }
     }
     if (nodoSeleccionadoId.value === 'capacitor') {
@@ -256,14 +318,27 @@ export const useUnifilarStore = defineStore('unifilar', () => {
     }
   }
 
+  function asociarDispositivoAlimentador(alimId: string, deviceUid: string | null) {
+    const item = topologia.value.alimentadores.find((a) => a.id === alimId)
+    if (item) {
+      item.device_uid = deviceUid
+    }
+  }
+
   return {
     topologia,
     modoVisualizacion,
     nodoSeleccionadoId,
     nodoSeleccionado,
     alimentadoresConTelemetria,
+    potenciaActivaTotalPlantaW,
+    potenciaReactivaTotalPlantaVAR,
+    potenciaAparenteTotalPlantaVA,
+    cargaTrafoPorcentaje,
+    cargaBarraPorcentaje,
     seleccionarNodo,
     setModoVisualizacion,
     alternarEstadoInterruptorAlimentador,
+    asociarDispositivoAlimentador,
   }
 })

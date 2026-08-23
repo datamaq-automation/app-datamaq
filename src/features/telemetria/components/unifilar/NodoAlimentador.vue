@@ -29,15 +29,19 @@ const emit = defineEmits<{
 }>()
 
 const tieneTelemetria = computed(() => !!props.telemetria?.instantanea)
+const estaDesconectado = computed(() => props.alimentador.estado_interruptor === 'abierto')
 
-const potenciaActivaW = computed(
-  () => props.telemetria?.instantanea?.potencia_activa_total_W ?? null,
+const potenciaActivaW = computed(() =>
+  estaDesconectado.value ? 0 : (props.telemetria?.instantanea?.potencia_activa_total_W ?? null),
 )
-const potenciaReactivaVAR = computed(
-  () => props.telemetria?.instantanea?.potencia_reactiva_total_VAR ?? null,
+const potenciaReactivaVAR = computed(() =>
+  estaDesconectado.value ? 0 : (props.telemetria?.instantanea?.potencia_reactiva_total_VAR ?? null),
 )
-const factorPotencia = computed(() => props.telemetria?.instantanea?.factor_potencia_total ?? null)
+const factorPotencia = computed(() =>
+  estaDesconectado.value ? 1.0 : (props.telemetria?.instantanea?.factor_potencia_total ?? null),
+)
 const corrientePromedioA = computed(() => {
+  if (estaDesconectado.value) return 0
   const inst = props.telemetria?.instantanea
   if (!inst) return null
   const { fase_r, fase_s, fase_t } = inst
@@ -46,6 +50,11 @@ const corrientePromedioA = computed(() => {
   )
   if (corrientes.length === 0) return null
   return corrientes.reduce((acc, v) => acc + v, 0) / corrientes.length
+})
+
+const esSobrecarga = computed(() => {
+  if (estaDesconectado.value || corrientePromedioA.value === null) return false
+  return corrientePromedioA.value > props.alimentador.calibre_in_A
 })
 </script>
 
@@ -65,6 +74,24 @@ const corrientePromedioA = computed(() => {
       class="fill-dm-surface-0/70 stroke-dm-text-0/10 transition-all hover:stroke-dm-primary/40 hover:fill-dm-surface-1/40"
       :class="{ 'stroke-dm-primary stroke-2 fill-dm-primary/10': activo }"
     />
+
+    <!-- Badge Alerta de Sobrecarga Térmica (IEC 60947) -->
+    <g v-if="esSobrecarga" transform="translate(55, -15)" data-test="badge-sobrecarga">
+      <rect x="-10" y="-8" width="20" height="16" rx="4" class="fill-red-500 stroke-red-200" />
+      <text
+        x="0"
+        y="4"
+        text-anchor="middle"
+        font-size="10"
+        font-weight="bold"
+        class="fill-white font-mono select-none"
+      >
+        !
+      </text>
+      <title>
+        Sobrecarga: {{ corrientePromedioA?.toFixed(1) }}A > {{ alimentador.calibre_in_A }}A
+      </title>
+    </g>
 
     <!-- Derivación desde Barra Superior -->
     <line x1="0" y1="-25" x2="0" y2="0" stroke="#0284c7" stroke-width="2.5" />
@@ -150,12 +177,37 @@ const corrientePromedioA = computed(() => {
         height="42"
         rx="5"
         class="fill-dm-surface-2/90 stroke-dm-text-0/10"
-        :class="{ 'stroke-dm-primary/50': tieneTelemetria }"
+        :class="{
+          'stroke-dm-primary/50': tieneTelemetria && !estaDesconectado,
+          'stroke-red-500/80 fill-red-950/20': esSobrecarga,
+          'stroke-amber-500/40': estaDesconectado,
+        }"
       />
 
       <!-- Modo 1: Potencia (kW, kVAr, Corriente) -->
       <template v-if="modo === 'potencia'">
-        <template v-if="tieneTelemetria">
+        <template v-if="estaDesconectado">
+          <text
+            x="0"
+            y="-1"
+            text-anchor="middle"
+            font-size="9.5"
+            font-weight="bold"
+            class="fill-amber-400 font-mono select-none"
+          >
+            Circuito Abierto
+          </text>
+          <text
+            x="0"
+            y="12"
+            text-anchor="middle"
+            font-size="8.5"
+            class="fill-dm-text-muted font-mono select-none"
+          >
+            0.0 W · 0.0 A
+          </text>
+        </template>
+        <template v-else-if="tieneTelemetria">
           <text
             x="0"
             y="-1"
@@ -163,6 +215,7 @@ const corrientePromedioA = computed(() => {
             font-size="10.5"
             font-weight="bold"
             class="fill-emerald-400 font-mono select-none"
+            :class="{ 'fill-red-400': esSobrecarga }"
           >
             {{ potenciaActivaW !== null ? formatearPotencia(potenciaActivaW) : '--' }}
           </text>
@@ -205,7 +258,28 @@ const corrientePromedioA = computed(() => {
 
       <!-- Modo 2: Calidad & Armónicos (FP, THD) -->
       <template v-else-if="modo === 'calidad'">
-        <template v-if="tieneTelemetria">
+        <template v-if="estaDesconectado">
+          <text
+            x="0"
+            y="0"
+            text-anchor="middle"
+            font-size="9.5"
+            font-weight="bold"
+            class="fill-amber-400 font-mono select-none"
+          >
+            Circuito Abierto
+          </text>
+          <text
+            x="0"
+            y="12"
+            text-anchor="middle"
+            font-size="8"
+            class="fill-dm-text-muted select-none"
+          >
+            Seccionado en Corte
+          </text>
+        </template>
+        <template v-else-if="tieneTelemetria">
           <text
             x="0"
             y="-1"
@@ -224,7 +298,7 @@ const corrientePromedioA = computed(() => {
             font-size="8.5"
             class="fill-dm-text-muted font-mono select-none"
           >
-            THD-V: 2.1% · THD-I: 4.8%
+            THD-V: &lt;5% (Norma IEEE)
           </text>
         </template>
         <template v-else>
