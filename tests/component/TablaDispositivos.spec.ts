@@ -24,4 +24,15 @@ describe('features/telemetria/components/TablaDispositivos', () => {
     await fila.trigger('click')
     expect(wrapper.emitted('seleccionar')?.[0]).toEqual(['dev-1'])
   })
+
+  it('emite configurar al hacer clic en el boton de configuracion sin emitir seleccionar', async () => {
+    const wrapper = mount(TablaDispositivos, {
+      props: { dispositivos: [dispositivoValido], seleccionadoId: 'dev-1' },
+    })
+    const botonConfig = wrapper.find('[data-test="btn-configurar-dispositivo"]')
+    expect(botonConfig.exists()).toBe(true)
+    await botonConfig.trigger('click')
+    expect(wrapper.emitted('configurar')?.[0]).toEqual([dispositivoValido])
+    expect(wrapper.emitted('seleccionar')).toBeUndefined()
+  })
 })

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  actualizarDispositivo,
   listarAlertas,
   listarDispositivos,
   listarEnergias,
@@ -26,6 +27,7 @@ vi.mock('@/core/http/client', () => ({
   httpClient: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
 }))
 
@@ -33,11 +35,13 @@ import { httpClient } from '@/core/http/client'
 
 const getMock = vi.mocked(httpClient.get)
 const postMock = vi.mocked(httpClient.post)
+const patchMock = vi.mocked(httpClient.patch)
 
 describe('core/services/telemetry', () => {
   beforeEach(() => {
     getMock.mockReset()
     postMock.mockReset()
+    patchMock.mockReset()
   })
 
   it('listarPlanes parsea arreglo de planes', async () => {
@@ -141,6 +145,22 @@ describe('core/services/telemetry', () => {
     })
     expect(postMock).toHaveBeenCalledWith('/api/alertas/1/resolver', {
       observaciones: 'Ajuste OK',
+    })
+  })
+
+  it('actualizarDispositivo hace PATCH y parsea respuesta', async () => {
+    const dispositivoActualizado = {
+      ...dispositivoValido,
+      nombre: 'Nuevo Nombre',
+      ubicacion_tag: 'Nave 5',
+    }
+    patchMock.mockResolvedValue({ data: dispositivoActualizado })
+    await expect(
+      actualizarDispositivo('dev-1', { nombre: 'Nuevo Nombre', ubicacion_tag: 'Nave 5' }),
+    ).resolves.toEqual(dispositivoActualizado)
+    expect(patchMock).toHaveBeenCalledWith('/api/dispositivos/dev-1', {
+      nombre: 'Nuevo Nombre',
+      ubicacion_tag: 'Nave 5',
     })
   })
 

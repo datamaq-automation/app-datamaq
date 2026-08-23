@@ -7,7 +7,10 @@ defineProps<{
   seleccionadoId: string | null
 }>()
 
-const emit = defineEmits<{ (e: 'seleccionar', id: string): void }>()
+const emit = defineEmits<{
+  (e: 'seleccionar', id: string): void
+  (e: 'configurar', dispositivo: Dispositivo): void
+}>()
 
 function activoTexto(activo: boolean): string {
   return activo ? 'Sí' : 'No'
@@ -32,6 +35,7 @@ function ubicacionTexto(tag: string | null): string {
             <th class="px-2 py-2 font-semibold">Activo</th>
             <th class="px-2 py-2 font-semibold">Última vez visto</th>
             <th class="px-2 py-2 font-semibold">Ubicación</th>
+            <th class="px-2 py-2 font-semibold text-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -60,6 +64,18 @@ function ubicacionTexto(tag: string | null): string {
             </td>
             <td class="px-2 py-2 text-dm-text-0">
               {{ ubicacionTexto(dispositivo.ubicacion_tag) }}
+            </td>
+            <td class="px-2 py-2 text-right" @click.stop>
+              <button
+                type="button"
+                data-test="btn-configurar-dispositivo"
+                class="inline-flex items-center gap-1 rounded-lg border border-dm-text-0/15 bg-dm-surface-1 px-2.5 py-1 text-xs font-semibold text-dm-text-0 transition hover:border-dm-primary hover:bg-dm-primary/15 hover:text-dm-primary cursor-pointer"
+                title="Configurar parámetros del medidor"
+                @click.stop="emit('configurar', dispositivo)"
+              >
+                <span>⚙️</span>
+                <span>Configurar</span>
+              </button>
             </td>
           </tr>
         </tbody>

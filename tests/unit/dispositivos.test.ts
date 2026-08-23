@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-import { listarDispositivos, listarPlantas } from '@/core/services/telemetry'
+import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { dispositivoValido, plantaValida } from '../fixtures'
 
 vi.mock('@/core/services/telemetry', () => ({
   listarDispositivos: vi.fn(),
   listarPlantas: vi.fn(),
+  actualizarDispositivo: vi.fn(),
 }))
 
 const listarMock = vi.mocked(listarDispositivos)
 const plantasMock = vi.mocked(listarPlantas)
+const actualizarMock = vi.mocked(actualizarDispositivo)
 
 describe('features/telemetria/stores/dispositivos', () => {
   beforeEach(() => {
@@ -90,5 +92,25 @@ describe('features/telemetria/stores/dispositivos', () => {
     const store = useDispositivosStore()
     await store.cargarPlantas()
     expect(store.error).toBe('Error al cargar plantas')
+  })
+
+  it('actualizarConfiguracion actualiza el catalogo con la respuesta del servicio', async () => {
+    const store = useDispositivosStore()
+    store.catalogo = [dispositivoValido]
+    const actualizado = { ...dispositivoValido, nombre: 'Nombre Editado' }
+    actualizarMock.mockResolvedValue(actualizado)
+
+    await store.actualizarConfiguracion('dev-1', { nombre: 'Nombre Editado' })
+    expect(actualizarMock).toHaveBeenCalledWith('dev-1', { nombre: 'Nombre Editado' })
+    expect(store.catalogo[0]?.nombre).toBe('Nombre Editado')
+  })
+
+  it('actualizarConfiguracion aplica fallback local si el servicio falla', async () => {
+    const store = useDispositivosStore()
+    store.catalogo = [dispositivoValido]
+    actualizarMock.mockRejectedValue(new Error('Network error'))
+
+    await store.actualizarConfiguracion('dev-1', { nombre: 'Nombre Fallback' })
+    expect(store.catalogo[0]?.nombre).toBe('Nombre Fallback')
   })
 })

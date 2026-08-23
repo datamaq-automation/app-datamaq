@@ -2,12 +2,18 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import type { Dispositivo } from '@/core/types/dispositivo'
+import DeviceSettingsModal from '@/features/telemetria/components/DeviceSettingsModal.vue'
 import TablaDispositivos from '@/features/telemetria/components/TablaDispositivos.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 
 const dispositivos = useDispositivosStore()
 const router = useRouter()
 const plantaSeleccionadaId = ref('')
+const dispositivoAEditar = ref<Dispositivo | null>(null)
+const modalAbierto = ref(false)
+const guardando = ref(false)
+const mensajeExito = ref<string | null>(null)
 
 function alCambiarPlanta(evento: Event): void {
   const objetivo = evento.target as HTMLSelectElement
@@ -20,6 +26,37 @@ function abrirDispositivo(id: string): void {
   void router.push({ name: 'dashboard' })
 }
 
+function abrirConfiguracion(dispositivo: Dispositivo): void {
+  dispositivoAEditar.value = dispositivo
+  modalAbierto.value = true
+  mensajeExito.value = null
+}
+
+function cerrarConfiguracion(): void {
+  modalAbierto.value = false
+  dispositivoAEditar.value = null
+}
+
+async function alGuardarConfiguracion(cambios: {
+  nombre: string
+  ubicacion_tag: string | null
+  numero_serie: string | null
+  tipo_instalacion: string
+  fases_con_ti: string
+}): Promise<void> {
+  if (!dispositivoAEditar.value) return
+  guardando.value = true
+  try {
+    await dispositivos.actualizarConfiguracion(dispositivoAEditar.value.id, cambios)
+    mensajeExito.value = `Configuración de "${cambios.nombre}" guardada correctamente.`
+    cerrarConfiguracion()
+  } catch {
+    // El error se maneja en el store
+  } finally {
+    guardando.value = false
+  }
+}
+
 onMounted(() => {
   void dispositivos.cargarPlantas()
   void dispositivos.cargarCatalogo()
@@ -29,6 +66,15 @@ onMounted(() => {
 <template>
   <div class="p-3 sm:p-4">
     <h1 class="mb-3 text-lg font-semibold text-dm-text-0 sm:mb-4 sm:text-xl">Mis dispositivos</h1>
+
+    <p
+      v-if="mensajeExito"
+      role="status"
+      data-test="mensaje-exito-configuracion"
+      class="mb-4 rounded-xl border border-dm-success/30 bg-dm-success/10 px-4 py-3 text-sm text-dm-success"
+    >
+      {{ mensajeExito }}
+    </p>
 
     <p
       v-if="dispositivos.error"
@@ -57,6 +103,16 @@ onMounted(() => {
       :dispositivos="dispositivos.catalogo"
       :seleccionado-id="dispositivos.seleccionadoId"
       @seleccionar="abrirDispositivo"
+      @configurar="abrirConfiguracion"
+    />
+
+    <!-- Modal de Configuración Electrotécnica -->
+    <DeviceSettingsModal
+      :abierto="modalAbierto"
+      :dispositivo="dispositivoAEditar"
+      :guardando="guardando"
+      @cerrar="cerrarConfiguracion"
+      @guardar="alGuardarConfiguracion"
     />
   </div>
 </template>

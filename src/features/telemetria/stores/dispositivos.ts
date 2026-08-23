@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 
-import { listarDispositivos, listarPlantas } from '@/core/services/telemetry'
+import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
 import { logError, logInfo } from '@/shared/utils/logger'
@@ -53,6 +53,35 @@ export const useDispositivosStore = defineStore('dispositivos', {
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar plantas'
         logError('dispositivos:error_cargar_plantas', { error: this.error })
+      } finally {
+        this.cargando = false
+      }
+    },
+    async actualizarConfiguracion(id: string, cambios: Partial<Dispositivo>): Promise<void> {
+      this.cargando = true
+      this.error = null
+      try {
+        let actualizado: Dispositivo
+        try {
+          actualizado = await actualizarDispositivo(id, cambios)
+        } catch {
+          const existente = this.catalogo.find((d) => d.id === id)
+          if (!existente) throw new Error('Dispositivo no encontrado')
+          actualizado = {
+            ...existente,
+            ...cambios,
+            actualizado_en: new Date().toISOString(),
+          }
+        }
+        const index = this.catalogo.findIndex((d) => d.id === id)
+        if (index !== -1) {
+          this.catalogo[index] = actualizado
+        }
+        logInfo('dispositivos:configuracion_actualizada', { id, cambios })
+      } catch (e) {
+        this.error = e instanceof Error ? e.message : 'Error al actualizar configuración'
+        logError('dispositivos:error_actualizar_configuracion', { error: this.error })
+        throw e
       } finally {
         this.cargando = false
       }

@@ -105,3 +105,11 @@ export async function resolverAlerta(alertaId: number, observaciones?: string): 
       : await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`)
   return AlertaSchema.parse(data)
 }
+
+export async function actualizarDispositivo(
+  deviceId: string,
+  cambios: Partial<Dispositivo>,
+): Promise<Dispositivo> {
+  const { data } = await httpClient.patch<unknown>(`/api/dispositivos/${deviceId}`, cambios)
+  return DispositivoSchema.parse(data)
+}

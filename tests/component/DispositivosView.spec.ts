@@ -59,4 +59,26 @@ describe('features/telemetria/views/DispositivosView', () => {
     expect(useDispositivosStore().seleccionadoId).toBe('dev-1')
     expect(pushMock).toHaveBeenCalledWith({ name: 'dashboard' })
   })
+
+  it('abre modal de configuracion al hacer clic en Configurar y guarda los cambios', async () => {
+    plantasMock.mockResolvedValue([plantaValida])
+    listarMock.mockResolvedValue([dispositivoValido])
+    const wrapper = mount(DispositivosView)
+    await flushPromises()
+
+    const botonConfig = wrapper.find('[data-test="btn-configurar-dispositivo"]')
+    await botonConfig.trigger('click')
+
+    expect(wrapper.find('[data-test="modal-configuracion-dispositivo"]').exists()).toBe(true)
+
+    await wrapper.find('[data-test="input-nombre-medidor"]').setValue('Medidor Renombrado')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="mensaje-exito-configuracion"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="mensaje-exito-configuracion"]').text()).toContain(
+      'Medidor Renombrado',
+    )
+    expect(wrapper.find('[data-test="modal-configuracion-dispositivo"]').exists()).toBe(false)
+  })
 })
