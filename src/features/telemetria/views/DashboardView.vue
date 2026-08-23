@@ -59,21 +59,27 @@ async function resolverAlerta(id: number): Promise<void> {
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <span
         data-test="estado-conexion"
-        class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
+        class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium transition-colors"
         :class="{
           'bg-dm-success/15 text-dm-success': telemetria.estadoConexion === 'conectado',
           'bg-dm-warning/15 text-dm-warning': telemetria.estadoConexion === 'conectando',
           'bg-dm-danger/15 text-dm-danger': telemetria.estadoConexion === 'desconectado',
         }"
       >
-        <span
-          class="h-2 w-2 rounded-full"
-          :class="{
-            'bg-dm-success animate-pulse': telemetria.estadoConexion === 'conectado',
-            'bg-dm-warning animate-ping': telemetria.estadoConexion === 'conectando',
-            'bg-dm-danger': telemetria.estadoConexion === 'desconectado',
-          }"
-        ></span>
+        <span class="relative flex h-2 w-2">
+          <span
+            v-if="telemetria.estadoConexion === 'conectado'"
+            class="absolute inline-flex h-full w-full animate-ping rounded-full bg-dm-success opacity-75"
+          />
+          <span
+            class="relative inline-flex h-2 w-2 rounded-full"
+            :class="{
+              'bg-dm-success': telemetria.estadoConexion === 'conectado',
+              'bg-dm-warning animate-pulse': telemetria.estadoConexion === 'conectando',
+              'bg-dm-danger': telemetria.estadoConexion === 'desconectado',
+            }"
+          />
+        </span>
         {{
           telemetria.estadoConexion === 'conectado'
             ? 'En vivo'
@@ -88,7 +94,7 @@ async function resolverAlerta(id: number): Promise<void> {
         v-if="telemetria.estadoConexion === 'desconectado'"
         data-test="boton-reconectar"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition hover:bg-dm-primary/20 cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
         @click="reconectar"
       >
         <svg
@@ -111,7 +117,7 @@ async function resolverAlerta(id: number): Promise<void> {
       <button
         data-test="btn-abrir-normativas"
         type="button"
-        class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition hover:bg-dm-surface-2 hover:border-dm-text-0/30 cursor-pointer shadow-sm"
+        class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition-all duration-150 ease-out hover:bg-dm-surface-2 hover:border-dm-text-0/30 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
         @click="mostrarNormativas = true"
       >
         <span>📚</span>
@@ -142,7 +148,7 @@ async function resolverAlerta(id: number): Promise<void> {
       <button
         data-test="btn-reintentar-telemetria"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-danger/40 bg-dm-danger/20 px-3 py-1 text-xs font-semibold text-dm-danger transition hover:bg-dm-danger/30 cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-danger/40 bg-dm-danger/20 px-3 py-1 text-xs font-semibold text-dm-danger transition-all duration-150 ease-out hover:bg-dm-danger/30 active:scale-95 cursor-pointer touch-manipulation"
         @click="recargarTelemetria()"
       >
         <svg

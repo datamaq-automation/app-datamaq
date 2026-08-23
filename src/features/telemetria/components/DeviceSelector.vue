@@ -33,7 +33,7 @@ function formatoDispositivo(d: Dispositivo): string {
     <select
       id="selector-dispositivo"
       :value="seleccionadoId ?? ''"
-      class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+      class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2.5 text-sm text-dm-text-0 outline-none transition-all duration-150 ease-out cursor-pointer hover:border-dm-border-1 focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50 touch-manipulation"
       @change="alCambiar"
     >
       <option v-if="dispositivos.length === 0" value="" disabled>Sin dispositivos</option>

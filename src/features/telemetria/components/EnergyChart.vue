@@ -294,7 +294,7 @@ function alSalirMouse(): void {
     <div class="relative h-60 w-full">
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
-        class="h-full w-full select-none"
+        class="h-full w-full select-none touch-pan-y"
         role="img"
         aria-label="Gráfico interactivo de barras de energía acumulada"
         @mousemove="alMoverMouse"
@@ -450,7 +450,7 @@ function alSalirMouse(): void {
         <button
           data-test="rango-energia-30d"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             rangoActivo === '30d'
               ? 'bg-dm-success/20 text-dm-success font-bold shadow-sm'
@@ -465,7 +465,7 @@ function alSalirMouse(): void {
         <button
           data-test="rango-energia-12m"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             rangoActivo === '12m'
               ? 'bg-dm-success/20 text-dm-success font-bold shadow-sm'

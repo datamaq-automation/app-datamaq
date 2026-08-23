@@ -248,7 +248,7 @@ function calcularY(valor: number | null): number {
     <div v-if="tieneDatos" class="flex flex-wrap items-center justify-end gap-2 px-1 text-xs">
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verTotal
             ? 'border-dm-primary/40 bg-dm-primary/15 text-dm-primary shadow-sm font-semibold'
@@ -264,7 +264,7 @@ function calcularY(valor: number | null): number {
       <!-- Fase R: Marrón -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verFaseR
             ? 'border-dm-fase-r/50 bg-dm-fase-r/25 text-[#d97706] shadow-sm font-semibold'
@@ -283,7 +283,7 @@ function calcularY(valor: number | null): number {
       <!-- Fase S: Negro -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verFaseS
             ? 'border-neutral-500 bg-neutral-800 text-neutral-100 shadow-sm font-semibold'
@@ -302,7 +302,7 @@ function calcularY(valor: number | null): number {
       <!-- Fase T: Rojo -->
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verFaseT
             ? 'border-red-500/50 bg-red-500/20 text-red-400 shadow-sm font-semibold'
@@ -323,7 +323,7 @@ function calcularY(valor: number | null): number {
     <div class="relative h-64 w-full">
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
-        class="h-full w-full select-none"
+        class="h-full w-full select-none touch-pan-y"
         role="img"
         aria-label="Gráfico interactivo de potencia trifásica"
         @mousemove="alMoverMouse"
@@ -557,7 +557,7 @@ function calcularY(valor: number | null): number {
         <button
           data-test="rango-2h"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             rangoActivo === 2
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -572,7 +572,7 @@ function calcularY(valor: number | null): number {
         <button
           data-test="rango-24h"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             rangoActivo === 24
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -587,7 +587,7 @@ function calcularY(valor: number | null): number {
         <button
           data-test="rango-7d"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             rangoActivo === 168
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'

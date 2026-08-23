@@ -147,7 +147,7 @@ function formatearDuracion(segundos: number | null | undefined): string | null {
         <button
           data-test="tab-activas"
           type="button"
-          class="rounded-md px-2.5 py-1 font-medium transition cursor-pointer"
+          class="rounded-md px-2.5 py-1 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             filtroEstado === 'activas'
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -160,7 +160,7 @@ function formatearDuracion(segundos: number | null | undefined): string | null {
         <button
           data-test="tab-resueltas"
           type="button"
-          class="rounded-md px-2.5 py-1 font-medium transition cursor-pointer"
+          class="rounded-md px-2.5 py-1 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             filtroEstado === 'resueltas'
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -173,7 +173,7 @@ function formatearDuracion(segundos: number | null | undefined): string | null {
         <button
           data-test="tab-todas"
           type="button"
-          class="rounded-md px-2.5 py-1 font-medium transition cursor-pointer"
+          class="rounded-md px-2.5 py-1 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
             filtroEstado === 'todas'
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -339,7 +339,7 @@ function formatearDuracion(segundos: number | null | undefined): string | null {
             v-else
             :data-test="`boton-resolver-${alerta.id}`"
             type="button"
-            class="rounded-lg bg-dm-danger/15 border border-dm-danger/30 px-3 py-1.5 text-xs font-bold text-dm-danger transition hover:bg-dm-danger/25 hover:border-dm-danger/50 cursor-pointer shadow-sm"
+            class="rounded-lg bg-dm-danger/15 border border-dm-danger/30 px-3 py-1.5 text-xs font-bold text-dm-danger transition-all duration-150 ease-out hover:bg-dm-danger/25 hover:border-dm-danger/50 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
             @click="resolver(alerta.id)"
           >
             Resolver
