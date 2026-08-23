@@ -1,0 +1,34 @@
+# Documentación Técnica y Contratos de Integración — DataMaq
+
+Este directorio centraliza las especificaciones técnicas vigentes, contratos de API y solicitudes de delegación del ecosistema **DataMaq**.
+
+---
+
+## 🗺️ Mapa de Navegación Documental
+
+```mermaid
+graph TD
+    A[docs/] --> B[1. Contratos de API SSOT]
+    A --> C[2. Delegaciones al Backend]
+    A --> D[3. Evaluación Ingenieril y Normativas]
+    A --> E[4. Checklist de Sincronización]
+
+    B --> B1[contratos-api.md]
+    C --> C1[delegaciones-backend.md]
+    D --> D1[evaluacion-ingenieril-y-normativas.md]
+    E --> E1[informe-consulta-estado-integracion-backend.md]
+```
+
+---
+
+## 📚 Documentos Canónicos
+
+1. [**`contratos-api.md`**](./contratos-api.md): **Única Fuente de la Verdad (SSOT)** de todos los contratos y DTOs consumidos por la SPA (Autenticación HttpOnly, Telemetría Latest/Instantánea/Energía, Analítica de Potencia, Dispositivos, Alertas y WebSocket).
+2. [**`delegaciones-backend.md`**](./delegaciones-backend.md): Backlog unificado de mejoras y extensiones solicitadas al equipo de `datamaq-telemetry` (Auth D-01..D-05, Metrología 2-TI, Granularidad temporal, Distorsión Armónica THD y Topología unifilar).
+3. [**`evaluacion-ingenieril-y-normativas.md`**](./evaluacion-ingenieril-y-normativas.md): Whitepaper electrotécnico sobre el Trinomio de Valor, compensación reactiva ($Q_c$), desbalances VUR/IUR (NEMA/IEC/IRAM) y calculadoras de ROI.
+4. [**`informe-consulta-estado-integracion-backend.md`**](./informe-consulta-estado-integracion-backend.md): Matriz de verificación y preguntas de cierre de sprint para sincronizar con el backend antes del pase a producción.
+
+---
+
+> [!NOTE]
+> Todo el historial de incidentes pasados (Error 500, migraciones de base de datos, soporte de 2 transformadores de corriente) y las notas de evolución de versiones se encuentran centralizados en el [`CHANGELOG.md`](../CHANGELOG.md) en la raíz del proyecto.

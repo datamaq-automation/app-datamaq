@@ -21,7 +21,8 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 3. Prohibido relajar, comentar o borrar tests para ocultar fallos.
 4. Gauntlet: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E) debe terminar con exit code 0.
 
-## Decisión de arquitectura vigente (Fase 2)
+## Decisión de arquitectura vigente (Fase 3 — v1.7.0)
 
-- **Autenticación:** login real contra `datamaq-telemetry` (`POST /api/auth/login`, JWT HS256, vigencia 480 min). La sesión viaja en la cookie HttpOnly `datamaq_token` emitida por el backend (el navegador la adjunta automáticamente); la SPA nunca lee ni almacena el token, nunca firma tokens y solo mantiene `{usuario, expiraEnMs}` en memoria. El cierre de sesión llama `POST /api/auth/logout`. Contrato: `docs/contrato-auth.md`. Las guardas de token del backend (`get_usuario_actual`) están activas; las mejoras se coordinan vía `docs/delegacion-backend-auth.md`.
+- **Autenticación:** login real contra `datamaq-telemetry` (`POST /api/auth/login`, JWT HS256, vigencia 480 min). La sesión viaja en la cookie HttpOnly `datamaq_token` emitida por el backend (el navegador la adjunta automáticamente); la SPA nunca lee ni almacena el token, nunca firma tokens y solo mantiene `{usuario, expiraEnMs}` en memoria. El cierre de sesión llama `POST /api/auth/logout`. Contrato: `docs/contratos-api.md`. Las guardas de token del backend (`get_usuario_actual`) están activas; las mejoras se coordinan vía `docs/delegaciones-backend.md`.
 - **WS `data`:** payload MQTT crudo → normalizador en `core/services/websocket.ts`.
+- **Analítica de Calidad y Dimensionamiento (Thin Client / Backend SSOT):** Todo cálculo electrotécnico pesado (bancos de capacitores $Q_c$, penalizaciones en pesos y desbalances normativos) se procesa en el backend (`datamaq-telemetry`) y la SPA consume el bloque `AnaliticaCalidadEnergiaDTO`. Contrato: `docs/contratos-api.md`.

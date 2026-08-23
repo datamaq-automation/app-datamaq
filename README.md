@@ -38,4 +38,11 @@ Atajo completo: `./scripts/pre-push.sh` (sin E2E) o `./scripts/ci.sh` (con E2E).
 
 ## Estructura
 
-Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio) → `core/` (lógica pura) → `shared/` (UI reutilizable). Ver `spec.md` y `CONVENTIONS.md`.
+Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, telemetria, unifilar, layout) → `core/` (lógica pura: schemas Zod, types, HTTP, WS) → `shared/` (UI reutilizable, utils, config).
+
+## Documentación y Contratos de Integración
+
+- **Historial de Cambios y Versiones:** [`CHANGELOG.md`](./CHANGELOG.md).
+- **Especificación del Sistema (SSOT):** [`spec.md`](./spec.md) (v1.7.0).
+- **Convenciones y Arquitectura:** [`CONVENTIONS.md`](./CONVENTIONS.md) y [`AGENTS.md`](./AGENTS.md).
+- **Directorio de Documentación Técnica:** [`docs/README.md`](./docs/README.md) (Contratos de API, analítica de potencia, dimensionamiento de capacitores y delegaciones al backend).
