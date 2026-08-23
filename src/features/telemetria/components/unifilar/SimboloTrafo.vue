@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import type { TrafoInfo } from '@/core/types/unifilar'
+
+defineProps<{
+  x: number
+  y: number
+  info: TrafoInfo
+  activo?: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'click'): void
+}>()
+</script>
+
+<template>
+  <g
+    :transform="`translate(${x}, ${y})`"
+    class="cursor-pointer transition-transform hover:scale-105"
+    @click="emit('click')"
+  >
+    <!-- Marco de Selección / Hover -->
+    <rect
+      x="-90"
+      y="-45"
+      width="180"
+      height="90"
+      rx="8"
+      class="fill-dm-surface-0/60 stroke-dm-text-0/10 transition-all hover:stroke-dm-primary/40 hover:fill-dm-surface-1/40"
+      :class="{ 'stroke-dm-primary stroke-2 fill-dm-primary/10': activo }"
+    />
+
+    <!-- Entrada Superior (MT) -->
+    <line x1="0" y1="-45" x2="0" y2="-20" stroke="#f59e0b" stroke-width="2.5" />
+
+    <!-- Símbolo IEC 60617: Dos círculos secantes -->
+    <!-- Círculo Primario MT -->
+    <circle cx="0" cy="-10" r="16" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+    <!-- Círculo Secundario BT -->
+    <circle cx="0" cy="10" r="16" fill="none" stroke="#0284c7" stroke-width="2.5" />
+
+    <!-- Salida Inferior (BT) -->
+    <line x1="0" y1="26" x2="0" y2="45" stroke="#0284c7" stroke-width="2.5" />
+
+    <!-- Etiquetas Técnicas Laterales -->
+    <!-- Lado Izquierdo: Identificador y Potencia -->
+    <text
+      x="-28"
+      y="-5"
+      text-anchor="end"
+      font-size="11"
+      font-weight="bold"
+      class="fill-dm-text-0 font-mono select-none"
+    >
+      {{ info.tag }}
+    </text>
+    <text
+      x="-28"
+      y="10"
+      text-anchor="end"
+      font-size="10"
+      class="fill-amber-500 font-semibold font-mono select-none"
+    >
+      {{ info.potencia_kVA }} kVA
+    </text>
+
+    <!-- Lado Derecho: Grupo Vectorial y Relación de Tensión -->
+    <text
+      x="28"
+      y="-5"
+      text-anchor="start"
+      font-size="10"
+      class="fill-dm-text-0 font-mono select-none"
+    >
+      {{ info.grupo_conexion }}
+    </text>
+    <text
+      x="28"
+      y="10"
+      text-anchor="start"
+      font-size="9"
+      class="fill-dm-text-muted font-mono select-none"
+    >
+      13.2 / 0.4 kV · ucc {{ info.ucc_porcentaje }}%
+    </text>
+
+    <title>
+      Transformador {{ info.tag }}: {{ info.potencia_kVA }} kVA ({{ info.grupo_conexion }})
+    </title>
+  </g>
+</template>

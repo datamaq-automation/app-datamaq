@@ -1,0 +1,76 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import { dispositivoValido, telemetriaLatest } from '../fixtures'
+
+describe('features/telemetria/stores/unifilar', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('inicializa la topología con transformador Dyn11, barra TGBT y alimentadores', () => {
+    const store = useUnifilarStore()
+    expect(store.topologia.trafo.grupo_conexion).toBe('Dyn11')
+    expect(store.topologia.trafo.potencia_kVA).toBe(1000)
+    expect(store.topologia.tgbt.tag).toBe('TGBT-PPAL')
+    expect(store.topologia.alimentadores.length).toBe(4)
+    expect(store.modoVisualizacion).toBe('potencia')
+    expect(store.nodoSeleccionadoId).toBeNull()
+  })
+
+  it('permite cambiar el modo de visualización', () => {
+    const store = useUnifilarStore()
+    store.setModoVisualizacion('calidad')
+    expect(store.modoVisualizacion).toBe('calidad')
+    store.setModoVisualizacion('esquematico')
+    expect(store.modoVisualizacion).toBe('esquematico')
+  })
+
+  it('permite seleccionar nodos (acometida, trafo, tgbt, capacitor y alimentadores)', () => {
+    const store = useUnifilarStore()
+    store.seleccionarNodo('acometida')
+    expect(store.nodoSeleccionado?.tipo).toBe('acometida')
+    expect(store.nodoSeleccionado?.titulo).toContain('Acometida Media Tensión')
+
+    store.seleccionarNodo('trafo')
+    expect(store.nodoSeleccionado?.tipo).toBe('transformador')
+    expect(store.nodoSeleccionado?.subtitulo).toContain('Dyn11')
+
+    store.seleccionarNodo('tgbt')
+    expect(store.nodoSeleccionado?.tipo).toBe('tgbt')
+    expect(store.nodoSeleccionado?.titulo).toContain('TGBT-PPAL')
+
+    store.seleccionarNodo('capacitor')
+    expect(store.nodoSeleccionado?.tipo).toBe('capacitor')
+    expect(store.nodoSeleccionado?.subtitulo).toContain('150 kVAr')
+
+    store.seleccionarNodo('alim-01')
+    expect(store.nodoSeleccionado?.tipo).toBe('seccional')
+    expect(store.nodoSeleccionado?.titulo).toContain('Q01')
+  })
+
+  it('vincula telemetría en vivo cuando hay un dispositivo seleccionado', () => {
+    const dispStore = useDispositivosStore()
+    const telemStore = useTelemetriaStore()
+    const unifilarStore = useUnifilarStore()
+
+    dispStore.catalogo = [dispositivoValido]
+    dispStore.seleccionadoId = dispositivoValido.id
+    telemStore.ultima = telemetriaLatest
+
+    const alims = unifilarStore.alimentadoresConTelemetria
+    expect(alims[0]?.dispositivo_asociado?.id).toBe(dispositivoValido.id)
+    expect(alims[0]?.telemetria_en_vivo?.device_id).toBe(telemetriaLatest.device_id)
+  })
+
+  it('permite alternar el estado del interruptor de un alimentador', () => {
+    const store = useUnifilarStore()
+    expect(store.topologia.alimentadores[0]?.estado_interruptor).toBe('cerrado')
+    store.alternarEstadoInterruptorAlimentador('alim-01')
+    expect(store.topologia.alimentadores[0]?.estado_interruptor).toBe('abierto')
+    store.alternarEstadoInterruptorAlimentador('alim-01')
+    expect(store.topologia.alimentadores[0]?.estado_interruptor).toBe('cerrado')
+  })
+})

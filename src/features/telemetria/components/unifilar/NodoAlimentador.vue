@@ -1,0 +1,273 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { TelemetriaLatest } from '@/core/types/telemetria'
+import type { AlimentadorUnifilar, ModoVisualizacionUnifilar } from '@/core/types/unifilar'
+import SimboloInterruptor from '@/features/telemetria/components/unifilar/SimboloInterruptor.vue'
+import {
+  formatearAmperaje,
+  formatearFactorPotencia,
+  formatearPotencia,
+} from '@/shared/utils/format'
+
+const props = withDefaults(
+  defineProps<{
+    x: number
+    y: number
+    alimentador: AlimentadorUnifilar
+    modo: ModoVisualizacionUnifilar
+    telemetria?: TelemetriaLatest | null
+    activo?: boolean
+  }>(),
+  {
+    telemetria: null,
+    activo: false,
+  },
+)
+
+const emit = defineEmits<{
+  (e: 'click'): void
+}>()
+
+const tieneTelemetria = computed(() => !!props.telemetria?.instantanea)
+
+const potenciaActivaW = computed(
+  () => props.telemetria?.instantanea?.potencia_activa_total_W ?? null,
+)
+const potenciaReactivaVAR = computed(
+  () => props.telemetria?.instantanea?.potencia_reactiva_total_VAR ?? null,
+)
+const factorPotencia = computed(() => props.telemetria?.instantanea?.factor_potencia_total ?? null)
+const corrientePromedioA = computed(() => {
+  const inst = props.telemetria?.instantanea
+  if (!inst) return null
+  const { fase_r, fase_s, fase_t } = inst
+  const corrientes = [fase_r.current_A, fase_s.current_A, fase_t.current_A].filter(
+    (c): c is number => typeof c === 'number',
+  )
+  if (corrientes.length === 0) return null
+  return corrientes.reduce((acc, v) => acc + v, 0) / corrientes.length
+})
+</script>
+
+<template>
+  <g
+    :transform="`translate(${x}, ${y})`"
+    class="cursor-pointer transition-transform hover:scale-105"
+    @click="emit('click')"
+  >
+    <!-- Marco de Selección / Hover -->
+    <rect
+      x="-75"
+      y="-25"
+      width="150"
+      height="230"
+      rx="8"
+      class="fill-dm-surface-0/70 stroke-dm-text-0/10 transition-all hover:stroke-dm-primary/40 hover:fill-dm-surface-1/40"
+      :class="{ 'stroke-dm-primary stroke-2 fill-dm-primary/10': activo }"
+    />
+
+    <!-- Derivación desde Barra Superior -->
+    <line x1="0" y1="-25" x2="0" y2="0" stroke="#0284c7" stroke-width="2.5" />
+    <circle cx="0" cy="-25" r="3.5" fill="#0284c7" />
+
+    <!-- Interruptor Automático de Alimentador (MCCB) -->
+    <SimboloInterruptor
+      :x="0"
+      :y="25"
+      :estado="alimentador.estado_interruptor"
+      :tag="alimentador.tag"
+      :in-a="alimentador.calibre_in_A"
+      :activo="activo"
+    />
+
+    <!-- Símbolo de Transformador de Corriente (TC / CT - IEC 60617) -->
+    <g transform="translate(0, 62)">
+      <line x1="0" y1="-12" x2="0" y2="12" stroke="#0284c7" stroke-width="2.5" />
+      <!-- Círculo que rodea la fase para medición -->
+      <circle cx="0" cy="0" r="7" fill="none" stroke="#eab308" stroke-width="2" />
+      <!-- Línea de señal hacia analizador -->
+      <line
+        x1="7"
+        y1="0"
+        x2="16"
+        y2="0"
+        stroke="#eab308"
+        stroke-width="1.5"
+        stroke-dasharray="2 1"
+      />
+      <text
+        x="20"
+        y="3"
+        font-size="8.5"
+        font-weight="bold"
+        class="fill-yellow-500 font-mono select-none"
+      >
+        {{ alimentador.ratio_tc }}
+      </text>
+    </g>
+
+    <!-- Conductor / Canalización -->
+    <line x1="0" y1="74" x2="0" y2="95" stroke="#0284c7" stroke-width="2.5" />
+
+    <!-- Bloque Receptor / Tablero Seccional de Destino -->
+    <g transform="translate(0, 115)">
+      <rect
+        x="-65"
+        y="-18"
+        width="130"
+        height="36"
+        rx="6"
+        class="fill-dm-surface-1/90 stroke-dm-text-0/20 transition-colors"
+      />
+      <text
+        x="0"
+        y="-3"
+        text-anchor="middle"
+        font-size="10"
+        font-weight="bold"
+        class="fill-dm-text-0 font-mono select-none"
+      >
+        {{ alimentador.nombre.split(' ')[0] }}
+      </text>
+      <text
+        x="0"
+        y="10"
+        text-anchor="middle"
+        font-size="8.5"
+        class="fill-dm-text-muted select-none truncate"
+      >
+        {{ alimentador.destino }}
+      </text>
+    </g>
+
+    <!-- Panel de Telemetría Dinámica / Datos Técnicos Según Modo -->
+    <g transform="translate(0, 155)">
+      <!-- Marco del Badge -->
+      <rect
+        x="-70"
+        y="-15"
+        width="140"
+        height="42"
+        rx="5"
+        class="fill-dm-surface-2/90 stroke-dm-text-0/10"
+        :class="{ 'stroke-dm-primary/50': tieneTelemetria }"
+      />
+
+      <!-- Modo 1: Potencia (kW, kVAr, Corriente) -->
+      <template v-if="modo === 'potencia'">
+        <template v-if="tieneTelemetria">
+          <text
+            x="0"
+            y="-1"
+            text-anchor="middle"
+            font-size="10.5"
+            font-weight="bold"
+            class="fill-emerald-400 font-mono select-none"
+          >
+            {{ potenciaActivaW !== null ? formatearPotencia(potenciaActivaW) : '--' }}
+          </text>
+          <text
+            x="0"
+            y="12"
+            text-anchor="middle"
+            font-size="8.5"
+            class="fill-dm-text-muted font-mono select-none"
+          >
+            {{ corrientePromedioA !== null ? formatearAmperaje(corrientePromedioA) : '--' }} ·
+            {{
+              potenciaReactivaVAR !== null
+                ? `${(potenciaReactivaVAR / 1000).toFixed(1)} kVAR`
+                : '--'
+            }}
+          </text>
+        </template>
+        <template v-else>
+          <text
+            x="0"
+            y="0"
+            text-anchor="middle"
+            font-size="9"
+            class="fill-dm-text-muted select-none"
+          >
+            Alimentador Disponible
+          </text>
+          <text
+            x="0"
+            y="12"
+            text-anchor="middle"
+            font-size="8"
+            class="fill-dm-text-muted/60 font-mono select-none"
+          >
+            Cap: {{ alimentador.calibre_in_A }}A
+          </text>
+        </template>
+      </template>
+
+      <!-- Modo 2: Calidad & Armónicos (FP, THD) -->
+      <template v-else-if="modo === 'calidad'">
+        <template v-if="tieneTelemetria">
+          <text
+            x="0"
+            y="-1"
+            text-anchor="middle"
+            font-size="10.5"
+            font-weight="bold"
+            class="font-mono select-none"
+            :class="(factorPotencia ?? 1) < 0.95 ? 'fill-amber-400' : 'fill-emerald-400'"
+          >
+            FP: {{ factorPotencia !== null ? formatearFactorPotencia(factorPotencia) : '--' }}
+          </text>
+          <text
+            x="0"
+            y="12"
+            text-anchor="middle"
+            font-size="8.5"
+            class="fill-dm-text-muted font-mono select-none"
+          >
+            THD-V: 2.1% · THD-I: 4.8%
+          </text>
+        </template>
+        <template v-else>
+          <text
+            x="0"
+            y="5"
+            text-anchor="middle"
+            font-size="9"
+            class="fill-dm-text-muted select-none"
+          >
+            Sin Analizador Enlazado
+          </text>
+        </template>
+      </template>
+
+      <!-- Modo 3: Esquemático Puro (Cables, Longitud, Icu) -->
+      <template v-else>
+        <text
+          x="0"
+          y="-2"
+          text-anchor="middle"
+          font-size="8.5"
+          font-weight="bold"
+          class="fill-sky-400 font-mono select-none"
+        >
+          {{
+            alimentador.cable.length > 20
+              ? alimentador.cable.slice(0, 18) + '...'
+              : alimentador.cable
+          }}
+        </text>
+        <text
+          x="0"
+          y="11"
+          text-anchor="middle"
+          font-size="8"
+          class="fill-dm-text-muted font-mono select-none"
+        >
+          Icu: {{ alimentador.poder_corte_icu_kA }}kA · {{ alimentador.longitud_estimada_m }}m
+        </text>
+      </template>
+    </g>
+
+    <title>{{ alimentador.tag }}: {{ alimentador.nombre }} ({{ alimentador.cable }})</title>
+  </g>
+</template>
