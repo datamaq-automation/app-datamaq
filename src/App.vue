@@ -168,11 +168,11 @@ const mostrarCabecera = computed(() => {
             Salir
           </BaseButton>
 
-          <!-- Botón Menú Hamburguesa Móvil (md:hidden) -->
+          <!-- Botón Menú Hamburguesa Móvil con Morphing Icon (md:hidden) -->
           <button
             data-test="boton-menu-movil"
             type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 md:hidden cursor-pointer"
+            class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 md:hidden cursor-pointer"
             :aria-label="
               menuMovilAbierto ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
             "
@@ -180,66 +180,67 @@ const mostrarCabecera = computed(() => {
             aria-controls="menu-movil"
             @click="alternarMenuMovil"
           >
-            <!-- Icono 3 barras cuando está cerrado -->
-            <svg
-              v-if="!menuMovilAbierto"
-              class="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-            <!-- Icono X cuando está abierto -->
-            <svg
-              v-else
-              class="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <div class="flex h-3.5 w-4 flex-col justify-between" aria-hidden="true">
+              <span
+                class="h-0.5 w-full rounded-full bg-current transition-transform duration-200 ease-out origin-center"
+                :class="{ 'translate-y-[6px] rotate-45': menuMovilAbierto }"
+              />
+              <span
+                class="h-0.5 w-full rounded-full bg-current transition-opacity duration-150 ease-out"
+                :class="{ 'opacity-0': menuMovilAbierto }"
+              />
+              <span
+                class="h-0.5 w-full rounded-full bg-current transition-transform duration-200 ease-out origin-center"
+                :class="{ '-translate-y-[6px] -rotate-45': menuMovilAbierto }"
+              />
+            </div>
           </button>
         </div>
       </div>
 
-      <!-- Panel Desplegable de Navegación Móvil -->
-      <div
-        v-if="menuMovilAbierto"
-        id="menu-movil"
-        data-test="panel-menu-movil"
-        class="border-t border-dm-text-0/10 bg-dm-bg-0/95 px-4 py-4 backdrop-blur-md md:hidden"
+      <!-- Panel Desplegable de Navegación Móvil con Transición Suave -->
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 -translate-y-2 scale-98"
+        enter-to-class="opacity-100 translate-y-0 scale-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 translate-y-0 scale-100"
+        leave-to-class="opacity-0 -translate-y-2 scale-98"
       >
-        <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
-          <RouterLink
-            to="/"
-            data-test="link-movil-dashboard"
-            class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline hover:bg-dm-surface-1 hover:text-dm-text-0"
-            @click="cerrarMenuMovil"
-          >
-            Dashboard
-          </RouterLink>
-          <RouterLink
-            to="/dispositivos"
-            data-test="link-movil-dispositivos"
-            class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline hover:bg-dm-surface-1 hover:text-dm-text-0"
-            @click="cerrarMenuMovil"
-          >
-            Dispositivos
-          </RouterLink>
-          <RouterLink
-            to="/perfil"
-            data-test="link-movil-perfil"
-            class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline hover:bg-dm-surface-1 hover:text-dm-text-0"
-            @click="cerrarMenuMovil"
-          >
-            Mi cuenta
-          </RouterLink>
-        </nav>
-      </div>
+        <div
+          v-if="menuMovilAbierto"
+          id="menu-movil"
+          data-test="panel-menu-movil"
+          class="border-t border-dm-text-0/10 bg-dm-bg-0/95 px-4 py-4 backdrop-blur-md md:hidden"
+        >
+          <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
+            <RouterLink
+              to="/"
+              data-test="link-movil-dashboard"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              @click="cerrarMenuMovil"
+            >
+              Dashboard
+            </RouterLink>
+            <RouterLink
+              to="/dispositivos"
+              data-test="link-movil-dispositivos"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              @click="cerrarMenuMovil"
+            >
+              Dispositivos
+            </RouterLink>
+            <RouterLink
+              to="/perfil"
+              data-test="link-movil-perfil"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              @click="cerrarMenuMovil"
+            >
+              Mi cuenta
+            </RouterLink>
+          </nav>
+        </div>
+      </Transition>
     </header>
     <main id="contenido-principal" class="flex-1 overflow-y-auto">
       <RouterView />
