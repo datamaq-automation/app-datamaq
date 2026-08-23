@@ -168,4 +168,36 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     onMensaje(mensajeInst)
     expect(onMensaje).toBeDefined()
   })
+
+  it('aísla fallos individuales en cargarHistorico permitiendo que las demás llamadas completen', async () => {
+    ultimaMock.mockRejectedValue(new Error('500 Internal Server Error'))
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    energiasMock.mockResolvedValue([acumuladoEnergia])
+    alertasMock.mockResolvedValue([alertaValida])
+
+    const { cargarHistorico } = useTelemetryDashboard()
+    await cargarHistorico('dev-1')
+
+    // telemetria.ultima falló pero instantaneas, energias y alertas cargaron
+    expect(useTelemetriaStore().ultima).toBeNull()
+    expect(useTelemetriaStore().error).toBe('500 Internal Server Error')
+    expect(useTelemetriaStore().instantaneas).toEqual([lecturaInstantanea])
+    expect(useTelemetriaStore().energias).toEqual([acumuladoEnergia])
+    expect(useAlertasStore().items).toEqual([alertaValida])
+  })
+
+  it('recargarTelemetria invoca cargarHistorico para el dispositivo seleccionado', async () => {
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+    ultimaMock.mockResolvedValue(telemetriaLatest)
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    energiasMock.mockResolvedValue([acumuladoEnergia])
+    alertasMock.mockResolvedValue([alertaValida])
+
+    const dashboard = useTelemetryDashboard()
+    await dashboard.cargarDispositivos()
+    await dashboard.recargarTelemetria()
+
+    expect(ultimaMock).toHaveBeenCalledWith('dev-1')
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 24)
+  })
 })

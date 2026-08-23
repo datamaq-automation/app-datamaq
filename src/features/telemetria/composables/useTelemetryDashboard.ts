@@ -26,12 +26,19 @@ export function useTelemetryDashboard() {
   }
 
   async function cargarHistorico(deviceId: string): Promise<void> {
-    await Promise.all([
+    await Promise.allSettled([
       telemetria.cargarUltima(deviceId),
       telemetria.cargarInstantaneas(deviceId, HORAS_HISTORICO_DEFAULT),
       telemetria.cargarEnergias(deviceId, DIAS_HISTORICO_DEFAULT),
       alertas.cargar(deviceId),
     ])
+  }
+
+  async function recargarTelemetria(deviceId?: string): Promise<void> {
+    const targetId = deviceId ?? dispositivoSeleccionado.value?.id
+    if (targetId) {
+      await cargarHistorico(targetId)
+    }
   }
 
   function seleccionarDispositivo(id: string): void {
@@ -114,6 +121,7 @@ export function useTelemetryDashboard() {
     alertas,
     cargarDispositivos,
     cargarHistorico,
+    recargarTelemetria,
     seleccionarDispositivo,
     conectarEnVivo,
     reconectar,

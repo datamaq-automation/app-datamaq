@@ -1,26 +1,29 @@
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { estado, seleccionarDispositivoMock, resolverMock, reconectarMock } = vi.hoisted(() => ({
-  estado: {
-    dispositivos: {
-      catalogo: [] as unknown[],
-      seleccionadoId: null as string | null,
-      error: null as string | null,
+const { estado, seleccionarDispositivoMock, resolverMock, reconectarMock, recargarTelemetriaMock } =
+  vi.hoisted(() => ({
+    estado: {
+      dispositivos: {
+        catalogo: [] as unknown[],
+        seleccionadoId: null as string | null,
+        error: null as string | null,
+      },
+      telemetria: {
+        conectado: false,
+        estadoConexion: 'desconectado',
+        ultima: null as { instantanea: unknown; energia: unknown } | null,
+        instantaneas: [] as unknown[],
+        energias: [] as unknown[],
+        error: null as string | null,
+      },
+      alertas: { items: [] as unknown[], resolver: null as unknown as () => Promise<void> },
     },
-    telemetria: {
-      conectado: false,
-      estadoConexion: 'desconectado',
-      ultima: null as { instantanea: unknown; energia: unknown } | null,
-      instantaneas: [] as unknown[],
-      energias: [] as unknown[],
-    },
-    alertas: { items: [] as unknown[], resolver: null as unknown as () => Promise<void> },
-  },
-  seleccionarDispositivoMock: vi.fn(),
-  resolverMock: vi.fn(),
-  reconectarMock: vi.fn(),
-}))
+    seleccionarDispositivoMock: vi.fn(),
+    resolverMock: vi.fn(),
+    reconectarMock: vi.fn(),
+    recargarTelemetriaMock: vi.fn(),
+  }))
 
 vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   useTelemetryDashboard: () => ({
@@ -29,6 +32,7 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
     alertas: estado.alertas,
     seleccionarDispositivo: seleccionarDispositivoMock,
     reconectar: reconectarMock,
+    recargarTelemetria: recargarTelemetriaMock,
     dispositivoSeleccionado: null,
     cargarDispositivos: vi.fn(),
     cargarHistorico: vi.fn(),
@@ -130,5 +134,21 @@ describe('features/telemetria/views/DashboardView', () => {
     // Al hacer click se abre el modal
     await btn.trigger('click')
     expect(wrapper.findComponent({ name: 'NormativeCriteriaModal' }).props('abierto')).toBe(true)
+  })
+
+  it('muestra banner de error de telemetría con botón de reintento y llama a recargarTelemetria', async () => {
+    estado.telemetria.error = 'Ocurrió un error en el servidor'
+    const wrapper = shallowMount(DashboardView)
+
+    const bannerError = wrapper.find('[data-test="banner-error-telemetria"]')
+    expect(bannerError.exists()).toBe(true)
+    expect(bannerError.attributes('role')).toBe('alert')
+    expect(bannerError.text()).toContain('Ocurrió un error en el servidor')
+
+    const btnReintentar = wrapper.find('[data-test="btn-reintentar-telemetria"]')
+    expect(btnReintentar.exists()).toBe(true)
+
+    await btnReintentar.trigger('click')
+    expect(recargarTelemetriaMock).toHaveBeenCalledTimes(1)
   })
 })

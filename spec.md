@@ -1,9 +1,9 @@
 # SRS-SPECS: app-datamaq — Telemetría Industrial WebApp (SSOT & Especificación del Sistema — Frontend SPA)
 
 > **Documento:** `spec.md`
-> **Versión:** `1.4.0`
+> **Versión:** `1.5.0`
 > **Estado:** `aprobado`
-> **Fecha:** `2026-08-18`
+> **Fecha:** `2026-08-23`
 > **Autor(es):** `DataMaq — Agustín Bustos (CEO)`
 > **Repositorio / Módulo:** `proyectos_software/app-datamaq`
 > **Tipo de Aplicación:** Frontend puro (SPA) — consume `datamaq-telemetry` mediante HTTP + WebSocket; sin SSR ni backend embebido.
@@ -90,6 +90,7 @@
 - **FR-06 - Dashboard en Vivo (WebSocket):** El sistema debe suscribirse a `WS /ws/live`, parsear el mensaje `{"topic", "data", "received_at"}`, actualizar el estado de telemetría en tiempo real y reconectar con backoff exponencial ante desconexiones. `data` es el payload MQTT **crudo** (sin normalizar): la SPA debe normalizarlo a `LecturaInstantaneaDTO`/`AcumuladoEnergiaDTO` mediante un normalizador dedicado en `core/services/websocket.ts`. Subtópicos MQTT verificados: `inst` (instantánea), `acc`/`energyio` (energía), `status`, `event`. El topic tiene forma `datamaq/{...}/{mac}/{subtopico}`; el `device_id` se obtiene del topic (`partes[2]`) o del payload.
 - **FR-07 - Históricos de Potencia y Energía:** El sistema debe graficar `GET /api/telemetria/instantaneous/{device_id}` (ventana de horas) y `GET /api/telemetria/energy/{device_id}` (ventana de días) para el dispositivo seleccionado.
 - **FR-08 - Navegación Bidireccional Sitio ⇄ App:** La SPA debe ofrecer camino de retorno al sitio institucional `https://datamaq.com.ar` para cerrar el ciclo con `www-datamaq` (que ya enlaza a la app vía CTA "Ver demo en vivo", navbar "Ir a la App" y redirect 301 `GET /monitoreo`). La URL vive en la constante pública `SITIO_URL` de `shared/config/constants.ts` (marca, no `VITE_*`); prohibido hardcodearla en componentes (Regla 6 §4.4). En las vistas autenticadas (`/`, `/dispositivos`, `/perfil`) el brand/logo del header (`App.vue`) enlaza a `SITIO_URL` en la misma pestaña (sin `target="_blank"`) con `aria-label` descriptivo. En `/login` (público, sin header) `LoginView.vue` muestra un enlace de retorno "Volver a datamaq.com.ar" a `SITIO_URL`. El footer mínimo no incorpora enlace (no-objetivo).
+- **FR-09 - Resiliencia y Aislamiento de Fallos en Telemetría (Fault Isolation & Retry):** La carga concurrente de telemetría histórica y alertas (`cargarHistorico(deviceId)`) debe aislar los fallos mediante `Promise.allSettled` para que un error en un endpoint (ej. 500 en histórico o latest) no impida que los demás datos disponibles se carguen. Ante un error registrado en `telemetria.error`, `DashboardView.vue` debe presentar un banner accesible (`role="alert"`) informando el fallo con un botón de reintento (`data-test="btn-reintentar-telemetria"`) que invoque `recargarTelemetria(deviceId)`.
 
 ### 3.2. Requisitos No Funcionales (NFR)
 
@@ -363,7 +364,7 @@ Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/appl
 2. `services/telemetry` — el cliente tipado llama a los endpoints correctos y normaliza errores HTTP (mock de Axios).
 3. `services/websocket` — parsea `MensajeWS` válido y reconecta con backoff ante cierre inesperado.
 4. `stores/telemetria` — actualiza estado tras un mensaje WS y tras `get_latest`.
-5. `composables/useTelemetryDashboard` — selecciona dispositivo y dispara carga de histórico.
+5. `composables/useTelemetryDashboard` — selecciona dispositivo, dispara carga de histórico con aislamiento de fallos (`Promise.allSettled`) y expone `recargarTelemetria(deviceId)`.
 6. `services/auth` — `login()` hace `POST /api/auth/login` con `{usuario, contrasena}` (sin normalización cliente) y valida la respuesta con `LoginResponseSchema`; propaga `ApiError` en 401/403/422/429 y errores de red. `logout()` hace `POST /api/auth/logout` sin validar el cuerpo de respuesta.
 7. `stores/authStore` — `iniciarSesion(usuario, response)` guarda `{usuario, expiraEnMs}` en memoria (sin token); `restaurarSesion(usuario)` marca sesión sin expiración local (`expiraEnMs: null`); `estaAutenticado` es `false` cuando la sesión venció; `cerrarSesion` limpia memoria y `sessionStorage`.
 8. `http/client` — sin inyección de `Authorization` (la cookie viaja sola); interceptor response emite `auth:unauthorized` ante `401`; normaliza `detail` string y array (422) sin crash; expone `retryAfterSegundos` ante `429` (header `Retry-After`) y `requestId` ante `≥500` (header `X-Request-ID`) con mensaje genérico "Ocurrió un error en el servidor".
@@ -375,7 +376,7 @@ Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/appl
 
 6. `LatestReadingCard` renderiza potencia activa, factor de potencia y energía desde props tipadas, y tensión/amperaje en vivo por fase (R/S/T) mediante `formatearTension`/`formatearAmperaje`.
 7. `DeviceSelector` emite el cambio de dispositivo seleccionado.
-8. `DashboardView` muestra estado de conexión y error amigable ante backend caído.
+8. `DashboardView` muestra estado de conexión, banner de error accesible ante fallo de telemetría con botón de reintento (`btn-reintentar-telemetria`), y error amigable ante backend caído.
 9. `App` — con sesión autenticada, el brand/logo del header renderiza un `<a>` con `href === SITIO_URL` y `aria-label` descriptivo (navegación al sitio institucional en la misma pestaña, sin `target`).
 10. `LoginView` — renderiza un enlace "Volver a datamaq.com.ar" con `href === SITIO_URL` hacia el sitio institucional.
 
