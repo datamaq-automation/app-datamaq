@@ -27,7 +27,19 @@ const factorPotencia = computed(() =>
   formatearFactorPotencia(props.instantanea?.factor_potencia_total ?? null),
 )
 
+const analitica = computed(() => props.instantanea?.analitica ?? null)
+
 const estadoFp = computed(() => {
+  if (analitica.value?.estado_fp) {
+    switch (analitica.value.estado_fp) {
+      case 'OPTIMO':
+        return 'optimo'
+      case 'ADVERTENCIA':
+        return 'advertencia'
+      case 'PENALIZADO':
+        return 'critico'
+    }
+  }
   const fp = props.instantanea?.factor_potencia_total
   if (fp === null || fp === undefined || Number.isNaN(fp)) return 'vacio'
   if (fp >= 0.95) return 'optimo'
@@ -35,12 +47,21 @@ const estadoFp = computed(() => {
   return 'critico'
 })
 
-const compensacionReactiva = computed(() =>
-  calcularCompensacionReactiva(
+const compensacionTexto = computed(() => {
+  if (analitica.value?.requiere_compensacion) {
+    if (analitica.value.banco_sugerido_kvar !== null) {
+      return `Banco: ${formatearPotenciaReactiva(analitica.value.banco_sugerido_kvar * 1000)}`
+    }
+    if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
+      return `Comp. Qc: ${formatearPotenciaReactiva(analitica.value.potencia_reactiva_a_compensar_kvar * 1000)}`
+    }
+  }
+  const varCalculado = calcularCompensacionReactiva(
     props.instantanea?.potencia_activa_total_W ?? null,
     props.instantanea?.factor_potencia_total ?? null,
-  ),
-)
+  )
+  return varCalculado > 0 ? `Comp. Qc: ${formatearPotenciaReactiva(varCalculado)}` : null
+})
 </script>
 
 <template>
@@ -121,15 +142,15 @@ const compensacionReactiva = computed(() =>
           </span>
         </div>
 
-        <!-- Indicador de Potencia Reactiva a Compensar (Qc) -->
+        <!-- Indicador de Potencia Reactiva a Compensar (Qc / Banco Sugerido por Backend) -->
         <div
-          v-if="compensacionReactiva > 0"
+          v-if="compensacionTexto"
           data-test="badge-compensacion-reactiva"
           class="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-dm-warning"
           title="Potencia reactiva estimada a compensar para alcanzar FP = 0.95"
         >
-          <span>⚡ Comp. Qc:</span>
-          <strong>{{ formatearPotenciaReactiva(compensacionReactiva) }}</strong>
+          <span>⚡ {{ compensacionTexto.split(':')[0] }}:</span>
+          <strong>{{ compensacionTexto.split(':')[1]?.trim() }}</strong>
         </div>
       </div>
     </div>

@@ -76,3 +76,8 @@ export function formatearFecha(iso: string | null): string {
   if (Number.isNaN(fecha.getTime())) return GUION
   return fecha.toLocaleString('es-AR')
 }
+
+export function formatearMonedaARS(monto: number | null): string {
+  if (monto === null) return GUION
+  return `$ ${monto.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}

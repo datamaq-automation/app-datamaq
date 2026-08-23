@@ -42,6 +42,7 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
 
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
+import { acumuladoEnergia, analiticaValida, lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/views/DashboardView', () => {
   beforeEach(() => {
@@ -150,5 +151,17 @@ describe('features/telemetria/views/DashboardView', () => {
 
     await btnReintentar.trigger('click')
     expect(recargarTelemetriaMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('muestra banner de auditoría financiera cuando analitica.requiere_compensacion es true', () => {
+    estado.telemetria.ultima = {
+      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
+      energia: acumuladoEnergia,
+    }
+    const wrapper = shallowMount(DashboardView)
+    const banner = wrapper.find('[data-test="banner-penalizacion-reactiva"]')
+    expect(banner.exists()).toBe(true)
+    expect(banner.text()).toContain('Alerta de Penalización por Energía Reactiva')
+    expect(banner.text()).toContain('1.098.487,80')
   })
 })

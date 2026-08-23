@@ -4,6 +4,7 @@ import type { Plan } from '@/core/types/plan'
 import type { Planta } from '@/core/types/planta'
 import type {
   AcumuladoEnergia,
+  AnaliticaCalidadEnergia,
   LecturaInstantanea,
   MedicionFase,
   TelemetriaLatest,
@@ -11,6 +12,17 @@ import type {
 import type { MensajeWS } from '@/core/types/websocket'
 
 export const fechaIso = '2026-08-17T12:00:00Z'
+
+export const analiticaValida: AnaliticaCalidadEnergia = {
+  requiere_compensacion: true,
+  potencia_reactiva_a_compensar_kvar: 40.48,
+  banco_sugerido_kvar: 50.0,
+  penalizacion_estimada_ars: 1098487.8,
+  desbalance_tension_porcentaje: 0.45,
+  desbalance_corriente_porcentaje: 1.48,
+  estado_fp: 'PENALIZADO',
+  estado_tension: 'NORMAL',
+}
 
 export const planValido: Plan = {
   id: 'plan-1',

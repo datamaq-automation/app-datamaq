@@ -4,6 +4,7 @@ import {
   formatearEnergia,
   formatearFactorPotencia,
   formatearFecha,
+  formatearMonedaARS,
   formatearPotencia,
   formatearPotenciaReactiva,
   formatearTension,
@@ -67,5 +68,11 @@ describe('shared/utils/format', () => {
     expect(formatearFecha(null)).toBe('—')
     expect(formatearFecha('no-es-fecha')).toBe('—')
     expect(formatearFecha('2026-08-17T12:00:00Z')).not.toBe('—')
+  })
+
+  it('formatearMonedaARS maneja null y montos con formato argentino', () => {
+    expect(formatearMonedaARS(null)).toBe('—')
+    expect(formatearMonedaARS(1098487.8)).toContain('$')
+    expect(formatearMonedaARS(1098487.8)).toContain('1.098.487,80')
   })
 })

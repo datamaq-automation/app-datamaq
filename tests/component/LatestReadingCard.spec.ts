@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
-import { acumuladoEnergia, lecturaInstantanea } from '../fixtures'
+import { acumuladoEnergia, analiticaValida, lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/components/LatestReadingCard', () => {
   it('muestra placeholders con datos nulos y guiones en KPIs de potencia trifásica y tabla', () => {
@@ -135,5 +135,23 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     const badgeQc = wrapper.find('[data-test="badge-compensacion-reactiva"]')
     expect(badgeQc.exists()).toBe(true)
     expect(badgeQc.text()).toContain('42.13 kVAR')
+  })
+
+  it('renderiza estado PENALIZA y banco sugerido directamente desde analitica del backend', () => {
+    const lecturaConAnalitica = {
+      ...lecturaInstantanea,
+      factor_potencia_total: 0.82,
+      analitica: analiticaValida,
+    }
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        instantanea: lecturaConAnalitica,
+        energia: acumuladoEnergia,
+      },
+    })
+    expect(wrapper.text()).toContain('PENALIZA')
+    const badgeQc = wrapper.find('[data-test="badge-compensacion-reactiva"]')
+    expect(badgeQc.exists()).toBe(true)
+    expect(badgeQc.text()).toContain('50.00 kVAR')
   })
 })

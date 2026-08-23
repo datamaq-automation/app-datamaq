@@ -4,6 +4,7 @@ import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
 import {
   formatearAmperaje,
   formatearFactorPotencia,
+  formatearMonedaARS,
   formatearPotencia,
   formatearPotenciaReactiva,
   formatearTension,
@@ -26,6 +27,9 @@ const alimentador = computed(() => {
 const estaAbierto = computed(() => alimentador.value?.estado_interruptor === 'abierto')
 
 const telemetria = computed(() => alimentador.value?.telemetria_en_vivo?.instantanea ?? null)
+const analitica = computed(
+  () => telemetria.value?.analitica ?? alimentador.value?.telemetria_en_vivo?.analitica ?? null,
+)
 
 const potenciaAparenteVA = computed(() => {
   if (!telemetria.value) return null
@@ -56,6 +60,12 @@ const porcentajeCargaAlim = computed(() => {
 })
 
 const desbalanceCorrientesPorcentaje = computed(() => {
+  if (
+    analitica.value?.desbalance_corriente_porcentaje !== null &&
+    analitica.value?.desbalance_corriente_porcentaje !== undefined
+  ) {
+    return analitica.value.desbalance_corriente_porcentaje
+  }
   if (corrientes.value.length < 2 || !corrientePromedioA.value || corrientePromedioA.value === 0) {
     return null
   }
@@ -66,6 +76,14 @@ const desbalanceCorrientesPorcentaje = computed(() => {
 })
 
 const compensacionReactivaRequeridaVAR = computed(() => {
+  if (analitica.value?.requiere_compensacion) {
+    if (analitica.value.banco_sugerido_kvar !== null) {
+      return analitica.value.banco_sugerido_kvar * 1000
+    }
+    if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
+      return analitica.value.potencia_reactiva_a_compensar_kvar * 1000
+    }
+  }
   const p = telemetria.value?.potencia_activa_total_W
   const fp = telemetria.value?.factor_potencia_total
   if (!p || p <= 0 || !fp || fp >= 0.95 || fp <= 0) return null
@@ -238,7 +256,7 @@ const compensacionReactivaRequeridaVAR = computed(() => {
         </div>
       </div>
 
-      <!-- Sugerencia de Compensación de Factor de Potencia si es menor a 0.95 -->
+      <!-- Sugerencia de Compensación de Factor de Potencia (Backend SSOT) -->
       <div
         v-if="compensacionReactivaRequeridaVAR !== null"
         class="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300"
@@ -249,11 +267,27 @@ const compensacionReactivaRequeridaVAR = computed(() => {
           <span>Compensación Sugerida (FP &lt; 0.95)</span>
         </div>
         <p class="mt-1 text-[11px] text-amber-200/90">
-          Instalar banco de capacitores local de al menos
-          <strong class="font-mono text-amber-100">{{
-            formatearPotenciaReactiva(compensacionReactivaRequeridaVAR)
-          }}</strong>
-          para evitar penalización de reactiva.
+          <span v-if="analitica?.banco_sugerido_kvar">
+            Instalar banco de capacitores comercial sugerido de
+            <strong class="font-mono text-amber-100">{{
+              formatearPotenciaReactiva(compensacionReactivaRequeridaVAR)
+            }}</strong
+            >.
+          </span>
+          <span v-else>
+            Instalar banco de capacitores local de al menos
+            <strong class="font-mono text-amber-100">{{
+              formatearPotenciaReactiva(compensacionReactivaRequeridaVAR)
+            }}</strong>
+            para evitar penalización de reactiva.
+          </span>
+          <span
+            v-if="analitica?.penalizacion_estimada_ars"
+            class="block mt-1 font-semibold text-amber-300"
+          >
+            Penalización estimada: {{ formatearMonedaARS(analitica.penalizacion_estimada_ars) }} /
+            mes.
+          </span>
         </p>
       </div>
 

@@ -5,7 +5,12 @@ import UnifilarDetalleDrawer from '@/features/telemetria/components/unifilar/Uni
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
-import { dispositivoValido, telemetriaLatest } from '../fixtures'
+import {
+  analiticaValida,
+  dispositivoValido,
+  lecturaInstantanea,
+  telemetriaLatest,
+} from '../fixtures'
 
 describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => {
   beforeEach(() => {
@@ -72,5 +77,27 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
 
     const wrapper = mount(UnifilarDetalleDrawer)
     expect(wrapper.text()).toContain('Interruptor Abierto')
+  })
+
+  it('renderiza compensación sugerida y desbalance desde el bloque analítica del backend', () => {
+    const dispStore = useDispositivosStore()
+    const telemStore = useTelemetriaStore()
+    const unifilarStore = useUnifilarStore()
+
+    dispStore.catalogo = [dispositivoValido]
+    dispStore.seleccionadoId = dispositivoValido.id
+    telemStore.ultima = {
+      ...telemetriaLatest,
+      instantanea: {
+        ...lecturaInstantanea,
+        analitica: analiticaValida,
+      },
+    }
+
+    unifilarStore.seleccionarNodo('alim-01')
+
+    const wrapper = mount(UnifilarDetalleDrawer)
+    expect(wrapper.text()).toContain('50.00 kVAR')
+    expect(wrapper.text()).toContain('1.5%')
   })
 })

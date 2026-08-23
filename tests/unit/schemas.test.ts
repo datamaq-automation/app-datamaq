@@ -10,6 +10,9 @@ import { PlanSchema, VisibilidadPlanSchema } from '@/core/schemas/plan'
 import { PlantaSchema } from '@/core/schemas/planta'
 import {
   AcumuladoEnergiaSchema,
+  AnaliticaCalidadEnergiaSchema,
+  EstadoFactorPotenciaSchema,
+  EstadoTensionSchema,
   LecturaInstantaneaSchema,
   MedicionFaseSchema,
   TelemetriaLatestSchema,
@@ -18,6 +21,7 @@ import { MensajeWSSchema } from '@/core/schemas/websocket'
 import {
   acumuladoEnergia,
   alertaValida,
+  analiticaValida,
   dispositivoValido,
   faseR,
   faseT,
@@ -150,5 +154,18 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     })
     expect(() => MeResponseSchema.parse({ usuario: 'operador', rol: 'superadmin' })).toThrow()
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
+  })
+
+  it('AnaliticaCalidadEnergiaSchema valida DTO de analítica del backend y rechaza estados inválidos', () => {
+    expect(AnaliticaCalidadEnergiaSchema.parse(analiticaValida)).toEqual(analiticaValida)
+    expect(EstadoFactorPotenciaSchema.parse('OPTIMO')).toBe('OPTIMO')
+    expect(EstadoFactorPotenciaSchema.parse('ADVERTENCIA')).toBe('ADVERTENCIA')
+    expect(EstadoFactorPotenciaSchema.parse('PENALIZADO')).toBe('PENALIZADO')
+    expect(() => EstadoFactorPotenciaSchema.parse('DESCONOCIDO')).toThrow()
+
+    expect(EstadoTensionSchema.parse('NORMAL')).toBe('NORMAL')
+    expect(EstadoTensionSchema.parse('SUBTENSION')).toBe('SUBTENSION')
+    expect(EstadoTensionSchema.parse('SOBRETENSION')).toBe('SOBRETENSION')
+    expect(() => EstadoTensionSchema.parse('ALERTA')).toThrow()
   })
 })
