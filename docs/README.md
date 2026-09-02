@@ -12,11 +12,13 @@ graph TD
     A --> C[2. Delegaciones al Backend]
     A --> D[3. Evaluación Ingenieril y Normativas]
     A --> E[4. Checklist de Sincronización]
+    A --> F[5. Contrato Saliente]
 
     B --> B1[contratos-api.md]
     C --> C1[delegaciones-backend.md]
     D --> D1[evaluacion-ingenieril-y-normativas.md]
     E --> E1[informe-consulta-estado-integracion-backend.md]
+    F --> F1[from_frontend_to_backend.md]
 ```
 
 ---
@@ -27,6 +29,7 @@ graph TD
 2. [**`delegaciones-backend.md`**](./delegaciones-backend.md): Backlog unificado de mejoras y extensiones solicitadas al equipo de `datamaq-telemetry` (Auth D-01..D-05, Metrología 2-TI, Granularidad temporal, Distorsión Armónica THD y Topología unifilar).
 3. [**`evaluacion-ingenieril-y-normativas.md`**](./evaluacion-ingenieril-y-normativas.md): Whitepaper electrotécnico sobre el Trinomio de Valor, compensación reactiva ($Q_c$), desbalances VUR/IUR (NEMA/IEC/IRAM) y calculadoras de ROI.
 4. [**`informe-consulta-estado-integracion-backend.md`**](./informe-consulta-estado-integracion-backend.md): Matriz de verificación y preguntas de cierre de sprint para sincronizar con el backend antes del pase a producción.
+5. [**`from_frontend_to_backend.md`**](./from_frontend_to_backend.md): Espejo saliente del SSOT — todo lo que la SPA emite hacia `datamaq-telemetry` (endpoints, query params, cuerpos, WebSocket) y los puntos de coordinación pendientes (canon de enums, verificación visual).
 
 ---
 
