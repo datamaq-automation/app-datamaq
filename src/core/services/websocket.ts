@@ -173,9 +173,7 @@ export function normalizarLecturaInstantanea(
   }
 }
 
-export type ResultadoParseoInst =
-  | { ok: true; lectura: LecturaInstantanea }
-  | { ok: false }
+export type ResultadoParseoInst = { ok: true; lectura: LecturaInstantanea } | { ok: false }
 
 /**
  * Parsea el payload del subtópico `inst` del WebSocket.

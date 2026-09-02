@@ -18,6 +18,7 @@ por el subtópico `inst` del WebSocket. Ese DTO es **idéntico** al contrato RES
 `potencia_aparente_total_VA`/`factor_potencia_total`, `analitica`, `registrado_en`, `dispositivo_id` UUID, `id: null`).
 
 La SPA hoy normaliza el payload `inst` como si fuera MQTT crudo (`normalizarLecturaInstantanea`):
+
 - descarta el payload raíz del firmware (`{"n":"R","v","i","p","q","t"}`) → sin inmediatez con ese formato;
 - recalcula totales por suma y **descarta** `analitica`, totales canónicos y `registrado_en` del servidor;
 - matchea el dispositivo por la MAC del topic (`extraerDeviceIdDeTopic`), frágil en producción.
@@ -64,20 +65,20 @@ manejo de 403/expiración de token en el WS, subtópicos ≠ `inst`.
 
 ### `tests/unit/parseoMensajeInst.test.ts`
 
-| # | Escenario | Assert |
-|---|---|---|
-| 1 | Payload DTO completo (shape REST) con `analitica` | `ok:true`; `fase_r.voltage_V`, totales canónicos y `analitica.estado_fp` conservados |
-| 2 | DTO con estado de enums desconocido | degrada a `SIN_DATOS`, sin excepción |
-| 3 | Payload raíz `root-n` `{n:'R',v,i,p,q}` | `ok:true` vía fallback; `fase_r` poblada; totales por suma; resto de fases `null` |
-| 4 | Payload legacy arreglo `f` | `ok:true` vía fallback (regresión del normalizador existente) |
-| 5 | Payload incomprensible | `ok:false`, sin lanzar |
+| #   | Escenario                                         | Assert                                                                               |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1   | Payload DTO completo (shape REST) con `analitica` | `ok:true`; `fase_r.voltage_V`, totales canónicos y `analitica.estado_fp` conservados |
+| 2   | DTO con estado de enums desconocido               | degrada a `SIN_DATOS`, sin excepción                                                 |
+| 3   | Payload raíz `root-n` `{n:'R',v,i,p,q}`           | `ok:true` vía fallback; `fase_r` poblada; totales por suma; resto de fases `null`    |
+| 4   | Payload legacy arreglo `f`                        | `ok:true` vía fallback (regresión del normalizador existente)                        |
+| 5   | Payload incomprensible                            | `ok:false`, sin lanzar                                                               |
 
 ### `tests/unit/useTelemetryDashboard.test.ts`
 
-| # | Escenario | Assert |
-|---|---|---|
-| 6 | Mensaje `inst` con `dispositivo_id` UUID y topic no matcheable | `aplicarMensajeEnVivo` igual se ejecuta con el deviceId del payload |
-| 7 | Parseo `inst` falla | no actualiza `ultima` (se descarta sin excepción) |
+| #   | Escenario                                                      | Assert                                                              |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 6   | Mensaje `inst` con `dispositivo_id` UUID y topic no matcheable | `aplicarMensajeEnVivo` igual se ejecuta con el deviceId del payload |
+| 7   | Parseo `inst` falla                                            | no actualiza `ultima` (se descarta sin excepción)                   |
 
 ---
 
