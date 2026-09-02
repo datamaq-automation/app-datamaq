@@ -181,7 +181,11 @@ const puntosT = computed(() => generarPuntosSerie((l) => l.fase_t.net_active_pow
 
 // Manejo de interacción de cursor / hover para tooltip
 function actualizarHoverPorX(mouseX: number): void {
-  if (mouseX < PADDING_LEFT || mouseX > ANCHO - PADDING_RIGHT || lecturasOrdenadas.value.length === 0) {
+  if (
+    mouseX < PADDING_LEFT ||
+    mouseX > ANCHO - PADDING_RIGHT ||
+    lecturasOrdenadas.value.length === 0
+  ) {
     indiceHover.value = null
     return
   }
