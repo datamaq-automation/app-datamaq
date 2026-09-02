@@ -10,7 +10,7 @@ import {
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
+import { FALLBACK_POLL_INTERVAL_MS, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
 import { logInfo } from '@/shared/utils/logger'
 
 export function useTelemetryDashboard() {
@@ -93,6 +93,24 @@ export function useTelemetryDashboard() {
     )
   }
 
+  let fallbackPollingTimer: ReturnType<typeof setInterval> | null = null
+
+  function iniciarFallbackPolling(): void {
+    if (fallbackPollingTimer) return
+    fallbackPollingTimer = setInterval(() => {
+      if (telemetria.estadoConexion !== 'conectado' && dispositivos.seleccionadoId) {
+        void recargarTelemetria()
+      }
+    }, FALLBACK_POLL_INTERVAL_MS)
+  }
+
+  function detenerFallbackPolling(): void {
+    if (fallbackPollingTimer) {
+      clearInterval(fallbackPollingTimer)
+      fallbackPollingTimer = null
+    }
+  }
+
   onMounted(() => {
     void (async () => {
       await cargarDispositivos()
@@ -101,6 +119,7 @@ export function useTelemetryDashboard() {
       }
     })()
     conectarEnVivo()
+    iniciarFallbackPolling()
   })
 
   watch(
@@ -113,6 +132,7 @@ export function useTelemetryDashboard() {
   )
 
   onUnmounted(() => {
+    detenerFallbackPolling()
     clienteWs.desconectar()
   })
 
@@ -131,5 +151,7 @@ export function useTelemetryDashboard() {
     seleccionarDispositivo,
     conectarEnVivo,
     reconectar,
+    iniciarFallbackPolling,
+    detenerFallbackPolling,
   }
 }

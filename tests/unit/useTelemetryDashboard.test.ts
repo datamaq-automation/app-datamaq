@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -250,5 +251,71 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     expect(ultimaMock).toHaveBeenCalledWith('dev-1')
     expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 24)
     expect(energiasAgregadasMock).toHaveBeenCalledWith('dev-1', 'day', 30, undefined)
+  })
+
+  it('ejecuta fallback polling de telemetría cuando el socket no está conectado', async () => {
+    vi.useFakeTimers()
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+    ultimaMock.mockResolvedValue(telemetriaLatest)
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    alertasMock.mockResolvedValue([alertaValida])
+
+    const telemetria = useTelemetriaStore()
+    telemetria.fijarEstadoConexion('desconectado')
+
+    const dashboard = useTelemetryDashboard()
+    dashboard.dispositivos.catalogo = [dispositivoValido]
+    dashboard.dispositivos.seleccionadoId = 'dev-1'
+    await nextTick()
+
+    dashboard.iniciarFallbackPolling()
+
+    ultimaMock.mockClear()
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    expect(ultimaMock).toHaveBeenCalledWith('dev-1')
+    dashboard.detenerFallbackPolling()
+    vi.useRealTimers()
+  })
+
+  it('no ejecuta fallback polling cuando el socket está en estado conectado', async () => {
+    vi.useFakeTimers()
+    const telemetria = useTelemetriaStore()
+    telemetria.fijarEstadoConexion('conectado')
+
+    const dashboard = useTelemetryDashboard()
+    dashboard.dispositivos.catalogo = [dispositivoValido]
+    dashboard.dispositivos.seleccionadoId = 'dev-1'
+    await nextTick()
+
+    dashboard.iniciarFallbackPolling()
+
+    ultimaMock.mockClear()
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    expect(ultimaMock).not.toHaveBeenCalled()
+    dashboard.detenerFallbackPolling()
+    vi.useRealTimers()
+  })
+
+  it('detenerFallbackPolling cancela las ejecuciones posteriores del temporizador', async () => {
+    vi.useFakeTimers()
+    const telemetria = useTelemetriaStore()
+    telemetria.fijarEstadoConexion('desconectado')
+
+    const dashboard = useTelemetryDashboard()
+    dashboard.dispositivos.catalogo = [dispositivoValido]
+    dashboard.dispositivos.seleccionadoId = 'dev-1'
+    await nextTick()
+
+    dashboard.iniciarFallbackPolling()
+    dashboard.detenerFallbackPolling()
+
+    ultimaMock.mockClear()
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(ultimaMock).not.toHaveBeenCalled()
+    vi.useRealTimers()
   })
 })

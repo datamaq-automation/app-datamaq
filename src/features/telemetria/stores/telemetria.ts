@@ -94,7 +94,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
         instantanea: lectura,
         energia: this.ultima?.energia ?? null,
       }
-      if (this.instantaneas.length > 0) {
+      if (Array.isArray(this.instantaneas) && this.instantaneas.length > 0) {
         const existe = this.instantaneas.some((i) => i.registrado_en === lectura.registrado_en)
         if (!existe) {
           this.instantaneas = [...this.instantaneas, lectura].sort(

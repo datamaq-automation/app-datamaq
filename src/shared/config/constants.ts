@@ -25,6 +25,8 @@ export const WS_CLOSE_TOKEN_INVALIDO = 4401
 export const EDAD_LECTURA_OBSOLETA_MS = 30_000
 /** Intervalo del reloj interno que refresca la edad de lectura en pantalla. */
 export const EDAD_LECTURA_TICK_MS = 1_000
+/** Intervalo de fallback polling cuando el WebSocket está desconectado. */
+export const FALLBACK_POLL_INTERVAL_MS = 30_000
 
 /** Ventanas por defecto de los históricos. */
 export const HORAS_HISTORICO_DEFAULT = 24
