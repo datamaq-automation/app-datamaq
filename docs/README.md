@@ -14,11 +14,14 @@ graph TD
     A --> E[4. Checklist de Sincronización]
     A --> F[5. Contrato Saliente]
 
+    A --> G[6. Diagnóstico WebSocket]
+
     B --> B1[contratos-api.md]
     C --> C1[delegaciones-backend.md]
     D --> D1[evaluacion-ingenieril-y-normativas.md]
     E --> E1[informe-consulta-estado-integracion-backend.md]
     F --> F1[from_frontend_to_backend.md]
+    G --> G1[informe-diagnostico-websocket-tiempo-real.md]
 ```
 
 ---
@@ -30,6 +33,7 @@ graph TD
 3. [**`evaluacion-ingenieril-y-normativas.md`**](./evaluacion-ingenieril-y-normativas.md): Whitepaper electrotécnico sobre el Trinomio de Valor, compensación reactiva ($Q_c$), desbalances VUR/IUR (NEMA/IEC/IRAM) y calculadoras de ROI.
 4. [**`informe-consulta-estado-integracion-backend.md`**](./informe-consulta-estado-integracion-backend.md): Matriz de verificación y preguntas de cierre de sprint para sincronizar con el backend antes del pase a producción.
 5. [**`from_frontend_to_backend.md`**](./from_frontend_to_backend.md): Espejo saliente del SSOT — todo lo que la SPA emite hacia `datamaq-telemetry` (endpoints, query params, cuerpos, WebSocket) y los puntos de coordinación pendientes (canon de enums, verificación visual).
+6. [**`informe-diagnostico-websocket-tiempo-real.md`**](./informe-diagnostico-websocket-tiempo-real.md): Diagnóstico de streaming de telemetría en tiempo real, evidencias de consola y checklist de retransmisión MQTT ➔ WebSocket (`/ws/live`).
 
 ---
 
