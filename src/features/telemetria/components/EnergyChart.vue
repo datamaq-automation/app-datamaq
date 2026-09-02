@@ -286,6 +286,7 @@ function alSalirMouse(): void {
     <div class="relative h-60 w-full">
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
+        preserveAspectRatio="none"
         class="h-full w-full select-none touch-pan-y"
         role="img"
         aria-label="Gráfico interactivo de barras de energía acumulada"

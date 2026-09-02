@@ -88,6 +88,48 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.ultima?.device_id).toBe(lecturaInstantanea.dispositivo_id)
   })
 
+  it('al aplicar mensaje en vivo anexa la lectura a instantaneas si la lista ya contenía datos', () => {
+    const store = useTelemetriaStore()
+    const lecturaPrevia = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:55:00Z' }
+    const lecturaNueva = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T12:00:00Z',
+      potencia_activa_total_W: 999,
+    }
+    store.instantaneas = [lecturaPrevia]
+
+    store.aplicarMensajeEnVivo(lecturaNueva)
+
+    expect(store.ultima?.instantanea).toEqual(lecturaNueva)
+    expect(store.instantaneas).toHaveLength(2)
+    expect(store.instantaneas[1]).toEqual(lecturaNueva)
+  })
+
+  it('no duplica lecturas en instantaneas si la lectura en vivo tiene la misma marca temporal', () => {
+    const store = useTelemetriaStore()
+    store.instantaneas = [lecturaInstantanea]
+
+    store.aplicarMensajeEnVivo(lecturaInstantanea)
+
+    expect(store.instantaneas).toHaveLength(1)
+  })
+
+  it('mantiene instantaneas ordenadas cronológicamente si llega una lectura fuera de orden', () => {
+    const store = useTelemetriaStore()
+    const lectura1 = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:50:00Z' }
+    const lectura3 = { ...lecturaInstantanea, registrado_en: '2026-08-17T12:00:00Z' }
+    const lectura2 = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:55:00Z' }
+    store.instantaneas = [lectura1, lectura3]
+
+    store.aplicarMensajeEnVivo(lectura2)
+
+    expect(store.instantaneas.map((l) => l.registrado_en)).toEqual([
+      '2026-08-17T11:50:00Z',
+      '2026-08-17T11:55:00Z',
+      '2026-08-17T12:00:00Z',
+    ])
+  })
+
   it('fija estado de conexión y evalúa getters reactivos', () => {
     const store = useTelemetriaStore()
     expect(store.estadoConexion).toBe('desconectado')

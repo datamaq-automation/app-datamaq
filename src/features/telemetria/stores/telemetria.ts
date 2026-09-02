@@ -94,6 +94,14 @@ export const useTelemetriaStore = defineStore('telemetria', {
         instantanea: lectura,
         energia: this.ultima?.energia ?? null,
       }
+      if (this.instantaneas.length > 0) {
+        const existe = this.instantaneas.some((i) => i.registrado_en === lectura.registrado_en)
+        if (!existe) {
+          this.instantaneas = [...this.instantaneas, lectura].sort(
+            (a, b) => new Date(a.registrado_en).getTime() - new Date(b.registrado_en).getTime(),
+          )
+        }
+      }
     },
     fijarEstadoConexion(estado: EstadoConexion): void {
       this.estadoConexion = estado

@@ -181,4 +181,12 @@ describe('features/telemetria/components/EnergyChart', () => {
     await svg.trigger('touchend')
     expect(wrapper.find('.tooltip-energia').exists()).toBe(false)
   })
+
+  it('declara preserveAspectRatio="none" para estiramiento responsivo', () => {
+    const wrapper = mount(EnergyChart, {
+      props: { energias: [energiaAgregadaValida] },
+    })
+    const svg = wrapper.find('svg')
+    expect(svg.attributes('preserveAspectRatio')).toBe('none')
+  })
 })

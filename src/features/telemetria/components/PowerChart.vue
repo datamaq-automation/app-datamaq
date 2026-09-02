@@ -335,6 +335,7 @@ function calcularY(valor: number | null): number {
     <div class="relative h-64 w-full">
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
+        preserveAspectRatio="none"
         class="h-full w-full select-none touch-pan-y"
         role="img"
         aria-label="Gráfico interactivo de potencia trifásica"

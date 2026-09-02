@@ -215,4 +215,52 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(etiquetas[0]).toBe(formatear('2026-08-17T08:00:00Z'))
     expect(etiquetas[etiquetas.length - 1]).toBe(formatear('2026-08-17T12:00:00Z'))
   })
+
+  it('declara preserveAspectRatio="none" para estiramiento responsivo y calibración 1:1', () => {
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [lecturaInstantanea] },
+    })
+    const svg = wrapper.find('svg')
+    expect(svg.attributes('preserveAspectRatio')).toBe('none')
+  })
+
+  it('mapea correctamente el hover en contenedores de relación de aspecto arbitraria (ej. 1000px de ancho)', async () => {
+    const lectura1 = { ...lecturaInstantanea, id: 1, registrado_en: '2026-08-22T10:00:00Z' }
+    const lectura2 = { ...lecturaInstantanea, id: 2, registrado_en: '2026-08-22T11:00:00Z' }
+    const lectura3 = { ...lecturaInstantanea, id: 3, registrado_en: '2026-08-22T12:00:00Z' }
+
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [lectura1, lectura2, lectura3] },
+    })
+
+    const svg = wrapper.find('svg')
+    svg.element.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 256,
+      right: 1000,
+      bottom: 256,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+
+    const hora1 = new Date(lectura1.registrado_en).toLocaleTimeString('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    const hora3 = new Date(lectura3.registrado_en).toLocaleTimeString('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+
+    // Hover a la izquierda (10% del ancho = 100px -> mouseX = 60 -> idx 0)
+    await svg.trigger('mousemove', { clientX: 100 })
+    expect(wrapper.text()).toContain(hora1)
+
+    // Hover a la derecha (90% del ancho = 900px -> mouseX = 540 -> idx 2)
+    await svg.trigger('mousemove', { clientX: 900 })
+    expect(wrapper.text()).toContain(hora3)
+  })
 })
