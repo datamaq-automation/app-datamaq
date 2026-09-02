@@ -263,7 +263,7 @@ Canal de streaming para actualización instantánea de magnitudes eléctricas po
 El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.split('/')[3]`
 (`inst`, `acc`, `energyio`, `status`, `event`); el `device_id` (MAC), de `[2]`.
 
-- **Envoltorio + payload crudo del firmware (formato compacto real):**
+- **Envoltorio + payload crudo del firmware (formato compacto real, solo fallback):**
 
   ```json
   {
@@ -280,14 +280,14 @@ El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.s
   ```
 
 > [!IMPORTANT]
-> **`data` es el payload MQTT crudo, no un DTO.** Difiere del REST en todo: claves compactas
-> (`f`/`n`/`v`/`i`/`p`/`q`) contra el DTO normalizado (`voltage_V`, `net_active_power_W`,
-> `analitica`, …). Lo normaliza `src/core/services/websocket.ts`, que es la única razón por la
-> que la SPA mantiene dos parsers para el mismo dato.
+> **`data` en `inst` es el `LecturaInstantaneaDTO` normalizado** (mismo contrato que
+> `GET /api/telemetria/latest/{id} → instantanea`), no el payload MQTT crudo. La SPA lo valida
+> directo con `LecturaInstantaneaSchema` (`parsearMensajeInst` en `src/core/services/websocket.ts`),
+> que es la fuente de verdad única del contrato.
 >
-> El canal `inst` **nunca trae potencia aparente, factor de potencia ni analítica**. Los tópicos
-> de alertas sí publican el DTO (`AlertaSchema.safeParse`); `inst` debería hacer lo mismo — ver
-> §7, punto 2.
+> El formato compacto del firmware (`f`/`n`/`v`/`i`/`p`/`q` y raíz `root-n`) se conserva
+> **solo como fallback** (`normalizarLecturaInstantanea`) para backends anteriores u otros
+> productores crudos durante el rollout.
 
 ---
 
@@ -301,11 +301,10 @@ en conjunto con el equipo de `datamaq-telemetry`.
    Del lado SPA hay que alinear a la vez: `LatestReadingCard.vue:29` lee **solo** la anidada,
    mientras `DashboardView.vue:28-29` prefiere la de la raíz. Hoy da igual porque coinciden.
 
-2. **El WebSocket y REST no hablan el mismo idioma** (ver §6.1). Agravante propio de la SPA:
-   `aplicarMensajeEnVivo` (`src/features/telemetria/stores/telemetria.ts`) reconstruye `ultima`
-   **descartando `analitica`**. Con el contrato v1.8.0 esto se volvió visible: el REST trae
-   FP 0.65 y a los segundos el mensaje en vivo lo apaga a `—`. Es el argumento concreto para
-   que `inst` publique el DTO normalizado.
+2. **~~El WebSocket y REST no hablan el mismo idioma~~ — resuelto en v1.8.1.** El subtópico `inst`
+   ahora publica el `LecturaInstantaneaDTO` (mismo contrato que REST) y `parsearMensajeInst` lo
+   valida con `LecturaInstantaneaSchema`, conservando `analitica` y los totales canónicos. El
+   normalizador legacy queda solo como fallback.
 
 3. **Enums sin validar en otros DTOs**, el mismo defecto que tenía `estado_fp`: `severidad` y
    `tipo_alerta` en `AlertaResponseDTO`, `estado` y `tipo_instalacion` en `DispositivoResponseDTO`,
