@@ -97,7 +97,9 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     const { cargarHistorico } = useTelemetryDashboard()
     await cargarHistorico('dev-1')
     expect(useTelemetriaStore().ultima).toEqual(telemetriaLatest)
-    expect(useTelemetriaStore().instantaneas).toEqual([lecturaInstantanea])
+    expect(useTelemetriaStore().instantaneas).toEqual([
+      { ...lecturaInstantanea, origen: 'historico' },
+    ])
     expect(useTelemetriaStore().energiasAgregadas).toEqual([energiaAgregadaValida])
     expect(useAlertasStore().items).toEqual([alertaValida])
   })
@@ -256,7 +258,9 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     // telemetria.ultima falló pero instantaneas, energiasAgregadas y alertas cargaron
     expect(useTelemetriaStore().ultima).toBeNull()
     expect(useTelemetriaStore().error).toBe('500 Internal Server Error')
-    expect(useTelemetriaStore().instantaneas).toEqual([lecturaInstantanea])
+    expect(useTelemetriaStore().instantaneas).toEqual([
+      { ...lecturaInstantanea, origen: 'historico' },
+    ])
     expect(useTelemetriaStore().energiasAgregadas).toEqual([energiaAgregadaValida])
     expect(useAlertasStore().items).toEqual([alertaValida])
   })

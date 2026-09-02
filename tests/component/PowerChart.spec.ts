@@ -263,4 +263,139 @@ describe('features/telemetria/components/PowerChart', () => {
     await svg.trigger('mousemove', { clientX: 900 })
     expect(wrapper.text()).toContain(hora3)
   })
+
+  it('el eje X es proporcional al tiempo real: un tramo denso no ocupa lo mismo que uno disperso', () => {
+    const historico1 = { ...lecturaInstantanea, registrado_en: '2026-08-17T08:00:00Z' }
+    const historico2 = { ...lecturaInstantanea, registrado_en: '2026-08-17T10:00:00Z' } // +2h
+    const vivo1 = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T10:00:01Z',
+      origen: 'vivo' as const,
+    }
+    const vivo2 = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T10:00:02Z',
+      origen: 'vivo' as const,
+    }
+
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [historico1, historico2, vivo1, vivo2] },
+    })
+
+    const solida = wrapper.findAll('polyline')[0]
+    const puntos = solida!
+      .attributes('points')!
+      .trim()
+      .split(' ')
+      .map((p) => Number(p.split(',')[0]))
+
+    const distHistorico = puntos[1]! - puntos[0]!
+    const distVivo = puntos[3]! - puntos[2]!
+
+    // El tramo histórico (2h) debe ocupar muchísimo más ancho que el tramo vivo (1s),
+    // a diferencia del reparto por índice, donde ambos tramos ocuparían el mismo ancho.
+    expect(distHistorico).toBeGreaterThan(distVivo * 100)
+  })
+
+  it('el hover selecciona el punto más cercano en tiempo, no en índice, con espaciado no uniforme', async () => {
+    const historico = { ...lecturaInstantanea, registrado_en: '2026-08-22T08:00:00Z' }
+    const vivo1 = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-22T10:00:00Z',
+      origen: 'vivo' as const,
+    }
+    const vivo2 = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-22T10:00:05Z',
+      origen: 'vivo' as const,
+    }
+
+    const wrapper = mount(PowerChart, { props: { lecturas: [historico, vivo1, vivo2] } })
+    const svg = wrapper.find('svg')
+    svg.element.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 260,
+      right: 600,
+      bottom: 260,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+
+    // ~50% del ancho cae temporalmente mucho más cerca del histórico (08:00) que de los dos
+    // puntos "vivo", que están pegados al extremo derecho (dominio total: 08:00 a 10:00:05).
+    await svg.trigger('mousemove', { clientX: 300 })
+    const horaHistorico = new Date(historico.registrado_en).toLocaleTimeString('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    expect(wrapper.text()).toContain(horaHistorico)
+  })
+
+  it('muestra el badge "En vivo" y una polyline punteada superpuesta solo cuando hay lecturas de origen vivo', () => {
+    const historico = { ...lecturaInstantanea, registrado_en: '2026-08-17T10:00:00Z' }
+    const vivo = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T10:05:00Z',
+      origen: 'vivo' as const,
+    }
+
+    const sinVivo = mount(PowerChart, { props: { lecturas: [historico] } })
+    expect(sinVivo.find('[data-test="badge-en-vivo"]').exists()).toBe(false)
+    expect(sinVivo.find('[data-test="tramo-vivo"]').exists()).toBe(false)
+
+    const conVivo = mount(PowerChart, { props: { lecturas: [historico, vivo] } })
+    expect(conVivo.find('[data-test="badge-en-vivo"]').exists()).toBe(true)
+    expect(conVivo.find('[data-test="tramo-vivo"]').exists()).toBe(true)
+  })
+
+  it('dibuja el overlay punteado del tramo vivo también para las fases R/S/T activadas', async () => {
+    const historico = { ...lecturaInstantanea, registrado_en: '2026-08-17T10:00:00Z' }
+    const vivo = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T10:05:00Z',
+      origen: 'vivo' as const,
+    }
+
+    const wrapper = mount(PowerChart, { props: { lecturas: [historico, vivo] } })
+    const botonFaseR = wrapper.findAll('button').find((b) => b.text().includes('Fase R'))
+    const botonFaseS = wrapper.findAll('button').find((b) => b.text().includes('Fase S'))
+    const botonFaseT = wrapper.findAll('button').find((b) => b.text().includes('Fase T'))
+    await botonFaseR?.trigger('click')
+    await botonFaseS?.trigger('click')
+    await botonFaseT?.trigger('click')
+
+    // 4 series sólidas + 4 overlays punteados del tramo vivo
+    expect(wrapper.findAll('polyline').length).toBe(8)
+  })
+
+  it('muestra "(en vivo)" en el tooltip al pasar el mouse sobre una lectura de origen vivo', async () => {
+    const historico = { ...lecturaInstantanea, registrado_en: '2026-08-17T10:00:00Z' }
+    const vivo = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T10:05:00Z',
+      origen: 'vivo' as const,
+    }
+
+    const wrapper = mount(PowerChart, { props: { lecturas: [historico, vivo] } })
+    const svg = wrapper.find('svg')
+    svg.element.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 260,
+      right: 600,
+      bottom: 260,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+
+    // Cerca del extremo derecho del área de trazado: cae temporalmente en el punto "vivo"
+    // (el más reciente); no puede ser el borde exacto porque queda fuera del área interactiva.
+    await svg.trigger('mousemove', { clientX: 575 })
+    expect(wrapper.text()).toContain('(en vivo)')
+  })
 })

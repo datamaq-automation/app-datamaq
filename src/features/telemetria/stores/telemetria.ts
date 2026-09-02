@@ -16,15 +16,30 @@ import type { EstadoConexion } from '@/core/types/websocket'
 import { DIAS_HISTORICO_DEFAULT, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
 import { logDebug, logError } from '@/shared/utils/logger'
 
+/** Origen de una lectura instantánea en memoria: sólo para distinguir en el gráfico, nunca se envía al backend. */
+export type OrigenLectura = 'historico' | 'vivo'
+export type LecturaConOrigen = LecturaInstantanea & { origen?: OrigenLectura }
+
+/** Descarta lecturas más viejas que `horas` respecto de `ahora` (por defecto, el momento actual). */
+export function podarPorVentana(
+  lecturas: LecturaConOrigen[],
+  horas: number,
+  ahora: number = Date.now(),
+): LecturaConOrigen[] {
+  const corteMs = ahora - horas * 3_600_000
+  return lecturas.filter((l) => new Date(l.registrado_en).getTime() >= corteMs)
+}
+
 export const useTelemetriaStore = defineStore('telemetria', {
   state: () => ({
     ultima: null as TelemetriaLatest | null,
-    instantaneas: [] as LecturaInstantanea[],
+    instantaneas: [] as LecturaConOrigen[],
     energias: [] as AcumuladoEnergia[],
     energiasAgregadas: [] as EnergiaAgregada[],
     cargando: false,
     error: null as string | null,
     estadoConexion: 'desconectado' as EstadoConexion,
+    ventanaHorasActiva: HORAS_HISTORICO_DEFAULT as number,
   }),
   getters: {
     conectado: (state) => state.estadoConexion === 'conectado',
@@ -47,10 +62,12 @@ export const useTelemetriaStore = defineStore('telemetria', {
       deviceId: string,
       hours: number = HORAS_HISTORICO_DEFAULT,
     ): Promise<void> {
+      this.ventanaHorasActiva = hours
       this.cargando = true
       this.error = null
       try {
-        this.instantaneas = await listarInstantaneas(deviceId, undefined, hours)
+        const resultado = await listarInstantaneas(deviceId, undefined, hours)
+        this.instantaneas = resultado.map((l) => ({ ...l, origen: 'historico' as const }))
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
       } finally {
@@ -99,9 +116,10 @@ export const useTelemetriaStore = defineStore('telemetria', {
         if (Array.isArray(this.instantaneas) && this.instantaneas.length > 0) {
           const existe = this.instantaneas.some((i) => i.registrado_en === lectura.registrado_en)
           if (!existe) {
-            this.instantaneas = [...this.instantaneas, lectura].sort(
+            const combinadas = [...this.instantaneas, { ...lectura, origen: 'vivo' as const }].sort(
               (a, b) => new Date(a.registrado_en).getTime() - new Date(b.registrado_en).getTime(),
             )
+            this.instantaneas = podarPorVentana(combinadas, this.ventanaHorasActiva)
           }
         }
         logDebug('telemetria_store:mensaje_en_vivo_aplicado', {

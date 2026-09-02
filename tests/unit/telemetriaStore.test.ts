@@ -7,7 +7,7 @@ import {
   listarInstantaneas,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
-import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+import { podarPorVentana, useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 import {
   acumuladoEnergia,
   energiaAgregadaValida,
@@ -48,8 +48,16 @@ describe('features/telemetria/stores/telemetria', () => {
     instantaneasMock.mockResolvedValue([lecturaInstantanea])
     const store = useTelemetriaStore()
     await store.cargarInstantaneas('dev-1')
-    expect(store.instantaneas).toEqual([lecturaInstantanea])
+    expect(store.instantaneas).toEqual([{ ...lecturaInstantanea, origen: 'historico' }])
     expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 24)
+  })
+
+  it('cargarInstantaneas fija la ventana horaria activa usada luego para podar mensajes en vivo', async () => {
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneas('dev-1', 168)
+    expect(store.ventanaHorasActiva).toBe(168)
+    expect(store.instantaneas[0]?.origen).toBe('historico')
   })
 
   it('carga energías con days por defecto', async () => {
@@ -89,20 +97,26 @@ describe('features/telemetria/stores/telemetria', () => {
   })
 
   it('al aplicar mensaje en vivo anexa la lectura a instantaneas si la lista ya contenía datos', () => {
-    const store = useTelemetriaStore()
-    const lecturaPrevia = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:55:00Z' }
-    const lecturaNueva = {
-      ...lecturaInstantanea,
-      registrado_en: '2026-08-17T12:00:00Z',
-      potencia_activa_total_W: 999,
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-17T12:05:00Z'))
+    try {
+      const store = useTelemetriaStore()
+      const lecturaPrevia = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:55:00Z' }
+      const lecturaNueva = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T12:00:00Z',
+        potencia_activa_total_W: 999,
+      }
+      store.instantaneas = [lecturaPrevia]
+
+      store.aplicarMensajeEnVivo(lecturaNueva)
+
+      expect(store.ultima?.instantanea).toEqual(lecturaNueva)
+      expect(store.instantaneas).toHaveLength(2)
+      expect(store.instantaneas[1]).toEqual({ ...lecturaNueva, origen: 'vivo' })
+    } finally {
+      vi.useRealTimers()
     }
-    store.instantaneas = [lecturaPrevia]
-
-    store.aplicarMensajeEnVivo(lecturaNueva)
-
-    expect(store.ultima?.instantanea).toEqual(lecturaNueva)
-    expect(store.instantaneas).toHaveLength(2)
-    expect(store.instantaneas[1]).toEqual(lecturaNueva)
   })
 
   it('no duplica lecturas en instantaneas si la lectura en vivo tiene la misma marca temporal', () => {
@@ -115,19 +129,65 @@ describe('features/telemetria/stores/telemetria', () => {
   })
 
   it('mantiene instantaneas ordenadas cronológicamente si llega una lectura fuera de orden', () => {
-    const store = useTelemetriaStore()
-    const lectura1 = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:50:00Z' }
-    const lectura3 = { ...lecturaInstantanea, registrado_en: '2026-08-17T12:00:00Z' }
-    const lectura2 = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:55:00Z' }
-    store.instantaneas = [lectura1, lectura3]
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-17T12:05:00Z'))
+    try {
+      const store = useTelemetriaStore()
+      const lectura1 = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:50:00Z' }
+      const lectura3 = { ...lecturaInstantanea, registrado_en: '2026-08-17T12:00:00Z' }
+      const lectura2 = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:55:00Z' }
+      store.instantaneas = [lectura1, lectura3]
 
-    store.aplicarMensajeEnVivo(lectura2)
+      store.aplicarMensajeEnVivo(lectura2)
 
-    expect(store.instantaneas.map((l) => l.registrado_en)).toEqual([
-      '2026-08-17T11:50:00Z',
-      '2026-08-17T11:55:00Z',
-      '2026-08-17T12:00:00Z',
-    ])
+      expect(store.instantaneas.map((l) => l.registrado_en)).toEqual([
+        '2026-08-17T11:50:00Z',
+        '2026-08-17T11:55:00Z',
+        '2026-08-17T12:00:00Z',
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('poda instantaneas más viejas que la ventana horaria activa al aplicar un mensaje en vivo', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-17T12:00:00Z'))
+    try {
+      const store = useTelemetriaStore()
+      store.ventanaHorasActiva = 2
+      const lecturaVieja = { ...lecturaInstantanea, registrado_en: '2026-08-17T09:00:00Z' } // hace 3h
+      const lecturaReciente = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:00:00Z' } // hace 1h
+      store.instantaneas = [lecturaVieja, lecturaReciente]
+
+      const lecturaNueva = { ...lecturaInstantanea, registrado_en: '2026-08-17T12:00:00Z' }
+      store.aplicarMensajeEnVivo(lecturaNueva)
+
+      expect(store.instantaneas.map((l) => l.registrado_en)).toEqual([
+        '2026-08-17T11:00:00Z',
+        '2026-08-17T12:00:00Z',
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('no poda agresivamente con ventana de Semana (168h)', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-17T12:00:00Z'))
+    try {
+      const store = useTelemetriaStore()
+      store.ventanaHorasActiva = 168
+      const lecturaDe5DiasAtras = { ...lecturaInstantanea, registrado_en: '2026-08-12T12:00:00Z' }
+      store.instantaneas = [lecturaDe5DiasAtras]
+
+      const lecturaNueva = { ...lecturaInstantanea, registrado_en: '2026-08-17T12:00:00Z' }
+      store.aplicarMensajeEnVivo(lecturaNueva)
+
+      expect(store.instantaneas).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('fija estado de conexión y evalúa getters reactivos', () => {
@@ -166,5 +226,32 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.error).toBe('Error al cargar histórico de energía')
     await store.cargarEnergiasAgregadas('dev-1')
     expect(store.error).toBe('Error al cargar histórico de energía')
+  })
+})
+
+describe('features/telemetria/stores/telemetria: podarPorVentana', () => {
+  const ahoraMs = new Date('2026-08-17T12:00:00Z').getTime()
+
+  it('descarta lecturas más viejas que la ventana horaria dada', () => {
+    const vieja = { ...lecturaInstantanea, registrado_en: '2026-08-17T09:00:00Z' } // hace 3h
+    const reciente = { ...lecturaInstantanea, registrado_en: '2026-08-17T11:30:00Z' } // hace 30min
+
+    const resultado = podarPorVentana([vieja, reciente], 2, ahoraMs)
+
+    expect(resultado).toEqual([reciente])
+  })
+
+  it('conserva una lectura exactamente en el borde de la ventana', () => {
+    const enElBorde = { ...lecturaInstantanea, registrado_en: '2026-08-17T10:00:00Z' } // hace 2h
+
+    const resultado = podarPorVentana([enElBorde], 2, ahoraMs)
+
+    expect(resultado).toEqual([enElBorde])
+  })
+
+  it('devuelve lista vacía si todas las lecturas son más viejas que la ventana', () => {
+    const vieja = { ...lecturaInstantanea, registrado_en: '2026-08-10T12:00:00Z' }
+
+    expect(podarPorVentana([vieja], 24, ahoraMs)).toEqual([])
   })
 })

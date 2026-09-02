@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import type { LecturaInstantanea } from '@/core/types/telemetria'
+import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import { formatearPotencia } from '@/shared/utils/format'
 
 const props = withDefaults(
   defineProps<{
-    lecturas: LecturaInstantanea[]
+    lecturas: LecturaConOrigen[]
     rangoHoras?: number
   }>(),
   {
@@ -61,6 +61,32 @@ const lecturasOrdenadas = computed(() =>
 
 const tieneDatos = computed(() => lecturasOrdenadas.value.length > 0)
 
+// Dominio temporal real (min/max de registrado_en) usado para posicionar todo en el eje X.
+// Reemplaza el reparto por índice: el ancho se distribuye proporcional al tiempo transcurrido,
+// no a la cantidad de puntos (evita que el tramo denso de WebSocket "estire" el gráfico).
+const dominioTemporal = computed(() => {
+  const lista = lecturasOrdenadas.value
+  if (lista.length === 0) return { tMin: 0, tMax: 0 }
+  return {
+    tMin: new Date(lista[0]!.registrado_en).getTime(),
+    tMax: new Date(lista[lista.length - 1]!.registrado_en).getTime(),
+  }
+})
+
+function escalarX(timestampMs: number): number {
+  const { tMin, tMax } = dominioTemporal.value
+  if (tMax <= tMin) return PADDING_LEFT + PLOT_WIDTH / 2
+  return PADDING_LEFT + ((timestampMs - tMin) / (tMax - tMin)) * PLOT_WIDTH
+}
+
+// Primer índice (sobre la lista ya ordenada por tiempo) cuyo origen es 'vivo' (WebSocket).
+// No se asume que sean "los últimos K elementos": se busca explícitamente por si llega
+// fuera de orden.
+const indiceInicioVivo = computed(() =>
+  lecturasOrdenadas.value.findIndex((l) => l.origen === 'vivo'),
+)
+const hayTramoVivo = computed(() => indiceInicioVivo.value !== -1)
+
 // Cálculo del valor máximo para la escala del eje Y considerando las series visibles
 const valorMaximo = computed(() => {
   if (lecturasOrdenadas.value.length === 0) return 1000
@@ -103,36 +129,35 @@ const nivelesY = computed(() => {
   })
 })
 
-// Marcas temporales del eje X
+// Marcas temporales del eje X: 5 puntos equiespaciados en el DOMINIO TEMPORAL (no por índice
+// de lectura), para que las marcas reflejen el tiempo real sin agruparse en el tramo denso.
 const marcasX = computed(() => {
   const n = lecturasOrdenadas.value.length
   if (n === 0) return []
-  if (n === 1) {
+  const { tMin, tMax } = dominioTemporal.value
+  if (n === 1 || tMax <= tMin) {
     const hora = formatearEjeX(lecturasOrdenadas.value[0]?.registrado_en)
     return [{ x: PADDING_LEFT + PLOT_WIDTH / 2, etiqueta: hora }]
   }
 
-  const cantidadMarcas = Math.min(5, n)
-  const paso = (n - 1) / (cantidadMarcas - 1)
+  const cantidadMarcas = 5
   const marcas = []
 
   for (let i = 0; i < cantidadMarcas; i++) {
-    const idx = Math.round(i * paso)
-    const lectura = lecturasOrdenadas.value[idx]
-    if (!lectura) continue
-    const x = PADDING_LEFT + (idx / (n - 1)) * PLOT_WIDTH
+    const frac = i / (cantidadMarcas - 1)
+    const ts = tMin + frac * (tMax - tMin)
     marcas.push({
-      x,
-      etiqueta: formatearEjeX(lectura.registrado_en),
+      x: escalarX(ts),
+      etiqueta: formatearEjeX(ts),
     })
   }
   return marcas
 })
 
-function formatearEjeX(isoString?: string): string {
-  if (!isoString) return ''
+function formatearEjeX(entrada?: string | number): string {
+  if (entrada === undefined) return ''
   try {
-    const d = new Date(isoString)
+    const d = new Date(entrada)
     if (Number.isNaN(d.getTime())) return ''
     if (rangoActivo.value > 24) {
       return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
@@ -159,18 +184,26 @@ function formatearTooltipFecha(isoString?: string): string {
   }
 }
 
-function generarPuntosSerie(extractor: (l: LecturaInstantanea) => number | null): string {
-  const n = lecturasOrdenadas.value.length
-  if (n === 0) return ''
-  const max = valorMaximo.value
+function puntoXY(l: LecturaConOrigen, extractor: (l: LecturaConOrigen) => number | null): string {
+  const v = extractor(l) ?? 0
+  const x = escalarX(new Date(l.registrado_en).getTime())
+  const y = PADDING_TOP + PLOT_HEIGHT - (v / valorMaximo.value) * PLOT_HEIGHT
+  return `${x.toFixed(1)},${y.toFixed(1)}`
+}
 
+function generarPuntosSerie(extractor: (l: LecturaConOrigen) => number | null): string {
+  return lecturasOrdenadas.value.map((l) => puntoXY(l, extractor)).join(' ')
+}
+
+// Sub-tramo "en vivo": desde el punto histórico anterior (ancla, para no dejar un salto visual)
+// hasta el final. Se dibuja como overlay punteado encima de la polyline sólida completa.
+function generarPuntosSerieVivo(extractor: (l: LecturaConOrigen) => number | null): string {
+  const idx = indiceInicioVivo.value
+  if (idx === -1) return ''
+  const inicio = Math.max(idx - 1, 0)
   return lecturasOrdenadas.value
-    .map((l, i) => {
-      const v = extractor(l) ?? 0
-      const x = n === 1 ? PADDING_LEFT + PLOT_WIDTH / 2 : PADDING_LEFT + (i / (n - 1)) * PLOT_WIDTH
-      const y = PADDING_TOP + PLOT_HEIGHT - (v / max) * PLOT_HEIGHT
-      return `${x.toFixed(1)},${y.toFixed(1)}`
-    })
+    .slice(inicio)
+    .map((l) => puntoXY(l, extractor))
     .join(' ')
 }
 
@@ -178,6 +211,11 @@ const puntosTotal = computed(() => generarPuntosSerie((l) => l.potencia_activa_t
 const puntosR = computed(() => generarPuntosSerie((l) => l.fase_r.net_active_power_W))
 const puntosS = computed(() => generarPuntosSerie((l) => l.fase_s.net_active_power_W))
 const puntosT = computed(() => generarPuntosSerie((l) => l.fase_t.net_active_power_W))
+
+const puntosTotalVivo = computed(() => generarPuntosSerieVivo((l) => l.potencia_activa_total_W))
+const puntosRVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_r.net_active_power_W))
+const puntosSVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_s.net_active_power_W))
+const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_active_power_W))
 
 // Manejo de interacción de cursor / hover para tooltip
 function actualizarHoverPorX(mouseX: number): void {
@@ -196,9 +234,28 @@ function actualizarHoverPorX(mouseX: number): void {
     return
   }
 
+  const { tMin, tMax } = dominioTemporal.value
+  if (tMax <= tMin) {
+    indiceHover.value = 0
+    return
+  }
+
   const ratio = (mouseX - PADDING_LEFT) / PLOT_WIDTH
-  const idx = Math.round(ratio * (n - 1))
-  indiceHover.value = Math.max(0, Math.min(idx, n - 1))
+  const objetivoMs = tMin + ratio * (tMax - tMin)
+
+  // Búsqueda del punto temporalmente más cercano al cursor (no el más cercano por índice):
+  // con escala temporal real, la densidad de puntos ya no es uniforme.
+  let mejorIdx = 0
+  let mejorDiff = Infinity
+  for (let i = 0; i < n; i++) {
+    const ts = new Date(lecturasOrdenadas.value[i]!.registrado_en).getTime()
+    const diff = Math.abs(ts - objetivoMs)
+    if (diff < mejorDiff) {
+      mejorDiff = diff
+      mejorIdx = i
+    }
+  }
+  indiceHover.value = mejorIdx
 }
 
 function alMoverMouse(evento: MouseEvent): void {
@@ -241,23 +298,46 @@ const lecturaActiva = computed(() => {
 })
 
 const posicionHoverX = computed(() => {
-  if (indiceHover.value === null || lecturasOrdenadas.value.length === 0) return 0
-  const n = lecturasOrdenadas.value.length
-  return n === 1
-    ? PADDING_LEFT + PLOT_WIDTH / 2
-    : PADDING_LEFT + (indiceHover.value / (n - 1)) * PLOT_WIDTH
+  if (indiceHover.value === null) return 0
+  const lectura = lecturasOrdenadas.value[indiceHover.value]
+  if (!lectura) return 0
+  return escalarX(new Date(lectura.registrado_en).getTime())
 })
 
 function calcularY(valor: number | null): number {
   const v = valor ?? 0
   return PADDING_TOP + PLOT_HEIGHT - (v / valorMaximo.value) * PLOT_HEIGHT
 }
+
+// Posición del punto pulsante "en vivo": siempre el último punto de la lista ordenada,
+// mostrado sólo cuando hay al menos un punto de origen 'vivo'.
+const ultimaLectura = computed(
+  () => lecturasOrdenadas.value[lecturasOrdenadas.value.length - 1] ?? null,
+)
+const posicionVivoX = computed(() =>
+  ultimaLectura.value ? escalarX(new Date(ultimaLectura.value.registrado_en).getTime()) : 0,
+)
 </script>
 
 <template>
   <div class="flex flex-col gap-2">
     <!-- Leyenda interactiva superior estilo Google Charts (Total activo por defecto, fases on-demand) -->
     <div v-if="tieneDatos" class="flex flex-wrap items-center justify-end gap-2 px-1 text-xs">
+      <!-- Badge "EN VIVO": visible mientras el tramo final del gráfico venga del WebSocket -->
+      <span
+        v-if="hayTramoVivo"
+        data-test="badge-en-vivo"
+        class="mr-auto inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-500"
+      >
+        <span class="relative flex h-2 w-2">
+          <span
+            class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75"
+          ></span>
+          <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        </span>
+        En vivo
+      </span>
+
       <button
         type="button"
         class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
@@ -446,6 +526,69 @@ function calcularY(valor: number | null): number {
           />
         </g>
 
+        <!-- Overlay del tramo "en vivo" (alimentado por WebSocket): línea punteada superpuesta
+             sobre el final de cada serie visible, ancla en el último punto histórico para no
+             dejar un salto visual. -->
+        <g v-if="tieneDatos && hayTramoVivo" data-test="tramo-vivo">
+          <polyline
+            v-if="verFaseR"
+            :points="puntosRVivo"
+            fill="none"
+            stroke="var(--color-dm-fase-r)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-dasharray="4 3"
+          />
+          <polyline
+            v-if="verFaseS"
+            :points="puntosSVivo"
+            fill="none"
+            stroke="var(--color-dm-fase-s)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-dasharray="4 3"
+          />
+          <polyline
+            v-if="verFaseT"
+            :points="puntosTVivo"
+            fill="none"
+            stroke="var(--color-dm-fase-t)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-dasharray="4 3"
+          />
+          <polyline
+            v-if="verTotal"
+            :points="puntosTotalVivo"
+            fill="none"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-dasharray="4 3"
+            class="stroke-dm-primary"
+          />
+
+          <!-- Punto pulsante en el extremo más reciente -->
+          <circle
+            v-if="verTotal && ultimaLectura"
+            :cx="posicionVivoX"
+            :cy="calcularY(ultimaLectura.potencia_activa_total_W)"
+            r="7"
+            class="fill-dm-primary opacity-60 animate-ping"
+          />
+          <circle
+            v-if="verTotal && ultimaLectura"
+            :cx="posicionVivoX"
+            :cy="calcularY(ultimaLectura.potencia_activa_total_W)"
+            r="4"
+            class="fill-dm-primary stroke-dm-bg-0"
+            stroke-width="1.5"
+          />
+        </g>
+
         <!-- Mira vertical y puntos activos al hacer hover -->
         <g v-if="lecturaActiva" class="hover-overlay">
           <!-- Línea vertical crosshair -->
@@ -522,6 +665,9 @@ function calcularY(valor: number | null): number {
       >
         <div class="mb-1.5 border-b border-dm-text-0/10 pb-1 font-bold text-dm-text-0">
           {{ formatearTooltipFecha(lecturaActiva.registrado_en) }}
+          <span v-if="lecturaActiva.origen === 'vivo'" class="font-normal text-emerald-500"
+            >(en vivo)</span
+          >
         </div>
         <div class="space-y-1">
           <div
