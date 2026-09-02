@@ -79,6 +79,38 @@ describe('features/telemetria/components/EnergyChart', () => {
     expect(barras.length).toBe(2)
   })
 
+  it('dibuja el día más antiguo a la izquierda en modo 30d aunque lleguen en orden descendente', () => {
+    const vieja = {
+      ...acumuladoEnergia,
+      id: 1,
+      registrado_en: '2026-08-10T12:00:00Z',
+      net_active_energy_kwh: 10,
+    }
+    const media = {
+      ...acumuladoEnergia,
+      id: 2,
+      registrado_en: '2026-08-20T12:00:00Z',
+      net_active_energy_kwh: 20,
+    }
+    const nueva = {
+      ...acumuladoEnergia,
+      id: 3,
+      registrado_en: '2026-08-30T12:00:00Z',
+      net_active_energy_kwh: 30,
+    }
+
+    const wrapper = mount(EnergyChart, {
+      props: { energias: [nueva, media, vieja], rango: '30d' },
+    })
+
+    const etiquetas = wrapper.findAll('.eje-x text').map((n) => n.text())
+    const formatear = (iso: string) =>
+      new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+
+    expect(etiquetas[0]).toBe(formatear('2026-08-10T12:00:00Z'))
+    expect(etiquetas[etiquetas.length - 1]).toBe(formatear('2026-08-30T12:00:00Z'))
+  })
+
   it('maneja interacción de hover para activar tooltip con la energía consumida', async () => {
     const wrapper = mount(EnergyChart, {
       props: { energias: [acumuladoEnergia] },

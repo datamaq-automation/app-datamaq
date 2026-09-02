@@ -198,4 +198,21 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(ejeX.exists()).toBe(true)
     expect(ejeX.text()).toContain('/')
   })
+
+  it('dibuja la lectura más antigua a la izquierda aunque lleguen en orden descendente', () => {
+    const vieja = { ...lecturaInstantanea, id: 1, registrado_en: '2026-08-17T08:00:00Z' }
+    const media = { ...lecturaInstantanea, id: 2, registrado_en: '2026-08-17T10:00:00Z' }
+    const nueva = { ...lecturaInstantanea, id: 3, registrado_en: '2026-08-17T12:00:00Z' }
+
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [nueva, media, vieja], rangoHoras: 24 },
+    })
+
+    const etiquetas = wrapper.findAll('.eje-x text').map((n) => n.text())
+    const formatear = (iso: string) =>
+      new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+
+    expect(etiquetas[0]).toBe(formatear('2026-08-17T08:00:00Z'))
+    expect(etiquetas[etiquetas.length - 1]).toBe(formatear('2026-08-17T12:00:00Z'))
+  })
 })

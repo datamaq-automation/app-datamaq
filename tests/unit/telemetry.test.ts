@@ -99,6 +99,21 @@ describe('core/services/telemetry', () => {
     })
   })
 
+  it('listarInstantaneas normaliza a orden cronológico ascendente', async () => {
+    const vieja = { ...lecturaInstantanea, id: 1, registrado_en: '2026-08-17T08:00:00Z' }
+    const media = { ...lecturaInstantanea, id: 2, registrado_en: '2026-08-17T10:00:00Z' }
+    const nueva = { ...lecturaInstantanea, id: 3, registrado_en: '2026-08-17T12:00:00Z' }
+    // El backend responde descendente (más reciente primero)
+    getMock.mockResolvedValue({ data: [nueva, media, vieja] })
+
+    const resultado = await listarInstantaneas('dev-1')
+    expect(resultado.map((l) => l.registrado_en)).toEqual([
+      '2026-08-17T08:00:00Z',
+      '2026-08-17T10:00:00Z',
+      '2026-08-17T12:00:00Z',
+    ])
+  })
+
   it('listarEnergias aplica límite y days', async () => {
     getMock.mockResolvedValue({ data: [acumuladoEnergia] })
     await expect(listarEnergias('dev-1', 50, 7)).resolves.toEqual([acumuladoEnergia])
@@ -113,6 +128,21 @@ describe('core/services/telemetry', () => {
     expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
       params: { limit: 100 },
     })
+  })
+
+  it('listarEnergias normaliza a orden cronológico ascendente', async () => {
+    const vieja = { ...acumuladoEnergia, id: 1, registrado_en: '2026-08-17T08:00:00Z' }
+    const media = { ...acumuladoEnergia, id: 2, registrado_en: '2026-08-17T10:00:00Z' }
+    const nueva = { ...acumuladoEnergia, id: 3, registrado_en: '2026-08-17T12:00:00Z' }
+    // El backend responde descendente (más reciente primero)
+    getMock.mockResolvedValue({ data: [nueva, media, vieja] })
+
+    const resultado = await listarEnergias('dev-1')
+    expect(resultado.map((e) => e.registrado_en)).toEqual([
+      '2026-08-17T08:00:00Z',
+      '2026-08-17T10:00:00Z',
+      '2026-08-17T12:00:00Z',
+    ])
   })
 
   it('listarAlertas envía filtros y límite', async () => {
