@@ -36,7 +36,11 @@ const { conectarMock, desconectarMock, reconectarMock } = vi.hoisted(() => ({
   reconectarMock: vi.fn(),
 }))
 
-import { extraerDeviceIdDeTopic, extraerSubtopico } from '@/core/services/websocket'
+import {
+  extraerDeviceIdDeTopic,
+  extraerSubtopico,
+  parsearMensajeInst,
+} from '@/core/services/websocket'
 
 vi.mock('@/core/services/websocket', () => ({
   WebSocketClient: class {
@@ -46,7 +50,7 @@ vi.mock('@/core/services/websocket', () => ({
   },
   extraerDeviceIdDeTopic: vi.fn(),
   extraerSubtopico: vi.fn(),
-  normalizarLecturaInstantanea: vi.fn(),
+  parsearMensajeInst: vi.fn(),
 }))
 
 const listarDispositivosMock = vi.mocked(listarDispositivos)
@@ -57,6 +61,7 @@ const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 const alertasMock = vi.mocked(listarAlertas)
 const extraerSubtopicoMock = vi.mocked(extraerSubtopico)
 const extraerDeviceIdMock = vi.mocked(extraerDeviceIdDeTopic)
+const parsearMensajeInstMock = vi.mocked(parsearMensajeInst)
 
 describe('features/telemetria/composables/useTelemetryDashboard', () => {
   beforeEach(() => {
@@ -73,6 +78,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     reconectarMock.mockReset()
     extraerSubtopicoMock.mockReset()
     extraerDeviceIdMock.mockReset()
+    parsearMensajeInstMock.mockReset()
   })
 
   it('carga dispositivos y selecciona el primero', async () => {
@@ -156,12 +162,13 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
 
   it('procesa mensaje inst y actualiza telemetría en vivo', () => {
     extraerSubtopicoMock.mockReturnValue('inst')
-    extraerDeviceIdMock.mockReturnValue('dev-1')
-    vi.mocked(useTelemetryDashboard)
+    extraerDeviceIdMock.mockReturnValue(null)
+    parsearMensajeInstMock.mockReturnValue({ ok: true, lectura: lecturaInstantanea })
 
     const { conectarEnVivo } = useTelemetryDashboard()
     conectarEnVivo()
     const onMensaje = conectarMock.mock.calls[0]?.[0]
+    expect(typeof onMensaje).toBe('function')
 
     const mensajeInst = {
       topic: 'm/wifi/AA:BB:CC:DD:EE:FF/inst',
@@ -170,7 +177,46 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     }
 
     onMensaje(mensajeInst)
-    expect(onMensaje).toBeDefined()
+    expect(useTelemetriaStore().ultima?.instantanea).toEqual(lecturaInstantanea)
+  })
+
+  it('aplica lectura inst por dispositivo_id del payload aunque el topic no matchee', async () => {
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+    extraerSubtopicoMock.mockReturnValue('inst')
+    extraerDeviceIdMock.mockReturnValue('mac-extranjera')
+    parsearMensajeInstMock.mockReturnValue({
+      ok: true,
+      lectura: { ...lecturaInstantanea, dispositivo_id: 'dev-1' },
+    })
+
+    const { cargarDispositivos, conectarEnVivo } = useTelemetryDashboard()
+    await cargarDispositivos()
+    conectarEnVivo()
+    const onMensaje = conectarMock.mock.calls[0]?.[0]
+
+    onMensaje({
+      topic: 'm/wifi/mac-extranjera/inst',
+      received_at: '2026-08-22T21:18:00.000Z',
+      data: {},
+    })
+    expect(useTelemetriaStore().ultima?.instantanea?.dispositivo_id).toBe('dev-1')
+  })
+
+  it('descarta mensaje inst sin actualizar cuando el parseo falla', () => {
+    extraerSubtopicoMock.mockReturnValue('inst')
+    extraerDeviceIdMock.mockReturnValue('dev-1')
+    parsearMensajeInstMock.mockReturnValue({ ok: false })
+
+    const { conectarEnVivo } = useTelemetryDashboard()
+    conectarEnVivo()
+    const onMensaje = conectarMock.mock.calls[0]?.[0]
+
+    onMensaje({
+      topic: 'm/wifi/AA:BB:CC:DD:EE:FF/inst',
+      received_at: '2026-08-22T21:18:00.000Z',
+      data: {},
+    })
+    expect(useTelemetriaStore().ultima).toBeNull()
   })
 
   it('aísla fallos individuales en cargarHistorico permitiendo que las demás llamadas completen', async () => {
