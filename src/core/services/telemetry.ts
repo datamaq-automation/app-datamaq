@@ -1,8 +1,7 @@
-import { z } from 'zod'
-
 import { httpClient } from '@/core/http/client'
 import { AlertaSchema } from '@/core/schemas/alerta'
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
+import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlanSchema } from '@/core/schemas/plan'
 import { PlantaSchema } from '@/core/schemas/planta'
 import {
@@ -30,29 +29,29 @@ export async function listarPlanes(soloPublicos = false): Promise<Plan[]> {
   const { data } = await httpClient.get<unknown>('/api/planes', {
     params: { solo_publicos: soloPublicos },
   })
-  return z.array(PlanSchema).parse(data)
+  return parsearLista(PlanSchema, data, 'planes')
 }
 
 export async function listarDispositivos(plantaId?: string): Promise<Dispositivo[]> {
   const params = plantaId ? { planta_id: plantaId } : undefined
   const { data } = await httpClient.get<unknown>('/api/dispositivos', { params })
-  return z.array(DispositivoSchema).parse(data)
+  return parsearLista(DispositivoSchema, data, 'dispositivos')
 }
 
 export async function listarPlantas(organizacionId?: string): Promise<Planta[]> {
   const params = organizacionId ? { organizacion_id: organizacionId } : undefined
   const { data } = await httpClient.get<unknown>('/api/plantas', { params })
-  return z.array(PlantaSchema).parse(data)
+  return parsearLista(PlantaSchema, data, 'plantas')
 }
 
 export async function obtenerDispositivo(deviceId: string): Promise<Dispositivo> {
   const { data } = await httpClient.get<unknown>(`/api/dispositivos/${deviceId}`)
-  return DispositivoSchema.parse(data)
+  return parsearSeguro(DispositivoSchema, data, 'dispositivo')
 }
 
 export async function obtenerUltimaTelemetria(deviceId: string): Promise<TelemetriaLatest> {
   const { data } = await httpClient.get<unknown>(`/api/telemetria/latest/${deviceId}`)
-  return TelemetriaLatestSchema.parse(data)
+  return parsearSeguro(TelemetriaLatestSchema, data, 'telemetria/latest')
 }
 
 export async function listarInstantaneas(
@@ -66,7 +65,7 @@ export async function listarInstantaneas(
   const { data } = await httpClient.get<unknown>(`/api/telemetria/instantaneous/${deviceId}`, {
     params,
   })
-  return z.array(LecturaInstantaneaSchema).parse(data)
+  return parsearLista(LecturaInstantaneaSchema, data, 'telemetria/instantaneous')
 }
 
 export async function listarEnergias(
@@ -80,7 +79,7 @@ export async function listarEnergias(
   const { data } = await httpClient.get<unknown>(`/api/telemetria/energy/${deviceId}`, {
     params,
   })
-  return z.array(AcumuladoEnergiaSchema).parse(data)
+  return parsearLista(AcumuladoEnergiaSchema, data, 'telemetria/energy')
 }
 
 export interface OpcionesListarAlertas {
@@ -95,7 +94,7 @@ export async function listarAlertas(opciones?: OpcionesListarAlertas): Promise<A
   if (opciones?.soloAbiertas !== undefined) params['solo_abiertas'] = opciones.soloAbiertas
   params['limit'] = Math.min(opciones?.limit ?? LIMIT_ALERTAS_DEFAULT, LIMIT_ALERTAS_MAX)
   const { data } = await httpClient.get<unknown>('/api/alertas', { params })
-  return z.array(AlertaSchema).parse(data)
+  return parsearLista(AlertaSchema, data, 'alertas')
 }
 
 export async function resolverAlerta(alertaId: number, observaciones?: string): Promise<Alerta> {
@@ -103,7 +102,7 @@ export async function resolverAlerta(alertaId: number, observaciones?: string): 
     observaciones !== undefined
       ? await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`, { observaciones })
       : await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`)
-  return AlertaSchema.parse(data)
+  return parsearSeguro(AlertaSchema, data, 'alerta/resolver')
 }
 
 export async function actualizarDispositivo(
@@ -111,5 +110,5 @@ export async function actualizarDispositivo(
   cambios: Partial<Dispositivo>,
 ): Promise<Dispositivo> {
   const { data } = await httpClient.patch<unknown>(`/api/dispositivos/${deviceId}`, cambios)
-  return DispositivoSchema.parse(data)
+  return parsearSeguro(DispositivoSchema, data, 'dispositivo/actualizar')
 }

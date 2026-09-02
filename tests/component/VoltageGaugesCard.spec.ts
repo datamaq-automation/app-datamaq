@@ -28,7 +28,7 @@ describe('VoltageGaugesCard', () => {
     expect(valorT.text()).toBe('223.9 V')
   })
 
-  it('calcula y muestra el voltaje promedio trifásico y el desbalance', () => {
+  it('muestra el promedio trifásico y no estima el desbalance sin dato del backend', () => {
     const wrapper = mount(VoltageGaugesCard, {
       props: {
         instantanea: lecturaInstantanea,
@@ -40,9 +40,10 @@ describe('VoltageGaugesCard', () => {
     expect(promedio.exists()).toBe(true)
     expect(promedio.text()).toBe('223.1 V')
 
+    // El VUR lo calcula el backend; sin `desbalance_tension_porcentaje` la SPA se abstiene.
     const desbalance = wrapper.find('[data-test="desbalance-voltaje"]')
     expect(desbalance.exists()).toBe(true)
-    expect(desbalance.text()).toContain('%')
+    expect(desbalance.text()).toBe('—')
   })
 
   it('usa desbalance_tension_porcentaje provisto directamente por el backend si está presente', () => {

@@ -168,23 +168,9 @@ const promedioTrifasico = computed(() => {
   return suma / valores.length
 })
 
-const desbalanceTrifasico = computed(() => {
-  // 1. Si el backend provee desbalance_tension_porcentaje calculado nativamente, usarlo
-  if (
-    props.instantanea?.desbalance_tension_porcentaje !== undefined &&
-    props.instantanea.desbalance_tension_porcentaje !== null
-  ) {
-    return props.instantanea.desbalance_tension_porcentaje
-  }
-
-  // 2. Fallback de cálculo en tiempo real en la SPA
-  const prom = promedioTrifasico.value
-  const valores = fases.value.map((f) => f.voltaje).filter((v): v is number => v !== null)
-  if (prom === null || valores.length < 3) return null
-
-  const maxDesviacion = Math.max(...valores.map((v) => Math.abs(v - prom)))
-  return (maxDesviacion / prom) * 100
-})
+// VUR calculado por el backend (SSOT). Sin dato del backend no se estima acá: el desbalance
+// medido sobre tensiones parciales o carga despreciable no describe la instalación.
+const desbalanceTrifasico = computed(() => props.instantanea?.desbalance_tension_porcentaje ?? null)
 
 const estadoDesbalance = computed(() => {
   const vur = desbalanceTrifasico.value

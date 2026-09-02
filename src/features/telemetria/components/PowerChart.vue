@@ -127,6 +127,7 @@ function formatearEjeX(isoString?: string): string {
   if (!isoString) return ''
   try {
     const d = new Date(isoString)
+    if (Number.isNaN(d.getTime())) return ''
     if (rangoActivo.value > 24) {
       return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
     }
@@ -140,6 +141,7 @@ function formatearTooltipFecha(isoString?: string): string {
   if (!isoString) return ''
   try {
     const d = new Date(isoString)
+    if (Number.isNaN(d.getTime())) return ''
     if (rangoActivo.value > 24) {
       const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
       const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })

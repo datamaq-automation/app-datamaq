@@ -4,7 +4,6 @@ import { computed } from 'vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import {
-  calcularCompensacionReactiva,
   formatearFactorPotencia,
   formatearFecha,
   formatearPotencia,
@@ -38,6 +37,9 @@ const estadoFp = computed(() => {
         return 'advertencia'
       case 'PENALIZADO':
         return 'critico'
+      case 'SIN_DATOS':
+        // Abstención explícita del backend: sin medición no hay veredicto, se oculta el badge.
+        return 'vacio'
     }
   }
   const fp = props.instantanea?.factor_potencia_total
@@ -47,20 +49,20 @@ const estadoFp = computed(() => {
   return 'critico'
 })
 
+/**
+ * Dimensionamiento de compensación: se muestra únicamente lo que dimensionó el backend.
+ * Si el backend se abstiene (potencia activa por debajo de su umbral), no se estima nada acá:
+ * recomendar un banco de capacitores sobre una carga en standby es peor que no decir nada.
+ */
 const compensacionTexto = computed(() => {
-  if (analitica.value?.requiere_compensacion) {
-    if (analitica.value.banco_sugerido_kvar !== null) {
-      return `Banco: ${formatearPotenciaReactiva(analitica.value.banco_sugerido_kvar * 1000)}`
-    }
-    if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
-      return `Comp. Qc: ${formatearPotenciaReactiva(analitica.value.potencia_reactiva_a_compensar_kvar * 1000)}`
-    }
+  if (!analitica.value?.requiere_compensacion) return null
+  if (analitica.value.banco_sugerido_kvar !== null) {
+    return `Banco: ${formatearPotenciaReactiva(analitica.value.banco_sugerido_kvar * 1000)}`
   }
-  const varCalculado = calcularCompensacionReactiva(
-    props.instantanea?.potencia_activa_total_W ?? null,
-    props.instantanea?.factor_potencia_total ?? null,
-  )
-  return varCalculado > 0 ? `Comp. Qc: ${formatearPotenciaReactiva(varCalculado)}` : null
+  if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
+    return `Comp. Qc: ${formatearPotenciaReactiva(analitica.value.potencia_reactiva_a_compensar_kvar * 1000)}`
+  }
+  return null
 })
 </script>
 

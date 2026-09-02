@@ -23,6 +23,17 @@ export const analiticaValida: AnaliticaCalidadEnergia = {
   estado_fp: 'PENALIZADO',
   estado_tension: 'NORMAL',
 }
+/** Analítica del backend cuando se abstiene: carga por debajo de los umbrales de medición. */
+export const analiticaSinDatos: AnaliticaCalidadEnergia = {
+  requiere_compensacion: false,
+  potencia_reactiva_a_compensar_kvar: null,
+  banco_sugerido_kvar: null,
+  penalizacion_estimada_ars: null,
+  desbalance_tension_porcentaje: 0.28,
+  desbalance_corriente_porcentaje: null,
+  estado_fp: 'SIN_DATOS',
+  estado_tension: 'SIN_DATOS',
+}
 
 export const planValido: Plan = {
   id: 'plan-1',

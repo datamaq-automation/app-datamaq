@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
 import {
+  GUION,
   formatearAmperaje,
   formatearFactorPotencia,
   formatearMonedaARS,
@@ -31,15 +32,9 @@ const analitica = computed(
   () => telemetria.value?.analitica ?? alimentador.value?.telemetria_en_vivo?.analitica ?? null,
 )
 
-const potenciaAparenteVA = computed(() => {
-  if (!telemetria.value) return null
-  if (telemetria.value.potencia_aparente_total_VA !== null) {
-    return telemetria.value.potencia_aparente_total_VA
-  }
-  const p = telemetria.value.potencia_activa_total_W ?? 0
-  const q = telemetria.value.potencia_reactiva_total_VAR ?? 0
-  return Math.sqrt(p * p + q * q)
-})
+// El backend define S = V·I (incluye potencia de distorsión). Derivarla acá con hypot(P,Q)
+// daría un número distinto y sistemáticamente optimista, así que no se deriva.
+const potenciaAparenteVA = computed(() => telemetria.value?.potencia_aparente_total_VA ?? null)
 
 const corrientes = computed(() => {
   if (!telemetria.value) return []
@@ -59,37 +54,23 @@ const porcentajeCargaAlim = computed(() => {
   return (corrientePromedioA.value / alimentador.value.calibre_in_A) * 100
 })
 
-const desbalanceCorrientesPorcentaje = computed(() => {
-  if (
-    analitica.value?.desbalance_corriente_porcentaje !== null &&
-    analitica.value?.desbalance_corriente_porcentaje !== undefined
-  ) {
-    return analitica.value.desbalance_corriente_porcentaje
-  }
-  if (corrientes.value.length < 2 || !corrientePromedioA.value || corrientePromedioA.value === 0) {
-    return null
-  }
-  const maxDesviacion = Math.max(
-    ...corrientes.value.map((c) => Math.abs(c - (corrientePromedioA.value ?? 0))),
-  )
-  return (maxDesviacion / corrientePromedioA.value) * 100
-})
+// El backend devuelve `null` bajo carga despreciable: sin corriente el desbalance no es 0%,
+// es no medible. Calcularlo acá reintroduciría los porcentajes absurdos que ya se descartaron.
+const desbalanceCorrientesPorcentaje = computed(
+  () => analitica.value?.desbalance_corriente_porcentaje ?? null,
+)
 
+// Dimensionamiento delegado al backend (regla Thin Client de docs/contratos-api.md §1).
+// Si se abstiene por potencia insuficiente, acá no se estima nada.
 const compensacionReactivaRequeridaVAR = computed(() => {
-  if (analitica.value?.requiere_compensacion) {
-    if (analitica.value.banco_sugerido_kvar !== null) {
-      return analitica.value.banco_sugerido_kvar * 1000
-    }
-    if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
-      return analitica.value.potencia_reactiva_a_compensar_kvar * 1000
-    }
+  if (!analitica.value?.requiere_compensacion) return null
+  if (analitica.value.banco_sugerido_kvar !== null) {
+    return analitica.value.banco_sugerido_kvar * 1000
   }
-  const p = telemetria.value?.potencia_activa_total_W
-  const fp = telemetria.value?.factor_potencia_total
-  if (!p || p <= 0 || !fp || fp >= 0.95 || fp <= 0) return null
-  const phiActual = Math.acos(Math.min(fp, 1))
-  const phiObjetivo = Math.acos(0.95)
-  return Math.max(0, p * (Math.tan(phiActual) - Math.tan(phiObjetivo)))
+  if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
+    return analitica.value.potencia_reactiva_a_compensar_kvar * 1000
+  }
+  return null
 })
 </script>
 
@@ -182,7 +163,7 @@ const compensacionReactivaRequeridaVAR = computed(() => {
             {{
               telemetria.potencia_activa_total_W !== null
                 ? formatearPotencia(telemetria.potencia_activa_total_W)
-                : '--'
+                : GUION
             }}
           </p>
         </div>
@@ -193,7 +174,7 @@ const compensacionReactivaRequeridaVAR = computed(() => {
             {{
               telemetria.potencia_reactiva_total_VAR !== null
                 ? `${(telemetria.potencia_reactiva_total_VAR / 1000).toFixed(1)} kVAR`
-                : '--'
+                : GUION
             }}
           </p>
         </div>
@@ -203,13 +184,17 @@ const compensacionReactivaRequeridaVAR = computed(() => {
           <p
             class="font-mono text-sm font-bold"
             :class="
-              (telemetria.factor_potencia_total ?? 1) < 0.95 ? 'text-amber-400' : 'text-emerald-400'
+              telemetria.factor_potencia_total === null
+                ? 'text-dm-text-muted'
+                : telemetria.factor_potencia_total < 0.95
+                  ? 'text-amber-400'
+                  : 'text-emerald-400'
             "
           >
             {{
               telemetria.factor_potencia_total !== null
                 ? formatearFactorPotencia(telemetria.factor_potencia_total)
-                : '--'
+                : GUION
             }}
           </p>
         </div>
@@ -218,7 +203,7 @@ const compensacionReactivaRequeridaVAR = computed(() => {
           <span class="text-[10px] text-dm-text-muted">Potencia Aparente</span>
           <p class="font-mono text-sm font-bold text-sky-400">
             {{
-              potenciaAparenteVA !== null ? `${(potenciaAparenteVA / 1000).toFixed(1)} kVA` : '--'
+              potenciaAparenteVA !== null ? `${(potenciaAparenteVA / 1000).toFixed(1)} kVA` : GUION
             }}
           </p>
         </div>
@@ -233,7 +218,7 @@ const compensacionReactivaRequeridaVAR = computed(() => {
                 : 'text-dm-text-0'
             "
           >
-            {{ porcentajeCargaAlim !== null ? `${porcentajeCargaAlim.toFixed(1)}%` : '--' }}
+            {{ porcentajeCargaAlim !== null ? `${porcentajeCargaAlim.toFixed(1)}%` : GUION }}
           </p>
         </div>
 
@@ -250,7 +235,7 @@ const compensacionReactivaRequeridaVAR = computed(() => {
             {{
               desbalanceCorrientesPorcentaje !== null
                 ? `${desbalanceCorrientesPorcentaje.toFixed(1)}%`
-                : '--'
+                : GUION
             }}
           </p>
         </div>
@@ -307,15 +292,17 @@ const compensacionReactivaRequeridaVAR = computed(() => {
             <div class="flex items-center gap-2">
               <span class="font-bold text-dm-primary">Fase {{ nombre }}</span>
               <span class="text-dm-text-muted">{{
-                fase.voltage_V !== null ? formatearTension(fase.voltage_V) : '--'
+                fase.voltage_V !== null ? formatearTension(fase.voltage_V) : GUION
               }}</span>
             </div>
             <div class="flex items-center gap-3">
               <span class="text-dm-text-0">{{
-                fase.current_A !== null ? formatearAmperaje(fase.current_A) : '--'
+                fase.current_A !== null ? formatearAmperaje(fase.current_A) : GUION
               }}</span>
               <span class="font-semibold text-emerald-400">{{
-                fase.net_active_power_W !== null ? formatearPotencia(fase.net_active_power_W) : '--'
+                fase.net_active_power_W !== null
+                  ? formatearPotencia(fase.net_active_power_W)
+                  : GUION
               }}</span>
             </div>
           </div>

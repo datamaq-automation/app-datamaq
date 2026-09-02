@@ -164,8 +164,22 @@ describe('core/services/telemetry', () => {
     })
   })
 
-  it('lanza ApiError de Zod ante payload inválido', async () => {
-    getMock.mockResolvedValue({ data: [{ id: 'no-numero' }] })
-    await expect(listarDispositivos()).rejects.toThrow()
+  it('descarta los ítems inválidos de una lista y conserva los válidos', async () => {
+    getMock.mockResolvedValue({ data: [{ id: 'no-numero' }, dispositivoValido] })
+    await expect(listarDispositivos()).resolves.toEqual([dispositivoValido])
+  })
+
+  it('lanza un error legible —no el volcado de Zod— cuando la respuesta no es una lista', async () => {
+    getMock.mockResolvedValue({ data: { total: 0 } })
+    await expect(listarDispositivos()).rejects.toThrow(
+      'Respuesta inesperada del backend (dispositivos)',
+    )
+  })
+
+  it('lanza un error legible cuando el DTO de latest es inválido', async () => {
+    getMock.mockResolvedValue({ data: { device_id: 42 } })
+    await expect(obtenerUltimaTelemetria('dev-1')).rejects.toThrow(
+      'Respuesta inesperada del backend (telemetria/latest)',
+    )
   })
 })

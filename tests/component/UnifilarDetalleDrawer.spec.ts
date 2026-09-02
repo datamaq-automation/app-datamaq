@@ -6,6 +6,7 @@ import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
 import {
+  analiticaSinDatos,
   analiticaValida,
   dispositivoValido,
   lecturaInstantanea,
@@ -99,5 +100,34 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     const wrapper = mount(UnifilarDetalleDrawer)
     expect(wrapper.text()).toContain('50.00 kVAR')
     expect(wrapper.text()).toContain('1.5%')
+  })
+
+  it('se abstiene igual que el backend cuando la analítica viene sin datos', () => {
+    const dispStore = useDispositivosStore()
+    const telemStore = useTelemetriaStore()
+    const unifilarStore = useUnifilarStore()
+
+    dispStore.catalogo = [dispositivoValido]
+    dispStore.seleccionadoId = dispositivoValido.id
+    telemStore.ultima = {
+      ...telemetriaLatest,
+      instantanea: {
+        ...lecturaInstantanea,
+        potencia_aparente_total_VA: null,
+        factor_potencia_total: 0.65,
+        analitica: analiticaSinDatos,
+      },
+    }
+
+    unifilarStore.seleccionarNodo('alim-01')
+
+    const wrapper = mount(UnifilarDetalleDrawer)
+    // Sin dimensionamiento del backend no se sugiere ningún banco de capacitores,
+    // aunque el FP medido (0.65) esté muy por debajo de 0.95.
+    expect(wrapper.find('[data-test="badge-compensacion-unifilar"]').exists()).toBe(false)
+    // Sin desbalance medible no se inventa un porcentaje (antes salía un 170% absurdo)
+    // y sin S del backend no se deriva con hypot(P,Q).
+    expect(wrapper.text()).toContain('Desbalance (IEC)—')
+    expect(wrapper.text()).toContain('Potencia Aparente—')
   })
 })

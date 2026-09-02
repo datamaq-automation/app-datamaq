@@ -21,6 +21,7 @@ import { MensajeWSSchema } from '@/core/schemas/websocket'
 import {
   acumuladoEnergia,
   alertaValida,
+  analiticaSinDatos,
   analiticaValida,
   dispositivoValido,
   faseR,
@@ -156,16 +157,32 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 
-  it('AnaliticaCalidadEnergiaSchema valida DTO de analítica del backend y rechaza estados inválidos', () => {
+  it('AnaliticaCalidadEnergiaSchema valida el DTO de analítica del backend', () => {
     expect(AnaliticaCalidadEnergiaSchema.parse(analiticaValida)).toEqual(analiticaValida)
     expect(EstadoFactorPotenciaSchema.parse('OPTIMO')).toBe('OPTIMO')
     expect(EstadoFactorPotenciaSchema.parse('ADVERTENCIA')).toBe('ADVERTENCIA')
     expect(EstadoFactorPotenciaSchema.parse('PENALIZADO')).toBe('PENALIZADO')
-    expect(() => EstadoFactorPotenciaSchema.parse('DESCONOCIDO')).toThrow()
 
     expect(EstadoTensionSchema.parse('NORMAL')).toBe('NORMAL')
     expect(EstadoTensionSchema.parse('SUBTENSION')).toBe('SUBTENSION')
     expect(EstadoTensionSchema.parse('SOBRETENSION')).toBe('SOBRETENSION')
-    expect(() => EstadoTensionSchema.parse('ALERTA')).toThrow()
+  })
+
+  it('acepta SIN_DATOS: la abstención explícita del backend cuando no hay medición', () => {
+    expect(AnaliticaCalidadEnergiaSchema.parse(analiticaSinDatos)).toEqual(analiticaSinDatos)
+    expect(EstadoFactorPotenciaSchema.parse('SIN_DATOS')).toBe('SIN_DATOS')
+    expect(EstadoTensionSchema.parse('SIN_DATOS')).toBe('SIN_DATOS')
+  })
+
+  it('degrada estados desconocidos a SIN_DATOS en vez de tumbar la lectura completa', () => {
+    expect(EstadoFactorPotenciaSchema.parse('FUTURO_DESCONOCIDO')).toBe('SIN_DATOS')
+    expect(EstadoTensionSchema.parse('ALERTA')).toBe('SIN_DATOS')
+
+    // Lo importante: la lectura entera sigue parseando, no solo el enum.
+    const conEstadoFuturo = { ...analiticaValida, estado_fp: 'FUTURO_DESCONOCIDO' }
+    expect(AnaliticaCalidadEnergiaSchema.parse(conEstadoFuturo)).toEqual({
+      ...analiticaValida,
+      estado_fp: 'SIN_DATOS',
+    })
   })
 })

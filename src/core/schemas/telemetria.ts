@@ -1,9 +1,29 @@
 import { z } from 'zod'
 
+import { logWarn } from '@/shared/utils/logger'
+
 const numeroNullable = z.number().nullable()
 
-export const EstadoFactorPotenciaSchema = z.enum(['OPTIMO', 'ADVERTENCIA', 'PENALIZADO'])
-export const EstadoTensionSchema = z.enum(['NORMAL', 'SUBTENSION', 'SOBRETENSION'])
+/**
+ * Estados de calidad de energía del backend.
+ *
+ * `SIN_DATOS` es la abstención explícita: el backend no midió el valor y no emite veredicto.
+ * El `.catch()` degrada cualquier estado futuro desconocido a `SIN_DATOS` en vez de tumbar el
+ * parseo de toda la lectura, y deja rastro en consola para detectar la deriva de contrato.
+ */
+export const EstadoFactorPotenciaSchema = z
+  .enum(['OPTIMO', 'ADVERTENCIA', 'PENALIZADO', 'SIN_DATOS'])
+  .catch((ctx) => {
+    logWarn('contrato:estado_fp_desconocido', { valor: ctx.input })
+    return 'SIN_DATOS'
+  })
+
+export const EstadoTensionSchema = z
+  .enum(['NORMAL', 'SUBTENSION', 'SOBRETENSION', 'SIN_DATOS'])
+  .catch((ctx) => {
+    logWarn('contrato:estado_tension_desconocido', { valor: ctx.input })
+    return 'SIN_DATOS'
+  })
 
 export const AnaliticaCalidadEnergiaSchema = z.object({
   requiere_compensacion: z.boolean(),

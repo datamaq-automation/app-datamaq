@@ -133,7 +133,9 @@ async function resolverAlerta(id: number): Promise<void> {
 
     <!-- Banner de Auditoría Financiera / Penalización por Reactiva del Backend -->
     <div
-      v-if="analiticaActiva?.requiere_compensacion"
+      v-if="
+        analiticaActiva?.requiere_compensacion && analiticaActiva.penalizacion_estimada_ars !== null
+      "
       data-test="banner-penalizacion-reactiva"
       class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 sm:p-4 text-xs sm:text-sm text-amber-300"
     >
@@ -149,10 +151,11 @@ async function resolverAlerta(id: number): Promise<void> {
             / mes.
           </span>
           <span
-            v-if="analiticaActiva.banco_sugerido_kvar"
+            v-if="analiticaActiva.banco_sugerido_kvar !== null"
             class="block sm:inline sm:ml-1 text-[11px] text-amber-300/80"
           >
-            (Banco de capacitores sugerido: {{ analiticaActiva.banco_sugerido_kvar }} kVAr).
+            (Banco de capacitores sugerido:
+            {{ analiticaActiva.banco_sugerido_kvar.toFixed(2) }} kVAr).
           </span>
         </div>
       </div>

@@ -287,7 +287,13 @@ const esSobrecarga = computed(() => {
             font-size="10.5"
             font-weight="bold"
             class="font-mono select-none"
-            :class="(factorPotencia ?? 1) < 0.95 ? 'fill-amber-400' : 'fill-emerald-400'"
+            :class="
+              factorPotencia === null
+                ? 'fill-dm-text-muted'
+                : factorPotencia < 0.95
+                  ? 'fill-amber-400'
+                  : 'fill-emerald-400'
+            "
           >
             FP: {{ factorPotencia !== null ? formatearFactorPotencia(factorPotencia) : '--' }}
           </text>

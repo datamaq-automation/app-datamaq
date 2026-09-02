@@ -2,8 +2,8 @@
 
 > **Documento:** `docs/contratos-api.md`  
 > **Estado:** Vigente / Fuente Única de la Verdad (SSOT)  
-> **Versión del Sistema:** v1.7.0  
-> **Fecha:** 2026-08-23  
+> **Versión del Sistema:** v1.8.0  
+> **Fecha:** 2026-09-01  
 > **Autor:** DataMaq — Dirección de Ingeniería y Arquitectura
 
 ---
@@ -119,6 +119,52 @@ Retorna la última medición instantánea, acumulados de energía y el bloque an
 }
 ```
 
+#### 3.1.1 Semántica de abstención (v1.8.0)
+
+El backend **se abstiene** en vez de emitir un veredicto sobre datos que no midió. La SPA
+refleja esa abstención tal cual: muestra `—` u oculta el indicador. **No recalcula nada
+localmente** (regla Thin Client, §1.1).
+
+| Campo                                                                                    | Condición                     | Valor       |
+| :--------------------------------------------------------------------------------------- | :---------------------------- | :---------- |
+| `potencia_reactiva_a_compensar_kvar`, `banco_sugerido_kvar`, `penalizacion_estimada_ars` | Potencia activa < **500 W**   | `null`      |
+| `desbalance_corriente_porcentaje`                                                        | Corriente promedio < **5 A**  | `null`      |
+| `estado_fp`                                                                              | Sin factor de potencia medido | `SIN_DATOS` |
+| `estado_tension`                                                                         | Sin tensión medida            | `SIN_DATOS` |
+
+**Enums vigentes:**
+
+```
+EstadoFactorPotencia: OPTIMO | ADVERTENCIA | PENALIZADO | SIN_DATOS
+EstadoTension:        NORMAL | SUBTENSION  | SOBRETENSION | SIN_DATOS
+```
+
+`SIN_DATOS` se renderiza en estado **neutro** (gris, badge oculto): es ausencia de dato, no un
+veredicto. Los schemas Zod de la SPA degradan a `SIN_DATOS` cualquier valor futuro desconocido
+(`.catch()` en `src/core/schemas/telemetria.ts`) en vez de tumbar el parseo de toda la lectura.
+
+#### 3.1.2 Potencia aparente: `S = V·I`
+
+El backend calcula la potencia aparente como **`S = V_rms · I_rms`**, no como `hypot(P,Q)`. La
+diferencia es la potencia de distorsión, sustancial en cargas conmutadas: para
+`V=227.7, I=0.9, P=147, Q=-51`, `hypot(P,Q)` da `S=155.6` (FP 0.94) mientras `V·I` da `S=204.93`
+(FP 0.72). Como `V·I ≥ hypot(P,Q)`, en los gráficos históricos **S sube y FP baja**; se ejecutó
+un backfill del histórico, así que no debería haber un escalón en la fecha de despliegue.
+
+`net_apparent_power_VA` y `power_factor` **ya no llegan en `null`** en `/latest` ni en
+`granularity=raw` (antes la ingesta no los derivaba del formato compacto del firmware).
+
+#### 3.1.3 Timestamps
+
+Todos los campos datetime terminan en **`Z`** (`"2026-09-01T23:20:00Z"`). Antes se emitían sin
+offset, y JavaScript los interpretaba como hora local: las lecturas se mostraban con **3 horas
+de corrimiento** (el offset de Argentina). La SPA no aplica —ni debe aplicar— ninguna corrección
+horaria propia; `new Date(iso)` más `toLocaleString('es-AR')` ya rinde el instante correcto.
+
+> [!WARNING]
+> El arreglo se percibe como regresión: las lecturas aparecen «tres horas antes» de lo que la
+> gente venía viendo. Lo que se veía antes estaba mal.
+
 ### 3.2 `GET /api/telemetria/instantaneous/{device_id}`
 
 Series temporales para el gráfico de potencias (`PowerChart.vue`).
@@ -182,20 +228,62 @@ Marca una alerta activa como resuelta por el operador.
 
 Canal de streaming para actualización instantánea de magnitudes eléctricas por dispositivo.
 
-- **Payload Crudo Ingerido:**
+El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.split('/')[3]`
+(`inst`, `acc`, `energyio`, `status`, `event`); el `device_id` (MAC), de `[2]`.
+
+- **Envoltorio + payload crudo del firmware (formato compacto real):**
+
   ```json
   {
-    "topic": "datamaq/planta-1/001122334401/inst",
-    "payload": {
-      "v_r": 224.2,
-      "v_s": 223.1,
-      "v_t": 225.0,
-      "i_r": 45.1,
-      "i_s": 44.7,
-      "i_t": 46.2,
-      "p_w": 28450.0,
-      "q_var": 3580.0,
-      "pf": 0.98
-    }
+    "topic": "m/wifi/AA:BB:CC:DD:EE:FF/inst",
+    "data": {
+      "f": [
+        { "n": "R", "v": 227.7, "i": 0.9, "p": 147.0, "q": -51.0 },
+        { "n": "S", "v": 228.1, "i": 0.02, "p": 1.0, "q": 0.0 },
+        { "n": "T", "v": 227.4, "i": 0.03, "p": 2.0, "q": 0.0 }
+      ]
+    },
+    "received_at": "2026-09-01T23:20:00Z"
   }
   ```
+
+> [!IMPORTANT]
+> **`data` es el payload MQTT crudo, no un DTO.** Difiere del REST en todo: claves compactas
+> (`f`/`n`/`v`/`i`/`p`/`q`) contra el DTO normalizado (`voltage_V`, `net_active_power_W`,
+> `analitica`, …). Lo normaliza `src/core/services/websocket.ts`, que es la única razón por la
+> que la SPA mantiene dos parsers para el mismo dato.
+>
+> El canal `inst` **nunca trae potencia aparente, factor de potencia ni analítica**. Los tópicos
+> de alertas sí publican el DTO (`AlertaSchema.safeParse`); `inst` debería hacer lo mismo — ver
+> §7, punto 2.
+
+---
+
+## 7. Deuda de contrato abierta
+
+Detectada en la revisión de v1.8.0 y **sin resolver**. Afecta al consumo desde la SPA; se decide
+en conjunto con el equipo de `datamaq-telemetry`.
+
+1. **`analitica` viene duplicada** en `/api/telemetria/latest/{id}`: en `instantanea.analitica`
+   y en la raíz, con contenido idéntico. Hay que elegir la canónica y deprecar la otra.
+   Del lado SPA hay que alinear a la vez: `LatestReadingCard.vue:29` lee **solo** la anidada,
+   mientras `DashboardView.vue:28-29` prefiere la de la raíz. Hoy da igual porque coinciden.
+
+2. **El WebSocket y REST no hablan el mismo idioma** (ver §6.1). Agravante propio de la SPA:
+   `aplicarMensajeEnVivo` (`src/features/telemetria/stores/telemetria.ts`) reconstruye `ultima`
+   **descartando `analitica`**. Con el contrato v1.8.0 esto se volvió visible: el REST trae
+   FP 0.65 y a los segundos el mensaje en vivo lo apaga a `—`. Es el argumento concreto para
+   que `inst` publique el DTO normalizado.
+
+3. **Enums sin validar en otros DTOs**, el mismo defecto que tenía `estado_fp`: `severidad` y
+   `tipo_alerta` en `AlertaResponseDTO`, `estado` y `tipo_instalacion` en `DispositivoResponseDTO`,
+   `tipo` en `NodoUnifilarDTO`. Todos declarados `str` / `z.string()`. Bloqueante para cerrarlos:
+   backend y fixtures **no coinciden hoy** en la caja (`'WARNING'`/`'BAJO_FACTOR_POTENCIA'` contra
+   `'alta'`/`'factor_potencia'`); hay que fijar el canon antes de tipar.
+
+4. **`fases_con_ti` es un CSV dentro de un string** (`"R,S,T"`) en vez de una lista tipada.
+
+5. **Un payload monofásico se replica en las tres fases.** Si el mensaje no trae la estructura
+   `f:[...]`, la misma fase se copia en R, S y T, produciendo un trifásico perfectamente
+   balanceado ficticio (VUR 0, IUR 0, neutro 0): falso negativo sistemático de las alertas de
+   desbalance.

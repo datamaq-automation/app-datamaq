@@ -2,7 +2,12 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
-import { acumuladoEnergia, analiticaValida, lecturaInstantanea } from '../fixtures'
+import {
+  acumuladoEnergia,
+  analiticaSinDatos,
+  analiticaValida,
+  lecturaInstantanea,
+} from '../fixtures'
 
 describe('features/telemetria/components/LatestReadingCard', () => {
   it('muestra placeholders con datos nulos y guiones en KPIs de potencia trifásica y tabla', () => {
@@ -120,7 +125,8 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="factor-potencia-T"]').text()).toBe('0.99')
   })
 
-  it('renderiza sugerencia de compensación reactiva Qc cuando FP < 0.95', () => {
+  it('no sugiere compensación reactiva por su cuenta cuando el backend no la dimensionó', () => {
+    // FP bajo pero sin analítica: el dimensionamiento es del backend, la SPA no lo estima.
     const lecturaBajoFp = {
       ...lecturaInstantanea,
       potencia_activa_total_W: 100_000,
@@ -132,9 +138,34 @@ describe('features/telemetria/components/LatestReadingCard', () => {
         energia: acumuladoEnergia,
       },
     })
-    const badgeQc = wrapper.find('[data-test="badge-compensacion-reactiva"]')
-    expect(badgeQc.exists()).toBe(true)
-    expect(badgeQc.text()).toContain('42.13 kVAR')
+    expect(wrapper.find('[data-test="badge-compensacion-reactiva"]').exists()).toBe(false)
+  })
+
+  it('oculta el badge de compensación cuando el backend se abstiene por carga insuficiente', () => {
+    const lecturaSinDatos = {
+      ...lecturaInstantanea,
+      factor_potencia_total: 0.65,
+      analitica: analiticaSinDatos,
+    }
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaSinDatos, energia: acumuladoEnergia },
+    })
+    expect(wrapper.find('[data-test="badge-compensacion-reactiva"]').exists()).toBe(false)
+  })
+
+  it('con estado_fp SIN_DATOS no emite veredicto: ni ÓPTIMO ni PENALIZA', () => {
+    const lecturaSinDatos = {
+      ...lecturaInstantanea,
+      factor_potencia_total: null,
+      analitica: analiticaSinDatos,
+    }
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaSinDatos, energia: acumuladoEnergia },
+    })
+    expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('—')
+    expect(wrapper.text()).not.toContain('ÓPTIMO')
+    expect(wrapper.text()).not.toContain('PENALIZA')
+    expect(wrapper.text()).not.toContain('ALERTA')
   })
 
   it('renderiza estado PENALIZA y banco sugerido directamente desde analitica del backend', () => {
