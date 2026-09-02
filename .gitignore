@@ -22,3 +22,4 @@ playwright/.cache/
 *.log
 .DS_Store
 .aider*
+*.timestamp-*.mjs
