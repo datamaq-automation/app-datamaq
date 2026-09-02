@@ -178,13 +178,36 @@ Series temporales para el gráfico de potencias (`PowerChart.vue`).
 
 ### 3.3 `GET /api/telemetria/energy/{device_id}`
 
-Series temporales para el gráfico de energía acumulada (`EnergyChart.vue`).
+Series temporales para el gráfico de energía acumulada y consumo por periodo (`EnergyChart.vue`).
 
-- **Query Params:** `days=7|30|365`, `limit=500`.
+- **Query Params:**
+  - `limit`: `int (<=1000)`, default `100` (solo aplica a `granularity=raw`).
+  - `days`: `int | null` (aplica a `raw` y `day|month`).
+  - `granularity`: `raw | day | month` (default `raw`).
+  - `timezone`: `str` (IANA, default `America/Argentina/Buenos_Aires`, aplica a `day|month`).
 
-> [!NOTE]
-> Mismo contrato de orden que 3.2: respuesta descendente por `registrado_en`, normalizada a
-> ascendente en `listarEnergias` y en `EnergyChart.vue`.
+#### Modo crudo (`granularity=raw`)
+
+Retorna `AcumuladoEnergiaDTO[]` en orden descendente (la SPA lo normaliza a ascendente).
+
+#### Modo agregado (`granularity=day|month`)
+
+Retorna `EnergiaAgregadaDTO[]` en orden cronológico ascendente:
+
+```json
+[
+  { "periodo": "2026-09-01", "energia_activa_neta_kwh": null },
+  { "periodo": "2026-09-02", "energia_activa_neta_kwh": 5.0 },
+  { "periodo": "2026-09-03", "energia_activa_neta_kwh": 7.0 }
+]
+```
+
+**Reglas de modo agregado:**
+
+1. `periodo` es una fecha local (`YYYY-MM-DD`). En `month`, es siempre el primer día del mes (`YYYY-MM-01`).
+2. `energia_activa_neta_kwh` es el delta neto consumido en el periodo.
+3. El primer periodo devuelve `null` (sin lectura de referencia anterior); la SPA no dibuja barra para él.
+4. El backend agrupa en zona horaria local (`timezone`).
 
 ---
 

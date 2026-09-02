@@ -5,6 +5,7 @@ import {
   listarAlertas,
   listarDispositivos,
   listarEnergias,
+  listarEnergiasAgregadas,
   listarInstantaneas,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
@@ -13,9 +14,9 @@ import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 import {
-  acumuladoEnergia,
   alertaValida,
   dispositivoValido,
+  energiaAgregadaValida,
   lecturaInstantanea,
   telemetriaLatest,
 } from '../fixtures'
@@ -25,6 +26,7 @@ vi.mock('@/core/services/telemetry', () => ({
   obtenerUltimaTelemetria: vi.fn(),
   listarInstantaneas: vi.fn(),
   listarEnergias: vi.fn(),
+  listarEnergiasAgregadas: vi.fn(),
   listarAlertas: vi.fn(),
 }))
 
@@ -51,6 +53,7 @@ const listarDispositivosMock = vi.mocked(listarDispositivos)
 const ultimaMock = vi.mocked(obtenerUltimaTelemetria)
 const instantaneasMock = vi.mocked(listarInstantaneas)
 const energiasMock = vi.mocked(listarEnergias)
+const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 const alertasMock = vi.mocked(listarAlertas)
 const extraerSubtopicoMock = vi.mocked(extraerSubtopico)
 const extraerDeviceIdMock = vi.mocked(extraerDeviceIdDeTopic)
@@ -63,6 +66,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     ultimaMock.mockReset()
     instantaneasMock.mockReset()
     energiasMock.mockReset()
+    energiasAgregadasMock.mockReset()
     alertasMock.mockReset()
     conectarMock.mockReset()
     desconectarMock.mockReset()
@@ -81,13 +85,13 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
   it('carga histórico de un dispositivo en paralelo', async () => {
     ultimaMock.mockResolvedValue(telemetriaLatest)
     instantaneasMock.mockResolvedValue([lecturaInstantanea])
-    energiasMock.mockResolvedValue([acumuladoEnergia])
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
     alertasMock.mockResolvedValue([alertaValida])
     const { cargarHistorico } = useTelemetryDashboard()
     await cargarHistorico('dev-1')
     expect(useTelemetriaStore().ultima).toEqual(telemetriaLatest)
     expect(useTelemetriaStore().instantaneas).toEqual([lecturaInstantanea])
-    expect(useTelemetriaStore().energias).toEqual([acumuladoEnergia])
+    expect(useTelemetriaStore().energiasAgregadas).toEqual([energiaAgregadaValida])
     expect(useAlertasStore().items).toEqual([alertaValida])
   })
 
@@ -172,17 +176,17 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
   it('aísla fallos individuales en cargarHistorico permitiendo que las demás llamadas completen', async () => {
     ultimaMock.mockRejectedValue(new Error('500 Internal Server Error'))
     instantaneasMock.mockResolvedValue([lecturaInstantanea])
-    energiasMock.mockResolvedValue([acumuladoEnergia])
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
     alertasMock.mockResolvedValue([alertaValida])
 
     const { cargarHistorico } = useTelemetryDashboard()
     await cargarHistorico('dev-1')
 
-    // telemetria.ultima falló pero instantaneas, energias y alertas cargaron
+    // telemetria.ultima falló pero instantaneas, energiasAgregadas y alertas cargaron
     expect(useTelemetriaStore().ultima).toBeNull()
     expect(useTelemetriaStore().error).toBe('500 Internal Server Error')
     expect(useTelemetriaStore().instantaneas).toEqual([lecturaInstantanea])
-    expect(useTelemetriaStore().energias).toEqual([acumuladoEnergia])
+    expect(useTelemetriaStore().energiasAgregadas).toEqual([energiaAgregadaValida])
     expect(useAlertasStore().items).toEqual([alertaValida])
   })
 
@@ -190,7 +194,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     listarDispositivosMock.mockResolvedValue([dispositivoValido])
     ultimaMock.mockResolvedValue(telemetriaLatest)
     instantaneasMock.mockResolvedValue([lecturaInstantanea])
-    energiasMock.mockResolvedValue([acumuladoEnergia])
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
     alertasMock.mockResolvedValue([alertaValida])
 
     const dashboard = useTelemetryDashboard()
@@ -199,5 +203,6 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
 
     expect(ultimaMock).toHaveBeenCalledWith('dev-1')
     expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 24)
+    expect(energiasAgregadasMock).toHaveBeenCalledWith('dev-1', 'day', 30, undefined)
   })
 })

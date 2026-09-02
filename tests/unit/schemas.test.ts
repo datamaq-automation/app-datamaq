@@ -11,6 +11,7 @@ import { PlantaSchema } from '@/core/schemas/planta'
 import {
   AcumuladoEnergiaSchema,
   AnaliticaCalidadEnergiaSchema,
+  EnergiaAgregadaSchema,
   EstadoFactorPotenciaSchema,
   EstadoTensionSchema,
   LecturaInstantaneaSchema,
@@ -24,6 +25,8 @@ import {
   analiticaSinDatos,
   analiticaValida,
   dispositivoValido,
+  energiaAgregadaPrimerPeriodo,
+  energiaAgregadaValida,
   faseR,
   faseT,
   lecturaInstantanea,
@@ -94,6 +97,20 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     const { net_active_energy_kwh: _net, ...sinNet } = acumuladoEnergia
     expect(_net).toBe(80)
     expect(() => AcumuladoEnergiaSchema.parse(sinNet)).toThrow()
+  })
+
+  it('EnergiaAgregadaSchema acepta periodo y energia null o numérica, rechaza tipos inválidos', () => {
+    expect(EnergiaAgregadaSchema.parse(energiaAgregadaPrimerPeriodo)).toEqual(
+      energiaAgregadaPrimerPeriodo,
+    )
+    expect(EnergiaAgregadaSchema.parse(energiaAgregadaValida)).toEqual(energiaAgregadaValida)
+    expect(() =>
+      EnergiaAgregadaSchema.parse({ periodo: 123, energia_activa_neta_kwh: 5 }),
+    ).toThrow()
+    expect(() => EnergiaAgregadaSchema.parse({ periodo: '2026-09-01' })).toThrow()
+    expect(() =>
+      EnergiaAgregadaSchema.parse({ periodo: '2026-09-01', energia_activa_neta_kwh: '5' }),
+    ).toThrow()
   })
 
   it('TelemetriaLatestSchema acepta instantánea y energía', () => {

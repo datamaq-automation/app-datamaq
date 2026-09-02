@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import type { AcumuladoEnergia } from '@/core/types/telemetria'
+import type { EnergiaAgregada } from '@/core/types/telemetria'
 import { formatearEnergia } from '@/shared/utils/format'
 
 const props = withDefaults(
   defineProps<{
-    energias: AcumuladoEnergia[]
+    energias: EnergiaAgregada[]
     rango?: '30d' | '12m'
   }>(),
   {
@@ -41,56 +41,43 @@ interface ElementoEnergia {
   etiquetaEje: string
   etiquetaTooltip: string
   valorKwh: number
-  registradoEn?: string
+  periodo: string
 }
 
 // Normalización defensiva: trazado cronológico de izquierda a derecha, sin mutar la prop.
 const energiasOrdenadas = computed(() =>
-  [...props.energias].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en)),
+  [...props.energias].sort((a, b) => a.periodo.localeCompare(b.periodo)),
 )
 
 const elementosGrafico = computed<ElementoEnergia[]>(() => {
   if (energiasOrdenadas.value.length === 0) return []
 
-  if (rangoActivo.value === '12m') {
-    // Agrupación mensual por YYYY-MM
-    const mapaMeses = new Map<string, { total: number; fecha: Date }>()
+  // Omitir los periodos con energia_activa_neta_kwh === null (primer periodo sin referencia)
+  const validos = energiasOrdenadas.value.filter(
+    (e): e is EnergiaAgregada & { energia_activa_neta_kwh: number } =>
+      e.energia_activa_neta_kwh !== null && e.energia_activa_neta_kwh !== undefined,
+  )
 
-    for (const e of energiasOrdenadas.value) {
-      if (!e.registrado_en) continue
-      const d = new Date(e.registrado_en)
-      if (Number.isNaN(d.getTime())) continue
-      const anio = d.getUTCFullYear()
-      const mes = String(d.getUTCMonth() + 1).padStart(2, '0')
-      const clave = `${anio}-${mes}`
-      const actual = mapaMeses.get(clave) ?? { total: 0, fecha: d }
-      actual.total += e.net_active_energy_kwh ?? 0
-      mapaMeses.set(clave, actual)
-    }
+  return validos.map((e, idx) => {
+    const d = new Date(`${e.periodo}T00:00:00`)
+    const fechaValida = !Number.isNaN(d.getTime())
 
-    const mesesOrdenados = Array.from(mapaMeses.entries()).sort((a, b) => a[0].localeCompare(b[0]))
+    if (rangoActivo.value === '12m') {
+      const nombreMes = fechaValida
+        ? d.toLocaleDateString('es-AR', { month: 'short' })
+        : `M${idx + 1}`
+      const mesCompleto = fechaValida
+        ? d.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
+        : `Periodo #${idx + 1}`
 
-    return mesesOrdenados.map(([clave, item]) => {
-      const nombreMes = item.fecha.toLocaleDateString('es-AR', {
-        month: 'short',
-      })
-      const mesCompleto = item.fecha.toLocaleDateString('es-AR', {
-        month: 'long',
-        year: 'numeric',
-      })
       return {
-        id: clave,
+        id: e.periodo,
         etiquetaEje: nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1).replace('.', ''),
         etiquetaTooltip: mesCompleto.charAt(0).toUpperCase() + mesCompleto.slice(1),
-        valorKwh: item.total,
+        valorKwh: e.energia_activa_neta_kwh,
+        periodo: e.periodo,
       }
-    })
-  }
-
-  // Modo 30 días: 1 elemento por registro diario
-  return energiasOrdenadas.value.map((e, idx) => {
-    const d = e.registrado_en ? new Date(e.registrado_en) : null
-    const fechaValida = d && !Number.isNaN(d.getTime())
+    }
 
     const etiquetaEje = fechaValida
       ? d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
@@ -102,14 +89,14 @@ const elementosGrafico = computed<ElementoEnergia[]>(() => {
           month: '2-digit',
           year: 'numeric',
         })
-      : `Lectura #${idx + 1}`
+      : `Periodo #${idx + 1}`
 
     return {
-      id: e.id ?? idx,
+      id: e.periodo,
       etiquetaEje,
       etiquetaTooltip,
-      valorKwh: e.net_active_energy_kwh ?? 0,
-      registradoEn: e.registrado_en,
+      valorKwh: e.energia_activa_neta_kwh,
+      periodo: e.periodo,
     }
   })
 })

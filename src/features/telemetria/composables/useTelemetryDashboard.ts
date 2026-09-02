@@ -10,7 +10,7 @@ import {
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { DIAS_HISTORICO_DEFAULT, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
+import { HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
 import { logInfo } from '@/shared/utils/logger'
 
 export function useTelemetryDashboard() {
@@ -32,7 +32,7 @@ export function useTelemetryDashboard() {
     await Promise.allSettled([
       telemetria.cargarUltima(deviceId),
       telemetria.cargarInstantaneas(deviceId, HORAS_HISTORICO_DEFAULT),
-      telemetria.cargarEnergias(deviceId, DIAS_HISTORICO_DEFAULT),
+      telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
       alertas.cargar(deviceId),
     ])
   }

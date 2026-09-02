@@ -5,6 +5,7 @@ import type { Planta } from '@/core/types/planta'
 import type {
   AcumuladoEnergia,
   AnaliticaCalidadEnergia,
+  EnergiaAgregada,
   LecturaInstantanea,
   MedicionFase,
   TelemetriaLatest,
@@ -130,6 +131,21 @@ export const acumuladoEnergia: AcumuladoEnergia = {
   exported_active_energy_kwh: 20.0,
   imported_reactive_energy_kvarh: 15.0,
   exported_reactive_energy_kvarh: 5.0,
+}
+
+export const energiaAgregadaPrimerPeriodo: EnergiaAgregada = {
+  periodo: '2026-09-01',
+  energia_activa_neta_kwh: null,
+}
+
+export const energiaAgregadaValida: EnergiaAgregada = {
+  periodo: '2026-09-02',
+  energia_activa_neta_kwh: 5.0,
+}
+
+export const energiaAgregadaValida2: EnergiaAgregada = {
+  periodo: '2026-09-03',
+  energia_activa_neta_kwh: 7.0,
 }
 
 export const telemetriaLatest: TelemetriaLatest = {

@@ -1,34 +1,50 @@
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { estado, seleccionarDispositivoMock, resolverMock, reconectarMock, recargarTelemetriaMock } =
-  vi.hoisted(() => ({
-    estado: {
-      dispositivos: {
-        catalogo: [] as unknown[],
-        seleccionadoId: null as string | null,
-        error: null as string | null,
-      },
-      telemetria: {
-        conectado: false,
-        estadoConexion: 'desconectado',
-        ultima: null as { instantanea: unknown; energia: unknown } | null,
-        instantaneas: [] as unknown[],
-        energias: [] as unknown[],
-        error: null as string | null,
-      },
-      alertas: { items: [] as unknown[], resolver: null as unknown as () => Promise<void> },
+const {
+  estado,
+  seleccionarDispositivoMock,
+  resolverMock,
+  reconectarMock,
+  recargarTelemetriaMock,
+  cargarInstantaneasMock,
+  cargarEnergiasAgregadasMock,
+} = vi.hoisted(() => ({
+  estado: {
+    dispositivos: {
+      catalogo: [] as unknown[],
+      seleccionadoId: null as string | null,
+      error: null as string | null,
     },
-    seleccionarDispositivoMock: vi.fn(),
-    resolverMock: vi.fn(),
-    reconectarMock: vi.fn(),
-    recargarTelemetriaMock: vi.fn(),
-  }))
+    telemetria: {
+      conectado: false,
+      estadoConexion: 'desconectado',
+      ultima: null as { instantanea: unknown; energia: unknown } | null,
+      instantaneas: [] as unknown[],
+      energias: [] as unknown[],
+      energiasAgregadas: [] as unknown[],
+      error: null as string | null,
+      cargarInstantaneas: vi.fn(),
+      cargarEnergiasAgregadas: vi.fn(),
+    },
+    alertas: { items: [] as unknown[], resolver: null as unknown as () => Promise<void> },
+  },
+  seleccionarDispositivoMock: vi.fn(),
+  resolverMock: vi.fn(),
+  reconectarMock: vi.fn(),
+  recargarTelemetriaMock: vi.fn(),
+  cargarInstantaneasMock: vi.fn(),
+  cargarEnergiasAgregadasMock: vi.fn(),
+}))
 
 vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   useTelemetryDashboard: () => ({
     dispositivos: estado.dispositivos,
-    telemetria: estado.telemetria,
+    telemetria: {
+      ...estado.telemetria,
+      cargarInstantaneas: cargarInstantaneasMock,
+      cargarEnergiasAgregadas: cargarEnergiasAgregadasMock,
+    },
     alertas: estado.alertas,
     seleccionarDispositivo: seleccionarDispositivoMock,
     reconectar: reconectarMock,
@@ -42,6 +58,8 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
 
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
+import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
+import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import { acumuladoEnergia, analiticaValida, lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/views/DashboardView', () => {
@@ -54,11 +72,14 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.telemetria.ultima = null
     estado.telemetria.instantaneas = []
     estado.telemetria.energias = []
+    estado.telemetria.energiasAgregadas = []
     estado.alertas.items = []
     estado.alertas.resolver = resolverMock
     seleccionarDispositivoMock.mockReset()
     resolverMock.mockReset()
     reconectarMock.mockReset()
+    cargarInstantaneasMock.mockReset()
+    cargarEnergiasAgregadasMock.mockReset()
   })
 
   it('muestra estado Desconectado y botón de reconexión por defecto', () => {
@@ -163,5 +184,47 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(banner.exists()).toBe(true)
     expect(banner.text()).toContain('Alerta de Penalización por Energía Reactiva')
     expect(banner.text()).toContain('1.098.487,80')
+  })
+
+  it('cambia el rango de energía a 12m, adapta el título y llama a cargarEnergiasAgregadas', async () => {
+    estado.dispositivos.seleccionadoId = 'dev-1'
+    const wrapper = shallowMount(DashboardView, {
+      global: {
+        stubs: {
+          BaseCard: false,
+        },
+      },
+    })
+
+    expect(wrapper.html()).toContain('Energía activa (últimos 30 días)')
+
+    const energyChart = wrapper.findComponent(EnergyChart)
+    expect(energyChart.exists()).toBe(true)
+
+    await energyChart.vm.$emit('cambiarRango', '12m', 365)
+    expect(cargarEnergiasAgregadasMock).toHaveBeenCalledWith('dev-1', 'month', 365)
+    expect(wrapper.html()).toContain('Energía activa (últimos 12 meses)')
+  })
+
+  it('cambia el rango de potencia activa, adapta el título y llama a cargarInstantaneas', async () => {
+    estado.dispositivos.seleccionadoId = 'dev-1'
+    const wrapper = shallowMount(DashboardView, {
+      global: {
+        stubs: {
+          BaseCard: false,
+        },
+      },
+    })
+
+    const powerChart = wrapper.findComponent(PowerChart)
+    expect(powerChart.exists()).toBe(true)
+
+    await powerChart.vm.$emit('cambiarRango', 2)
+    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 2)
+    expect(wrapper.html()).toContain('Potencia activa (últimas 2 horas)')
+
+    await powerChart.vm.$emit('cambiarRango', 168)
+    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 168)
+    expect(wrapper.html()).toContain('Potencia activa (últimos 7 días)')
   })
 })

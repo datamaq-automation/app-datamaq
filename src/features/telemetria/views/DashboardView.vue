@@ -50,7 +50,8 @@ async function alCambiarRangoPotencia(horas: number): Promise<void> {
 async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promise<void> {
   rangoEnergia.value = rango
   if (dispositivos.seleccionadoId) {
-    await telemetria.cargarEnergias(dispositivos.seleccionadoId, dias)
+    const granularidad = rango === '12m' ? 'month' : 'day'
+    await telemetria.cargarEnergiasAgregadas(dispositivos.seleccionadoId, granularidad, dias)
   }
 }
 
@@ -250,7 +251,7 @@ async function resolverAlerta(id: number): Promise<void> {
       <div data-test="contenedor-energy-chart" class="order-6 lg:order-6 lg:col-span-3">
         <BaseCard :titulo="tituloEnergia">
           <EnergyChart
-            :energias="telemetria.energias"
+            :energias="telemetria.energiasAgregadas"
             :rango="rangoEnergia"
             @cambiar-rango="alCambiarRangoEnergia"
           />

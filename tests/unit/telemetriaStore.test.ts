@@ -3,14 +3,21 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import {
   listarEnergias,
+  listarEnergiasAgregadas,
   listarInstantaneas,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { acumuladoEnergia, lecturaInstantanea, telemetriaLatest } from '../fixtures'
+import {
+  acumuladoEnergia,
+  energiaAgregadaValida,
+  lecturaInstantanea,
+  telemetriaLatest,
+} from '../fixtures'
 
 vi.mock('@/core/services/telemetry', () => ({
   listarEnergias: vi.fn(),
+  listarEnergiasAgregadas: vi.fn(),
   listarInstantaneas: vi.fn(),
   obtenerUltimaTelemetria: vi.fn(),
 }))
@@ -18,6 +25,7 @@ vi.mock('@/core/services/telemetry', () => ({
 const ultimaMock = vi.mocked(obtenerUltimaTelemetria)
 const instantaneasMock = vi.mocked(listarInstantaneas)
 const energiasMock = vi.mocked(listarEnergias)
+const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 
 describe('features/telemetria/stores/telemetria', () => {
   beforeEach(() => {
@@ -25,6 +33,7 @@ describe('features/telemetria/stores/telemetria', () => {
     ultimaMock.mockReset()
     instantaneasMock.mockReset()
     energiasMock.mockReset()
+    energiasAgregadasMock.mockReset()
   })
 
   it('carga última telemetría', async () => {
@@ -49,6 +58,27 @@ describe('features/telemetria/stores/telemetria', () => {
     await store.cargarEnergias('dev-1')
     expect(store.energias).toEqual([acumuladoEnergia])
     expect(energiasMock).toHaveBeenCalledWith('dev-1', undefined, 7)
+  })
+
+  it('carga energías agregadas con granularidad day por defecto', async () => {
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    const store = useTelemetriaStore()
+    await store.cargarEnergiasAgregadas('dev-1')
+    expect(store.energiasAgregadas).toEqual([energiaAgregadaValida])
+    expect(energiasAgregadasMock).toHaveBeenCalledWith('dev-1', 'day', undefined, undefined)
+  })
+
+  it('carga energías agregadas con granularidad month y days', async () => {
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    const store = useTelemetriaStore()
+    await store.cargarEnergiasAgregadas('dev-1', 'month', 365, 'America/Argentina/Buenos_Aires')
+    expect(store.energiasAgregadas).toEqual([energiaAgregadaValida])
+    expect(energiasAgregadasMock).toHaveBeenCalledWith(
+      'dev-1',
+      'month',
+      365,
+      'America/Argentina/Buenos_Aires',
+    )
   })
 
   it('aplica mensaje en vivo actualizando ultima', () => {
@@ -80,16 +110,19 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.conectado).toBe(false)
   })
 
-  it('captura rechazos no-Error en las tres cargas', async () => {
+  it('captura rechazos no-Error en las cuatro cargas', async () => {
     ultimaMock.mockRejectedValue('plano')
     instantaneasMock.mockRejectedValue('plano')
     energiasMock.mockRejectedValue('plano')
+    energiasAgregadasMock.mockRejectedValue('plano')
     const store = useTelemetriaStore()
     await store.cargarUltima('dev-1')
     expect(store.error).toBe('Error al cargar telemetría')
     await store.cargarInstantaneas('dev-1')
     expect(store.error).toBe('Error al cargar histórico de potencia')
     await store.cargarEnergias('dev-1')
+    expect(store.error).toBe('Error al cargar histórico de energía')
+    await store.cargarEnergiasAgregadas('dev-1')
     expect(store.error).toBe('Error al cargar histórico de energía')
   })
 })

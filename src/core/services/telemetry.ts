@@ -6,6 +6,7 @@ import { PlanSchema } from '@/core/schemas/plan'
 import { PlantaSchema } from '@/core/schemas/planta'
 import {
   AcumuladoEnergiaSchema,
+  EnergiaAgregadaSchema,
   LecturaInstantaneaSchema,
   TelemetriaLatestSchema,
 } from '@/core/schemas/telemetria'
@@ -15,6 +16,7 @@ import type { Plan } from '@/core/types/plan'
 import type { Planta } from '@/core/types/planta'
 import type {
   AcumuladoEnergia,
+  EnergiaAgregada,
   LecturaInstantanea,
   TelemetriaLatest,
 } from '@/core/types/telemetria'
@@ -93,6 +95,18 @@ export async function listarEnergias(
     params,
   })
   return ordenarCronologicamente(parsearLista(AcumuladoEnergiaSchema, data, 'telemetria/energy'))
+}
+
+export async function listarEnergiasAgregadas(
+  deviceId: string,
+  granularidad: 'day' | 'month',
+  days?: number,
+  timezone = 'America/Argentina/Buenos_Aires',
+): Promise<EnergiaAgregada[]> {
+  const params: Record<string, string | number> = { granularity: granularidad, timezone }
+  if (days !== undefined) params['days'] = days
+  const { data } = await httpClient.get<unknown>(`/api/telemetria/energy/${deviceId}`, { params })
+  return parsearLista(EnergiaAgregadaSchema, data, 'telemetria/energy/agregada')
 }
 
 export interface OpcionesListarAlertas {

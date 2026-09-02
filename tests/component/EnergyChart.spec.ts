@@ -2,7 +2,11 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
-import { acumuladoEnergia } from '../fixtures'
+import {
+  energiaAgregadaPrimerPeriodo,
+  energiaAgregadaValida,
+  energiaAgregadaValida2,
+} from '../fixtures'
 
 describe('features/telemetria/components/EnergyChart', () => {
   it('muestra Sin datos sin energías', () => {
@@ -11,19 +15,34 @@ describe('features/telemetria/components/EnergyChart', () => {
     expect(wrapper.findAll('rect.barra-energia').length).toBe(0)
   })
 
-  it('dibuja barras con datos y muestra KPIs consolidados del período', () => {
-    const wrapper = mount(EnergyChart, { props: { energias: [acumuladoEnergia] } })
+  it('muestra Sin datos y omite barra cuando solo llega el primer periodo nulo', () => {
+    const wrapper = mount(EnergyChart, { props: { energias: [energiaAgregadaPrimerPeriodo] } })
+    expect(wrapper.text()).toContain('Sin datos')
+    expect(wrapper.findAll('rect.barra-energia').length).toBe(0)
+  })
+
+  it('dibuja barras con datos omitiendo el periodo nulo y muestra KPIs consolidados del período', () => {
+    const wrapper = mount(EnergyChart, {
+      props: {
+        energias: [energiaAgregadaPrimerPeriodo, energiaAgregadaValida, energiaAgregadaValida2],
+      },
+    })
     const barras = wrapper.findAll('rect.barra-energia')
-    expect(barras.length).toBeGreaterThanOrEqual(1)
+    // Se omitió el primer periodo nulo, quedan 2 barras
+    expect(barras.length).toBe(2)
 
     const totalKpi = wrapper.find('[data-test="energia-total-periodo"]')
     expect(totalKpi.exists()).toBe(true)
-    expect(totalKpi.text()).not.toBe('—')
+    expect(totalKpi.text()).toContain('12') // 5 + 7 = 12 kWh
+
+    const promedioKpi = wrapper.find('[data-test="energia-promedio-periodo"]')
+    expect(promedioKpi.exists()).toBe(true)
+    expect(promedioKpi.text()).toContain('6') // 12 / 2 = 6 kWh
   })
 
   it('renderiza selector de rango temporal al pie con opciones de 30 días y 12 meses', async () => {
     const wrapper = mount(EnergyChart, {
-      props: { energias: [acumuladoEnergia] },
+      props: { energias: [energiaAgregadaValida] },
     })
 
     const boton30d = wrapper.find('[data-test="rango-energia-30d"]')
@@ -47,56 +66,47 @@ describe('features/telemetria/components/EnergyChart', () => {
     expect(wrapper.emitted('update:rango')?.[1]).toEqual(['30d'])
   })
 
-  it('agrupa datos por mes en modo 12 meses y adapta las marcas del eje X', () => {
-    const e1 = {
-      ...acumuladoEnergia,
-      id: 1,
-      registrado_en: '2026-07-15T12:00:00Z',
-      net_active_energy_kwh: 100,
+  it('renderiza una barra por cada mes en modo 12 meses sin reagrupación manual en cliente', () => {
+    const m1 = {
+      periodo: '2026-06-01',
+      energia_activa_neta_kwh: null,
     }
-    const e2 = {
-      ...acumuladoEnergia,
-      id: 2,
-      registrado_en: '2026-07-20T12:00:00Z',
-      net_active_energy_kwh: 150,
+    const m2 = {
+      periodo: '2026-07-01',
+      energia_activa_neta_kwh: 150,
     }
-    const e3 = {
-      ...acumuladoEnergia,
-      id: 3,
-      registrado_en: '2026-08-01T12:00:00Z',
-      net_active_energy_kwh: 200,
+    const m3 = {
+      periodo: '2026-08-01',
+      energia_activa_neta_kwh: 200,
     }
 
     const wrapper = mount(EnergyChart, {
       props: {
-        energias: [e1, e2, e3],
+        energias: [m1, m2, m3],
         rango: '12m',
       },
     })
 
-    // Se agrupan los 2 registros de Julio en 1 barra (250 kWh) y 1 de Agosto (200 kWh) -> 2 barras
+    // m1 es nulo (omitido), m2 y m3 se dibujan como 2 barras de mes
     const barras = wrapper.findAll('rect.barra-energia')
     expect(barras.length).toBe(2)
+
+    const etiquetas = wrapper.findAll('.eje-x text').map((n) => n.text())
+    expect(etiquetas.length).toBe(2)
   })
 
   it('dibuja el día más antiguo a la izquierda en modo 30d aunque lleguen en orden descendente', () => {
     const vieja = {
-      ...acumuladoEnergia,
-      id: 1,
-      registrado_en: '2026-08-10T12:00:00Z',
-      net_active_energy_kwh: 10,
+      periodo: '2026-08-10',
+      energia_activa_neta_kwh: 10,
     }
     const media = {
-      ...acumuladoEnergia,
-      id: 2,
-      registrado_en: '2026-08-20T12:00:00Z',
-      net_active_energy_kwh: 20,
+      periodo: '2026-08-20',
+      energia_activa_neta_kwh: 20,
     }
     const nueva = {
-      ...acumuladoEnergia,
-      id: 3,
-      registrado_en: '2026-08-30T12:00:00Z',
-      net_active_energy_kwh: 30,
+      periodo: '2026-08-30',
+      energia_activa_neta_kwh: 30,
     }
 
     const wrapper = mount(EnergyChart, {
@@ -104,16 +114,18 @@ describe('features/telemetria/components/EnergyChart', () => {
     })
 
     const etiquetas = wrapper.findAll('.eje-x text').map((n) => n.text())
-    const formatear = (iso: string) =>
-      new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
-
-    expect(etiquetas[0]).toBe(formatear('2026-08-10T12:00:00Z'))
-    expect(etiquetas[etiquetas.length - 1]).toBe(formatear('2026-08-30T12:00:00Z'))
+    const formatear = (periodo: string) =>
+      new Date(`${periodo}T00:00:00`).toLocaleDateString('es-AR', {
+        day: '2-digit',
+        month: '2-digit',
+      })
+    expect(etiquetas[0]).toBe(formatear('2026-08-10'))
+    expect(etiquetas[etiquetas.length - 1]).toBe(formatear('2026-08-30'))
   })
 
   it('maneja interacción de hover para activar tooltip con la energía consumida', async () => {
     const wrapper = mount(EnergyChart, {
-      props: { energias: [acumuladoEnergia] },
+      props: { energias: [energiaAgregadaValida] },
     })
 
     const barra = wrapper.find('rect.barra-energia')
@@ -129,7 +141,7 @@ describe('features/telemetria/components/EnergyChart', () => {
 
   it('maneja eventos de mousemove y touchmove en el SVG de EnergyChart', async () => {
     const wrapper = mount(EnergyChart, {
-      props: { energias: [acumuladoEnergia] },
+      props: { energias: [energiaAgregadaValida] },
     })
 
     const svg = wrapper.find('svg')

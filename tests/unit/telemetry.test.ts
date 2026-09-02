@@ -5,6 +5,7 @@ import {
   listarAlertas,
   listarDispositivos,
   listarEnergias,
+  listarEnergiasAgregadas,
   listarInstantaneas,
   listarPlanes,
   listarPlantas,
@@ -17,6 +18,9 @@ import {
   acumuladoEnergia,
   alertaValida,
   dispositivoValido,
+  energiaAgregadaPrimerPeriodo,
+  energiaAgregadaValida,
+  energiaAgregadaValida2,
   lecturaInstantanea,
   planValido,
   plantaValida,
@@ -143,6 +147,37 @@ describe('core/services/telemetry', () => {
       '2026-08-17T10:00:00Z',
       '2026-08-17T12:00:00Z',
     ])
+  })
+
+  it('listarEnergiasAgregadas consulta con granularity=day y timezone por defecto', async () => {
+    getMock.mockResolvedValue({
+      data: [energiaAgregadaPrimerPeriodo, energiaAgregadaValida, energiaAgregadaValida2],
+    })
+    const resultado = await listarEnergiasAgregadas('dev-1', 'day', 30)
+    expect(resultado).toEqual([
+      energiaAgregadaPrimerPeriodo,
+      energiaAgregadaValida,
+      energiaAgregadaValida2,
+    ])
+    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+      params: {
+        granularity: 'day',
+        timezone: 'America/Argentina/Buenos_Aires',
+        days: 30,
+      },
+    })
+  })
+
+  it('listarEnergiasAgregadas soporta granularidad month y timezone personalizada', async () => {
+    getMock.mockResolvedValue({ data: [energiaAgregadaValida] })
+    await listarEnergiasAgregadas('dev-1', 'month', 365, 'America/Sao_Paulo')
+    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+      params: {
+        granularity: 'month',
+        timezone: 'America/Sao_Paulo',
+        days: 365,
+      },
+    })
   })
 
   it('listarAlertas envía filtros y límite', async () => {
