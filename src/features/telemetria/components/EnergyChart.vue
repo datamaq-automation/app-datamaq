@@ -44,14 +44,19 @@ interface ElementoEnergia {
   registradoEn?: string
 }
 
+// Normalización defensiva: trazado cronológico de izquierda a derecha, sin mutar la prop.
+const energiasOrdenadas = computed(() =>
+  [...props.energias].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en)),
+)
+
 const elementosGrafico = computed<ElementoEnergia[]>(() => {
-  if (props.energias.length === 0) return []
+  if (energiasOrdenadas.value.length === 0) return []
 
   if (rangoActivo.value === '12m') {
     // Agrupación mensual por YYYY-MM
     const mapaMeses = new Map<string, { total: number; fecha: Date }>()
 
-    for (const e of props.energias) {
+    for (const e of energiasOrdenadas.value) {
       if (!e.registrado_en) continue
       const d = new Date(e.registrado_en)
       if (Number.isNaN(d.getTime())) continue
@@ -83,7 +88,7 @@ const elementosGrafico = computed<ElementoEnergia[]>(() => {
   }
 
   // Modo 30 días: 1 elemento por registro diario
-  return props.energias.map((e, idx) => {
+  return energiasOrdenadas.value.map((e, idx) => {
     const d = e.registrado_en ? new Date(e.registrado_en) : null
     const fechaValida = d && !Number.isNaN(d.getTime())
 

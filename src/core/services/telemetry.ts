@@ -25,6 +25,17 @@ import {
   LIMIT_TELEMETRIA_MAX,
 } from '@/shared/config/constants'
 
+/**
+ * Normaliza una serie temporal a orden cronológico ascendente.
+ *
+ * El backend responde las lecturas en orden descendente (más reciente primero). Los gráficos
+ * asumen ascendente para trazar el tiempo de izquierda a derecha. `registrado_en` es ISO 8601
+ * en UTC, por lo que la comparación lexicográfica equivale a la cronológica.
+ */
+function ordenarCronologicamente<T extends { registrado_en: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en))
+}
+
 export async function listarPlanes(soloPublicos = false): Promise<Plan[]> {
   const { data } = await httpClient.get<unknown>('/api/planes', {
     params: { solo_publicos: soloPublicos },
@@ -65,7 +76,9 @@ export async function listarInstantaneas(
   const { data } = await httpClient.get<unknown>(`/api/telemetria/instantaneous/${deviceId}`, {
     params,
   })
-  return parsearLista(LecturaInstantaneaSchema, data, 'telemetria/instantaneous')
+  return ordenarCronologicamente(
+    parsearLista(LecturaInstantaneaSchema, data, 'telemetria/instantaneous'),
+  )
 }
 
 export async function listarEnergias(
@@ -79,7 +92,7 @@ export async function listarEnergias(
   const { data } = await httpClient.get<unknown>(`/api/telemetria/energy/${deviceId}`, {
     params,
   })
-  return parsearLista(AcumuladoEnergiaSchema, data, 'telemetria/energy')
+  return ordenarCronologicamente(parsearLista(AcumuladoEnergiaSchema, data, 'telemetria/energy'))
 }
 
 export interface OpcionesListarAlertas {

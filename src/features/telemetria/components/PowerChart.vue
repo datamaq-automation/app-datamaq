@@ -53,13 +53,19 @@ const verFaseT = ref(false)
 // Control de tooltip interactivo
 const indiceHover = ref<number | null>(null)
 
-const tieneDatos = computed(() => props.lecturas.length > 0)
+// Normalización defensiva: aunque el servicio ya ordena ascendente, el trazado exige
+// cronológico de izquierda a derecha. Se ordena una copia para no mutar la prop.
+const lecturasOrdenadas = computed(() =>
+  [...props.lecturas].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en)),
+)
+
+const tieneDatos = computed(() => lecturasOrdenadas.value.length > 0)
 
 // Cálculo del valor máximo para la escala del eje Y considerando las series visibles
 const valorMaximo = computed(() => {
-  if (props.lecturas.length === 0) return 1000
+  if (lecturasOrdenadas.value.length === 0) return 1000
   let max = 0
-  for (const l of props.lecturas) {
+  for (const l of lecturasOrdenadas.value) {
     if (verTotal.value && l.potencia_activa_total_W) {
       max = Math.max(max, l.potencia_activa_total_W)
     }
@@ -99,10 +105,10 @@ const nivelesY = computed(() => {
 
 // Marcas temporales del eje X
 const marcasX = computed(() => {
-  const n = props.lecturas.length
+  const n = lecturasOrdenadas.value.length
   if (n === 0) return []
   if (n === 1) {
-    const hora = formatearEjeX(props.lecturas[0]?.registrado_en)
+    const hora = formatearEjeX(lecturasOrdenadas.value[0]?.registrado_en)
     return [{ x: PADDING_LEFT + PLOT_WIDTH / 2, etiqueta: hora }]
   }
 
@@ -112,7 +118,7 @@ const marcasX = computed(() => {
 
   for (let i = 0; i < cantidadMarcas; i++) {
     const idx = Math.round(i * paso)
-    const lectura = props.lecturas[idx]
+    const lectura = lecturasOrdenadas.value[idx]
     if (!lectura) continue
     const x = PADDING_LEFT + (idx / (n - 1)) * PLOT_WIDTH
     marcas.push({
@@ -154,11 +160,11 @@ function formatearTooltipFecha(isoString?: string): string {
 }
 
 function generarPuntosSerie(extractor: (l: LecturaInstantanea) => number | null): string {
-  const n = props.lecturas.length
+  const n = lecturasOrdenadas.value.length
   if (n === 0) return ''
   const max = valorMaximo.value
 
-  return props.lecturas
+  return lecturasOrdenadas.value
     .map((l, i) => {
       const v = extractor(l) ?? 0
       const x = n === 1 ? PADDING_LEFT + PLOT_WIDTH / 2 : PADDING_LEFT + (i / (n - 1)) * PLOT_WIDTH
@@ -175,12 +181,12 @@ const puntosT = computed(() => generarPuntosSerie((l) => l.fase_t.net_active_pow
 
 // Manejo de interacción de cursor / hover para tooltip
 function actualizarHoverPorX(mouseX: number): void {
-  if (mouseX < PADDING_LEFT || mouseX > ANCHO - PADDING_RIGHT || props.lecturas.length === 0) {
+  if (mouseX < PADDING_LEFT || mouseX > ANCHO - PADDING_RIGHT || lecturasOrdenadas.value.length === 0) {
     indiceHover.value = null
     return
   }
 
-  const n = props.lecturas.length
+  const n = lecturasOrdenadas.value.length
   if (n === 1) {
     indiceHover.value = 0
     return
@@ -226,13 +232,13 @@ function alSalirMouse(): void {
 }
 
 const lecturaActiva = computed(() => {
-  if (indiceHover.value === null || !props.lecturas[indiceHover.value]) return null
-  return props.lecturas[indiceHover.value]
+  if (indiceHover.value === null || !lecturasOrdenadas.value[indiceHover.value]) return null
+  return lecturasOrdenadas.value[indiceHover.value]
 })
 
 const posicionHoverX = computed(() => {
-  if (indiceHover.value === null || props.lecturas.length === 0) return 0
-  const n = props.lecturas.length
+  if (indiceHover.value === null || lecturasOrdenadas.value.length === 0) return 0
+  const n = lecturasOrdenadas.value.length
   return n === 1
     ? PADDING_LEFT + PLOT_WIDTH / 2
     : PADDING_LEFT + (indiceHover.value / (n - 1)) * PLOT_WIDTH
