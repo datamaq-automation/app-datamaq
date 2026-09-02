@@ -1,3 +1,4 @@
+import { LecturaInstantaneaSchema } from '@/core/schemas/telemetria'
 import { MensajeWSSchema } from '@/core/schemas/websocket'
 import type { MensajeWS } from '@/core/types/websocket'
 import type { AcumuladoEnergia, LecturaInstantanea, MedicionFase } from '@/core/types/telemetria'
@@ -88,6 +89,17 @@ function extraerFases(data: Record<string, unknown>): Fases | null {
       faseT: esObjeto(t) ? normalizarFase(t) : faseVacia(),
     }
   }
+  // Formato raíz monofásico compacto: `{ n: 'R', v, i, p, q }` (sin arreglo `f`).
+  const nombre = typeof data['n'] === 'string' ? data['n'].trim().toUpperCase() : ''
+  if (nombre === 'R' || nombre === '1') {
+    return { faseR: normalizarFase(data), faseS: faseVacia(), faseT: faseVacia() }
+  }
+  if (nombre === 'S' || nombre === '2') {
+    return { faseR: faseVacia(), faseS: normalizarFase(data), faseT: faseVacia() }
+  }
+  if (nombre === 'T' || nombre === '3') {
+    return { faseR: faseVacia(), faseS: faseVacia(), faseT: normalizarFase(data) }
+  }
   return null
 }
 
@@ -159,6 +171,31 @@ export function normalizarLecturaInstantanea(
     desbalance_tension_porcentaje: desbalanceV,
     corriente_neutro_estimada_A: iNeutro,
   }
+}
+
+export type ResultadoParseoInst =
+  | { ok: true; lectura: LecturaInstantanea }
+  | { ok: false }
+
+/**
+ * Parsea el payload del subtópico `inst` del WebSocket.
+ *
+ * Vía primaria: el backend emite el `LecturaInstantaneaDTO` normalizado (mismo contrato que
+ * REST), por lo que se valida directo con `LecturaInstantaneaSchema` — fuente de verdad única.
+ * Vía de fallback: para backends anteriores u otros productores crudos, delega en
+ * `normalizarLecturaInstantanea` (arreglo `f` o raíz `root-n`).
+ */
+export function parsearMensajeInst(
+  data: Record<string, unknown>,
+  deviceIdDelTopic: string | null,
+  receivedAt: string,
+): ResultadoParseoInst {
+  const directo = LecturaInstantaneaSchema.safeParse(data)
+  if (directo.success) return { ok: true, lectura: directo.data }
+
+  if (deviceIdDelTopic === null) return { ok: false }
+  const legacy = normalizarLecturaInstantanea(data, deviceIdDelTopic, receivedAt)
+  return legacy ? { ok: true, lectura: legacy } : { ok: false }
 }
 
 export function normalizarAcumuladoEnergia(

@@ -5,7 +5,7 @@ import {
   WebSocketClient,
   extraerDeviceIdDeTopic,
   extraerSubtopico,
-  normalizarLecturaInstantanea,
+  parsearMensajeInst,
 } from '@/core/services/websocket'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
@@ -55,25 +55,23 @@ export function useTelemetryDashboard() {
         const delTopic = extraerDeviceIdDeTopic(mensaje.topic)
         const delPayload =
           typeof mensaje.data['device_id'] === 'string' ? mensaje.data['device_id'] : null
-        const deviceId = delTopic ?? delPayload
+        const deviceIdFallback = delTopic ?? delPayload
 
-        if (subtopico === 'inst' && deviceId !== null) {
+        if (subtopico === 'inst') {
           const seleccionado = dispositivoSeleccionado.value
-          const esDispositivoActivo =
-            !seleccionado || seleccionado.id === deviceId || seleccionado.device_uid === deviceId
+          const resultado = parsearMensajeInst(mensaje.data, deviceIdFallback, mensaje.received_at)
 
-          if (esDispositivoActivo) {
-            const lectura = normalizarLecturaInstantanea(
-              mensaje.data,
-              deviceId,
-              mensaje.received_at,
-            )
-            if (lectura) {
-              telemetria.aplicarMensajeEnVivo(lectura)
+          if (resultado.ok) {
+            const deviceId = resultado.lectura.dispositivo_id
+            const esDispositivoActivo =
+              !seleccionado || seleccionado.id === deviceId || seleccionado.device_uid === deviceId
+
+            if (esDispositivoActivo) {
+              telemetria.aplicarMensajeEnVivo(resultado.lectura)
               if (import.meta.env.DEV) {
                 logInfo('telemetria:ws_inst_aplicado', {
                   deviceId,
-                  potencia_W: lectura.potencia_activa_total_W,
+                  potencia_W: resultado.lectura.potencia_activa_total_W,
                 })
               }
             }
