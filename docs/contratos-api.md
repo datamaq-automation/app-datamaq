@@ -171,11 +171,20 @@ Series temporales para el gráfico de potencias (`PowerChart.vue`).
 
 - **Query Params:** `hours=2|24|168`, `limit=500`.
 
+> [!NOTE]
+> El backend responde en orden **descendente** por `registrado_en` (más reciente primero). La SPA
+> normaliza a orden cronológico **ascendente** en `listarInstantaneas` y, de forma defensiva, en el
+> propio `PowerChart.vue`, para trazar el tiempo de izquierda a derecha.
+
 ### 3.3 `GET /api/telemetria/energy/{device_id}`
 
 Series temporales para el gráfico de energía acumulada (`EnergyChart.vue`).
 
 - **Query Params:** `days=7|30|365`, `limit=500`.
+
+> [!NOTE]
+> Mismo contrato de orden que 3.2: respuesta descendente por `registrado_en`, normalizada a
+> ascendente en `listarEnergias` y en `EnergyChart.vue`.
 
 ---
 
