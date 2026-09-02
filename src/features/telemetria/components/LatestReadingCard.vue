@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
+import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import {
+  esObsoleto,
+  formatearEdadRelativa,
   formatearFactorPotencia,
   formatearFecha,
   formatearPotencia,
@@ -15,6 +18,30 @@ const props = defineProps<{
   energia?: AcumuladoEnergia | null
   fasesConTi?: string | null
 }>()
+
+const now = ref(new Date())
+let timerId: ReturnType<typeof setInterval> | null = null
+
+onMounted(() => {
+  timerId = setInterval(() => {
+    now.value = new Date()
+  }, EDAD_LECTURA_TICK_MS)
+})
+
+onUnmounted(() => {
+  if (timerId !== null) {
+    clearInterval(timerId)
+    timerId = null
+  }
+})
+
+const edadTexto = computed(() =>
+  formatearEdadRelativa(props.instantanea?.registrado_en ?? null, now.value),
+)
+
+const obsoleto = computed(() =>
+  esObsoleto(props.instantanea?.registrado_en ?? null, now.value, EDAD_LECTURA_OBSOLETA_MS),
+)
 
 const fechaLectura = computed(() => formatearFecha(props.instantanea?.registrado_en ?? null))
 
@@ -72,27 +99,44 @@ const compensacionTexto = computed(() => {
   >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-semibold text-dm-text-0">Última lectura</h2>
-      <span
-        data-test="fecha-lectura"
-        class="inline-flex items-center gap-1.5 rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
-        title="Fecha y hora de la última lectura registrada"
-      >
-        <svg
-          class="h-3.5 w-3.5 opacity-70"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          v-if="obsoleto"
+          data-test="badge-obsoleto"
+          class="inline-flex items-center rounded-md bg-dm-warning/15 px-2 py-0.5 text-xs font-semibold text-dm-warning"
+          title="Lectura desactualizada (sin datos recientes en vivo)"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <span>{{ fechaLectura }}</span>
-      </span>
+          Obsoleto
+        </span>
+        <span
+          data-test="edad-lectura"
+          class="inline-flex items-center rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
+          title="Tiempo transcurrido desde la última lectura"
+        >
+          {{ edadTexto }}
+        </span>
+        <span
+          data-test="fecha-lectura"
+          class="inline-flex items-center gap-1.5 rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
+          title="Fecha y hora de la última lectura registrada"
+        >
+          <svg
+            class="h-3.5 w-3.5 opacity-70"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <span>{{ fechaLectura }}</span>
+        </span>
+      </div>
     </div>
 
     <!-- Banner superior de KPIs Trifásicos: Potencia Activa 3Φ (Pot III) y Factor de Potencia -->

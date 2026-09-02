@@ -18,6 +18,14 @@ export const LIMIT_ALERTAS_DEFAULT = 100
 export const RECONNECT_BASE_MS = 1_000
 export const RECONNECT_MAX_MS = 30_000
 
+/** Código de cierre con el que el backend rechaza un token inválido/expirado en /ws/live. */
+export const WS_CLOSE_TOKEN_INVALIDO = 4401
+
+/** Edad a partir de la cual la última lectura se considera obsoleta (sin datos en vivo). */
+export const EDAD_LECTURA_OBSOLETA_MS = 30_000
+/** Intervalo del reloj interno que refresca la edad de lectura en pantalla. */
+export const EDAD_LECTURA_TICK_MS = 1_000
+
 /** Ventanas por defecto de los históricos. */
 export const HORAS_HISTORICO_DEFAULT = 24
 export const DIAS_HISTORICO_DEFAULT = 7

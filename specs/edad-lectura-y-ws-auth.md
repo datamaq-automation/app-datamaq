@@ -46,17 +46,20 @@ y una constante de contrato en `shared/config/constants.ts`.
 ## 4. Matriz de Pruebas (RED Suite)
 
 ### `formatearEdadRelativa` / `esObsoleto` (unit)
+
 - `null` e ISO inválido → `"—"` y `false`.
 - 5 s → `"hace 5s"`; 90 s → `"hace 1m"`; 90 min → `"hace 1h"`; 48 h → `"hace 2d"`.
 - diferencia negativa → `"hace 0s"` y `false`.
 - `esObsoleto` `true` pasado el umbral (31 s) y `false` en el límite exacto (30 s).
 
 ### `LatestReadingCard` (component)
+
 - lectura reciente (`ahora = registrado_en + 5 s`) → `edad-lectura` "hace 5s", sin badge obsoleto.
 - lectura vieja (`ahora = registrado_en + 35 s`) → badge `obsoleto` presente.
 - `instantanea` nula → `edad-lectura` "—" y sin badge obsoleto.
 
 ### `WebSocketClient` (unit)
+
 - cierre con código `4401` → despacha `auth:unauthorized` y no reconecta.
 - cierre con otro código (`1006`) → reconecta (regresión).
 

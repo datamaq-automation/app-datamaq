@@ -2,7 +2,12 @@ import { LecturaInstantaneaSchema } from '@/core/schemas/telemetria'
 import { MensajeWSSchema } from '@/core/schemas/websocket'
 import type { MensajeWS } from '@/core/types/websocket'
 import type { AcumuladoEnergia, LecturaInstantanea, MedicionFase } from '@/core/types/telemetria'
-import { RECONNECT_BASE_MS, RECONNECT_MAX_MS, WS_URL } from '@/shared/config/constants'
+import {
+  RECONNECT_BASE_MS,
+  RECONNECT_MAX_MS,
+  WS_CLOSE_TOKEN_INVALIDO,
+  WS_URL,
+} from '@/shared/config/constants'
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
@@ -299,9 +304,13 @@ export class WebSocketClient {
     this.socket.onmessage = (evento: MessageEvent) => {
       this.procesar(evento.data)
     }
-    this.socket.onclose = () => {
+    this.socket.onclose = (evento: CloseEvent) => {
       this.escuchadorEstado?.('desconectado')
       this.socket = null
+      if (evento.code === WS_CLOSE_TOKEN_INVALIDO) {
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+        return
+      }
       if (!this.cerradoManualmente) this.programarReconexion()
     }
   }

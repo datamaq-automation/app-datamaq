@@ -54,3 +54,32 @@ export function formatearMonedaARS(monto: number | null): string {
   if (monto === null) return GUION
   return `$ ${monto.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
+
+/**
+ * Antigüedad relativa de una lectura, en escalas legibles (`hace Xs/Xm/Xh/Xd`).
+ * `iso` nulo o inválido devuelve `"—"`; diferencias negativas se claman a cero.
+ */
+export function formatearEdadRelativa(iso: string | null, ahora: Date): string {
+  const fecha = iso === null ? null : new Date(iso)
+  if (fecha === null || Number.isNaN(fecha.getTime())) return GUION
+  const diffMs = Math.max(0, ahora.getTime() - fecha.getTime())
+  const segundos = Math.floor(diffMs / 1_000)
+  if (segundos < 60) return `hace ${segundos}s`
+  const minutos = Math.floor(segundos / 60)
+  if (minutos < 60) return `hace ${minutos}m`
+  const horas = Math.floor(minutos / 60)
+  if (horas < 24) return `hace ${horas}h`
+  return `hace ${Math.floor(horas / 24)}d`
+}
+
+/**
+ * Verdadero estricto cuando la lectura supera `umbralMs` de antigüedad.
+ * `iso` nulo/inválido o diferencia negativa (reloj adelantado) → `false`.
+ */
+export function esObsoleto(iso: string | null, ahora: Date, umbralMs: number): boolean {
+  const fecha = iso === null ? null : new Date(iso)
+  if (fecha === null || Number.isNaN(fecha.getTime())) return false
+  const diffMs = ahora.getTime() - fecha.getTime()
+  if (diffMs < 0) return false
+  return diffMs > umbralMs
+}
