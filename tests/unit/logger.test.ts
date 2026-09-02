@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { logError, logInfo, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 describe('shared/utils/logger', () => {
   afterEach(() => {
@@ -29,5 +29,11 @@ describe('shared/utils/logger', () => {
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     logWarn('auth:advertencia', { intentos: 2 })
     expect(spy).toHaveBeenCalledWith('[datamaq]', 'auth:advertencia', { intentos: 2 })
+  })
+
+  it('logDebug llama console.debug con prefijo, contexto y metadatos', () => {
+    const spy = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    logDebug('ws:mensaje_crudo', { topic: 'test' })
+    expect(spy).toHaveBeenCalledWith('[datamaq]', 'ws:mensaje_crudo', { topic: 'test' })
   })
 })

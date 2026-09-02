@@ -14,6 +14,7 @@ import type {
 } from '@/core/types/telemetria'
 import type { EstadoConexion } from '@/core/types/websocket'
 import { DIAS_HISTORICO_DEFAULT, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 export const useTelemetriaStore = defineStore('telemetria', {
   state: () => ({
@@ -89,20 +90,29 @@ export const useTelemetriaStore = defineStore('telemetria', {
       }
     },
     aplicarMensajeEnVivo(lectura: LecturaInstantanea): void {
-      this.ultima = {
-        device_id: lectura.dispositivo_id,
-        instantanea: lectura,
-        energia: this.ultima?.energia ?? null,
-      }
-      if (Array.isArray(this.instantaneas) && this.instantaneas.length > 0) {
-        const existe = this.instantaneas.some((i) => i.registrado_en === lectura.registrado_en)
-        if (!existe) {
-          this.instantaneas = [...this.instantaneas, lectura].sort(
-            (a, b) => new Date(a.registrado_en).getTime() - new Date(b.registrado_en).getTime(),
-          )
+      try {
+        this.ultima = {
+          device_id: lectura.dispositivo_id,
+          instantanea: lectura,
+          energia: this.ultima?.energia ?? null,
         }
+        if (Array.isArray(this.instantaneas) && this.instantaneas.length > 0) {
+          const existe = this.instantaneas.some((i) => i.registrado_en === lectura.registrado_en)
+          if (!existe) {
+            this.instantaneas = [...this.instantaneas, lectura].sort(
+              (a, b) => new Date(a.registrado_en).getTime() - new Date(b.registrado_en).getTime(),
+            )
+          }
+        }
+        logDebug('telemetria_store:mensaje_en_vivo_aplicado', {
+          dispositivo_id: lectura.dispositivo_id,
+          registrado_en: lectura.registrado_en,
+        })
+      } catch (err) {
+        logError('telemetria_store:error_aplicar_en_vivo', { error: err })
       }
     },
+
     fijarEstadoConexion(estado: EstadoConexion): void {
       this.estadoConexion = estado
     },

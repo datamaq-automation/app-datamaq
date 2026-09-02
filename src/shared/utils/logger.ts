@@ -13,3 +13,7 @@ export function logInfo(contexto: string, metadatos: Metadatos = {}): void {
 export function logWarn(contexto: string, metadatos: Metadatos = {}): void {
   console.warn('[datamaq]', contexto, metadatos)
 }
+
+export function logDebug(contexto: string, metadatos: Metadatos = {}): void {
+  console.debug('[datamaq]', contexto, metadatos)
+}

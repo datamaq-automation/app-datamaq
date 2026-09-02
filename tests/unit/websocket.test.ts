@@ -6,6 +6,8 @@ import {
   extraerSubtopico,
   normalizarAcumuladoEnergia,
   normalizarLecturaInstantanea,
+  parsearMensajeInst,
+  resolverUrlWebSocket,
 } from '@/core/services/websocket'
 import { fechaIso, mensajeWS } from '../fixtures'
 
@@ -14,6 +16,7 @@ class FakeWebSocket {
   url: string
   onopen: (() => void) | null = null
   onmessage: ((evento: MessageEvent) => void) | null = null
+  onerror: ((evento: Event) => void) | null = null
   onclose: ((evento: CloseEvent) => void) | null = null
   cerrada = false
 
@@ -28,6 +31,10 @@ class FakeWebSocket {
 
   emitirOpen(): void {
     this.onopen?.()
+  }
+
+  emitirError(error: unknown = new Event('error')): void {
+    this.onerror?.(error as Event)
   }
 
   emitirMensaje(datos: unknown): void {
@@ -245,5 +252,91 @@ describe('core/services/websocket — WebSocketClient', () => {
       expect.objectContaining({ type: 'auth:unauthorized' }),
     )
     dispatchMock.mockRestore()
+  })
+
+  it('registra y maneja onerror sin lanzar excepciones no controladas', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const cliente = new WebSocketClient('ws://test/live')
+    cliente.conectar(vi.fn())
+
+    const socket = FakeWebSocket.instances[0]
+    expect(socket?.onerror).toBeDefined()
+    socket?.emitirError(new Error('Fallo de socket'))
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[datamaq]',
+      'ws:error',
+      expect.objectContaining({ url: 'ws://test/live' }),
+    )
+    errorSpy.mockRestore()
+  })
+})
+
+describe('core/services/websocket — resolverUrlWebSocket', () => {
+  it('resuelve rutas relativas a URLs ws:// o wss:// usando window.location', () => {
+    expect(resolverUrlWebSocket('/ws/live')).toMatch(/^wss?:\/\//)
+    expect(resolverUrlWebSocket('/ws/live')).toContain('/ws/live')
+  })
+
+  it('mantiene URLs absolutas intactas', () => {
+    expect(resolverUrlWebSocket('ws://192.168.1.50:8000/ws/live')).toBe(
+      'ws://192.168.1.50:8000/ws/live',
+    )
+    expect(resolverUrlWebSocket('wss://api.datamaq.com.ar/ws/live')).toBe(
+      'wss://api.datamaq.com.ar/ws/live',
+    )
+  })
+})
+
+describe('core/services/websocket — parsearMensajeInst robusto', () => {
+  it('inyecta deviceIdFallback cuando data no trae dispositivo_id pero sí el resto de la lectura', () => {
+    const dataSinDeviceId = {
+      registrado_en: '2026-08-17T12:00:00Z',
+      fase_r: {
+        voltage_V: 220,
+        current_A: 10,
+        net_active_power_W: 2200,
+        net_reactive_power_VAR: 0,
+        net_apparent_power_VA: 2200,
+        power_factor: 1,
+      },
+      fase_s: {
+        voltage_V: 220,
+        current_A: 10,
+        net_active_power_W: 2200,
+        net_reactive_power_VAR: 0,
+        net_apparent_power_VA: 2200,
+        power_factor: 1,
+      },
+      fase_t: {
+        voltage_V: 220,
+        current_A: 10,
+        net_active_power_W: 2200,
+        net_reactive_power_VAR: 0,
+        net_apparent_power_VA: 2200,
+        power_factor: 1,
+      },
+      potencia_activa_total_W: 6600,
+      potencia_reactiva_total_VAR: 0,
+      potencia_aparente_total_VA: 6600,
+      factor_potencia_total: 1,
+    }
+
+    const resultado = parsearMensajeInst(dataSinDeviceId, 'AA:BB:CC:DD:EE:FF', '2026-08-17T12:00:00Z')
+    expect(resultado.ok).toBe(true)
+    if (resultado.ok) {
+      expect(resultado.lectura.dispositivo_id).toBe('AA:BB:CC:DD:EE:FF')
+      expect(resultado.lectura.potencia_activa_total_W).toBe(6600)
+    }
+  })
+
+  it('extrae subtópicos y deviceId de diferentes estructuras de topic MQTT', () => {
+    expect(extraerSubtopico('m/wifi/AA:BB:CC:DD:EE:FF/inst')).toBe('inst')
+    expect(extraerSubtopico('devices/AA:BB:CC:DD:EE:FF/inst')).toBe('inst')
+    expect(extraerSubtopico('telemetria/inst')).toBe('inst')
+
+    expect(extraerDeviceIdDeTopic('m/wifi/AA:BB:CC:DD:EE:FF/inst')).toBe('AA:BB:CC:DD:EE:FF')
+    expect(extraerDeviceIdDeTopic('devices/AA:BB:CC:DD:EE:FF/inst')).toBe('AA:BB:CC:DD:EE:FF')
+    expect(extraerDeviceIdDeTopic('telemetria/AA:BB:CC:DD:EE:FF/inst')).toBe('AA:BB:CC:DD:EE:FF')
   })
 })

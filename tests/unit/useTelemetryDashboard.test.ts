@@ -203,6 +203,30 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     expect(useTelemetriaStore().ultima?.instantanea?.dispositivo_id).toBe('dev-1')
   })
 
+  it('aplica lectura inst cuando el deviceId coincide con device_uid normalizado (con o sin dos puntos)', async () => {
+    listarDispositivosMock.mockResolvedValue([
+      { ...dispositivoValido, id: 'dev-1', device_uid: 'aa:bb:cc:dd:ee:ff' },
+    ])
+    extraerSubtopicoMock.mockReturnValue('inst')
+    extraerDeviceIdMock.mockReturnValue('AABBCCDDEEFF')
+    parsearMensajeInstMock.mockReturnValue({
+      ok: true,
+      lectura: { ...lecturaInstantanea, dispositivo_id: 'AABBCCDDEEFF' },
+    })
+
+    const { cargarDispositivos, conectarEnVivo } = useTelemetryDashboard()
+    await cargarDispositivos()
+    conectarEnVivo()
+    const onMensaje = conectarMock.mock.calls[0]?.[0]
+
+    onMensaje({
+      topic: 'm/wifi/AABBCCDDEEFF/inst',
+      received_at: '2026-08-22T21:18:00.000Z',
+      data: {},
+    })
+    expect(useTelemetriaStore().ultima?.instantanea?.dispositivo_id).toBe('AABBCCDDEEFF')
+  })
+
   it('descarta mensaje inst sin actualizar cuando el parseo falla', () => {
     extraerSubtopicoMock.mockReturnValue('inst')
     extraerDeviceIdMock.mockReturnValue('dev-1')

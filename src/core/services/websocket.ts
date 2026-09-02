@@ -8,6 +8,20 @@ import {
   WS_CLOSE_TOKEN_INVALIDO,
   WS_URL,
 } from '@/shared/config/constants'
+import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
+
+export function resolverUrlWebSocket(url: string = WS_URL): string {
+  if (url.startsWith('ws://') || url.startsWith('wss://')) {
+    return url
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const host = window.location.host
+    const path = url.startsWith('/') ? url : `/${url}`
+    return `${proto}//${host}${path}`
+  }
+  return url
+}
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
@@ -193,12 +207,49 @@ export function parsearMensajeInst(
   deviceIdDelTopic: string | null,
   receivedAt: string,
 ): ResultadoParseoInst {
-  const directo = LecturaInstantaneaSchema.safeParse(data)
-  if (directo.success) return { ok: true, lectura: directo.data }
+  try {
+    const dataNormalizada =
+      !data['dispositivo_id'] && deviceIdDelTopic
+        ? { ...data, dispositivo_id: deviceIdDelTopic }
+        : data
 
-  if (deviceIdDelTopic === null) return { ok: false }
-  const legacy = normalizarLecturaInstantanea(data, deviceIdDelTopic, receivedAt)
-  return legacy ? { ok: true, lectura: legacy } : { ok: false }
+    const directo = LecturaInstantaneaSchema.safeParse(dataNormalizada)
+    if (directo.success) {
+      logDebug('ws:parseo_inst_directo_ok', {
+        dispositivo_id: directo.data.dispositivo_id,
+        potencia_W: directo.data.potencia_activa_total_W,
+      })
+      return { ok: true, lectura: directo.data }
+    }
+
+    logDebug('ws:parseo_inst_directo_fallo', {
+      issues: directo.error.issues,
+      dataKeys: Object.keys(data),
+    })
+
+    if (deviceIdDelTopic === null) {
+      logWarn('ws:parseo_inst_sin_device_id_topic', { dataKeys: Object.keys(data) })
+      return { ok: false }
+    }
+
+    const legacy = normalizarLecturaInstantanea(data, deviceIdDelTopic, receivedAt)
+    if (legacy) {
+      logInfo('ws:parseo_inst_legacy_ok', {
+        dispositivo_id: legacy.dispositivo_id,
+        potencia_W: legacy.potencia_activa_total_W,
+      })
+      return { ok: true, lectura: legacy }
+    }
+
+    logWarn('ws:parseo_inst_fallo_total', {
+      deviceIdFallback: deviceIdDelTopic,
+      dataKeys: Object.keys(data),
+    })
+    return { ok: false }
+  } catch (err) {
+    logError('ws:parseo_inst_excepcion', { error: err, deviceIdFallback: deviceIdDelTopic })
+    return { ok: false }
+  }
 }
 
 export function normalizarAcumuladoEnergia(
@@ -253,15 +304,28 @@ export function normalizarAcumuladoEnergia(
   }
 }
 
-/** Extrae el device_id (MAC) de un topic MQTT `.../.../{mac}/{subtopico}`. */
+const SUBTOPICOS_CONOCIDOS = ['inst', 'alertas', 'acc', 'energyio', 'status', 'event']
+
+/** Extrae el device_id (MAC o UUID) de un topic MQTT `.../.../{mac}/{subtopico}` o `devices/{id}/inst`. */
 export function extraerDeviceIdDeTopic(topic: string): string | null {
-  const partes = topic.split('/')
+  if (!topic || typeof topic !== 'string') return null
+  const partes = topic.split('/').filter(Boolean)
+  if (partes.length < 2) return null
+  const ultimo = partes[partes.length - 1]?.toLowerCase()
+  if (ultimo && SUBTOPICOS_CONOCIDOS.includes(ultimo) && partes.length >= 2) {
+    return partes[partes.length - 2] ?? null
+  }
   return partes.length >= 3 ? (partes[2] ?? null) : null
 }
 
 /** Extrae el subtópico MQTT (`inst`, `acc`, `energyio`, `status`, `event`). */
 export function extraerSubtopico(topic: string): string | null {
-  const partes = topic.split('/')
+  if (!topic || typeof topic !== 'string') return null
+  const partes = topic.split('/').filter(Boolean)
+  const ultimo = partes[partes.length - 1]?.toLowerCase()
+  if (ultimo && SUBTOPICOS_CONOCIDOS.includes(ultimo)) {
+    return ultimo
+  }
   return partes.length >= 4 ? (partes[3] ?? null) : null
 }
 
@@ -278,7 +342,7 @@ export class WebSocketClient {
   private escuchadorEstado: EscuchadorEstado | null = null
 
   constructor(url: string = WS_URL) {
-    this.url = url
+    this.url = resolverUrlWebSocket(url)
   }
 
   conectar(onMensaje: EscuchadorMensaje, onEstado?: EscuchadorEstado): void {
@@ -290,21 +354,33 @@ export class WebSocketClient {
 
   private abrir(): void {
     this.escuchadorEstado?.('conectando')
+    logInfo('ws:conectando', { url: this.url })
     try {
       this.socket = new WebSocket(this.url)
-    } catch {
+    } catch (err) {
+      logError('ws:error_abrir_socket', { error: err, url: this.url })
       this.escuchadorEstado?.('desconectado')
       this.programarReconexion()
       return
     }
     this.socket.onopen = () => {
       this.reintentos = 0
+      logInfo('ws:conectado', { url: this.url })
       this.escuchadorEstado?.('conectado')
+    }
+    this.socket.onerror = (evento: Event) => {
+      logError('ws:error', { url: this.url, error: evento })
     }
     this.socket.onmessage = (evento: MessageEvent) => {
       this.procesar(evento.data)
     }
     this.socket.onclose = (evento: CloseEvent) => {
+      logWarn('ws:desconectado', {
+        url: this.url,
+        code: evento.code,
+        reason: evento.reason,
+        wasClean: evento.wasClean,
+      })
       this.escuchadorEstado?.('desconectado')
       this.socket = null
       if (evento.code === WS_CLOSE_TOKEN_INVALIDO) {
@@ -316,22 +392,36 @@ export class WebSocketClient {
   }
 
   private procesar(datos: unknown): void {
-    let crudo: unknown = datos
-    if (typeof datos === 'string') {
-      try {
-        crudo = JSON.parse(datos)
-      } catch {
-        return
+    try {
+      let crudo: unknown = datos
+      if (typeof datos === 'string') {
+        try {
+          crudo = JSON.parse(datos)
+        } catch (err) {
+          logError('ws:json_invalido', { error: err, datos })
+          return
+        }
       }
+      logDebug('ws:mensaje_crudo_recibido', { crudo })
+      const resultado = MensajeWSSchema.safeParse(crudo)
+      if (resultado.success) {
+        this.escuchadorMensaje?.(resultado.data)
+      } else {
+        logWarn('ws:mensaje_schema_invalido', {
+          issues: resultado.error.issues,
+          crudo,
+        })
+      }
+    } catch (err) {
+      logError('ws:procesar_excepcion', { error: err })
     }
-    const resultado = MensajeWSSchema.safeParse(crudo)
-    if (resultado.success) this.escuchadorMensaje?.(resultado.data)
   }
 
   private programarReconexion(): void {
     if (this.temporizadorReconexion !== null) return
     const demora = Math.min(RECONNECT_BASE_MS * 2 ** this.reintentos, RECONNECT_MAX_MS)
     this.reintentos += 1
+    logInfo('ws:programando_reconexion', { intento: this.reintentos, demoraMs: demora })
     this.temporizadorReconexion = setTimeout(() => {
       this.temporizadorReconexion = null
       if (!this.cerradoManualmente) this.abrir()
