@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import {
@@ -184,5 +184,38 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     const badgeQc = wrapper.find('[data-test="badge-compensacion-reactiva"]')
     expect(badgeQc.exists()).toBe(true)
     expect(badgeQc.text()).toContain('50.00 kVAR')
+  })
+})
+
+describe('features/telemetria/components/LatestReadingCard: edad de lectura', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('muestra edad relativa "hace 5s" sin badge obsoleto para lectura reciente', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-17T12:00:05Z'))
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaInstantanea, energia: acumuladoEnergia },
+    })
+    expect(wrapper.get('[data-test="edad-lectura"]').text()).toBe('hace 5s')
+    expect(wrapper.find('[data-test="badge-obsoleto"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('muestra badge obsoleto cuando la lectura supera el umbral de 30 s', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-17T12:00:35Z'))
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaInstantanea, energia: acumuladoEnergia },
+    })
+    expect(wrapper.find('[data-test="badge-obsoleto"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('muestra guion en edad y sin badge obsoleto con instantanea nula', () => {
+    const wrapper = mount(LatestReadingCard, { props: { instantanea: null } })
+    expect(wrapper.get('[data-test="edad-lectura"]').text()).toBe('—')
+    expect(wrapper.find('[data-test="badge-obsoleto"]').exists()).toBe(false)
   })
 })

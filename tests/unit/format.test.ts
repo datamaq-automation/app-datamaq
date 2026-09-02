@@ -1,5 +1,7 @@
 import {
+  esObsoleto,
   formatearAmperaje,
+  formatearEdadRelativa,
   formatearEnergia,
   formatearFactorPotencia,
   formatearFecha,
@@ -56,5 +58,46 @@ describe('shared/utils/format', () => {
     expect(formatearMonedaARS(null)).toBe('—')
     expect(formatearMonedaARS(1098487.8)).toContain('$')
     expect(formatearMonedaARS(1098487.8)).toContain('1.098.487,80')
+  })
+})
+
+describe('formatearEdadRelativa / esObsoleto', () => {
+  const en = (iso: string) => new Date(iso)
+
+  it('formatearEdadRelativa devuelve guion para null e inválidos', () => {
+    expect(formatearEdadRelativa(null, en('2026-08-17T12:00:00Z'))).toBe('—')
+    expect(formatearEdadRelativa('no-es-fecha', en('2026-08-17T12:00:00Z'))).toBe('—')
+  })
+
+  it('formatearEdadRelativa escala segundos, minutos, horas y días', () => {
+    expect(formatearEdadRelativa('2026-08-17T12:00:00Z', en('2026-08-17T12:00:05Z'))).toBe(
+      'hace 5s',
+    )
+    expect(formatearEdadRelativa('2026-08-17T12:00:00Z', en('2026-08-17T12:01:30Z'))).toBe(
+      'hace 1m',
+    )
+    expect(formatearEdadRelativa('2026-08-17T12:00:00Z', en('2026-08-17T13:30:00Z'))).toBe(
+      'hace 1h',
+    )
+    expect(formatearEdadRelativa('2026-08-17T12:00:00Z', en('2026-08-19T12:00:00Z'))).toBe(
+      'hace 2d',
+    )
+  })
+
+  it('formatearEdadRelativa clampa a cero la diferencia negativa', () => {
+    expect(formatearEdadRelativa('2026-08-17T12:00:05Z', en('2026-08-17T12:00:00Z'))).toBe(
+      'hace 0s',
+    )
+  })
+
+  it('esObsoleto es false para null, inválido y diferencia negativa', () => {
+    expect(esObsoleto(null, en('2026-08-17T12:00:00Z'), 30_000)).toBe(false)
+    expect(esObsoleto('no-es-fecha', en('2026-08-17T12:00:00Z'), 30_000)).toBe(false)
+    expect(esObsoleto('2026-08-17T12:00:05Z', en('2026-08-17T12:00:00Z'), 30_000)).toBe(false)
+  })
+
+  it('esObsoleto es true pasado el umbral y false en el límite exacto', () => {
+    expect(esObsoleto('2026-08-17T12:00:00Z', en('2026-08-17T12:00:30Z'), 30_000)).toBe(false)
+    expect(esObsoleto('2026-08-17T12:00:00Z', en('2026-08-17T12:00:31Z'), 30_000)).toBe(true)
   })
 })

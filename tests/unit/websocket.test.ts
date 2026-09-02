@@ -14,7 +14,7 @@ class FakeWebSocket {
   url: string
   onopen: (() => void) | null = null
   onmessage: ((evento: MessageEvent) => void) | null = null
-  onclose: (() => void) | null = null
+  onclose: ((evento: CloseEvent) => void) | null = null
   cerrada = false
 
   constructor(url: string) {
@@ -34,8 +34,8 @@ class FakeWebSocket {
     this.onmessage?.({ data: datos } as MessageEvent)
   }
 
-  emitirClose(): void {
-    this.onclose?.()
+  emitirClose(code: number = 1006): void {
+    this.onclose?.({ code } as CloseEvent)
   }
 }
 
@@ -230,5 +230,20 @@ describe('core/services/websocket — WebSocketClient', () => {
     cliente.reconectar()
     expect(FakeWebSocket.instances.length).toBe(2)
     expect(onEstado).toHaveBeenCalledWith('conectando')
+  })
+
+  it('despacha auth:unauthorized y no reconecta ante cierre con código 4401', () => {
+    const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+    const cliente = new WebSocketClient('ws://test/live')
+    cliente.conectar(vi.fn())
+
+    FakeWebSocket.instances[0]?.emitirClose(4401)
+    vi.advanceTimersByTime(5_000)
+
+    expect(FakeWebSocket.instances.length).toBe(1)
+    expect(dispatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'auth:unauthorized' }),
+    )
+    dispatchMock.mockRestore()
   })
 })
