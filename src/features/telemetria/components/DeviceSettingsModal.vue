@@ -3,6 +3,7 @@ import { ref, watch, onMounted, onUnmounted } from 'vue'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import BaseCampoTexto from '@/shared/ui/BaseCampoTexto.vue'
 
 const props = defineProps<{
   abierto: boolean
@@ -169,57 +170,30 @@ function alGuardar(): void {
             <span>IDENTIFICACIÓN Y UBICACIÓN (NORMA ISA-5.1)</span>
           </div>
 
-          <div>
-            <label
-              for="input-nombre-medidor"
-              class="block text-xs font-semibold text-dm-text-muted mb-1"
-            >
-              Nombre del Medidor / Proceso *
-            </label>
-            <input
-              id="input-nombre-medidor"
-              v-model="nombre"
-              type="text"
-              required
-              data-test="input-nombre-medidor"
-              class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              placeholder="ej. Inyectoras 1 a 4"
-            />
-          </div>
+          <BaseCampoTexto
+            id="input-nombre-medidor"
+            v-model="nombre"
+            etiqueta="Nombre del Medidor / Proceso *"
+            requerido
+            data-test="input-nombre-medidor"
+            placeholder="ej. Inyectoras 1 a 4"
+          />
 
-          <div>
-            <label
-              for="input-ubicacion-tag"
-              class="block text-xs font-semibold text-dm-text-muted mb-1"
-            >
-              Ubicación / Tag de Tablero (Tag ISA)
-            </label>
-            <input
-              id="input-ubicacion-tag"
-              v-model="ubicacionTag"
-              type="text"
-              data-test="input-ubicacion-tag"
-              class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              placeholder="ej. Nave 2 · Sala de Celdas BT · TGBT-02"
-            />
-          </div>
+          <BaseCampoTexto
+            id="input-ubicacion-tag"
+            v-model="ubicacionTag"
+            etiqueta="Ubicación / Tag de Tablero (Tag ISA)"
+            data-test="input-ubicacion-tag"
+            placeholder="ej. Nave 2 · Sala de Celdas BT · TGBT-02"
+          />
 
-          <div>
-            <label
-              for="input-numero-serie"
-              class="block text-xs font-semibold text-dm-text-muted mb-1"
-            >
-              Número de Serie de Placa
-            </label>
-            <input
-              id="input-numero-serie"
-              v-model="numeroSerie"
-              type="text"
-              data-test="input-numero-serie"
-              class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              placeholder="ej. SN-2026-9821"
-            />
-          </div>
+          <BaseCampoTexto
+            id="input-numero-serie"
+            v-model="numeroSerie"
+            etiqueta="Número de Serie de Placa"
+            data-test="input-numero-serie"
+            placeholder="ej. SN-2026-9821"
+          />
         </div>
 
         <!-- Bloque 2: Metrología y Configuración Eléctrica -->
