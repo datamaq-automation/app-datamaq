@@ -9,6 +9,7 @@ import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/co
 import type { EstadoConexion } from '@/core/types/websocket'
 import {
   fusionarLecturaEnVivo,
+  limiteInstantaneasParaVentana,
   podarPorVentana,
   type LecturaConOrigen,
   type OrigenLectura,
@@ -93,7 +94,11 @@ export const useTelemetriaStore = defineStore('telemetria', {
       this.error = null
       logInfo('telemetria:peticion_instantaneas', { deviceId, hours })
       try {
-        const resultado = await listarInstantaneas(deviceId, undefined, hours)
+        const resultado = await listarInstantaneas(
+          deviceId,
+          limiteInstantaneasParaVentana(hours),
+          hours,
+        )
         // Ya hay una solicitud más nueva en curso o resuelta: descartar esta respuesta tardía.
         if (solicitudId !== secuenciaInstantaneas) return
         const lecturasVentana =

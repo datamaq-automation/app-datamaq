@@ -48,3 +48,12 @@ export function fusionarLecturaEnVivo(
 
   return podarPorVentana(combinadas, ventanaHoras, ahora)
 }
+
+/**
+ * Número máximo de lecturas a solicitar al backend para cubrir el span completo de la ventana:
+ * - 15m / 2h / 24h → 500 puntos.
+ * - Semana (168h) → 1000 puntos.
+ */
+export function limiteInstantaneasParaVentana(horas: number): number {
+  return horas >= 168 ? 1000 : 500
+}
