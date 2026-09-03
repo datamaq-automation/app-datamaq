@@ -2,6 +2,13 @@
 import { computed, ref, watch } from 'vue'
 
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
+import { nivelesLinealesY, redondearMaximoLimpio } from '@/shared/charts/escalas'
+import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
+import EjeX from '@/shared/ui/charts/EjeX.vue'
+import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
+import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
+import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import { formatearPotencia } from '@/shared/utils/format'
 
 const props = withDefaults(
@@ -34,24 +41,28 @@ function seleccionarRango(horas: number): void {
   emit('cambiarRango', horas)
 }
 
-const ANCHO = 600
-const ALTO = 260
-const PADDING_TOP = 20
-const PADDING_BOTTOM = 35
-const PADDING_LEFT = 55
-const PADDING_RIGHT = 20
+const layout = crearLayoutGrafico({
+  ancho: 600,
+  alto: 260,
+  paddingTop: 20,
+  paddingBottom: 35,
+  paddingLeft: 55,
+  paddingRight: 20,
+})
 
-const PLOT_WIDTH = ANCHO - PADDING_LEFT - PADDING_RIGHT
-const PLOT_HEIGHT = ALTO - PADDING_TOP - PADDING_BOTTOM
+const ANCHO = layout.ancho
+const ALTO = layout.alto
+const PADDING_TOP = layout.paddingTop
+const PADDING_LEFT = layout.paddingLeft
+const PADDING_RIGHT = layout.paddingRight
+const PLOT_WIDTH = layout.plotWidth
+const PLOT_HEIGHT = layout.plotHeight
 
 // Control de visibilidad de series en leyenda (Por defecto SOLO Total Trifásico activo)
 const verTotal = ref(true)
 const verFaseR = ref(false)
 const verFaseS = ref(false)
 const verFaseT = ref(false)
-
-// Control de tooltip interactivo
-const indiceHover = ref<number | null>(null)
 
 // Normalización defensiva: aunque el servicio ya ordena ascendente, el trazado exige
 // cronológico de izquierda a derecha. Se ordena una copia para no mutar la prop.
@@ -109,25 +120,11 @@ const valorMaximo = computed(() => {
       if (l.potencia_activa_total_W) max = Math.max(max, l.potencia_activa_total_W)
     }
   }
-  // Redondeo hacia arriba a números limpios para la escala
-  const base = max > 0 ? max * 1.15 : 1000
-  const magnitud = Math.pow(10, Math.floor(Math.log10(base)))
-  return Math.ceil(base / magnitud) * magnitud
+  return redondearMaximoLimpio(max, 1000)
 })
 
 // Niveles del eje Y (4 líneas de grilla horizontal estilo Google Charts)
-const nivelesY = computed(() => {
-  const max = valorMaximo.value
-  return [0, 0.25, 0.5, 0.75, 1.0].map((frac) => {
-    const valor = max * frac
-    const y = PADDING_TOP + PLOT_HEIGHT - frac * PLOT_HEIGHT
-    return {
-      valor,
-      etiqueta: formatearPotencia(valor),
-      y,
-    }
-  })
-})
+const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearPotencia))
 
 // Marcas temporales del eje X: 5 puntos equiespaciados en el DOMINIO TEMPORAL (no por índice
 // de lectura), para que las marcas reflejen el tiempo real sin agruparse en el tramo denso.
@@ -218,79 +215,32 @@ const puntosSVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_s.net_ac
 const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_active_power_W))
 
 // Manejo de interacción de cursor / hover para tooltip
-function actualizarHoverPorX(mouseX: number): void {
-  if (
-    mouseX < PADDING_LEFT ||
-    mouseX > ANCHO - PADDING_RIGHT ||
-    lecturasOrdenadas.value.length === 0
-  ) {
-    indiceHover.value = null
-    return
-  }
+const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafico(
+  layout,
+  (mouseX: number) => {
+    const n = lecturasOrdenadas.value.length
+    if (n === 0) return null
+    if (n === 1) return 0
 
-  const n = lecturasOrdenadas.value.length
-  if (n === 1) {
-    indiceHover.value = 0
-    return
-  }
+    const { tMin, tMax } = dominioTemporal.value
+    if (tMax <= tMin) return 0
 
-  const { tMin, tMax } = dominioTemporal.value
-  if (tMax <= tMin) {
-    indiceHover.value = 0
-    return
-  }
+    const ratio = (mouseX - PADDING_LEFT) / PLOT_WIDTH
+    const objetivoMs = tMin + ratio * (tMax - tMin)
 
-  const ratio = (mouseX - PADDING_LEFT) / PLOT_WIDTH
-  const objetivoMs = tMin + ratio * (tMax - tMin)
-
-  // Búsqueda del punto temporalmente más cercano al cursor (no el más cercano por índice):
-  // con escala temporal real, la densidad de puntos ya no es uniforme.
-  let mejorIdx = 0
-  let mejorDiff = Infinity
-  for (let i = 0; i < n; i++) {
-    const ts = new Date(lecturasOrdenadas.value[i]!.registrado_en).getTime()
-    const diff = Math.abs(ts - objetivoMs)
-    if (diff < mejorDiff) {
-      mejorDiff = diff
-      mejorIdx = i
+    let mejorIdx = 0
+    let mejorDiff = Infinity
+    for (let i = 0; i < n; i++) {
+      const ts = new Date(lecturasOrdenadas.value[i]!.registrado_en).getTime()
+      const diff = Math.abs(ts - objetivoMs)
+      if (diff < mejorDiff) {
+        mejorDiff = diff
+        mejorIdx = i
+      }
     }
-  }
-  indiceHover.value = mejorIdx
-}
-
-function alMoverMouse(evento: MouseEvent): void {
-  const svg = (evento.currentTarget || evento.target) as SVGSVGElement | null
-  if (!svg || typeof svg.getBoundingClientRect !== 'function') {
-    indiceHover.value = null
-    return
-  }
-
-  const rect = svg.getBoundingClientRect()
-  const width = rect.width > 0 ? rect.width : ANCHO
-  const mouseX = ((evento.clientX - rect.left) / width) * ANCHO
-  actualizarHoverPorX(mouseX)
-}
-
-function alMoverTouch(evento: TouchEvent): void {
-  const touch = evento.touches[0]
-  if (!touch) {
-    indiceHover.value = null
-    return
-  }
-  const svg = (evento.currentTarget || evento.target) as SVGSVGElement | null
-  if (!svg || typeof svg.getBoundingClientRect !== 'function') {
-    indiceHover.value = null
-    return
-  }
-  const rect = svg.getBoundingClientRect()
-  const width = rect.width > 0 ? rect.width : ANCHO
-  const touchX = ((touch.clientX - rect.left) / width) * ANCHO
-  actualizarHoverPorX(touchX)
-}
-
-function alSalirMouse(): void {
-  indiceHover.value = null
-}
+    return mejorIdx
+  },
+)
 
 const lecturaActiva = computed(() => {
   if (indiceHover.value === null || !lecturasOrdenadas.value[indiceHover.value]) return null
@@ -426,55 +376,24 @@ const posicionVivoX = computed(() =>
         @touchend="alSalirMouse"
       >
         <!-- Grilla cartesiana horizontal y etiquetas del eje Y -->
-        <g class="grilla-y">
-          <g v-for="nivel in nivelesY" :key="nivel.y">
-            <line
-              :x1="PADDING_LEFT"
-              :y1="nivel.y.toFixed(1)"
-              :x2="ANCHO - PADDING_RIGHT"
-              :y2="nivel.y.toFixed(1)"
-              stroke="currentColor"
-              class="stroke-dm-text-0/10"
-              stroke-dasharray="3 3"
-              stroke-width="1"
-            />
-            <text
-              :x="PADDING_LEFT - 8"
-              :y="(nivel.y + 3.5).toFixed(1)"
-              text-anchor="end"
-              font-size="9"
-              font-weight="500"
-              class="fill-dm-text-muted select-none"
-            >
-              {{ nivel.etiqueta }}
-            </text>
-          </g>
-        </g>
+        <!-- Grilla cartesiana horizontal y etiquetas del eje Y -->
+        <GrillaEjeY
+          :niveles="nivelesY"
+          :padding-left="PADDING_LEFT"
+          :ancho-grafico="ANCHO"
+          :padding-right="PADDING_RIGHT"
+        />
 
         <!-- Eje X y marcas de tiempo -->
-        <g v-if="tieneDatos" class="eje-x">
-          <line
-            :x1="PADDING_LEFT"
-            :y1="PADDING_TOP + PLOT_HEIGHT"
-            :x2="ANCHO - PADDING_RIGHT"
-            :y2="PADDING_TOP + PLOT_HEIGHT"
-            stroke="currentColor"
-            class="stroke-dm-text-0/20"
-            stroke-width="1.5"
-          />
-          <text
-            v-for="(marca, idx) in marcasX"
-            :key="idx"
-            :x="marca.x.toFixed(1)"
-            :y="ALTO - 10"
-            text-anchor="middle"
-            font-size="10"
-            font-weight="500"
-            class="fill-dm-text-muted select-none"
-          >
-            {{ marca.etiqueta }}
-          </text>
-        </g>
+        <EjeX
+          :marcas="marcasX"
+          :padding-left="PADDING_LEFT"
+          :padding-right="PADDING_RIGHT"
+          :ancho-grafico="ANCHO"
+          :y-base="PADDING_TOP + PLOT_HEIGHT"
+          :y-texto="ALTO - 10"
+          :tiene-datos="tieneDatos"
+        />
 
         <!-- Líneas de series multilínea estilo Google Charts con colores IRAM dinámicos -->
         <g v-if="tieneDatos">
@@ -642,67 +561,60 @@ const posicionVivoX = computed(() =>
         </g>
 
         <!-- Mensaje de estado sin datos -->
-        <text
-          v-if="!tieneDatos"
-          :x="ANCHO / 2"
-          :y="ALTO / 2"
-          text-anchor="middle"
-          class="fill-dm-text-muted text-sm font-medium select-none"
-        >
-          Sin datos
-        </text>
+        <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
       </svg>
 
       <!-- Tooltip interactivo flotante estilo Google Charts -->
-      <div
-        v-if="lecturaActiva"
-        class="pointer-events-none absolute z-20 rounded-xl border border-dm-border-0 bg-dm-surface-0/95 p-3 text-xs shadow-2xl backdrop-blur transition-transform duration-75"
-        :style="{
+      <TooltipGrafico
+        :visible="!!lecturaActiva"
+        :estilo-posicion="{
           left: `${Math.min(Math.max((posicionHoverX / ANCHO) * 100, 5), 95)}%`,
           top: '10px',
           transform: posicionHoverX > ANCHO * 0.65 ? 'translateX(-105%)' : 'translateX(10px)',
         }"
       >
-        <div class="mb-1.5 border-b border-dm-text-0/10 pb-1 font-bold text-dm-text-0">
-          {{ formatearTooltipFecha(lecturaActiva.registrado_en) }}
-          <span v-if="lecturaActiva.origen === 'vivo'" class="font-normal text-emerald-500"
-            >(en vivo)</span
-          >
-        </div>
-        <div class="space-y-1">
-          <div
-            v-if="verTotal"
-            class="flex items-center justify-between gap-3 text-dm-primary font-bold"
-          >
-            <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-dm-primary"></span>
-              Total:
-            </span>
-            <span>{{ formatearPotencia(lecturaActiva.potencia_activa_total_W) }}</span>
+        <template v-if="lecturaActiva">
+          <div class="mb-1.5 border-b border-dm-text-0/10 pb-1 font-bold text-dm-text-0">
+            {{ formatearTooltipFecha(lecturaActiva.registrado_en) }}
+            <span v-if="lecturaActiva.origen === 'vivo'" class="font-normal text-emerald-500"
+              >(en vivo)</span
+            >
           </div>
-          <div v-if="verFaseR" class="flex items-center justify-between gap-3 text-[#d97706]">
-            <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-dm-fase-r"></span>
-              Fase R (Marrón):
-            </span>
-            <span>{{ formatearPotencia(lecturaActiva.fase_r.net_active_power_W) }}</span>
+          <div class="space-y-1">
+            <div
+              v-if="verTotal"
+              class="flex items-center justify-between gap-3 text-dm-primary font-bold"
+            >
+              <span class="inline-flex items-center gap-1">
+                <span class="h-2 w-2 rounded-full bg-dm-primary"></span>
+                Total:
+              </span>
+              <span>{{ formatearPotencia(lecturaActiva.potencia_activa_total_W) }}</span>
+            </div>
+            <div v-if="verFaseR" class="flex items-center justify-between gap-3 text-[#d97706]">
+              <span class="inline-flex items-center gap-1">
+                <span class="h-2 w-2 rounded-full bg-dm-fase-r"></span>
+                Fase R (Marrón):
+              </span>
+              <span>{{ formatearPotencia(lecturaActiva.fase_r.net_active_power_W) }}</span>
+            </div>
+            <div v-if="verFaseS" class="flex items-center justify-between gap-3 text-neutral-200">
+              <span class="inline-flex items-center gap-1">
+                <span class="h-2 w-2 rounded-full bg-neutral-900 border border-neutral-400"></span>
+                Fase S (Negro):
+              </span>
+              <span>{{ formatearPotencia(lecturaActiva.fase_s.net_active_power_W) }}</span>
+            </div>
+            <div v-if="verFaseT" class="flex items-center justify-between gap-3 text-red-400">
+              <span class="inline-flex items-center gap-1">
+                <span class="h-2 w-2 rounded-full bg-red-500"></span>
+                Fase T (Rojo):
+              </span>
+              <span>{{ formatearPotencia(lecturaActiva.fase_t.net_active_power_W) }}</span>
+            </div>
           </div>
-          <div v-if="verFaseS" class="flex items-center justify-between gap-3 text-neutral-200">
-            <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-neutral-900 border border-neutral-400"></span>
-              Fase S (Negro):
-            </span>
-            <span>{{ formatearPotencia(lecturaActiva.fase_s.net_active_power_W) }}</span>
-          </div>
-          <div v-if="verFaseT" class="flex items-center justify-between gap-3 text-red-400">
-            <span class="inline-flex items-center gap-1">
-              <span class="h-2 w-2 rounded-full bg-red-500"></span>
-              Fase T (Rojo):
-            </span>
-            <span>{{ formatearPotencia(lecturaActiva.fase_t.net_active_power_W) }}</span>
-          </div>
-        </div>
-      </div>
+        </template>
+      </TooltipGrafico>
     </div>
 
     <!-- Selector inferior de Rango Temporal (2 horas, 24 horas, Semana) -->

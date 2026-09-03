@@ -2,6 +2,19 @@
 import { computed, ref, watch } from 'vue'
 
 import type { EnergiaAgregada } from '@/core/types/telemetria'
+import {
+  calcularBarrasPorSlot,
+  marcasEquiespaciadas,
+  nivelesLinealesY,
+  redondearMaximoLimpio,
+} from '@/shared/charts/escalas'
+import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
+import EjeX from '@/shared/ui/charts/EjeX.vue'
+import GradienteBarras from '@/shared/ui/charts/GradienteBarras.vue'
+import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
+import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
+import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import { formatearEnergia } from '@/shared/utils/format'
 
 const props = withDefaults(
@@ -20,7 +33,6 @@ const emit = defineEmits<{
 }>()
 
 const rangoActivo = ref(props.rango)
-const indiceHover = ref<number | null>(null)
 
 watch(
   () => props.rango,
@@ -113,145 +125,57 @@ const promedioKwh = computed(() => {
   return totalKwh.value / n
 })
 
-const ANCHO = 600
-const ALTO = 240
-const PADDING_TOP = 20
-const PADDING_BOTTOM = 35
-const PADDING_LEFT = 65
-const PADDING_RIGHT = 20
+const layout = crearLayoutGrafico({
+  ancho: 600,
+  alto: 240,
+  paddingTop: 20,
+  paddingBottom: 35,
+  paddingLeft: 65,
+  paddingRight: 20,
+})
 
-const PLOT_WIDTH = ANCHO - PADDING_LEFT - PADDING_RIGHT
-const PLOT_HEIGHT = ALTO - PADDING_TOP - PADDING_BOTTOM
+const ANCHO = layout.ancho
+const ALTO = layout.alto
+const PADDING_TOP = layout.paddingTop
+const PADDING_LEFT = layout.paddingLeft
+const PADDING_RIGHT = layout.paddingRight
+const PLOT_HEIGHT = layout.plotHeight
 
 const valorMaximo = computed(() => {
   const max = Math.max(...elementosGrafico.value.map((e) => e.valorKwh), 0)
-  const base = max > 0 ? max * 1.15 : 100
-  const magnitud = Math.pow(10, Math.floor(Math.log10(base)))
-  return Math.ceil(base / magnitud) * magnitud
+  return redondearMaximoLimpio(max, 100)
 })
 
-const nivelesY = computed(() => {
-  const max = valorMaximo.value
-  return [0, 0.25, 0.5, 0.75, 1.0].map((frac) => {
-    const valor = max * frac
-    const y = PADDING_TOP + PLOT_HEIGHT - frac * PLOT_HEIGHT
-    return {
-      valor,
-      etiqueta: formatearEnergia(valor),
-      y,
-    }
-  })
-})
+const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearEnergia))
 
-const barrasSvg = computed(() => {
-  const items = elementosGrafico.value
-  const n = items.length
-  if (n === 0) return []
+const barrasSvg = computed(() =>
+  calcularBarrasPorSlot(
+    elementosGrafico.value,
+    layout,
+    (item) => (item.valorKwh / valorMaximo.value) * layout.plotHeight,
+    { anchoBarraRatio: 0.65, minBarWidth: 4, maxBarWidth: 28, minHeight: 2 },
+  ),
+)
 
-  const max = valorMaximo.value
-  const slotWidth = PLOT_WIDTH / n
-  const barWidth = Math.min(Math.max(slotWidth * 0.65, 4), 28)
+const marcasX = computed(() =>
+  marcasEquiespaciadas(elementosGrafico.value, layout, (item) => item.etiquetaEje, 12, 5),
+)
 
-  return items.map((item, i) => {
-    const altura = (item.valorKwh / max) * PLOT_HEIGHT
-    const x = PADDING_LEFT + i * slotWidth + (slotWidth - barWidth) / 2
-    const y = PADDING_TOP + PLOT_HEIGHT - altura
-    return {
-      ...item,
-      x,
-      y,
-      width: barWidth,
-      height: Math.max(altura, 2),
-      slotX: PADDING_LEFT + i * slotWidth,
-      slotWidth,
-    }
-  })
-})
-
-const marcasX = computed(() => {
-  const items = elementosGrafico.value
-  const n = items.length
-  if (n === 0) return []
-
-  if (n <= 12) {
-    const slotWidth = PLOT_WIDTH / n
-    return items.map((item, i) => ({
-      x: PADDING_LEFT + i * slotWidth + slotWidth / 2,
-      etiqueta: item.etiquetaEje,
-    }))
-  }
-
-  const cantidadMarcas = 5
-  const paso = (n - 1) / (cantidadMarcas - 1)
-  const marcas = []
-  for (let i = 0; i < cantidadMarcas; i++) {
-    const idx = Math.round(i * paso)
-    const item = items[idx]
-    if (!item) continue
-    const slotWidth = PLOT_WIDTH / n
-    const x = PADDING_LEFT + idx * slotWidth + slotWidth / 2
-    marcas.push({
-      x,
-      etiqueta: item.etiquetaEje,
-    })
-  }
-  return marcas
-})
+const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafico(
+  layout,
+  (svgX) => {
+    const n = barrasSvg.value.length
+    if (n === 0) return null
+    const slotWidth = layout.plotWidth / n
+    const idx = Math.floor((svgX - layout.paddingLeft) / slotWidth)
+    return Math.max(0, Math.min(idx, n - 1))
+  },
+)
 
 const elementoActivo = computed(() => {
   if (indiceHover.value === null || !barrasSvg.value[indiceHover.value]) return null
   return barrasSvg.value[indiceHover.value]
 })
-
-function alMoverMouse(evento: MouseEvent): void {
-  const svg = (evento.currentTarget || evento.target) as SVGSVGElement | null
-  if (!svg || typeof svg.getBoundingClientRect !== 'function' || barrasSvg.value.length === 0) {
-    indiceHover.value = null
-    return
-  }
-
-  const rect = svg.getBoundingClientRect()
-  const width = rect.width > 0 ? rect.width : ANCHO
-  const mouseX = ((evento.clientX - rect.left) / width) * ANCHO
-
-  if (mouseX < PADDING_LEFT || mouseX > ANCHO - PADDING_RIGHT) {
-    indiceHover.value = null
-    return
-  }
-
-  const slotWidth = PLOT_WIDTH / barrasSvg.value.length
-  const idx = Math.floor((mouseX - PADDING_LEFT) / slotWidth)
-  indiceHover.value = Math.max(0, Math.min(idx, barrasSvg.value.length - 1))
-}
-
-function alMoverTouch(evento: TouchEvent): void {
-  const touch = evento.touches[0]
-  if (!touch) {
-    indiceHover.value = null
-    return
-  }
-  const svg = (evento.currentTarget || evento.target) as SVGSVGElement | null
-  if (!svg || typeof svg.getBoundingClientRect !== 'function' || barrasSvg.value.length === 0) {
-    indiceHover.value = null
-    return
-  }
-  const rect = svg.getBoundingClientRect()
-  const width = rect.width > 0 ? rect.width : ANCHO
-  const touchX = ((touch.clientX - rect.left) / width) * ANCHO
-
-  if (touchX < PADDING_LEFT || touchX > ANCHO - PADDING_RIGHT) {
-    indiceHover.value = null
-    return
-  }
-
-  const slotWidth = PLOT_WIDTH / barrasSvg.value.length
-  const idx = Math.floor((touchX - PADDING_LEFT) / slotWidth)
-  indiceHover.value = Math.max(0, Math.min(idx, barrasSvg.value.length - 1))
-}
-
-function alSalirMouse(): void {
-  indiceHover.value = null
-}
 </script>
 
 <template>
@@ -297,67 +221,30 @@ function alSalirMouse(): void {
         @touchend="alSalirMouse"
       >
         <!-- Definición de gradiente verde energía -->
-        <defs>
-          <linearGradient id="grad-energia-barras" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--color-dm-success)" stop-opacity="0.95" />
-            <stop offset="100%" stop-color="var(--color-dm-success)" stop-opacity="0.65" />
-          </linearGradient>
-          <linearGradient id="grad-energia-barras-hover" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--color-dm-success)" stop-opacity="1" />
-            <stop offset="100%" stop-color="var(--color-dm-success)" stop-opacity="0.85" />
-          </linearGradient>
-        </defs>
+        <GradienteBarras
+          id="grad-energia-barras"
+          id-hover="grad-energia-barras-hover"
+          color-var="var(--color-dm-success)"
+        />
 
         <!-- Grilla cartesiana horizontal y etiquetas del eje Y -->
-        <g class="grilla-y">
-          <g v-for="nivel in nivelesY" :key="nivel.y">
-            <line
-              :x1="PADDING_LEFT"
-              :y1="nivel.y.toFixed(1)"
-              :x2="ANCHO - PADDING_RIGHT"
-              :y2="nivel.y.toFixed(1)"
-              stroke="currentColor"
-              class="stroke-dm-text-0/10"
-              stroke-dasharray="3 3"
-              stroke-width="1"
-            />
-            <text
-              :x="PADDING_LEFT - 8"
-              :y="(nivel.y + 3.5).toFixed(1)"
-              text-anchor="end"
-              font-size="9"
-              font-weight="500"
-              class="fill-dm-text-muted select-none"
-            >
-              {{ nivel.etiqueta }}
-            </text>
-          </g>
-        </g>
+        <GrillaEjeY
+          :niveles="nivelesY"
+          :padding-left="PADDING_LEFT"
+          :ancho-grafico="ANCHO"
+          :padding-right="PADDING_RIGHT"
+        />
 
         <!-- Eje X y marcas de tiempo -->
-        <g v-if="tieneDatos" class="eje-x">
-          <line
-            :x1="PADDING_LEFT"
-            :y1="PADDING_TOP + PLOT_HEIGHT"
-            :x2="ANCHO - PADDING_RIGHT"
-            :y2="PADDING_TOP + PLOT_HEIGHT"
-            stroke="currentColor"
-            class="stroke-dm-text-0/20"
-            stroke-width="1.5"
-          />
-          <text
-            v-for="(marca, idx) in marcasX"
-            :key="idx"
-            :x="marca.x.toFixed(1)"
-            :y="ALTO - 10"
-            text-anchor="middle"
-            font-size="10"
-            font-weight="500"
-            class="fill-dm-text-muted select-none"
-          >
-            {{ marca.etiqueta }}
-          </text>
-        </g>
+        <EjeX
+          :marcas="marcasX"
+          :padding-left="PADDING_LEFT"
+          :padding-right="PADDING_RIGHT"
+          :ancho-grafico="ANCHO"
+          :y-base="PADDING_TOP + PLOT_HEIGHT"
+          :y-texto="ALTO - 10"
+          :tiene-datos="tieneDatos"
+        />
 
         <!-- Barras de energía -->
         <g v-if="tieneDatos" class="barras-container">
@@ -398,38 +285,33 @@ function alSalirMouse(): void {
         </g>
 
         <!-- Mensaje de estado sin datos -->
-        <text
-          v-if="!tieneDatos"
-          :x="ANCHO / 2"
-          :y="ALTO / 2"
-          text-anchor="middle"
-          class="fill-dm-text-muted text-sm font-medium select-none"
-        >
-          Sin datos
-        </text>
+        <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
       </svg>
 
       <!-- Tooltip interactivo flotante -->
-      <div
-        v-if="elementoActivo"
-        class="tooltip-energia pointer-events-none absolute z-20 rounded-xl border border-dm-border-0 bg-dm-surface-0/95 p-3 text-xs shadow-2xl backdrop-blur transition-transform duration-75"
-        :style="{
-          left: `${Math.min(Math.max((elementoActivo.x / ANCHO) * 100, 5), 95)}%`,
+      <TooltipGrafico
+        :visible="!!elementoActivo"
+        clase-tooltip="tooltip-energia"
+        :estilo-posicion="{
+          left: `${Math.min(Math.max(((elementoActivo?.x ?? 0) / ANCHO) * 100, 5), 95)}%`,
           top: '10px',
-          transform: elementoActivo.x > ANCHO * 0.65 ? 'translateX(-105%)' : 'translateX(10px)',
+          transform:
+            (elementoActivo?.x ?? 0) > ANCHO * 0.65 ? 'translateX(-105%)' : 'translateX(10px)',
         }"
       >
-        <div class="mb-1 border-b border-dm-text-0/10 pb-1 font-bold text-dm-text-0">
-          {{ elementoActivo.etiquetaTooltip }}
-        </div>
-        <div class="flex items-center justify-between gap-3 text-dm-success font-bold">
-          <span class="inline-flex items-center gap-1">
-            <span class="h-2 w-2 rounded-full bg-dm-success"></span>
-            Consumo:
-          </span>
-          <span>{{ formatearEnergia(elementoActivo.valorKwh) }}</span>
-        </div>
-      </div>
+        <template v-if="elementoActivo">
+          <div class="mb-1 border-b border-dm-text-0/10 pb-1 font-bold text-dm-text-0">
+            {{ elementoActivo.etiquetaTooltip }}
+          </div>
+          <div class="flex items-center justify-between gap-3 text-dm-success font-bold">
+            <span class="inline-flex items-center gap-1">
+              <span class="h-2 w-2 rounded-full bg-dm-success"></span>
+              Consumo:
+            </span>
+            <span>{{ formatearEnergia(elementoActivo.valorKwh) }}</span>
+          </div>
+        </template>
+      </TooltipGrafico>
     </div>
 
     <!-- Selector inferior de Rango Temporal (30 días, 12 meses) -->
