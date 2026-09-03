@@ -40,7 +40,7 @@ describe('features/telemetria/stores/telemetria', () => {
     const store = useTelemetriaStore()
     await store.cargarInstantaneas('dev-1')
     expect(store.instantaneas).toEqual([{ ...lecturaInstantanea, origen: 'historico' }])
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 24)
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 500, 24)
   })
 
   it('cargarInstantaneas fija la ventana horaria activa usada luego para podar mensajes en vivo', async () => {
@@ -65,7 +65,7 @@ describe('features/telemetria/stores/telemetria', () => {
     await store.cargarInstantaneas('dev-1', 0.25)
 
     expect(store.ventanaHorasActiva).toBe(0.25)
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 0.25)
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 500, 0.25)
     expect(store.instantaneas).toHaveLength(1)
     expect(store.instantaneas[0]?.registrado_en).toBe('2026-08-17T11:50:00Z')
   })

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   fusionarLecturaEnVivo,
+  limiteInstantaneasParaVentana,
   podarPorVentana,
   type LecturaConOrigen,
 } from '@/features/telemetria/dominio/ventanaTelemetria'
@@ -51,6 +52,18 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       const resultado = podarPorVentana([vieja, reciente], 0.25)
       expect(resultado).toHaveLength(1)
       expect(resultado[0]?.registrado_en).toBe('2026-08-17T11:55:00Z')
+    })
+  })
+
+  describe('limiteInstantaneasParaVentana', () => {
+    it('devuelve 500 puntos para las ventanas de 15m, 2h y 24h', () => {
+      expect(limiteInstantaneasParaVentana(0.25)).toBe(500)
+      expect(limiteInstantaneasParaVentana(2)).toBe(500)
+      expect(limiteInstantaneasParaVentana(24)).toBe(500)
+    })
+
+    it('devuelve 1000 puntos para la ventana semanal (168h)', () => {
+      expect(limiteInstantaneasParaVentana(168)).toBe(1000)
     })
   })
 
