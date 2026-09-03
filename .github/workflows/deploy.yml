@@ -1,17 +1,20 @@
 name: CD Deploy
 
 # Despliegue del build estático al VPS (rsync de dist/ + nginx).
-# Trigger automático en push a main + manual (workflow_dispatch).
+# Trigger encadenado: se dispara sólo cuando el workflow "CI" termina con éxito
+# (workflow_run) + manual (workflow_dispatch). Nunca corre en paralelo al CI.
 # Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
   workflow_dispatch:
 
 jobs:
   build:
     name: Build de producción
     runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
