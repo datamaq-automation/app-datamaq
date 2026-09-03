@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
 import type { AlimentadorUnifilar, ModoVisualizacionUnifilar } from '@/core/types/unifilar'
+import { UMBRAL_FP_OPTIMO } from '@/shared/electrotecnia/umbrales'
 import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
 import {
   haySobrecarga,
@@ -304,7 +305,7 @@ const esSobrecarga = computed(() =>
             :class="
               factorPotencia === null
                 ? 'fill-dm-text-muted'
-                : factorPotencia < 0.95
+                : factorPotencia < UMBRAL_FP_OPTIMO
                   ? 'fill-amber-400'
                   : 'fill-emerald-400'
             "

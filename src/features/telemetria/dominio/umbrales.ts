@@ -3,8 +3,9 @@
  * Fuente Única de Verdad (SSOT) para toda la aplicación.
  */
 
-/** Umbral óptimo de Factor de Potencia (ENRE Res. 184/2000). */
-export const UMBRAL_FP_OPTIMO = 0.95
+import { UMBRAL_FP_OPTIMO } from '@/shared/electrotecnia/umbrales'
+
+export { UMBRAL_FP_OPTIMO }
 
 /** Umbral de advertencia de Factor de Potencia por debajo del cual se considera crítico. */
 export const UMBRAL_FP_ADVERTENCIA = 0.85

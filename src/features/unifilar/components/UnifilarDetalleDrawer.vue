@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { dimensionarBancoCapacitores } from '@/shared/electrotecnia/potencia'
+import { UMBRAL_FP_OPTIMO } from '@/shared/electrotecnia/umbrales'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import {
   GUION,
@@ -179,7 +180,7 @@ const compensacionReactivaRequeridaVAR = computed(() => compensacion.value?.pote
             :class="
               telemetria.factor_potencia_total === null
                 ? 'text-dm-text-muted'
-                : telemetria.factor_potencia_total < 0.95
+                : telemetria.factor_potencia_total < UMBRAL_FP_OPTIMO
                   ? 'text-amber-400'
                   : 'text-emerald-400'
             "
@@ -242,7 +243,7 @@ const compensacionReactivaRequeridaVAR = computed(() => compensacion.value?.pote
       >
         <div class="flex items-center gap-1.5 font-bold">
           <span>⚡</span>
-          <span>Compensación Sugerida (FP &lt; 0.95)</span>
+          <span>Compensación Sugerida (FP &lt; {{ UMBRAL_FP_OPTIMO }})</span>
         </div>
         <p class="mt-1 text-[11px] text-amber-200/90">
           <span v-if="analitica?.banco_sugerido_kvar">
