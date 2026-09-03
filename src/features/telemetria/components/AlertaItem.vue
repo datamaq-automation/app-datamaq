@@ -1,0 +1,170 @@
+<script setup lang="ts">
+import type { Alerta } from '@/core/types/alerta'
+import {
+  esAdvertencia,
+  esCritica,
+  formatearDuracion,
+  formatearHoraAlerta,
+  formatearTipoAlerta,
+  obtenerFase,
+} from '@/features/telemetria/dominio/alerta'
+
+defineProps<{
+  alerta: Alerta
+}>()
+
+const emit = defineEmits<{ (e: 'resolver', id: number): void }>()
+
+function resolver(id: number): void {
+  emit('resolver', id)
+}
+</script>
+
+<template>
+  <li
+    class="flex flex-col justify-between gap-2.5 rounded-xl border p-3 transition sm:flex-row sm:items-center"
+    :class="{
+      'border-dm-danger/40 bg-dm-danger/10 shadow-sm':
+        esCritica(alerta.severidad) && !alerta.esta_resuelta,
+      'border-dm-warning/40 bg-dm-warning/10 shadow-sm':
+        esAdvertencia(alerta.severidad) && !alerta.esta_resuelta,
+      'border-dm-text-0/10 bg-dm-surface-1/40 opacity-75': alerta.esta_resuelta,
+    }"
+  >
+    <!-- Lado Izquierdo: Badges + Mensaje + Telemetría -->
+    <div class="flex flex-col gap-1.5 sm:max-w-[75%]">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Badge de Severidad -->
+        <span
+          class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+          :class="{
+            'bg-dm-danger/20 text-dm-danger border border-dm-danger/30': esCritica(
+              alerta.severidad,
+            ),
+            'bg-dm-warning/20 text-dm-warning border border-dm-warning/30': esAdvertencia(
+              alerta.severidad,
+            ),
+            'bg-dm-text-muted/20 text-dm-text-muted':
+              !esCritica(alerta.severidad) && !esAdvertencia(alerta.severidad),
+          }"
+        >
+          {{ formatearTipoAlerta(alerta.tipo_alerta) }}
+        </span>
+
+        <!-- Badge Cromático de Conductor / Fase -->
+        <span
+          v-if="obtenerFase(alerta) === 'R'"
+          data-test="badge-fase-R"
+          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-dm-fase-r/20 text-[10px] font-bold text-[#d97706] border-dm-fase-r/40"
+          title="Conductor Fase R (Marrón)"
+        >
+          R
+        </span>
+        <span
+          v-else-if="obtenerFase(alerta) === 'S'"
+          data-test="badge-fase-S"
+          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-neutral-800 text-[10px] font-bold text-neutral-200 border-neutral-600"
+          title="Conductor Fase S (Negro)"
+        >
+          S
+        </span>
+        <span
+          v-else-if="obtenerFase(alerta) === 'T'"
+          data-test="badge-fase-T"
+          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-red-500/20 text-[10px] font-bold text-red-400 border-red-500/40"
+          title="Conductor Fase T (Rojo)"
+        >
+          T
+        </span>
+        <span
+          v-else-if="obtenerFase(alerta) === 'N'"
+          data-test="badge-fase-N"
+          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-sky-500/20 text-[10px] font-bold text-sky-400 border-sky-500/40"
+          title="Conductor Neutro (Celeste)"
+        >
+          N
+        </span>
+        <span
+          v-else-if="obtenerFase(alerta) === '3F' || obtenerFase(alerta) === 'TOTAL'"
+          data-test="badge-fase-3F"
+          class="inline-flex h-4.5 px-1.5 items-center justify-center rounded border bg-dm-primary/15 text-[10px] font-extrabold text-dm-primary border-dm-primary/40"
+          title="Magnitud Consolidada Trifásica (3Φ)"
+        >
+          3Φ
+        </span>
+
+        <!-- Timestamp de Disparo -->
+        <span class="text-[11px] text-dm-text-muted">
+          {{ formatearHoraAlerta(alerta.disparada_en) }}
+        </span>
+      </div>
+
+      <!-- Mensaje descriptivo -->
+      <p class="text-xs sm:text-sm font-medium text-dm-text-0">
+        {{ alerta.mensaje }}
+      </p>
+
+      <!-- Telemetría física y metadatos de ingeniería -->
+      <div
+        v-if="alerta.valor_medido !== null && alerta.valor_medido !== undefined"
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-dm-text-muted"
+      >
+        <span>
+          Medido:
+          <strong class="text-dm-text-0">
+            {{ alerta.valor_medido }} {{ alerta.unidad ?? '' }}
+          </strong>
+        </span>
+        <span v-if="alerta.valor_umbral !== null && alerta.valor_umbral !== undefined">
+          Umbral:
+          <strong class="text-dm-text-0">
+            {{ alerta.valor_umbral }} {{ alerta.unidad ?? '' }}
+          </strong>
+        </span>
+      </div>
+
+      <!-- Metadatos de Resolución (duración y observaciones) -->
+      <div
+        v-if="alerta.esta_resuelta && (alerta.duracion_segundos || alerta.observaciones)"
+        class="mt-1 flex flex-col gap-0.5 rounded-md bg-dm-surface-0/60 p-2 text-[11px] text-dm-text-muted border border-dm-text-0/5"
+      >
+        <span v-if="alerta.duracion_segundos">
+          ⏱️ <strong>Duración:</strong> {{ formatearDuracion(alerta.duracion_segundos) }}
+        </span>
+        <span v-if="alerta.observaciones">
+          📝 <strong>Notas:</strong> {{ alerta.observaciones }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Lado Derecho: Estado / Botón Resolver -->
+    <div class="flex items-center justify-end gap-2 shrink-0">
+      <span
+        v-if="alerta.esta_resuelta"
+        data-test="badge-resuelta"
+        class="inline-flex items-center gap-1 rounded-md bg-dm-success/15 px-2 py-1 text-xs font-semibold text-dm-success"
+      >
+        <svg
+          class="h-3.5 w-3.5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        Resuelta
+      </span>
+
+      <button
+        v-else
+        :data-test="`boton-resolver-${alerta.id}`"
+        type="button"
+        class="rounded-lg bg-dm-danger/15 border border-dm-danger/30 px-3 py-1.5 text-xs font-bold text-dm-danger transition-all duration-150 ease-out hover:bg-dm-danger/25 hover:border-dm-danger/50 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
+        @click="resolver(alerta.id)"
+      >
+        Resolver
+      </button>
+    </div>
+  </li>
+</template>
