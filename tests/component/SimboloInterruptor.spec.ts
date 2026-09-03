@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import SimboloInterruptor from '@/features/telemetria/components/unifilar/SimboloInterruptor.vue'
+import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
 
 describe('features/telemetria/components/unifilar/SimboloInterruptor', () => {
   it('renderiza interruptor cerrado con color rojo IEC y tag', () => {

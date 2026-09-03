@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import UnifilarToolbar from '@/features/telemetria/components/unifilar/UnifilarToolbar.vue'
+import UnifilarToolbar from '@/features/unifilar/components/UnifilarToolbar.vue'
 
 describe('features/telemetria/components/unifilar/UnifilarToolbar', () => {
   it('renderiza botones de modo y emite cambios de modo', async () => {

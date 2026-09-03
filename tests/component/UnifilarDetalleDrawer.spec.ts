@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import UnifilarDetalleDrawer from '@/features/telemetria/components/unifilar/UnifilarDetalleDrawer.vue'
+import UnifilarDetalleDrawer from '@/features/unifilar/components/UnifilarDetalleDrawer.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import {
   analiticaSinDatos,
   analiticaValida,

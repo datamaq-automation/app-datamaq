@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import { dimensionarBancoCapacitores } from '@/shared/electrotecnia/potencia'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import {
   GUION,
   formatearAmperaje,

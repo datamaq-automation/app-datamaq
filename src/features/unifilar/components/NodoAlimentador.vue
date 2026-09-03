@@ -2,14 +2,14 @@
 import { computed } from 'vue'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
 import type { AlimentadorUnifilar, ModoVisualizacionUnifilar } from '@/core/types/unifilar'
-import SimboloInterruptor from '@/features/telemetria/components/unifilar/SimboloInterruptor.vue'
+import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
 import {
   haySobrecarga,
   obtenerFactorPotenciaAlimentador,
   obtenerPotenciaActivaAlimentador,
   obtenerPotenciaReactivaAlimentador,
   promedioCorrienteFases,
-} from '@/features/telemetria/dominio/alimentador'
+} from '@/features/unifilar/dominio/alimentador'
 import {
   formatearAmperaje,
   formatearFactorPotencia,

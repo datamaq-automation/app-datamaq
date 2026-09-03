@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BancoCapacitoresInfo } from '@/core/types/unifilar'
-import SimboloInterruptor from '@/features/telemetria/components/unifilar/SimboloInterruptor.vue'
+import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
 
 defineProps<{
   x: number

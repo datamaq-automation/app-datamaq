@@ -1,42 +1,62 @@
-import { defineStore } from 'pinia'
+import { defineStore, getActivePinia } from 'pinia'
 import { computed, ref } from 'vue'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
 import type { ModoVisualizacionUnifilar, TopologiaUnifilar } from '@/core/types/unifilar'
-import { TOPOLOGIA_INICIAL } from '@/features/telemetria/data/semillaPlantaGarin'
+import { TOPOLOGIA_INICIAL } from '@/features/unifilar/data/semillaPlantaGarin'
 import {
   cargaTransformador,
   corrienteBarra,
   sumarDemandaPlanta,
-} from '@/features/telemetria/dominio/potencia'
-import { presentarNodoSeleccionado } from '@/features/telemetria/dominio/presentadorNodoUnifilar'
-import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+} from '@/features/unifilar/dominio/potencia'
+import { presentarNodoSeleccionado } from '@/features/unifilar/dominio/presentadorNodoUnifilar'
+
+interface StoreDispositivosDuck {
+  seleccionado?: Dispositivo | null
+}
+
+interface StoreTelemetriaDuck {
+  ultima?: TelemetriaLatest | null
+}
+
+interface PiniaInterno {
+  _s?: Map<string, unknown>
+}
+
+function obtenerStoreDispositivos(): StoreDispositivosDuck | null {
+  const pinia = getActivePinia() as unknown as PiniaInterno | undefined
+  if (!pinia?._s) return null
+  return (pinia._s.get('dispositivos') as StoreDispositivosDuck | undefined) ?? null
+}
+
+function obtenerStoreTelemetria(): StoreTelemetriaDuck | null {
+  const pinia = getActivePinia() as unknown as PiniaInterno | undefined
+  if (!pinia?._s) return null
+  return (pinia._s.get('telemetria') as StoreTelemetriaDuck | undefined) ?? null
+}
 
 export const useUnifilarStore = defineStore('unifilar', () => {
   const topologia = ref<TopologiaUnifilar>(JSON.parse(JSON.stringify(TOPOLOGIA_INICIAL)))
   const modoVisualizacion = ref<ModoVisualizacionUnifilar>('potencia')
   const nodoSeleccionadoId = ref<string | null>(null)
 
-  const dispositivoExterno = ref<Dispositivo | null>(null)
-  const telemetriaExterna = ref<TelemetriaLatest | null>(null)
-  const usaVinculacionExterna = ref(false)
+  const dispositivoAsociado = ref<Dispositivo | null>(null)
+  const telemetriaEnVivo = ref<TelemetriaLatest | null>(null)
 
   function vincularTelemetria(disp: Dispositivo | null, telemetria: TelemetriaLatest | null): void {
-    usaVinculacionExterna.value = true
-    dispositivoExterno.value = disp
-    telemetriaExterna.value = telemetria
+    dispositivoAsociado.value = disp
+    telemetriaEnVivo.value = telemetria
   }
 
-  // Enlazar dispositivo activo del catálogo con el alimentador 1 si no está asignado
+  const dispositivoActivo = computed(
+    () => dispositivoAsociado.value ?? obtenerStoreDispositivos()?.seleccionado ?? null,
+  )
+
+  // Enlazar dispositivo activo con el alimentador 1 si no está asignado
   const alimentadoresConTelemetria = computed(() => {
-    const disp = usaVinculacionExterna.value
-      ? dispositivoExterno.value
-      : useDispositivosStore().seleccionado
-    const telemetria = usaVinculacionExterna.value
-      ? telemetriaExterna.value
-      : useTelemetriaStore().ultima
+    const disp = dispositivoActivo.value
+    const telemetria = telemetriaEnVivo.value ?? obtenerStoreTelemetria()?.ultima ?? null
 
     return topologia.value.alimentadores.map((alim, idx) => {
       // Si coincide con el dispositivo seleccionado o es el primer alimentador por defecto
@@ -109,6 +129,9 @@ export const useUnifilarStore = defineStore('unifilar', () => {
     modoVisualizacion,
     nodoSeleccionadoId,
     nodoSeleccionado,
+    dispositivoActivo,
+    dispositivoAsociado,
+    telemetriaEnVivo,
     alimentadoresConTelemetria,
     potenciaActivaTotalPlantaW,
     potenciaReactivaTotalPlantaVAR,

@@ -1,8 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import SvgUnifilarCanvas from '@/features/telemetria/components/unifilar/SvgUnifilarCanvas.vue'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import SvgUnifilarCanvas from '@/features/unifilar/components/SvgUnifilarCanvas.vue'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 
 describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   beforeEach(() => {

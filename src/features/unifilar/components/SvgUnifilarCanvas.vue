@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { ModoVisualizacionUnifilar, TopologiaUnifilar } from '@/core/types/unifilar'
-import NodoAlimentador from '@/features/telemetria/components/unifilar/NodoAlimentador.vue'
-import SimboloAcometidaMT from '@/features/telemetria/components/unifilar/SimboloAcometidaMT.vue'
-import SimboloBarraColectora from '@/features/telemetria/components/unifilar/SimboloBarraColectora.vue'
-import SimboloCapacitor from '@/features/telemetria/components/unifilar/SimboloCapacitor.vue'
-import SimboloInterruptor from '@/features/telemetria/components/unifilar/SimboloInterruptor.vue'
-import SimboloTrafo from '@/features/telemetria/components/unifilar/SimboloTrafo.vue'
-import { useSvgPanZoom } from '@/features/telemetria/composables/useSvgPanZoom'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import NodoAlimentador from '@/features/unifilar/components/NodoAlimentador.vue'
+import SimboloAcometidaMT from '@/features/unifilar/components/SimboloAcometidaMT.vue'
+import SimboloBarraColectora from '@/features/unifilar/components/SimboloBarraColectora.vue'
+import SimboloCapacitor from '@/features/unifilar/components/SimboloCapacitor.vue'
+import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
+import SimboloTrafo from '@/features/unifilar/components/SimboloTrafo.vue'
+import { useSvgPanZoom } from '@/features/unifilar/composables/useSvgPanZoom'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 
 defineProps<{
   topologia: TopologiaUnifilar

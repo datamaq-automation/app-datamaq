@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { useSvgPanZoom } from '@/features/telemetria/composables/useSvgPanZoom'
+import { useSvgPanZoom } from '@/features/unifilar/composables/useSvgPanZoom'
 
-describe('features/telemetria/composables/useSvgPanZoom', () => {
+describe('features/unifilar/composables/useSvgPanZoom', () => {
   it('inicializa con el viewBox por defecto', () => {
     const { viewBox, viewBoxStr, zoomLevel } = useSvgPanZoom({ baseWidth: 1200, baseHeight: 800 })
     expect(viewBox.minX).toBe(0)

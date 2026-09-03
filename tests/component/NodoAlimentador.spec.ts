@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
-import NodoAlimentador from '@/features/telemetria/components/unifilar/NodoAlimentador.vue'
+import NodoAlimentador from '@/features/unifilar/components/NodoAlimentador.vue'
 import { lecturaInstantanea, telemetriaLatest } from '../fixtures'
 
 const alimMock = {

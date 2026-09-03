@@ -11,7 +11,7 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import { dispositivoValido, lecturaInstantanea, telemetriaLatest } from '../fixtures'
 
 function prepararDispositivoSeleccionado(): void {
@@ -32,7 +32,7 @@ function prepararTelemetria(potenciaW: number | null, reactivaVar: number | null
   }
 }
 
-describe('features/telemetria/stores/unifilar (caracterización)', () => {
+describe('features/unifilar/stores/unifilar (caracterización)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })

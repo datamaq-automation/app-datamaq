@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
-import UnifilarView from '@/features/telemetria/views/UnifilarView.vue'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
+import UnifilarView from '@/features/unifilar/views/UnifilarView.vue'
 import { dispositivoValido } from '../fixtures'
 
 describe('features/telemetria/views/UnifilarView', () => {

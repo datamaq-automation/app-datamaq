@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { TOPOLOGIA_INICIAL } from '@/features/telemetria/data/semillaPlantaGarin'
-import { presentarNodoSeleccionado } from '@/features/telemetria/dominio/presentadorNodoUnifilar'
+import { TOPOLOGIA_INICIAL } from '@/features/unifilar/data/semillaPlantaGarin'
+import { presentarNodoSeleccionado } from '@/features/unifilar/dominio/presentadorNodoUnifilar'
 
-describe('features/telemetria/dominio/presentadorNodoUnifilar', () => {
+describe('features/unifilar/dominio/presentadorNodoUnifilar', () => {
   const contextoBase = {
     topologia: TOPOLOGIA_INICIAL,
     alimentadoresConTelemetria: TOPOLOGIA_INICIAL.alimentadores.map((a) => ({

@@ -6,9 +6,9 @@ import {
   obtenerPotenciaActivaAlimentador,
   obtenerPotenciaReactivaAlimentador,
   promedioCorrienteFases,
-} from '@/features/telemetria/dominio/alimentador'
+} from '@/features/unifilar/dominio/alimentador'
 
-describe('features/telemetria/dominio/alimentador', () => {
+describe('features/unifilar/dominio/alimentador', () => {
   describe('promedioCorrienteFases', () => {
     it('calcula el promedio de las fases válidas', () => {
       expect(promedioCorrienteFases([10, 20, 30])).toBe(20)

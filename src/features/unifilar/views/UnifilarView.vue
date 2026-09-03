@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import SvgUnifilarCanvas from '@/features/telemetria/components/unifilar/SvgUnifilarCanvas.vue'
-import UnifilarDetalleDrawer from '@/features/telemetria/components/unifilar/UnifilarDetalleDrawer.vue'
-import UnifilarToolbar from '@/features/telemetria/components/unifilar/UnifilarToolbar.vue'
-import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import SvgUnifilarCanvas from '@/features/unifilar/components/SvgUnifilarCanvas.vue'
+import UnifilarDetalleDrawer from '@/features/unifilar/components/UnifilarDetalleDrawer.vue'
+import UnifilarToolbar from '@/features/unifilar/components/UnifilarToolbar.vue'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 
 const unifilarStore = useUnifilarStore()
-const dispositivosStore = useDispositivosStore()
 
 const canvasRef = ref<InstanceType<typeof SvgUnifilarCanvas> | null>(null)
 
-const dispositivoActual = computed(() => dispositivosStore.seleccionado)
+const dispositivoActual = computed(() => unifilarStore.dispositivoActivo)
 const topologia = computed(() => unifilarStore.topologia)
 const modoVisualizacion = computed(() => unifilarStore.modoVisualizacion)
 const nodoSeleccionadoId = computed(() => unifilarStore.nodoSeleccionadoId)

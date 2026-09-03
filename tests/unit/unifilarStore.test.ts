@@ -2,10 +2,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
+import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import { dispositivoValido, telemetriaLatest } from '../fixtures'
 
-describe('features/telemetria/stores/unifilar', () => {
+describe('features/unifilar/stores/unifilar', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })
