@@ -21,6 +21,7 @@ const {
       estadoConexion: 'desconectado',
       ultima: null as { instantanea: unknown; energia: unknown } | null,
       instantaneas: [] as unknown[],
+      instantaneasHistograma: [] as unknown[],
       energias: [] as unknown[],
       energiasAgregadas: [] as unknown[],
       error: null as string | null,
@@ -71,6 +72,7 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.telemetria.estadoConexion = 'desconectado'
     estado.telemetria.ultima = null
     estado.telemetria.instantaneas = []
+    estado.telemetria.instantaneasHistograma = []
     estado.telemetria.energias = []
     estado.telemetria.energiasAgregadas = []
     estado.alertas.items = []
@@ -226,5 +228,14 @@ describe('features/telemetria/views/DashboardView', () => {
     await powerChart.vm.$emit('cambiarRango', 168)
     expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 168)
     expect(wrapper.html()).toContain('Potencia activa (últimos 7 días)')
+  })
+
+  it('renderiza la card del histograma de distribución de consumo, a todo el ancho', () => {
+    const wrapper = shallowMount(DashboardView)
+    const contenedor = wrapper.find('[data-test="contenedor-power-histogram"]')
+
+    expect(contenedor.exists()).toBe(true)
+    expect(contenedor.classes()).toContain('lg:col-span-3')
+    expect(wrapper.html()).toContain('Distribución de consumo (potencia activa, últimos 7 días)')
   })
 })

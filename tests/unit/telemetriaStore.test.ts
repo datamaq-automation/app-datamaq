@@ -60,6 +60,21 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.instantaneas[0]?.origen).toBe('historico')
   })
 
+  it('carga instantáneas del histograma con hours por defecto (168h) y limit máximo, sin etiquetar origen', async () => {
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneasHistograma('dev-1')
+    expect(store.instantaneasHistograma).toEqual([lecturaInstantanea])
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 1000, 168)
+  })
+
+  it('cargarInstantaneasHistograma respeta un hours explícito', async () => {
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneasHistograma('dev-1', 24)
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 1000, 24)
+  })
+
   it('carga energías con days por defecto', async () => {
     energiasMock.mockResolvedValue([acumuladoEnergia])
     const store = useTelemetriaStore()
@@ -212,7 +227,7 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.conectado).toBe(false)
   })
 
-  it('captura rechazos no-Error en las cuatro cargas', async () => {
+  it('captura rechazos no-Error en las cinco cargas', async () => {
     ultimaMock.mockRejectedValue('plano')
     instantaneasMock.mockRejectedValue('plano')
     energiasMock.mockRejectedValue('plano')
@@ -222,6 +237,8 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.error).toBe('Error al cargar telemetría')
     await store.cargarInstantaneas('dev-1')
     expect(store.error).toBe('Error al cargar histórico de potencia')
+    await store.cargarInstantaneasHistograma('dev-1')
+    expect(store.error).toBe('Error al cargar distribución de consumo')
     await store.cargarEnergias('dev-1')
     expect(store.error).toBe('Error al cargar histórico de energía')
     await store.cargarEnergiasAgregadas('dev-1')

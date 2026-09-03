@@ -31,6 +31,8 @@ export const FALLBACK_POLL_INTERVAL_MS = 30_000
 /** Ventanas por defecto de los históricos. */
 export const HORAS_HISTORICO_DEFAULT = 24
 export const DIAS_HISTORICO_DEFAULT = 7
+/** Ventana amplia para el histograma de distribución de consumo (intenta cubrir ambos regímenes: parada y marcha). */
+export const HORAS_HISTOGRAMA_DEFAULT = 168
 
 /** Claves de persistencia local (sin secretos). */
 export const TEMA_STORAGE_KEY = 'datamaq.tema'

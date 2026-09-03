@@ -52,6 +52,7 @@ export function useTelemetryDashboard() {
     await Promise.allSettled([
       telemetria.cargarUltima(deviceId),
       telemetria.cargarInstantaneas(deviceId, HORAS_HISTORICO_DEFAULT),
+      telemetria.cargarInstantaneasHistograma(deviceId),
       telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
       alertas.cargar(deviceId),
     ])

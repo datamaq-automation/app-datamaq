@@ -13,7 +13,12 @@ import type {
   TelemetriaLatest,
 } from '@/core/types/telemetria'
 import type { EstadoConexion } from '@/core/types/websocket'
-import { DIAS_HISTORICO_DEFAULT, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
+import {
+  DIAS_HISTORICO_DEFAULT,
+  HORAS_HISTOGRAMA_DEFAULT,
+  HORAS_HISTORICO_DEFAULT,
+  LIMIT_TELEMETRIA_MAX,
+} from '@/shared/config/constants'
 import { logDebug, logError } from '@/shared/utils/logger'
 
 /** Origen de una lectura instantánea en memoria: sólo para distinguir en el gráfico, nunca se envía al backend. */
@@ -34,6 +39,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
   state: () => ({
     ultima: null as TelemetriaLatest | null,
     instantaneas: [] as LecturaConOrigen[],
+    instantaneasHistograma: [] as LecturaInstantanea[],
     energias: [] as AcumuladoEnergia[],
     energiasAgregadas: [] as EnergiaAgregada[],
     cargando: false,
@@ -70,6 +76,24 @@ export const useTelemetriaStore = defineStore('telemetria', {
         this.instantaneas = resultado.map((l) => ({ ...l, origen: 'historico' as const }))
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
+      } finally {
+        this.cargando = false
+      }
+    },
+    async cargarInstantaneasHistograma(
+      deviceId: string,
+      hours: number = HORAS_HISTOGRAMA_DEFAULT,
+    ): Promise<void> {
+      this.cargando = true
+      this.error = null
+      try {
+        this.instantaneasHistograma = await listarInstantaneas(
+          deviceId,
+          LIMIT_TELEMETRIA_MAX,
+          hours,
+        )
+      } catch (e) {
+        this.error = e instanceof Error ? e.message : 'Error al cargar distribución de consumo'
       } finally {
         this.cargando = false
       }

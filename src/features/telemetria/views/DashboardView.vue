@@ -7,6 +7,7 @@ import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
+import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import BaseCard from '@/shared/ui/BaseCard.vue'
@@ -255,6 +256,13 @@ async function resolverAlerta(id: number): Promise<void> {
             :rango="rangoEnergia"
             @cambiar-rango="alCambiarRangoEnergia"
           />
+        </BaseCard>
+      </div>
+
+      <!-- 7. Histograma de distribución de consumo -->
+      <div data-test="contenedor-power-histogram" class="order-7 lg:order-7 lg:col-span-3">
+        <BaseCard titulo="Distribución de consumo (potencia activa, últimos 7 días)">
+          <PowerHistogramChart :lecturas="telemetria.instantaneasHistograma" />
         </BaseCard>
       </div>
     </div>
