@@ -105,7 +105,9 @@ export async function listarEnergiasAgregadas(
 ): Promise<EnergiaAgregada[]> {
   const params: Record<string, string | number> = { granularity: granularidad, timezone }
   if (days !== undefined) params['days'] = days
-  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/energy/${deviceId}`, { params })
+  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/energy/${deviceId}`, {
+    params,
+  })
   return parsearLista(EnergiaAgregadaSchema, data, 'telemetria/energy/agregada')
 }
 
