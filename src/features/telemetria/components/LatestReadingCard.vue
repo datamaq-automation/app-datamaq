@@ -3,6 +3,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
+import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
+import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import {
   esObsoleto,
@@ -55,41 +57,22 @@ const factorPotencia = computed(() =>
 
 const analitica = computed(() => props.instantanea?.analitica ?? null)
 
-const estadoFp = computed(() => {
-  if (analitica.value?.estado_fp) {
-    switch (analitica.value.estado_fp) {
-      case 'OPTIMO':
-        return 'optimo'
-      case 'ADVERTENCIA':
-        return 'advertencia'
-      case 'PENALIZADO':
-        return 'critico'
-      case 'SIN_DATOS':
-        // Abstención explícita del backend: sin medición no hay veredicto, se oculta el badge.
-        return 'vacio'
-    }
-  }
-  const fp = props.instantanea?.factor_potencia_total
-  if (fp === null || fp === undefined || Number.isNaN(fp)) return 'vacio'
-  if (fp >= 0.95) return 'optimo'
-  if (fp >= 0.85) return 'advertencia'
-  return 'critico'
-})
+const estadoFp = computed(() =>
+  clasificarFactorPotencia(props.instantanea?.factor_potencia_total, analitica.value?.estado_fp),
+)
 
 /**
  * Dimensionamiento de compensación: se muestra únicamente lo que dimensionó el backend.
  * Si el backend se abstiene (potencia activa por debajo de su umbral), no se estima nada acá:
  * recomendar un banco de capacitores sobre una carga en standby es peor que no decir nada.
  */
+const compensacion = computed(() => dimensionarBancoCapacitores(analitica.value))
+
 const compensacionTexto = computed(() => {
-  if (!analitica.value?.requiere_compensacion) return null
-  if (analitica.value.banco_sugerido_kvar !== null) {
-    return `Banco: ${formatearPotenciaReactiva(analitica.value.banco_sugerido_kvar * 1000)}`
-  }
-  if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
-    return `Comp. Qc: ${formatearPotenciaReactiva(analitica.value.potencia_reactiva_a_compensar_kvar * 1000)}`
-  }
-  return null
+  if (!compensacion.value) return null
+  return compensacion.value.tipo === 'banco'
+    ? `Banco: ${formatearPotenciaReactiva(compensacion.value.potenciaVAR)}`
+    : `Comp. Qc: ${formatearPotenciaReactiva(compensacion.value.potenciaVAR)}`
 })
 </script>
 

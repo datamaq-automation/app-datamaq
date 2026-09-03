@@ -8,15 +8,20 @@ import {
 import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
 import type { EstadoConexion } from '@/core/types/websocket'
 import {
+  fusionarLecturaEnVivo,
+  podarPorVentana,
+  type LecturaConOrigen,
+  type OrigenLectura,
+} from '@/features/telemetria/dominio/ventanaTelemetria'
+import {
   HORAS_HISTOGRAMA_DEFAULT,
   HORAS_HISTORICO_DEFAULT,
   LIMIT_TELEMETRIA_MAX,
 } from '@/shared/config/constants'
 import { logDebug, logError } from '@/shared/utils/logger'
 
-/** Origen de una lectura instantánea en memoria: sólo para distinguir en el gráfico, nunca se envía al backend. */
-export type OrigenLectura = 'historico' | 'vivo'
-export type LecturaConOrigen = LecturaInstantanea & { origen?: OrigenLectura }
+export { podarPorVentana }
+export type { LecturaConOrigen, OrigenLectura }
 
 /**
  * Token de secuencia para `cargarInstantaneas`: si dos solicitudes quedan en vuelo (ej. un
@@ -24,16 +29,6 @@ export type LecturaConOrigen = LecturaInstantanea & { origen?: OrigenLectura }
  * la que resuelve última pise el resultado de la que se pidió más recientemente.
  */
 let secuenciaInstantaneas = 0
-
-/** Descarta lecturas más viejas que `horas` respecto de `ahora` (por defecto, el momento actual). */
-export function podarPorVentana(
-  lecturas: LecturaConOrigen[],
-  horas: number,
-  ahora: number = Date.now(),
-): LecturaConOrigen[] {
-  const corteMs = ahora - horas * 3_600_000
-  return lecturas.filter((l) => new Date(l.registrado_en).getTime() >= corteMs)
-}
 
 export const useTelemetriaStore = defineStore('telemetria', {
   state: () => ({
@@ -129,15 +124,11 @@ export const useTelemetriaStore = defineStore('telemetria', {
           instantanea: lectura,
           energia: this.ultima?.energia ?? null,
         }
-        if (Array.isArray(this.instantaneas) && this.instantaneas.length > 0) {
-          const existe = this.instantaneas.some((i) => i.registrado_en === lectura.registrado_en)
-          if (!existe) {
-            const combinadas = [...this.instantaneas, { ...lectura, origen: 'vivo' as const }].sort(
-              (a, b) => new Date(a.registrado_en).getTime() - new Date(b.registrado_en).getTime(),
-            )
-            this.instantaneas = podarPorVentana(combinadas, this.ventanaHorasActiva)
-          }
-        }
+        this.instantaneas = fusionarLecturaEnVivo(
+          this.instantaneas,
+          lectura,
+          this.ventanaHorasActiva,
+        )
         logDebug('telemetria_store:mensaje_en_vivo_aplicado', {
           dispositivo_id: lectura.dispositivo_id,
           registrado_en: lectura.registrado_en,

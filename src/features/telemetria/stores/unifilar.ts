@@ -2,6 +2,11 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import type { ModoVisualizacionUnifilar, TopologiaUnifilar } from '@/core/types/unifilar'
+import {
+  cargaTransformador,
+  corrienteBarra,
+  sumarDemandaPlanta,
+} from '@/features/telemetria/dominio/potencia'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 
@@ -132,41 +137,23 @@ export const useUnifilarStore = defineStore('unifilar', () => {
     })
   })
 
-  const potenciaActivaTotalPlantaW = computed(() => {
-    return alimentadoresConTelemetria.value.reduce((acc, a) => {
-      if (a.estado_interruptor === 'abierto') return acc
-      return acc + (a.telemetria_en_vivo?.instantanea?.potencia_activa_total_W ?? 0)
-    }, 0)
-  })
+  const demandaPlanta = computed(() => sumarDemandaPlanta(alimentadoresConTelemetria.value))
 
-  const potenciaReactivaTotalPlantaVAR = computed(() => {
-    return alimentadoresConTelemetria.value.reduce((acc, a) => {
-      if (a.estado_interruptor === 'abierto') return acc
-      return acc + (a.telemetria_en_vivo?.instantanea?.potencia_reactiva_total_VAR ?? 0)
-    }, 0)
-  })
+  const potenciaActivaTotalPlantaW = computed(() => demandaPlanta.value.pTotalW)
+  const potenciaReactivaTotalPlantaVAR = computed(() => demandaPlanta.value.qTotalVAR)
+  const potenciaAparenteTotalPlantaVA = computed(() => demandaPlanta.value.sTotalVA)
 
-  const potenciaAparenteTotalPlantaVA = computed(() => {
-    const p = potenciaActivaTotalPlantaW.value
-    const q = potenciaReactivaTotalPlantaVAR.value
-    return Math.sqrt(p * p + q * q)
-  })
+  const cargaTrafoPorcentaje = computed(() =>
+    cargaTransformador(potenciaAparenteTotalPlantaVA.value, topologia.value.trafo.potencia_kVA),
+  )
 
-  const cargaTrafoPorcentaje = computed(() => {
-    const trafoKva = topologia.value.trafo.potencia_kVA
-    if (!trafoKva || trafoKva <= 0) return 0
-    const sKva = potenciaAparenteTotalPlantaVA.value / 1000
-    return (sKva / trafoKva) * 100
-  })
-
-  const cargaBarraPorcentaje = computed(() => {
-    const inBarra = topologia.value.tgbt.corriente_barra_A
-    if (!inBarra || inBarra <= 0) return 0
-    const vNominal = topologia.value.tgbt.tension_nominal_V || 380
-    const sVa = potenciaAparenteTotalPlantaVA.value
-    const iTotal = sVa / (Math.sqrt(3) * vNominal)
-    return (iTotal / inBarra) * 100
-  })
+  const cargaBarraPorcentaje = computed(() =>
+    corrienteBarra(
+      potenciaAparenteTotalPlantaVA.value,
+      topologia.value.tgbt.corriente_barra_A,
+      topologia.value.tgbt.tension_nominal_V,
+    ),
+  )
 
   const nodoSeleccionado = computed(() => {
     if (!nodoSeleccionadoId.value) return null

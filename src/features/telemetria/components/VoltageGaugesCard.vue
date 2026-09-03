@@ -2,6 +2,11 @@
 import { computed } from 'vue'
 
 import type { LecturaInstantanea } from '@/core/types/telemetria'
+import {
+  clasificarDesbalanceTension,
+  clasificarTension,
+} from '@/features/telemetria/dominio/calidadEnergia'
+import { UMBRAL_ENRE_MAX, UMBRAL_ENRE_MIN } from '@/features/telemetria/dominio/umbrales'
 import { formatearTension } from '@/shared/utils/format'
 
 const props = defineProps<{
@@ -15,29 +20,6 @@ const NOMINAL_V = 220
 const START_ANGLE = -120
 const END_ANGLE = 120
 const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 240 degrees
-
-// Umbrales de 2 niveles sincronizados con backend y normativa ENRE / IRAM
-const UMBRAL_ENRE_MIN = 198.0 // Límite inferior contractual ENRE (-10%)
-const UMBRAL_ENRE_MAX = 242.0 // Límite superior contractual ENRE (+10%)
-const UMBRAL_CRITICO_BAJO = 190.0 // Disparo crítico de subtensión
-const UMBRAL_CRITICO_ALTO = 248.0 // Disparo crítico de sobretensión
-
-const UMBRAL_DESBALANCE_WARN = 2.0 // Límite normativo IEEE/NEMA de 2.0% VUR
-const UMBRAL_DESBALANCE_CRIT = 3.0 // Límite crítico NEMA MG-1 (daño motores)
-
-type EstadoTension = 'optimo' | 'advertencia' | 'peligro' | 'vacio'
-
-function obtenerEstado(voltaje: number | null): EstadoTension {
-  if (voltaje === null || voltaje === undefined || Number.isNaN(voltaje)) return 'vacio'
-  if (voltaje >= UMBRAL_ENRE_MIN && voltaje <= UMBRAL_ENRE_MAX) return 'optimo'
-  if (
-    (voltaje >= UMBRAL_CRITICO_BAJO && voltaje < UMBRAL_ENRE_MIN) ||
-    (voltaje > UMBRAL_ENRE_MAX && voltaje <= UMBRAL_CRITICO_ALTO)
-  ) {
-    return 'advertencia'
-  }
-  return 'peligro'
-}
 
 function voltajeAAngulo(voltaje: number | null): number {
   if (voltaje === null || voltaje === undefined || Number.isNaN(voltaje)) return START_ANGLE
@@ -139,7 +121,7 @@ const fases = computed(() => {
       nombre: 'Fase R',
       voltaje: r,
       formateado: formatearTension(r),
-      estado: obtenerEstado(r),
+      estado: clasificarTension(r),
       angulo: voltajeAAngulo(r),
     },
     {
@@ -147,7 +129,7 @@ const fases = computed(() => {
       nombre: 'Fase S',
       voltaje: s,
       formateado: formatearTension(s),
-      estado: obtenerEstado(s),
+      estado: clasificarTension(s),
       angulo: voltajeAAngulo(s),
     },
     {
@@ -155,7 +137,7 @@ const fases = computed(() => {
       nombre: 'Fase T',
       voltaje: t,
       formateado: formatearTension(t),
-      estado: obtenerEstado(t),
+      estado: clasificarTension(t),
       angulo: voltajeAAngulo(t),
     },
   ]
@@ -172,13 +154,7 @@ const promedioTrifasico = computed(() => {
 // medido sobre tensiones parciales o carga despreciable no describe la instalación.
 const desbalanceTrifasico = computed(() => props.instantanea?.desbalance_tension_porcentaje ?? null)
 
-const estadoDesbalance = computed(() => {
-  const vur = desbalanceTrifasico.value
-  if (vur === null) return 'normal'
-  if (vur > UMBRAL_DESBALANCE_CRIT) return 'critico'
-  if (vur > UMBRAL_DESBALANCE_WARN) return 'advertencia'
-  return 'normal'
-})
+const estadoDesbalance = computed(() => clasificarDesbalanceTension(desbalanceTrifasico.value))
 
 const clasesEstado = {
   optimo: 'estado-optimo text-dm-success',

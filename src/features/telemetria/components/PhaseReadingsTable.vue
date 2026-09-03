@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import type { LecturaInstantanea } from '@/core/types/telemetria'
+import { esCargaStandby } from '@/features/telemetria/dominio/calidadEnergia'
 import {
   formatearAmperaje,
   formatearFactorPotencia,
@@ -42,14 +43,7 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(r?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiR ? '—' : formatearFactorPotencia(r?.power_factor ?? null),
-      esStandby:
-        tieneTiR &&
-        r?.voltage_V !== null &&
-        r?.voltage_V !== undefined &&
-        r.voltage_V > 180 &&
-        r?.current_A !== null &&
-        r?.current_A !== undefined &&
-        r.current_A < 3.0,
+      esStandby: tieneTiR && esCargaStandby(r?.voltage_V, r?.current_A),
       sinTi: !tieneTiR,
     },
     {
@@ -63,14 +57,7 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(s?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiS ? '—' : formatearFactorPotencia(s?.power_factor ?? null),
-      esStandby:
-        tieneTiS &&
-        s?.voltage_V !== null &&
-        s?.voltage_V !== undefined &&
-        s.voltage_V > 180 &&
-        s?.current_A !== null &&
-        s?.current_A !== undefined &&
-        s.current_A < 3.0,
+      esStandby: tieneTiS && esCargaStandby(s?.voltage_V, s?.current_A),
       sinTi: !tieneTiS,
     },
     {
@@ -84,14 +71,7 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(t?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiT ? '—' : formatearFactorPotencia(t?.power_factor ?? null),
-      esStandby:
-        tieneTiT &&
-        t?.voltage_V !== null &&
-        t?.voltage_V !== undefined &&
-        t.voltage_V > 180 &&
-        t?.current_A !== null &&
-        t?.current_A !== undefined &&
-        t.current_A < 3.0,
+      esStandby: tieneTiT && esCargaStandby(t?.voltage_V, t?.current_A),
       sinTi: !tieneTiT,
     },
     {

@@ -7,31 +7,12 @@ import {
   extraerSubtopico,
   parsearMensajeInst,
 } from '@/core/services/websocket'
+import { coincideDispositivo } from '@/features/telemetria/dominio/identidadDispositivo'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 import { FALLBACK_POLL_INTERVAL_MS } from '@/shared/config/constants'
 import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
-
-function normalizarIdentificador(id: string | null | undefined): string {
-  if (!id) return ''
-  return id.replace(/[:-]/g, '').toLowerCase()
-}
-
-function coincideDispositivo(
-  seleccionado: { id: string; device_uid?: string | null } | null,
-  deviceIdMensaje: string,
-): boolean {
-  if (!seleccionado) return true
-  if (seleccionado.id === deviceIdMensaje) return true
-  if (seleccionado.device_uid === deviceIdMensaje) return true
-
-  const idNorm = normalizarIdentificador(deviceIdMensaje)
-  if (idNorm && normalizarIdentificador(seleccionado.id) === idNorm) return true
-  if (idNorm && normalizarIdentificador(seleccionado.device_uid) === idNorm) return true
-
-  return false
-}
 
 export function useTelemetryDashboard() {
   const dispositivos = useDispositivosStore()

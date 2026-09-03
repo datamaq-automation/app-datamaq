@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
 import { useUnifilarStore } from '@/features/telemetria/stores/unifilar'
 import {
   GUION,
@@ -62,16 +63,8 @@ const desbalanceCorrientesPorcentaje = computed(
 
 // Dimensionamiento delegado al backend (regla Thin Client de docs/contratos-api.md §1).
 // Si se abstiene por potencia insuficiente, acá no se estima nada.
-const compensacionReactivaRequeridaVAR = computed(() => {
-  if (!analitica.value?.requiere_compensacion) return null
-  if (analitica.value.banco_sugerido_kvar !== null) {
-    return analitica.value.banco_sugerido_kvar * 1000
-  }
-  if (analitica.value.potencia_reactiva_a_compensar_kvar !== null) {
-    return analitica.value.potencia_reactiva_a_compensar_kvar * 1000
-  }
-  return null
-})
+const compensacion = computed(() => dimensionarBancoCapacitores(analitica.value))
+const compensacionReactivaRequeridaVAR = computed(() => compensacion.value?.potenciaVAR ?? null)
 </script>
 
 <template>

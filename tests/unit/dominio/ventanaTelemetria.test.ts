@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  fusionarLecturaEnVivo,
+  podarPorVentana,
+  type LecturaConOrigen,
+} from '@/features/telemetria/dominio/ventanaTelemetria'
+import { lecturaInstantanea } from '../../fixtures'
+
+describe('features/telemetria/dominio/ventanaTelemetria', () => {
+  const ahoraMs = new Date('2026-08-17T12:00:00Z').getTime()
+
+  describe('podarPorVentana', () => {
+    it('descarta lecturas fuera de la ventana horaria', () => {
+      const vieja: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T09:00:00Z', // 3h atrás
+      }
+      const reciente: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:30:00Z', // 30min atrás
+      }
+      const resultado = podarPorVentana([vieja, reciente], 2, ahoraMs)
+      expect(resultado).toHaveLength(1)
+      expect(resultado[0]?.registrado_en).toBe('2026-08-17T11:30:00Z')
+    })
+  })
+
+  describe('fusionarLecturaEnVivo', () => {
+    it('agrega la lectura con origen vivo si la lista está vacía', () => {
+      const resultado = fusionarLecturaEnVivo([], lecturaInstantanea, 24, ahoraMs)
+      expect(resultado).toHaveLength(1)
+      expect(resultado[0]?.origen).toBe('vivo')
+      expect(resultado[0]?.registrado_en).toBe(lecturaInstantanea.registrado_en)
+    })
+
+    it('no duplica si la lectura ya existe con el mismo registrado_en', () => {
+      const base: LecturaConOrigen[] = [{ ...lecturaInstantanea, origen: 'historico' }]
+      const resultado = fusionarLecturaEnVivo(base, lecturaInstantanea, 24, ahoraMs)
+      expect(resultado).toHaveLength(1)
+      expect(resultado[0]?.origen).toBe('historico')
+    })
+
+    it('ordena cronológicamente y poda lecturas viejas', () => {
+      const lecturaVieja: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T08:00:00Z',
+      }
+      const lectura1: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:00:00Z',
+      }
+      const nuevaLectura = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:30:00Z',
+      }
+
+      const resultado = fusionarLecturaEnVivo([lecturaVieja, lectura1], nuevaLectura, 2, ahoraMs)
+      expect(resultado.map((r) => r.registrado_en)).toEqual([
+        '2026-08-17T11:00:00Z',
+        '2026-08-17T11:30:00Z',
+      ])
+      expect(resultado[1]?.origen).toBe('vivo')
+    })
+  })
+})

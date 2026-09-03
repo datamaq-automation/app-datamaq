@@ -4,6 +4,13 @@ import type { TelemetriaLatest } from '@/core/types/telemetria'
 import type { AlimentadorUnifilar, ModoVisualizacionUnifilar } from '@/core/types/unifilar'
 import SimboloInterruptor from '@/features/telemetria/components/unifilar/SimboloInterruptor.vue'
 import {
+  haySobrecarga,
+  obtenerFactorPotenciaAlimentador,
+  obtenerPotenciaActivaAlimentador,
+  obtenerPotenciaReactivaAlimentador,
+  promedioCorrienteFases,
+} from '@/features/telemetria/dominio/alimentador'
+import {
   formatearAmperaje,
   formatearFactorPotencia,
   formatearPotencia,
@@ -32,30 +39,37 @@ const tieneTelemetria = computed(() => !!props.telemetria?.instantanea)
 const estaDesconectado = computed(() => props.alimentador.estado_interruptor === 'abierto')
 
 const potenciaActivaW = computed(() =>
-  estaDesconectado.value ? 0 : (props.telemetria?.instantanea?.potencia_activa_total_W ?? null),
+  obtenerPotenciaActivaAlimentador(
+    estaDesconectado.value,
+    props.telemetria?.instantanea?.potencia_activa_total_W,
+  ),
 )
 const potenciaReactivaVAR = computed(() =>
-  estaDesconectado.value ? 0 : (props.telemetria?.instantanea?.potencia_reactiva_total_VAR ?? null),
+  obtenerPotenciaReactivaAlimentador(
+    estaDesconectado.value,
+    props.telemetria?.instantanea?.potencia_reactiva_total_VAR,
+  ),
 )
 const factorPotencia = computed(() =>
-  estaDesconectado.value ? 1.0 : (props.telemetria?.instantanea?.factor_potencia_total ?? null),
+  obtenerFactorPotenciaAlimentador(
+    estaDesconectado.value,
+    props.telemetria?.instantanea?.factor_potencia_total,
+  ),
 )
 const corrientePromedioA = computed(() => {
   if (estaDesconectado.value) return 0
   const inst = props.telemetria?.instantanea
   if (!inst) return null
-  const { fase_r, fase_s, fase_t } = inst
-  const corrientes = [fase_r.current_A, fase_s.current_A, fase_t.current_A].filter(
-    (c): c is number => typeof c === 'number',
-  )
-  if (corrientes.length === 0) return null
-  return corrientes.reduce((acc, v) => acc + v, 0) / corrientes.length
+  return promedioCorrienteFases([
+    inst.fase_r.current_A,
+    inst.fase_s.current_A,
+    inst.fase_t.current_A,
+  ])
 })
 
-const esSobrecarga = computed(() => {
-  if (estaDesconectado.value || corrientePromedioA.value === null) return false
-  return corrientePromedioA.value > props.alimentador.calibre_in_A
-})
+const esSobrecarga = computed(() =>
+  haySobrecarga(corrientePromedioA.value, props.alimentador.calibre_in_A, estaDesconectado.value),
+)
 </script>
 
 <template>

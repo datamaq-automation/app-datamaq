@@ -1,3 +1,15 @@
+import {
+  TENSION_NOMINAL_MONOFASICA_V,
+  TENSION_NOMINAL_TRIFASICA_V,
+  UMBRAL_CRITICO_ALTO,
+  UMBRAL_CRITICO_BAJO,
+  UMBRAL_DESBALANCE_VUR_CRIT,
+  UMBRAL_DESBALANCE_VUR_WARN,
+  UMBRAL_ENRE_MAX,
+  UMBRAL_ENRE_MIN,
+  UMBRAL_FP_OPTIMO,
+} from '@/features/telemetria/dominio/umbrales'
+
 export interface ConductorNormativo {
   fase: string
   colorNombre: string
@@ -29,34 +41,30 @@ export const CRITERIOS_NORMATIVOS: readonly CriterioNormativo[] = [
     numero: 1,
     titulo: 'Factor de Potencia (FP / cos \u03C6)',
     norma: 'Regulación ENRE (Res. 184/2000)',
-    limiteBadge: 'Límite \u2265 0.95',
+    limiteBadge: `Límite \u2265 ${UMBRAL_FP_OPTIMO}`,
     colorClase: 'primary',
-    descripcion:
-      'Según la reglamentación de suministro eléctrico (Resolución ENRE 184/2000 y actualizaciones), las instalaciones comerciales e industriales deben mantener un factor de potencia medio igual o superior a 0.95. Valores inferiores generan recargos tarifarios automáticos por exceso de energía reactiva inductiva en la facturación de las distribuidoras (Edenor, Edesur, EPE, EPEC).',
+    descripcion: `Según la reglamentación de suministro eléctrico (Resolución ENRE 184/2000 y actualizaciones), las instalaciones comerciales e industriales deben mantener un factor de potencia medio igual o superior a ${UMBRAL_FP_OPTIMO}. Valores inferiores generan recargos tarifarios automáticos por exceso de energía reactiva inductiva en la facturación de las distribuidoras (Edenor, Edesur, EPE, EPEC).`,
   },
   {
     id: 'tension-suministro',
     numero: 2,
     titulo: 'Tensión de Suministro',
     norma: 'Banda Contractual ENRE',
-    limiteBadge: '220 V \u00B1 10%',
+    limiteBadge: `${TENSION_NOMINAL_MONOFASICA_V} V \u00B1 10%`,
     colorClase: 'success',
-    descripcion:
-      'La tensión de fase nominal es de 220 V (380 V trifásica). La tolerancia contractual admisible según el marco regulatorio es de \u00B110%:',
+    descripcion: `La tensión de fase nominal es de ${TENSION_NOMINAL_MONOFASICA_V} V (${TENSION_NOMINAL_TRIFASICA_V} V trifásica). La tolerancia contractual admisible según el marco regulatorio es de \u00B110%:`,
     puntosDetalle: [
       {
         etiqueta: 'Banda Normal (Verde)',
-        descripcion: '198.0 V a 242.0 V (Operación reglamentaria dentro de contrato).',
+        descripcion: `${UMBRAL_ENRE_MIN.toFixed(1)} V a ${UMBRAL_ENRE_MAX.toFixed(1)} V (Operación reglamentaria dentro de contrato).`,
       },
       {
         etiqueta: 'Advertencia (Amarillo)',
-        descripcion:
-          '190.0 V \u2013 198.0 V (Subtensión) o 242.0 V \u2013 248.0 V (Sobretensión moderada).',
+        descripcion: `${UMBRAL_CRITICO_BAJO.toFixed(1)} V \u2013 ${UMBRAL_ENRE_MIN.toFixed(1)} V (Subtensión) o ${UMBRAL_ENRE_MAX.toFixed(1)} V \u2013 ${UMBRAL_CRITICO_ALTO.toFixed(1)} V (Sobretensión moderada).`,
       },
       {
         etiqueta: 'Crítico (Rojo)',
-        descripcion:
-          '< 190.0 V o > 248.0 V (Riesgo inminente de daño en equipamiento electrónico y motores).',
+        descripcion: `< ${UMBRAL_CRITICO_BAJO.toFixed(1)} V o > ${UMBRAL_CRITICO_ALTO.toFixed(1)} V (Riesgo inminente de daño en equipamiento electrónico y motores).`,
       },
     ],
   },
@@ -65,10 +73,9 @@ export const CRITERIOS_NORMATIVOS: readonly CriterioNormativo[] = [
     numero: 3,
     titulo: 'Desbalance de Fases (VUR)',
     norma: 'NEMA MG-1 / IEC 61000',
-    limiteBadge: 'Máx. 2.0%',
+    limiteBadge: `Máx. ${UMBRAL_DESBALANCE_VUR_WARN.toFixed(1)}%`,
     colorClase: 'warning',
-    descripcion:
-      'La tasa de desbalance de tensiones (Voltage Unbalance Rate) no debe superar el 2.0%. Un desbalance del 2% en tensiones induce entre un 12% y un 20% de asimetría en corrientes en motores de inducción por componentes de secuencia negativa, elevando drásticamente la temperatura interna de los devanados y reduciendo a la mitad la vida útil del aislamiento (Ley de Arrhenius). Desbalances superiores al 3.0% exigen desclasificación obligatoria de potencia.',
+    descripcion: `La tasa de desbalance de tensiones (Voltage Unbalance Rate) no debe superar el ${UMBRAL_DESBALANCE_VUR_WARN.toFixed(1)}%. Un desbalance del 2% en tensiones induce entre un 12% y un 20% de asimetría en corrientes en motores de inducción por componentes de secuencia negativa, elevando drásticamente la temperatura interna de los devanados y reduciendo a la mitad la vida útil del aislamiento (Ley de Arrhenius). Desbalances superiores al ${UMBRAL_DESBALANCE_VUR_CRIT.toFixed(1)}% exigen desclasificación obligatoria de potencia.`,
   },
   {
     id: 'codigo-conductores',
