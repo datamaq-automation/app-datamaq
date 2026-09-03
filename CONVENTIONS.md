@@ -28,6 +28,10 @@ shared/    UI reutilizable + utils + config (cero dependencias internas)
 
 `core/` es 100% `.ts`.
 
+## Deuda técnica aceptada
+
+- **`stores/unifilar.ts` lee `dispositivos`/`telemetria` vía duck-typing sobre `pinia._s`** (el mapa interno no público de Pinia) en vez de importarlos directamente. Es deliberado: `unifilar` y `telemetria` son features hermanas y la regla 1 prohíbe que una feature importe de otra (`test_architecture.mjs`, batería `check_layer_dependencies`, líneas ~132-140). Acceder a la store activa por nombre evita esa violación sin introducir inyección de dependencias. Alternativa futura si esto crece: una raíz de composición en `app/` que inyecte ambas stores a `unifilar` explícitamente, en vez de leerlas por duck-typing.
+
 ## Testing
 
 - `tests/unit/*.test.ts` — Vitest (schemas, services, stores, composables, utils)
