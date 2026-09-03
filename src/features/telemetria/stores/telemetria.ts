@@ -25,6 +25,13 @@ import { logDebug, logError } from '@/shared/utils/logger'
 export type OrigenLectura = 'historico' | 'vivo'
 export type LecturaConOrigen = LecturaInstantanea & { origen?: OrigenLectura }
 
+/**
+ * Token de secuencia para `cargarInstantaneas`: si dos solicitudes quedan en vuelo (ej. un
+ * cambio de rango rápido, o el poll de fallback superpuesto con un clic del usuario), evita que
+ * la que resuelve última pise el resultado de la que se pidió más recientemente.
+ */
+let secuenciaInstantaneas = 0
+
 /** Descarta lecturas más viejas que `horas` respecto de `ahora` (por defecto, el momento actual). */
 export function podarPorVentana(
   lecturas: LecturaConOrigen[],
@@ -68,16 +75,20 @@ export const useTelemetriaStore = defineStore('telemetria', {
       deviceId: string,
       hours: number = HORAS_HISTORICO_DEFAULT,
     ): Promise<void> {
+      const solicitudId = ++secuenciaInstantaneas
       this.ventanaHorasActiva = hours
       this.cargando = true
       this.error = null
       try {
         const resultado = await listarInstantaneas(deviceId, undefined, hours)
+        // Ya hay una solicitud más nueva en curso o resuelta: descartar esta respuesta tardía.
+        if (solicitudId !== secuenciaInstantaneas) return
         this.instantaneas = resultado.map((l) => ({ ...l, origen: 'historico' as const }))
       } catch (e) {
+        if (solicitudId !== secuenciaInstantaneas) return
         this.error = e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
       } finally {
-        this.cargando = false
+        if (solicitudId === secuenciaInstantaneas) this.cargando = false
       }
     },
     async cargarInstantaneasHistograma(

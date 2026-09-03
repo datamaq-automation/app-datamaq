@@ -10,7 +10,7 @@ import {
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { FALLBACK_POLL_INTERVAL_MS, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
+import { FALLBACK_POLL_INTERVAL_MS } from '@/shared/config/constants'
 import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 function normalizarIdentificador(id: string | null | undefined): string {
@@ -51,7 +51,7 @@ export function useTelemetryDashboard() {
     idCargadoActualmente = deviceId
     await Promise.allSettled([
       telemetria.cargarUltima(deviceId),
-      telemetria.cargarInstantaneas(deviceId, HORAS_HISTORICO_DEFAULT),
+      telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva),
       telemetria.cargarInstantaneasHistograma(deviceId),
       telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
       alertas.cargar(deviceId),

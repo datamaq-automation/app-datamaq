@@ -60,6 +60,35 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.instantaneas[0]?.origen).toBe('historico')
   })
 
+  it('una solicitud vieja que resuelve tarde no pisa el resultado de una solicitud más nueva', async () => {
+    let resolverVieja!: (v: (typeof lecturaInstantanea)[]) => void
+    let resolverNueva!: (v: (typeof lecturaInstantanea)[]) => void
+    const promesaVieja = new Promise<(typeof lecturaInstantanea)[]>((r) => {
+      resolverVieja = r
+    })
+    const promesaNueva = new Promise<(typeof lecturaInstantanea)[]>((r) => {
+      resolverNueva = r
+    })
+    instantaneasMock.mockReturnValueOnce(promesaVieja).mockReturnValueOnce(promesaNueva)
+
+    const store = useTelemetriaStore()
+    const lecturaNueva = { ...lecturaInstantanea, potencia_activa_total_W: 999 }
+
+    // El usuario pide 2h y, antes de que resuelva, pide 168h (clic rápido entre botones).
+    const cargaVieja = store.cargarInstantaneas('dev-1', 2)
+    const cargaNueva = store.cargarInstantaneas('dev-1', 168)
+
+    // La solicitud más nueva (168h) resuelve primero...
+    resolverNueva([lecturaNueva])
+    await cargaNueva
+    // ...pero la vieja (2h) resuelve después: no debe pisar el resultado ya asentado.
+    resolverVieja([lecturaInstantanea])
+    await cargaVieja
+
+    expect(store.ventanaHorasActiva).toBe(168)
+    expect(store.instantaneas).toEqual([{ ...lecturaNueva, origen: 'historico' }])
+  })
+
   it('carga instantáneas del histograma con hours por defecto (168h) y limit máximo, sin etiquetar origen', async () => {
     instantaneasMock.mockResolvedValue([lecturaInstantanea])
     const store = useTelemetriaStore()

@@ -307,6 +307,34 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     vi.useRealTimers()
   })
 
+  it('el fallback polling respeta el rango horario activo en vez de resetear a 24h', async () => {
+    vi.useFakeTimers()
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+    ultimaMock.mockResolvedValue(telemetriaLatest)
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    alertasMock.mockResolvedValue([alertaValida])
+
+    const telemetria = useTelemetriaStore()
+    telemetria.fijarEstadoConexion('desconectado')
+    telemetria.ventanaHorasActiva = 168 // el usuario ya había elegido "7 días" en PowerChart
+
+    const dashboard = useTelemetryDashboard()
+    dashboard.dispositivos.catalogo = [dispositivoValido]
+    dashboard.dispositivos.seleccionadoId = 'dev-1'
+    await nextTick()
+
+    dashboard.iniciarFallbackPolling()
+
+    instantaneasMock.mockClear()
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    // El poll de respaldo no debe resetear el rango a 24h: debe repetir el rango activo.
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 168)
+    dashboard.detenerFallbackPolling()
+    vi.useRealTimers()
+  })
+
   it('no ejecuta fallback polling cuando el socket está en estado conectado', async () => {
     vi.useFakeTimers()
     const telemetria = useTelemetriaStore()
