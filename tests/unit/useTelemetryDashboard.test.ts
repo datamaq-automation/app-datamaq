@@ -273,7 +273,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     await dashboard.recargarTelemetria()
 
     expect(ultimaMock).toHaveBeenCalledWith('dev-1')
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 24)
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 500, 24)
     expect(energiasAgregadasMock).toHaveBeenCalledWith('dev-1', 'day', 30, undefined)
   })
 
@@ -326,7 +326,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     await vi.advanceTimersByTimeAsync(30_000)
 
     // El poll de respaldo no debe resetear el rango a 24h: debe repetir el rango activo.
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 168)
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 1000, 168)
     dashboard.detenerFallbackPolling()
     vi.useRealTimers()
   })
