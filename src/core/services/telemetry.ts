@@ -54,7 +54,11 @@ export async function listarInstantaneas(
 ): Promise<LecturaInstantanea[]> {
   const limite = Math.min(limit ?? LIMIT_TELEMETRIA_DEFAULT, LIMIT_TELEMETRIA_MAX)
   const params: Record<string, number> = { limit: limite }
-  if (hours !== undefined) params['hours'] = hours
+  if (hours !== undefined) {
+    // El backend FastAPI valida hours: int >= 1 (ge=1). Para ventanas menores a 1h (ej. 15 min = 0.25h),
+    // se pide 1h al backend y la capa de dominio/store de la SPA poda a la ventana requerida.
+    params['hours'] = Math.max(1, Math.ceil(hours))
+  }
   const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/instantaneous/${deviceId}`, {
     params,
   })

@@ -10,9 +10,13 @@ export type LecturaConOrigen = LecturaInstantanea & { origen?: OrigenLectura }
 export function podarPorVentana(
   lecturas: LecturaConOrigen[],
   horas: number,
-  ahora: number = Date.now(),
+  ahora?: number,
 ): LecturaConOrigen[] {
-  const corteMs = ahora - horas * 3_600_000
+  if (lecturas.length === 0) return []
+  const maxTs = Math.max(...lecturas.map((l) => new Date(l.registrado_en).getTime()))
+  const ahoraEfectivo =
+    ahora !== undefined ? ahora : Date.now() - maxTs > 24 * 3_600_000 ? maxTs : Date.now()
+  const corteMs = ahoraEfectivo - horas * 3_600_000
   return lecturas.filter((l) => new Date(l.registrado_en).getTime() >= corteMs)
 }
 

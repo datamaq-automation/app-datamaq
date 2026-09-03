@@ -24,6 +24,34 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       expect(resultado).toHaveLength(1)
       expect(resultado[0]?.registrado_en).toBe('2026-08-17T11:30:00Z')
     })
+
+    it('soporta ventanas sub-horarias como 15 minutos (0.25h)', () => {
+      const fueraDeVentana: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:40:00Z', // 20min atrás respecto a 12:00
+      }
+      const dentroDeVentana: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:50:00Z', // 10min atrás respecto a 12:00
+      }
+      const resultado = podarPorVentana([fueraDeVentana, dentroDeVentana], 0.25, ahoraMs)
+      expect(resultado).toHaveLength(1)
+      expect(resultado[0]?.registrado_en).toBe('2026-08-17T11:50:00Z')
+    })
+
+    it('utiliza el timestamp más reciente como fallback de referencia si ahora se omite en datos históricos', () => {
+      const vieja: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T10:00:00Z',
+      }
+      const reciente: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:55:00Z',
+      }
+      const resultado = podarPorVentana([vieja, reciente], 0.25)
+      expect(resultado).toHaveLength(1)
+      expect(resultado[0]?.registrado_en).toBe('2026-08-17T11:55:00Z')
+    })
   })
 
   describe('fusionarLecturaEnVivo', () => {

@@ -86,6 +86,14 @@ describe('core/services/telemetry', () => {
     })
   })
 
+  it('listarInstantaneas eleva hours < 1 al mínimo entero 1 para cumplir con el contrato FastAPI ge=1', async () => {
+    getMock.mockResolvedValue({ data: [] })
+    await listarInstantaneas('dev-1', undefined, 0.25)
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/instantaneous/dev-1', {
+      params: { limit: 100, hours: 1 },
+    })
+  })
+
   it('listarInstantaneas normaliza a orden cronológico ascendente', async () => {
     const vieja = { ...lecturaInstantanea, id: 1, registrado_en: '2026-08-17T08:00:00Z' }
     const media = { ...lecturaInstantanea, id: 2, registrado_en: '2026-08-17T10:00:00Z' }
