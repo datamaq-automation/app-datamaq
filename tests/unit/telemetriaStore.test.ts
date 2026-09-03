@@ -264,13 +264,31 @@ describe('features/telemetria/stores/telemetria', () => {
     energiasAgregadasMock.mockRejectedValue('plano')
     const store = useTelemetriaStore()
     await store.cargarUltima('dev-1')
-    expect(store.error).toBe('Error al cargar telemetría')
+    expect(store.errorUltima).toBe('Error al cargar telemetría')
     await store.cargarInstantaneas('dev-1')
-    expect(store.error).toBe('Error al cargar histórico de potencia')
+    expect(store.errorInstantaneas).toBe('Error al cargar histórico de potencia')
     await store.cargarInstantaneasHistograma('dev-1')
-    expect(store.error).toBe('Error al cargar distribución de consumo')
+    expect(store.errorHistograma).toBe('Error al cargar distribución de consumo')
     await store.cargarEnergiasAgregadas('dev-1')
-    expect(store.error).toBe('Error al cargar histórico de energía')
+    expect(store.errorEnergias).toBe('Error al cargar histórico de energía')
+  })
+
+  it('deriva error como la primera falla per-recurso activa (orden ultima > instantaneas > historograma > energias)', async () => {
+    const store = useTelemetriaStore()
+    expect(store.error).toBeNull()
+
+    energiasAgregadasMock.mockRejectedValue(new Error('Fallo energías'))
+    await store.cargarEnergiasAgregadas('dev-1')
+    expect(store.error).toBe('Fallo energías')
+
+    ultimaMock.mockRejectedValue(new Error('Fallo última'))
+    await store.cargarUltima('dev-1')
+    expect(store.error).toBe('Fallo última')
+
+    ultimaMock.mockResolvedValue(telemetriaLatest)
+    await store.cargarUltima('dev-1')
+    expect(store.errorUltima).toBeNull()
+    expect(store.error).toBe('Fallo energías')
   })
 
   it('mantiene flags granulares de carga y error por recurso', async () => {

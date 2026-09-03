@@ -46,7 +46,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
     errorInstantaneas: null as string | null,
     errorHistograma: null as string | null,
     errorEnergias: null as string | null,
-    error: null as string | null,
     ventanaHorasActiva: HORAS_HISTORICO_DEFAULT as number,
   }),
   getters: {
@@ -55,6 +54,9 @@ export const useTelemetriaStore = defineStore('telemetria', {
       state.cargandoInstantaneas ||
       state.cargandoHistograma ||
       state.cargandoEnergias,
+    /** Error agregado para el banner del dashboard: la primera falla per-recurso activa. */
+    error: (state) =>
+      state.errorUltima ?? state.errorInstantaneas ?? state.errorHistograma ?? state.errorEnergias,
     estadoConexion(): EstadoConexion {
       return useConexionStore().estadoConexion
     },
@@ -72,13 +74,10 @@ export const useTelemetriaStore = defineStore('telemetria', {
     async cargarUltima(deviceId: string): Promise<void> {
       this.cargandoUltima = true
       this.errorUltima = null
-      this.error = null
       try {
         this.ultima = await obtenerUltimaTelemetria(deviceId)
       } catch (e) {
-        const msg = e instanceof Error ? e.message : 'Error al cargar telemetría'
-        this.errorUltima = msg
-        this.error = msg
+        this.errorUltima = e instanceof Error ? e.message : 'Error al cargar telemetría'
       } finally {
         this.cargandoUltima = false
       }
@@ -91,7 +90,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
       this.ventanaHorasActiva = hours
       this.cargandoInstantaneas = true
       this.errorInstantaneas = null
-      this.error = null
       logInfo('telemetria:peticion_instantaneas', { deviceId, hours })
       try {
         const resultado = await listarInstantaneas(
@@ -120,9 +118,8 @@ export const useTelemetriaStore = defineStore('telemetria', {
         })
       } catch (e) {
         if (solicitudId !== secuenciaInstantaneas) return
-        const msg = e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
-        this.errorInstantaneas = msg
-        this.error = msg
+        this.errorInstantaneas =
+          e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
       } finally {
         if (solicitudId === secuenciaInstantaneas) this.cargandoInstantaneas = false
       }
@@ -133,7 +130,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
     ): Promise<void> {
       this.cargandoHistograma = true
       this.errorHistograma = null
-      this.error = null
       try {
         this.instantaneasHistograma = await listarInstantaneas(
           deviceId,
@@ -141,9 +137,8 @@ export const useTelemetriaStore = defineStore('telemetria', {
           hours,
         )
       } catch (e) {
-        const msg = e instanceof Error ? e.message : 'Error al cargar distribución de consumo'
-        this.errorHistograma = msg
-        this.error = msg
+        this.errorHistograma =
+          e instanceof Error ? e.message : 'Error al cargar distribución de consumo'
       } finally {
         this.cargandoHistograma = false
       }
@@ -156,7 +151,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
     ): Promise<void> {
       this.cargandoEnergias = true
       this.errorEnergias = null
-      this.error = null
       try {
         this.energiasAgregadas = await listarEnergiasAgregadas(
           deviceId,
@@ -165,9 +159,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
           timezone,
         )
       } catch (e) {
-        const msg = e instanceof Error ? e.message : 'Error al cargar histórico de energía'
-        this.errorEnergias = msg
-        this.error = msg
+        this.errorEnergias = e instanceof Error ? e.message : 'Error al cargar histórico de energía'
       } finally {
         this.cargandoEnergias = false
       }
