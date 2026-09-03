@@ -1,0 +1,45 @@
+import { ref } from 'vue'
+
+import { useAlertasStore } from '@/features/telemetria/stores/alertas'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+
+/**
+ * Composable que orquesta la carga de catálogo de dispositivos y datos históricos vía REST.
+ */
+export function useDeviceDataLoader() {
+  const dispositivos = useDispositivosStore()
+  const telemetria = useTelemetriaStore()
+  const alertas = useAlertasStore()
+
+  const idCargadoActualmente = ref<string | null>(null)
+
+  async function cargarDispositivos(): Promise<void> {
+    await dispositivos.cargarCatalogo()
+  }
+
+  async function cargarHistorico(deviceId: string): Promise<void> {
+    idCargadoActualmente.value = deviceId
+    await Promise.allSettled([
+      telemetria.cargarUltima(deviceId),
+      telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva),
+      telemetria.cargarInstantaneasHistograma(deviceId),
+      telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
+      alertas.cargar(deviceId),
+    ])
+  }
+
+  async function recargarTelemetria(deviceId?: string): Promise<void> {
+    const targetId = deviceId ?? dispositivos.seleccionado?.id
+    if (targetId) {
+      await cargarHistorico(targetId)
+    }
+  }
+
+  return {
+    idCargadoActualmente,
+    cargarDispositivos,
+    cargarHistorico,
+    recargarTelemetria,
+  }
+}

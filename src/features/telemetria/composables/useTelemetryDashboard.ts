@@ -1,153 +1,50 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 
-import { AlertaSchema } from '@/core/schemas/alerta'
-import {
-  WebSocketClient,
-  extraerDeviceIdDeTopic,
-  extraerSubtopico,
-  parsearMensajeInst,
-} from '@/core/services/websocket'
-import { coincideDispositivo } from '@/features/telemetria/dominio/identidadDispositivo'
+import { useDeviceDataLoader } from '@/features/telemetria/composables/useDeviceDataLoader'
+import { useFallbackPolling } from '@/features/telemetria/composables/useFallbackPolling'
+import { useLiveTelemetryConnection } from '@/features/telemetria/composables/useLiveTelemetryConnection'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { FALLBACK_POLL_INTERVAL_MS } from '@/shared/config/constants'
-import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
+/**
+ * Fachada principal del dashboard de telemetría:
+ * Orquesta la carga de datos, suscripción en tiempo real y fallback periódico.
+ */
 export function useTelemetryDashboard() {
   const dispositivos = useDispositivosStore()
   const telemetria = useTelemetriaStore()
   const alertas = useAlertasStore()
-  const clienteWs = new WebSocketClient()
 
   const dispositivoSeleccionado = computed(() => dispositivos.seleccionado)
 
-  async function cargarDispositivos(): Promise<void> {
-    await dispositivos.cargarCatalogo()
-  }
+  const { idCargadoActualmente, cargarDispositivos, cargarHistorico, recargarTelemetria } =
+    useDeviceDataLoader()
 
-  let idCargadoActualmente: string | null = null
+  const { conectarEnVivo, reconectar, desconectar } = useLiveTelemetryConnection({
+    obtenerDispositivoSeleccionado: () => dispositivoSeleccionado.value,
+    alRecibirInstantanea: (lectura) => telemetria.aplicarMensajeEnVivo(lectura),
+    alRecibirAlerta: (alerta) => alertas.aplicarAlertaEnVivo(alerta),
+    alCambiarEstadoConexion: (estado) => telemetria.fijarEstadoConexion(estado),
+  })
 
-  async function cargarHistorico(deviceId: string): Promise<void> {
-    idCargadoActualmente = deviceId
-    await Promise.allSettled([
-      telemetria.cargarUltima(deviceId),
-      telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva),
-      telemetria.cargarInstantaneasHistograma(deviceId),
-      telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
-      alertas.cargar(deviceId),
-    ])
-  }
-
-  async function recargarTelemetria(deviceId?: string): Promise<void> {
-    const targetId = deviceId ?? dispositivoSeleccionado.value?.id
-    if (targetId) {
-      await cargarHistorico(targetId)
-    }
-  }
+  const { iniciarFallbackPolling, detenerFallbackPolling } = useFallbackPolling(
+    () => telemetria.estadoConexion === 'conectado',
+    () => !!dispositivos.seleccionadoId,
+    () => recargarTelemetria(),
+  )
 
   function seleccionarDispositivo(id: string): void {
     dispositivos.seleccionar(id)
   }
 
-  function conectarEnVivo(): void {
-    clienteWs.conectar(
-      (mensaje) => {
-        try {
-          const subtopico = extraerSubtopico(mensaje.topic)
-          const delTopic = extraerDeviceIdDeTopic(mensaje.topic)
-          const delPayload =
-            typeof mensaje.data['device_id'] === 'string'
-              ? mensaje.data['device_id']
-              : typeof mensaje.data['dispositivo_id'] === 'string'
-                ? mensaje.data['dispositivo_id']
-                : null
-          const deviceIdFallback = delTopic ?? delPayload
-
-          logDebug('telemetria:ws_mensaje_recibido', {
-            topic: mensaje.topic,
-            subtopico,
-            deviceIdFallback,
-          })
-
-          if (subtopico === 'inst') {
-            const seleccionado = dispositivoSeleccionado.value
-            const resultado = parsearMensajeInst(
-              mensaje.data,
-              deviceIdFallback,
-              mensaje.received_at,
-            )
-
-            if (resultado.ok) {
-              const deviceId = resultado.lectura.dispositivo_id
-              const esDispositivoActivo = coincideDispositivo(seleccionado, deviceId)
-
-              if (esDispositivoActivo) {
-                telemetria.aplicarMensajeEnVivo(resultado.lectura)
-                logInfo('telemetria:ws_inst_aplicado', {
-                  deviceId,
-                  potencia_W: resultado.lectura.potencia_activa_total_W,
-                })
-              } else {
-                logDebug('telemetria:ws_inst_ignorado_dispositivo_inactivo', {
-                  deviceIdMensaje: deviceId,
-                  seleccionadoId: seleccionado?.id,
-                  seleccionadoUid: seleccionado?.device_uid,
-                })
-              }
-            } else {
-              logWarn('telemetria:ws_inst_parseo_invalido', {
-                topic: mensaje.topic,
-                deviceIdFallback,
-              })
-            }
-          } else if (subtopico === 'alertas') {
-            const resultado = AlertaSchema.safeParse(mensaje.data)
-            if (resultado.success) {
-              alertas.aplicarAlertaEnVivo(resultado.data)
-              logInfo('telemetria:ws_alerta_aplicada', {
-                alertaId: resultado.data.id,
-                tipo: resultado.data.tipo_alerta,
-              })
-            } else {
-              logWarn('telemetria:ws_alerta_invalida', {
-                topic: mensaje.topic,
-                issues: resultado.error.issues,
-              })
-            }
-          } else {
-            logDebug('telemetria:ws_subtopico_no_procesado', { subtopico, topic: mensaje.topic })
-          }
-        } catch (err) {
-          logError('telemetria:ws_despacho_excepcion', { error: err, topic: mensaje.topic })
-        }
-      },
-      (estado) => telemetria.fijarEstadoConexion(estado),
-    )
-  }
-
-  let fallbackPollingTimer: ReturnType<typeof setInterval> | null = null
-
-  function iniciarFallbackPolling(): void {
-    if (fallbackPollingTimer) return
-    fallbackPollingTimer = setInterval(() => {
-      if (telemetria.estadoConexion !== 'conectado' && dispositivos.seleccionadoId) {
-        void recargarTelemetria()
-      }
-    }, FALLBACK_POLL_INTERVAL_MS)
-  }
-
-  function detenerFallbackPolling(): void {
-    if (fallbackPollingTimer) {
-      clearInterval(fallbackPollingTimer)
-      fallbackPollingTimer = null
-    }
-  }
-
   onMounted(() => {
     void (async () => {
       await cargarDispositivos()
-      if (dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idCargadoActualmente) {
+      if (
+        dispositivos.seleccionadoId &&
+        dispositivos.seleccionadoId !== idCargadoActualmente.value
+      ) {
         await cargarHistorico(dispositivos.seleccionadoId)
       }
     })()
@@ -158,7 +55,7 @@ export function useTelemetryDashboard() {
   watch(
     () => dispositivos.seleccionadoId,
     (nuevoId) => {
-      if (nuevoId && nuevoId !== idCargadoActualmente) {
+      if (nuevoId && nuevoId !== idCargadoActualmente.value) {
         void cargarHistorico(nuevoId)
       }
     },
@@ -166,12 +63,8 @@ export function useTelemetryDashboard() {
 
   onUnmounted(() => {
     detenerFallbackPolling()
-    clienteWs.desconectar()
+    desconectar()
   })
-
-  function reconectar(): void {
-    clienteWs.reconectar()
-  }
 
   return {
     dispositivoSeleccionado,
