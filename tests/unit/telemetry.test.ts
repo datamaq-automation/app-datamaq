@@ -4,25 +4,20 @@ import {
   actualizarDispositivo,
   listarAlertas,
   listarDispositivos,
-  listarEnergias,
   listarEnergiasAgregadas,
   listarInstantaneas,
-  listarPlanes,
   listarPlantas,
-  obtenerDispositivo,
   obtenerUltimaTelemetria,
   resolverAlerta,
 } from '@/core/services/telemetry'
 import { LIMIT_ALERTAS_MAX, LIMIT_TELEMETRIA_MAX } from '@/shared/config/constants'
 import {
-  acumuladoEnergia,
   alertaValida,
   dispositivoValido,
   energiaAgregadaPrimerPeriodo,
   energiaAgregadaValida,
   energiaAgregadaValida2,
   lecturaInstantanea,
-  planValido,
   plantaValida,
   telemetriaLatest,
 } from '../fixtures'
@@ -48,12 +43,6 @@ describe('core/services/telemetry', () => {
     patchMock.mockReset()
   })
 
-  it('listarPlanes parsea arreglo de planes', async () => {
-    getMock.mockResolvedValue({ data: [planValido] })
-    await expect(listarPlanes(true)).resolves.toEqual([planValido])
-    expect(getMock).toHaveBeenCalledWith('/api/v1/planes', { params: { solo_publicos: true } })
-  })
-
   it('listarPlantas sin organizacion_id consulta sin params', async () => {
     getMock.mockResolvedValue({ data: [plantaValida] })
     await expect(listarPlantas()).resolves.toEqual([plantaValida])
@@ -74,12 +63,6 @@ describe('core/services/telemetry', () => {
     expect(getMock).toHaveBeenCalledWith('/api/v1/dispositivos', {
       params: { planta_id: 'planta-1' },
     })
-  })
-
-  it('obtenerDispositivo consulta por id', async () => {
-    getMock.mockResolvedValue({ data: dispositivoValido })
-    await expect(obtenerDispositivo('dev-1')).resolves.toEqual(dispositivoValido)
-    expect(getMock).toHaveBeenCalledWith('/api/v1/dispositivos/dev-1')
   })
 
   it('obtenerUltimaTelemetria parsea latest', async () => {
@@ -112,37 +95,6 @@ describe('core/services/telemetry', () => {
 
     const resultado = await listarInstantaneas('dev-1')
     expect(resultado.map((l) => l.registrado_en)).toEqual([
-      '2026-08-17T08:00:00Z',
-      '2026-08-17T10:00:00Z',
-      '2026-08-17T12:00:00Z',
-    ])
-  })
-
-  it('listarEnergias aplica límite y days', async () => {
-    getMock.mockResolvedValue({ data: [acumuladoEnergia] })
-    await expect(listarEnergias('dev-1', 50, 7)).resolves.toEqual([acumuladoEnergia])
-    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/energy/dev-1', {
-      params: { limit: 50, days: 7 },
-    })
-  })
-
-  it('listarEnergias aplica límite por defecto sin days', async () => {
-    getMock.mockResolvedValue({ data: [] })
-    await listarEnergias('dev-1')
-    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/energy/dev-1', {
-      params: { limit: 100 },
-    })
-  })
-
-  it('listarEnergias normaliza a orden cronológico ascendente', async () => {
-    const vieja = { ...acumuladoEnergia, id: 1, registrado_en: '2026-08-17T08:00:00Z' }
-    const media = { ...acumuladoEnergia, id: 2, registrado_en: '2026-08-17T10:00:00Z' }
-    const nueva = { ...acumuladoEnergia, id: 3, registrado_en: '2026-08-17T12:00:00Z' }
-    // El backend responde descendente (más reciente primero)
-    getMock.mockResolvedValue({ data: [nueva, media, vieja] })
-
-    const resultado = await listarEnergias('dev-1')
-    expect(resultado.map((e) => e.registrado_en)).toEqual([
       '2026-08-17T08:00:00Z',
       '2026-08-17T10:00:00Z',
       '2026-08-17T12:00:00Z',

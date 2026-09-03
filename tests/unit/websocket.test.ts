@@ -4,7 +4,6 @@ import {
   WebSocketClient,
   extraerDeviceIdDeTopic,
   extraerSubtopico,
-  normalizarAcumuladoEnergia,
   normalizarLecturaInstantanea,
   parsearMensajeInst,
   resolverUrlWebSocket,
@@ -84,24 +83,6 @@ describe('core/services/websocket — normalizadores', () => {
     expect(normalizarLecturaInstantanea({}, 'mac', fechaIso)).toBeNull()
   })
 
-  it('normaliza energía acumulada con total', () => {
-    const data = {
-      total: {
-        imported_active_energy_KWH: 100,
-        exported_active_energy_KWH: 20,
-        imported_reactive_energy_KVARH: 15,
-        exported_reactive_energy_KVARH: 5,
-      },
-    }
-    const energia = normalizarAcumuladoEnergia(data, 'mac', fechaIso)
-    expect(energia?.net_active_energy_kwh).toBe(80)
-    expect(energia?.net_reactive_energy_kvarh).toBe(10)
-  })
-
-  it('devuelve null para energía sin datos', () => {
-    expect(normalizarAcumuladoEnergia({}, 'mac', fechaIso)).toBeNull()
-  })
-
   it('normaliza fases desde phase_r/s/t', () => {
     const data = {
       phase_r: { voltage_V: 223.4, net_active_power_W: 250 },
@@ -127,19 +108,6 @@ describe('core/services/websocket — normalizadores', () => {
     }
     const lectura = normalizarLecturaInstantanea(data, 'mac', fechaIso)
     expect(lectura?.potencia_activa_total_W).toBe(100)
-  })
-
-  it('normaliza energía con net directo', () => {
-    const data = { net_active_energy_KWH: 80, net_reactive_energy_KVARH: 10 }
-    const energia = normalizarAcumuladoEnergia(data, 'mac', fechaIso)
-    expect(energia?.net_active_energy_kwh).toBe(80)
-    expect(energia?.net_reactive_energy_kvarh).toBe(10)
-  })
-
-  it('deriva net de ae_imp y ae_exp', () => {
-    const data = { ae_imp: 100, ae_exp: 20 }
-    const energia = normalizarAcumuladoEnergia(data, 'mac', fechaIso)
-    expect(energia?.net_active_energy_kwh).toBe(80)
   })
 })
 

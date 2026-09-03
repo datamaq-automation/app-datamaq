@@ -5,7 +5,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import {
   listarAlertas,
   listarDispositivos,
-  listarEnergias,
   listarEnergiasAgregadas,
   listarInstantaneas,
   obtenerUltimaTelemetria,
@@ -26,7 +25,6 @@ vi.mock('@/core/services/telemetry', () => ({
   listarDispositivos: vi.fn(),
   obtenerUltimaTelemetria: vi.fn(),
   listarInstantaneas: vi.fn(),
-  listarEnergias: vi.fn(),
   listarEnergiasAgregadas: vi.fn(),
   listarAlertas: vi.fn(),
 }))
@@ -57,7 +55,6 @@ vi.mock('@/core/services/websocket', () => ({
 const listarDispositivosMock = vi.mocked(listarDispositivos)
 const ultimaMock = vi.mocked(obtenerUltimaTelemetria)
 const instantaneasMock = vi.mocked(listarInstantaneas)
-const energiasMock = vi.mocked(listarEnergias)
 const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 const alertasMock = vi.mocked(listarAlertas)
 const extraerSubtopicoMock = vi.mocked(extraerSubtopico)
@@ -71,7 +68,6 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     listarDispositivosMock.mockReset()
     ultimaMock.mockReset()
     instantaneasMock.mockReset()
-    energiasMock.mockReset()
     energiasAgregadasMock.mockReset()
     alertasMock.mockReset()
     conectarMock.mockReset()

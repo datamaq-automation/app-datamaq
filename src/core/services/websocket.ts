@@ -1,7 +1,7 @@
 import { LecturaInstantaneaSchema } from '@/core/schemas/telemetria'
 import { MensajeWSSchema } from '@/core/schemas/websocket'
 import type { MensajeWS } from '@/core/types/websocket'
-import type { AcumuladoEnergia, LecturaInstantanea, MedicionFase } from '@/core/types/telemetria'
+import type { LecturaInstantanea, MedicionFase } from '@/core/types/telemetria'
 import {
   RECONNECT_BASE_MS,
   RECONNECT_MAX_MS,
@@ -249,58 +249,6 @@ export function parsearMensajeInst(
   } catch (err) {
     logError('ws:parseo_inst_excepcion', { error: err, deviceIdFallback: deviceIdDelTopic })
     return { ok: false }
-  }
-}
-
-export function normalizarAcumuladoEnergia(
-  data: Record<string, unknown>,
-  deviceId: string,
-  registradoEn: string,
-): AcumuladoEnergia | null {
-  if (!esObjeto(data)) return null
-  const total = esObjeto(data['total']) ? data['total'] : data
-
-  const eActImp = aNumero(
-    obtener(total, ['imported_active_energy_KWH', 'ae_imp', 'ae_imported', 'm_ae_imp']),
-  )
-  const eActExp = aNumero(
-    obtener(total, ['exported_active_energy_KWH', 'ae_exp', 'ae_exported', 'm_ae_exp']),
-  )
-  const eReactImp = aNumero(
-    obtener(total, ['imported_reactive_energy_KVARH', 're_imp', 're_imported', 'm_re_imp']),
-  )
-  const eReactExp = aNumero(
-    obtener(total, ['exported_reactive_energy_KVARH', 're_exp', 're_exported', 'm_re_exp']),
-  )
-  let eAct = aNumero(obtener(total, ['net_active_energy_KWH', 'ae_net', 'ae_tot']))
-  let eReact = aNumero(obtener(total, ['net_reactive_energy_KVARH', 're_net', 're_tot']))
-
-  if (eAct === null && eActImp !== null) {
-    eAct = eActExp !== null ? eActImp - eActExp : eActImp
-  }
-  if (eReact === null && eReactImp !== null) {
-    eReact = eReactExp !== null ? eReactImp - eReactExp : eReactImp
-  }
-
-  const sinDatos =
-    eAct === null &&
-    eReact === null &&
-    eActImp === null &&
-    eActExp === null &&
-    eReactImp === null &&
-    eReactExp === null
-  if (sinDatos) return null
-
-  return {
-    id: null,
-    dispositivo_id: deviceId,
-    registrado_en: registradoEn,
-    net_active_energy_kwh: eAct,
-    net_reactive_energy_kvarh: eReact,
-    imported_active_energy_kwh: eActImp,
-    exported_active_energy_kwh: eActExp,
-    imported_reactive_energy_kvarh: eReactImp,
-    exported_reactive_energy_kvarh: eReactExp,
   }
 }
 

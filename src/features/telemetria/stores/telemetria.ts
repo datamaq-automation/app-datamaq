@@ -1,20 +1,13 @@
 import { defineStore } from 'pinia'
 
 import {
-  listarEnergias,
   listarEnergiasAgregadas,
   listarInstantaneas,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
-import type {
-  AcumuladoEnergia,
-  EnergiaAgregada,
-  LecturaInstantanea,
-  TelemetriaLatest,
-} from '@/core/types/telemetria'
+import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
 import type { EstadoConexion } from '@/core/types/websocket'
 import {
-  DIAS_HISTORICO_DEFAULT,
   HORAS_HISTOGRAMA_DEFAULT,
   HORAS_HISTORICO_DEFAULT,
   LIMIT_TELEMETRIA_MAX,
@@ -47,7 +40,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
     ultima: null as TelemetriaLatest | null,
     instantaneas: [] as LecturaConOrigen[],
     instantaneasHistograma: [] as LecturaInstantanea[],
-    energias: [] as AcumuladoEnergia[],
     energiasAgregadas: [] as EnergiaAgregada[],
     cargando: false,
     error: null as string | null,
@@ -109,17 +101,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
         this.cargando = false
       }
     },
-    async cargarEnergias(deviceId: string, days: number = DIAS_HISTORICO_DEFAULT): Promise<void> {
-      this.cargando = true
-      this.error = null
-      try {
-        this.energias = await listarEnergias(deviceId, undefined, days)
-      } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Error al cargar histórico de energía'
-      } finally {
-        this.cargando = false
-      }
-    },
     async cargarEnergiasAgregadas(
       deviceId: string,
       granularidad: 'day' | 'month' = 'day',
@@ -168,9 +149,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
 
     fijarEstadoConexion(estado: EstadoConexion): void {
       this.estadoConexion = estado
-    },
-    fijarConectado(conectado: boolean): void {
-      this.estadoConexion = conectado ? 'conectado' : 'desconectado'
     },
   },
 })
