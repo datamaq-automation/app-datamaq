@@ -76,27 +76,18 @@ const lecturasOrdenadas = computed(() =>
 )
 
 // Dominio temporal real usado para posicionar todo en el eje X.
-// Anclado a la ventana activa (rangoActivo en horas):
-// Si las lecturas en memoria cubren más que la ventana (ej. al cambiar de 24h a 15m),
-// se acota tMin al inicio de la ventana activa para que el gráfico refleje el rango seleccionado.
+// Siempre anclado a la ventana activa (rangoActivo en horas): tMax es la lectura más
+// reciente y tMin = tMax - ventana, de modo que la escala refleja el rango seleccionado
+// aunque el medidor haya estado apagado o no haya datos en parte de la ventana.
 const dominioTemporal = computed(() => {
   const lista = lecturasOrdenadas.value
   if (lista.length === 0) return { tMin: 0, tMax: 0 }
-  const tMinLecturas = new Date(lista[0]!.registrado_en).getTime()
-  const tMaxLecturas = new Date(lista[lista.length - 1]!.registrado_en).getTime()
-  const spanLecturas = tMaxLecturas - tMinLecturas
+  const tMax = new Date(lista[lista.length - 1]!.registrado_en).getTime()
   const ventanaMs = rangoActivo.value * 3_600_000
 
-  if (spanLecturas > ventanaMs) {
-    return {
-      tMin: tMaxLecturas - ventanaMs,
-      tMax: tMaxLecturas,
-    }
-  }
-
   return {
-    tMin: tMinLecturas,
-    tMax: tMaxLecturas,
+    tMin: tMax - ventanaMs,
+    tMax,
   }
 })
 
@@ -157,8 +148,8 @@ const marcasX = computed(() => {
   if (n === 0) return []
   const { tMin, tMax } = dominioTemporal.value
   if (n === 1 || tMax <= tMin) {
-    const hora = formatearEjeX(lecturasVisibles.value[0]?.registrado_en)
-    return [{ x: PADDING_LEFT + PLOT_WIDTH / 2, etiqueta: hora }]
+    const ts = new Date(lecturasVisibles.value[0]!.registrado_en).getTime()
+    return [{ x: escalarX(ts), etiqueta: formatearEjeX(lecturasVisibles.value[0]?.registrado_en) }]
   }
 
   const cantidadMarcas = 5

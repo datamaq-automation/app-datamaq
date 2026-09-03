@@ -243,7 +243,7 @@ describe('features/telemetria/components/PowerChart', () => {
     const nueva = { ...lecturaInstantanea, id: 3, registrado_en: '2026-08-17T12:00:00Z' }
 
     const wrapper = mount(PowerChart, {
-      props: { lecturas: [nueva, media, vieja], rangoHoras: 24 },
+      props: { lecturas: [nueva, media, vieja], rangoHoras: 4 },
     })
 
     const etiquetas = wrapper.findAll('.eje-x text').map((n) => n.text())
@@ -417,7 +417,7 @@ describe('features/telemetria/components/PowerChart', () => {
       origen: 'vivo' as const,
     }
 
-    const wrapper = mount(PowerChart, { props: { lecturas: [historico, vivo] } })
+    const wrapper = mount(PowerChart, { props: { lecturas: [historico, vivo], rangoHoras: 2 } })
     const svg = wrapper.find('svg')
     svg.element.getBoundingClientRect = () => ({
       left: 0,
