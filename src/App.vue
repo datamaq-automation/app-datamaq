@@ -16,6 +16,20 @@ const { cerrarSesion } = useLogin()
 
 const menuMovilAbierto = ref(false)
 
+interface EnlaceNav {
+  to: string
+  etiqueta: string
+  dataTestMovil: string
+}
+
+const enlacesNav: EnlaceNav[] = [
+  { to: '/', etiqueta: 'Dashboard', dataTestMovil: 'link-movil-dashboard' },
+  { to: '/dispositivos', etiqueta: 'Dispositivos', dataTestMovil: 'link-movil-dispositivos' },
+  { to: '/unifilar', etiqueta: 'Unifilar', dataTestMovil: 'link-movil-unifilar' },
+  { to: '/layout', etiqueta: 'Layout', dataTestMovil: 'link-movil-layout' },
+  { to: '/perfil', etiqueta: 'Mi cuenta', dataTestMovil: 'link-movil-perfil' },
+]
+
 function alternarMenuMovil(): void {
   menuMovilAbierto.value = !menuMovilAbierto.value
 }
@@ -82,34 +96,12 @@ const mostrarCabecera = computed(() => {
         </a>
         <nav class="hidden md:flex items-center gap-4" aria-label="Navegación principal">
           <RouterLink
-            to="/"
+            v-for="enlace in enlacesNav"
+            :key="enlace.to"
+            :to="enlace.to"
             class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
           >
-            Dashboard
-          </RouterLink>
-          <RouterLink
-            to="/dispositivos"
-            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
-          >
-            Dispositivos
-          </RouterLink>
-          <RouterLink
-            to="/unifilar"
-            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
-          >
-            Unifilar
-          </RouterLink>
-          <RouterLink
-            to="/layout"
-            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
-          >
-            Layout
-          </RouterLink>
-          <RouterLink
-            to="/perfil"
-            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
-          >
-            Mi cuenta
+            {{ enlace.etiqueta }}
           </RouterLink>
         </nav>
         <div class="flex items-center gap-2">
@@ -223,44 +215,14 @@ const mostrarCabecera = computed(() => {
         >
           <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
             <RouterLink
-              to="/"
-              data-test="link-movil-dashboard"
+              v-for="enlace in enlacesNav"
+              :key="enlace.to"
+              :to="enlace.to"
+              :data-test="enlace.dataTestMovil"
               class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
               @click="cerrarMenuMovil"
             >
-              Dashboard
-            </RouterLink>
-            <RouterLink
-              to="/dispositivos"
-              data-test="link-movil-dispositivos"
-              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
-              @click="cerrarMenuMovil"
-            >
-              Dispositivos
-            </RouterLink>
-            <RouterLink
-              to="/unifilar"
-              data-test="link-movil-unifilar"
-              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
-              @click="cerrarMenuMovil"
-            >
-              Unifilar
-            </RouterLink>
-            <RouterLink
-              to="/layout"
-              data-test="link-movil-layout"
-              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
-              @click="cerrarMenuMovil"
-            >
-              Layout
-            </RouterLink>
-            <RouterLink
-              to="/perfil"
-              data-test="link-movil-perfil"
-              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
-              @click="cerrarMenuMovil"
-            >
-              Mi cuenta
+              {{ enlace.etiqueta }}
             </RouterLink>
           </nav>
         </div>
