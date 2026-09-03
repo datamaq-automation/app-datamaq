@@ -66,6 +66,74 @@ const desbalanceCorrientesPorcentaje = computed(
 // Si se abstiene por potencia insuficiente, acá no se estima nada.
 const compensacion = computed(() => dimensionarBancoCapacitores(analitica.value))
 const compensacionReactivaRequeridaVAR = computed(() => compensacion.value?.potenciaVAR ?? null)
+
+interface TileTelemetria {
+  etiqueta: string
+  valor: string
+  clase: string
+}
+
+// Resumen general de telemetría en 6 tarjetas: se arma como lista para no repetir el mismo
+// wrapper de tarjeta 6 veces en el template.
+const tilesResumen = computed<TileTelemetria[]>(() => {
+  const t = telemetria.value
+  if (!t) return []
+  return [
+    {
+      etiqueta: 'Potencia Activa',
+      valor:
+        t.potencia_activa_total_W !== null ? formatearPotencia(t.potencia_activa_total_W) : GUION,
+      clase: 'text-emerald-400',
+    },
+    {
+      etiqueta: 'Potencia Reactiva',
+      valor:
+        t.potencia_reactiva_total_VAR !== null
+          ? `${(t.potencia_reactiva_total_VAR / 1000).toFixed(1)} kVAR`
+          : GUION,
+      clase: 'text-dm-text-0',
+    },
+    {
+      etiqueta: 'Factor de Potencia',
+      valor:
+        t.factor_potencia_total !== null ? formatearFactorPotencia(t.factor_potencia_total) : GUION,
+      clase:
+        t.factor_potencia_total === null
+          ? 'text-dm-text-muted'
+          : t.factor_potencia_total < UMBRAL_FP_OPTIMO
+            ? 'text-amber-400'
+            : 'text-emerald-400',
+    },
+    {
+      etiqueta: 'Potencia Aparente',
+      valor:
+        potenciaAparenteVA.value !== null
+          ? `${(potenciaAparenteVA.value / 1000).toFixed(1)} kVA`
+          : GUION,
+      clase: 'text-sky-400',
+    },
+    {
+      etiqueta: '% Carga Calibre',
+      valor:
+        porcentajeCargaAlim.value !== null ? `${porcentajeCargaAlim.value.toFixed(1)}%` : GUION,
+      clase:
+        porcentajeCargaAlim.value !== null && porcentajeCargaAlim.value > 100
+          ? 'text-red-400'
+          : 'text-dm-text-0',
+    },
+    {
+      etiqueta: 'Desbalance (IEC)',
+      valor:
+        desbalanceCorrientesPorcentaje.value !== null
+          ? `${desbalanceCorrientesPorcentaje.value.toFixed(1)}%`
+          : GUION,
+      clase:
+        desbalanceCorrientesPorcentaje.value !== null && desbalanceCorrientesPorcentaje.value > 10
+          ? 'text-amber-400'
+          : 'text-dm-text-0',
+    },
+  ]
+})
 </script>
 
 <template>
@@ -151,87 +219,13 @@ const compensacionReactivaRequeridaVAR = computed(() => compensacion.value?.pote
 
       <!-- Resumen General con Magnitudes Aparente, Carga y Desbalance -->
       <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
-          <span class="text-[10px] text-dm-text-muted">Potencia Activa</span>
-          <p class="font-mono text-sm font-bold text-emerald-400">
-            {{
-              telemetria.potencia_activa_total_W !== null
-                ? formatearPotencia(telemetria.potencia_activa_total_W)
-                : GUION
-            }}
-          </p>
-        </div>
-
-        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
-          <span class="text-[10px] text-dm-text-muted">Potencia Reactiva</span>
-          <p class="font-mono text-sm font-bold text-dm-text-0">
-            {{
-              telemetria.potencia_reactiva_total_VAR !== null
-                ? `${(telemetria.potencia_reactiva_total_VAR / 1000).toFixed(1)} kVAR`
-                : GUION
-            }}
-          </p>
-        </div>
-
-        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
-          <span class="text-[10px] text-dm-text-muted">Factor de Potencia</span>
-          <p
-            class="font-mono text-sm font-bold"
-            :class="
-              telemetria.factor_potencia_total === null
-                ? 'text-dm-text-muted'
-                : telemetria.factor_potencia_total < UMBRAL_FP_OPTIMO
-                  ? 'text-amber-400'
-                  : 'text-emerald-400'
-            "
-          >
-            {{
-              telemetria.factor_potencia_total !== null
-                ? formatearFactorPotencia(telemetria.factor_potencia_total)
-                : GUION
-            }}
-          </p>
-        </div>
-
-        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
-          <span class="text-[10px] text-dm-text-muted">Potencia Aparente</span>
-          <p class="font-mono text-sm font-bold text-sky-400">
-            {{
-              potenciaAparenteVA !== null ? `${(potenciaAparenteVA / 1000).toFixed(1)} kVA` : GUION
-            }}
-          </p>
-        </div>
-
-        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
-          <span class="text-[10px] text-dm-text-muted">% Carga Calibre</span>
-          <p
-            class="font-mono text-sm font-bold"
-            :class="
-              porcentajeCargaAlim !== null && porcentajeCargaAlim > 100
-                ? 'text-red-400'
-                : 'text-dm-text-0'
-            "
-          >
-            {{ porcentajeCargaAlim !== null ? `${porcentajeCargaAlim.toFixed(1)}%` : GUION }}
-          </p>
-        </div>
-
-        <div class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5">
-          <span class="text-[10px] text-dm-text-muted">Desbalance (IEC)</span>
-          <p
-            class="font-mono text-sm font-bold"
-            :class="
-              desbalanceCorrientesPorcentaje !== null && desbalanceCorrientesPorcentaje > 10
-                ? 'text-amber-400'
-                : 'text-dm-text-0'
-            "
-          >
-            {{
-              desbalanceCorrientesPorcentaje !== null
-                ? `${desbalanceCorrientesPorcentaje.toFixed(1)}%`
-                : GUION
-            }}
-          </p>
+        <div
+          v-for="tile in tilesResumen"
+          :key="tile.etiqueta"
+          class="rounded-lg border border-dm-text-0/10 bg-dm-surface-1/30 p-2.5"
+        >
+          <span class="text-[10px] text-dm-text-muted">{{ tile.etiqueta }}</span>
+          <p class="font-mono text-sm font-bold" :class="tile.clase">{{ tile.valor }}</p>
         </div>
       </div>
 
