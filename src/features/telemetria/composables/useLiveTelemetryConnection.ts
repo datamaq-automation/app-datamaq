@@ -1,8 +1,4 @@
-import {
-  WebSocketClient,
-  extraerDeviceIdDeTopic,
-  extraerSubtopico,
-} from '@/core/services/websocket'
+import { WebSocketClient } from '@/core/services/websocket'
 import type { Alerta } from '@/core/types/alerta'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import type { EstadoConexion } from '@/core/types/websocket'
@@ -30,22 +26,6 @@ export function useLiveTelemetryConnection(
     clienteWs.conectar(
       (mensaje) => {
         try {
-          const subtopico = extraerSubtopico(mensaje.topic)
-          const delTopic = extraerDeviceIdDeTopic(mensaje.topic)
-          const delPayload =
-            typeof mensaje.data['device_id'] === 'string'
-              ? mensaje.data['device_id']
-              : typeof mensaje.data['dispositivo_id'] === 'string'
-                ? mensaje.data['dispositivo_id']
-                : null
-          const deviceIdFallback = delTopic ?? delPayload
-
-          logDebug('telemetria:ws_mensaje_recibido', {
-            topic: mensaje.topic,
-            subtopico,
-            deviceIdFallback,
-          })
-
           const enrutado = enrutarMensajeTelemetria(
             mensaje,
             handlers.obtenerDispositivoSeleccionado(),
@@ -53,10 +33,6 @@ export function useLiveTelemetryConnection(
 
           if (enrutado.tipo === 'instantanea') {
             handlers.alRecibirInstantanea(enrutado.lectura)
-            logInfo('telemetria:ws_inst_aplicado', {
-              deviceId: enrutado.lectura.dispositivo_id,
-              potencia_W: enrutado.lectura.potencia_activa_total_W,
-            })
           } else if (enrutado.tipo === 'alerta') {
             handlers.alRecibirAlerta(enrutado.alerta)
             logInfo('telemetria:ws_alerta_aplicada', {

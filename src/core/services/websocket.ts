@@ -215,10 +215,6 @@ export function parsearMensajeInst(
 
     const directo = LecturaInstantaneaSchema.safeParse(dataNormalizada)
     if (directo.success) {
-      logDebug('ws:parseo_inst_directo_ok', {
-        dispositivo_id: directo.data.dispositivo_id,
-        potencia_W: directo.data.potencia_activa_total_W,
-      })
       return { ok: true, lectura: directo.data }
     }
 
@@ -350,7 +346,6 @@ export class WebSocketClient {
           return
         }
       }
-      logDebug('ws:mensaje_crudo_recibido', { crudo })
       const resultado = MensajeWSSchema.safeParse(crudo)
       if (resultado.success) {
         this.escuchadorMensaje?.(resultado.data)
