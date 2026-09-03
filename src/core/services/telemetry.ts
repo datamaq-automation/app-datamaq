@@ -39,7 +39,7 @@ function ordenarCronologicamente<T extends { registrado_en: string }>(items: T[]
 }
 
 export async function listarPlanes(soloPublicos = false): Promise<Plan[]> {
-  const { data } = await httpClient.get<unknown>('/api/planes', {
+  const { data } = await httpClient.get<unknown>('/api/v1/planes', {
     params: { solo_publicos: soloPublicos },
   })
   return parsearLista(PlanSchema, data, 'planes')
@@ -47,23 +47,23 @@ export async function listarPlanes(soloPublicos = false): Promise<Plan[]> {
 
 export async function listarDispositivos(plantaId?: string): Promise<Dispositivo[]> {
   const params = plantaId ? { planta_id: plantaId } : undefined
-  const { data } = await httpClient.get<unknown>('/api/dispositivos', { params })
+  const { data } = await httpClient.get<unknown>('/api/v1/dispositivos', { params })
   return parsearLista(DispositivoSchema, data, 'dispositivos')
 }
 
 export async function listarPlantas(organizacionId?: string): Promise<Planta[]> {
   const params = organizacionId ? { organizacion_id: organizacionId } : undefined
-  const { data } = await httpClient.get<unknown>('/api/plantas', { params })
+  const { data } = await httpClient.get<unknown>('/api/v1/plantas', { params })
   return parsearLista(PlantaSchema, data, 'plantas')
 }
 
 export async function obtenerDispositivo(deviceId: string): Promise<Dispositivo> {
-  const { data } = await httpClient.get<unknown>(`/api/dispositivos/${deviceId}`)
+  const { data } = await httpClient.get<unknown>(`/api/v1/dispositivos/${deviceId}`)
   return parsearSeguro(DispositivoSchema, data, 'dispositivo')
 }
 
 export async function obtenerUltimaTelemetria(deviceId: string): Promise<TelemetriaLatest> {
-  const { data } = await httpClient.get<unknown>(`/api/telemetria/latest/${deviceId}`)
+  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/latest/${deviceId}`)
   return parsearSeguro(TelemetriaLatestSchema, data, 'telemetria/latest')
 }
 
@@ -75,7 +75,7 @@ export async function listarInstantaneas(
   const limite = Math.min(limit ?? LIMIT_TELEMETRIA_DEFAULT, LIMIT_TELEMETRIA_MAX)
   const params: Record<string, number> = { limit: limite }
   if (hours !== undefined) params['hours'] = hours
-  const { data } = await httpClient.get<unknown>(`/api/telemetria/instantaneous/${deviceId}`, {
+  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/instantaneous/${deviceId}`, {
     params,
   })
   return ordenarCronologicamente(
@@ -91,7 +91,7 @@ export async function listarEnergias(
   const limite = Math.min(limit ?? LIMIT_TELEMETRIA_DEFAULT, LIMIT_TELEMETRIA_MAX)
   const params: Record<string, number> = { limit: limite }
   if (days !== undefined) params['days'] = days
-  const { data } = await httpClient.get<unknown>(`/api/telemetria/energy/${deviceId}`, {
+  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/energy/${deviceId}`, {
     params,
   })
   return ordenarCronologicamente(parsearLista(AcumuladoEnergiaSchema, data, 'telemetria/energy'))
@@ -105,7 +105,7 @@ export async function listarEnergiasAgregadas(
 ): Promise<EnergiaAgregada[]> {
   const params: Record<string, string | number> = { granularity: granularidad, timezone }
   if (days !== undefined) params['days'] = days
-  const { data } = await httpClient.get<unknown>(`/api/telemetria/energy/${deviceId}`, { params })
+  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/energy/${deviceId}`, { params })
   return parsearLista(EnergiaAgregadaSchema, data, 'telemetria/energy/agregada')
 }
 
@@ -120,15 +120,15 @@ export async function listarAlertas(opciones?: OpcionesListarAlertas): Promise<A
   if (opciones?.deviceId) params['device_id'] = opciones.deviceId
   if (opciones?.soloAbiertas !== undefined) params['solo_abiertas'] = opciones.soloAbiertas
   params['limit'] = Math.min(opciones?.limit ?? LIMIT_ALERTAS_DEFAULT, LIMIT_ALERTAS_MAX)
-  const { data } = await httpClient.get<unknown>('/api/alertas', { params })
+  const { data } = await httpClient.get<unknown>('/api/v1/alertas', { params })
   return parsearLista(AlertaSchema, data, 'alertas')
 }
 
 export async function resolverAlerta(alertaId: number, observaciones?: string): Promise<Alerta> {
   const { data } =
     observaciones !== undefined
-      ? await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`, { observaciones })
-      : await httpClient.post<unknown>(`/api/alertas/${alertaId}/resolver`)
+      ? await httpClient.post<unknown>(`/api/v1/alertas/${alertaId}/resolver`, { observaciones })
+      : await httpClient.post<unknown>(`/api/v1/alertas/${alertaId}/resolver`)
   return parsearSeguro(AlertaSchema, data, 'alerta/resolver')
 }
 
@@ -136,6 +136,6 @@ export async function actualizarDispositivo(
   deviceId: string,
   cambios: Partial<Dispositivo>,
 ): Promise<Dispositivo> {
-  const { data } = await httpClient.patch<unknown>(`/api/dispositivos/${deviceId}`, cambios)
+  const { data } = await httpClient.patch<unknown>(`/api/v1/dispositivos/${deviceId}`, cambios)
   return parsearSeguro(DispositivoSchema, data, 'dispositivo/actualizar')
 }

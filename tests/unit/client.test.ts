@@ -76,7 +76,7 @@ describe('core/http/client', () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
       const error = {
-        config: { url: '/api/auth/login', method: 'post' },
+        config: { url: '/api/v1/auth/login', method: 'post' },
         response: { status: 401, data: { detail: 'credenciales_invalidas' } },
         message: 'x',
       }
@@ -90,7 +90,7 @@ describe('core/http/client', () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
       const error = {
-        config: { url: '/api/auth/guest', method: 'post' },
+        config: { url: '/api/v1/auth/guest', method: 'post' },
         response: { status: 401, data: { detail: 'limite_alcanzado' } },
         message: 'x',
       }
@@ -177,7 +177,7 @@ describe('core/http/client', () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const error = {
-        config: { url: '/api/auth/guest', method: 'post' },
+        config: { url: '/api/v1/auth/guest', method: 'post' },
         response: { status: 404, data: { detail: 'no encontrado' } },
         message: 'x',
       }
@@ -188,7 +188,7 @@ describe('core/http/client', () => {
         '[datamaq]',
         'http:error',
         expect.objectContaining({
-          endpoint: '/api/auth/guest',
+          endpoint: '/api/v1/auth/guest',
           metodo: 'post',
           status: 404,
           detalle: 'no encontrado',

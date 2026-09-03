@@ -28,7 +28,7 @@ describe('core/services/auth', () => {
     const respuesta = await login({ usuario: 'operador@planta.local', contrasena: 'secreto' })
 
     expect(respuesta).toEqual({ token: 'jwt-token', expira_en: '2026-08-17T13:00:00Z' })
-    expect(postMock).toHaveBeenCalledWith('/api/auth/login', {
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/login', {
       usuario: 'operador@planta.local',
       contrasena: 'secreto',
     })
@@ -41,7 +41,7 @@ describe('core/services/auth', () => {
 
     await login({ usuario: '  Operador@PLANTA.LOCAL  ', contrasena: 'secreto' })
 
-    expect(postMock).toHaveBeenCalledWith('/api/auth/login', {
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/login', {
       usuario: '  Operador@PLANTA.LOCAL  ',
       contrasena: 'secreto',
     })
@@ -88,7 +88,7 @@ describe('core/services/auth', () => {
   it('logout llama al endpoint de cierre de sesión', async () => {
     postMock.mockResolvedValue({ data: {} } as never)
     await logout()
-    expect(postMock).toHaveBeenCalledWith('/api/auth/logout')
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/logout')
   })
 
   it('logout propaga errores del backend', async () => {
@@ -96,13 +96,13 @@ describe('core/services/auth', () => {
     await expect(logout()).rejects.toMatchObject({ status: 401 })
   })
 
-  it('obtenerUsuarioActual llama GET /api/auth/me y valida la respuesta', async () => {
+  it('obtenerUsuarioActual llama GET /api/v1/auth/me y valida la respuesta', async () => {
     getMock.mockResolvedValue({ data: { usuario: 'operador', rol: 'operador' } } as never)
 
     const respuesta = await obtenerUsuarioActual()
 
     expect(respuesta).toEqual({ usuario: 'operador', rol: 'operador' })
-    expect(getMock).toHaveBeenCalledWith('/api/auth/me')
+    expect(getMock).toHaveBeenCalledWith('/api/v1/auth/me')
   })
 
   it('obtenerUsuarioActual rechaza rol inválido', async () => {
@@ -115,7 +115,7 @@ describe('core/services/auth', () => {
     await expect(obtenerUsuarioActual()).rejects.toMatchObject({ status: 401 })
   })
 
-  it('entrarComoInvitado llama POST /api/auth/guest y valida la respuesta', async () => {
+  it('entrarComoInvitado llama POST /api/v1/auth/guest y valida la respuesta', async () => {
     postMock.mockResolvedValue({
       data: { token: 'jwt-invitado', expira_en: '2026-08-17T13:00:00Z' },
     } as never)
@@ -123,7 +123,7 @@ describe('core/services/auth', () => {
     const respuesta = await entrarComoInvitado()
 
     expect(respuesta).toEqual({ token: 'jwt-invitado', expira_en: '2026-08-17T13:00:00Z' })
-    expect(postMock).toHaveBeenCalledWith('/api/auth/guest')
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/guest')
   })
 
   it('entrarComoInvitado propaga ApiError 429', async () => {

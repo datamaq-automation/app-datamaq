@@ -48,7 +48,7 @@ httpClient.interceptors.response.use(
 
     if (status === 401) {
       const url = error.config?.url ?? ''
-      const esEndpointAuth = url === '/api/auth/login' || url === '/api/auth/guest'
+      const esEndpointAuth = url === '/api/v1/auth/login' || url === '/api/v1/auth/guest'
       if (!esEndpointAuth) {
         window.dispatchEvent(new CustomEvent('auth:unauthorized'))
       }

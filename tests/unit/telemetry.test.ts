@@ -51,19 +51,19 @@ describe('core/services/telemetry', () => {
   it('listarPlanes parsea arreglo de planes', async () => {
     getMock.mockResolvedValue({ data: [planValido] })
     await expect(listarPlanes(true)).resolves.toEqual([planValido])
-    expect(getMock).toHaveBeenCalledWith('/api/planes', { params: { solo_publicos: true } })
+    expect(getMock).toHaveBeenCalledWith('/api/v1/planes', { params: { solo_publicos: true } })
   })
 
   it('listarPlantas sin organizacion_id consulta sin params', async () => {
     getMock.mockResolvedValue({ data: [plantaValida] })
     await expect(listarPlantas()).resolves.toEqual([plantaValida])
-    expect(getMock).toHaveBeenCalledWith('/api/plantas', { params: undefined })
+    expect(getMock).toHaveBeenCalledWith('/api/v1/plantas', { params: undefined })
   })
 
   it('listarPlantas envía organizacion_id y parsea', async () => {
     getMock.mockResolvedValue({ data: [plantaValida] })
     await expect(listarPlantas('org-1')).resolves.toEqual([plantaValida])
-    expect(getMock).toHaveBeenCalledWith('/api/plantas', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/plantas', {
       params: { organizacion_id: 'org-1' },
     })
   })
@@ -71,7 +71,7 @@ describe('core/services/telemetry', () => {
   it('listarDispositivos envía planta_id y parsea', async () => {
     getMock.mockResolvedValue({ data: [dispositivoValido] })
     await expect(listarDispositivos('planta-1')).resolves.toEqual([dispositivoValido])
-    expect(getMock).toHaveBeenCalledWith('/api/dispositivos', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/dispositivos', {
       params: { planta_id: 'planta-1' },
     })
   })
@@ -79,7 +79,7 @@ describe('core/services/telemetry', () => {
   it('obtenerDispositivo consulta por id', async () => {
     getMock.mockResolvedValue({ data: dispositivoValido })
     await expect(obtenerDispositivo('dev-1')).resolves.toEqual(dispositivoValido)
-    expect(getMock).toHaveBeenCalledWith('/api/dispositivos/dev-1')
+    expect(getMock).toHaveBeenCalledWith('/api/v1/dispositivos/dev-1')
   })
 
   it('obtenerUltimaTelemetria parsea latest', async () => {
@@ -90,7 +90,7 @@ describe('core/services/telemetry', () => {
   it('listarInstantaneas aplica límite por defecto', async () => {
     getMock.mockResolvedValue({ data: [lecturaInstantanea] })
     await expect(listarInstantaneas('dev-1')).resolves.toEqual([lecturaInstantanea])
-    expect(getMock).toHaveBeenCalledWith('/api/telemetria/instantaneous/dev-1', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/instantaneous/dev-1', {
       params: { limit: 100 },
     })
   })
@@ -98,7 +98,7 @@ describe('core/services/telemetry', () => {
   it('listarInstantaneas respeta máximo y hours', async () => {
     getMock.mockResolvedValue({ data: [] })
     await listarInstantaneas('dev-1', 99_999, 24)
-    expect(getMock).toHaveBeenCalledWith('/api/telemetria/instantaneous/dev-1', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/instantaneous/dev-1', {
       params: { limit: LIMIT_TELEMETRIA_MAX, hours: 24 },
     })
   })
@@ -121,7 +121,7 @@ describe('core/services/telemetry', () => {
   it('listarEnergias aplica límite y days', async () => {
     getMock.mockResolvedValue({ data: [acumuladoEnergia] })
     await expect(listarEnergias('dev-1', 50, 7)).resolves.toEqual([acumuladoEnergia])
-    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/energy/dev-1', {
       params: { limit: 50, days: 7 },
     })
   })
@@ -129,7 +129,7 @@ describe('core/services/telemetry', () => {
   it('listarEnergias aplica límite por defecto sin days', async () => {
     getMock.mockResolvedValue({ data: [] })
     await listarEnergias('dev-1')
-    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/energy/dev-1', {
       params: { limit: 100 },
     })
   })
@@ -159,7 +159,7 @@ describe('core/services/telemetry', () => {
       energiaAgregadaValida,
       energiaAgregadaValida2,
     ])
-    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/energy/dev-1', {
       params: {
         granularity: 'day',
         timezone: 'America/Argentina/Buenos_Aires',
@@ -171,7 +171,7 @@ describe('core/services/telemetry', () => {
   it('listarEnergiasAgregadas soporta granularidad month y timezone personalizada', async () => {
     getMock.mockResolvedValue({ data: [energiaAgregadaValida] })
     await listarEnergiasAgregadas('dev-1', 'month', 365, 'America/Sao_Paulo')
-    expect(getMock).toHaveBeenCalledWith('/api/telemetria/energy/dev-1', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/energy/dev-1', {
       params: {
         granularity: 'month',
         timezone: 'America/Sao_Paulo',
@@ -185,7 +185,7 @@ describe('core/services/telemetry', () => {
     await expect(
       listarAlertas({ deviceId: 'dev-1', soloAbiertas: true, limit: 999_999 }),
     ).resolves.toEqual([alertaValida])
-    expect(getMock).toHaveBeenCalledWith('/api/alertas', {
+    expect(getMock).toHaveBeenCalledWith('/api/v1/alertas', {
       params: { device_id: 'dev-1', solo_abiertas: true, limit: LIMIT_ALERTAS_MAX },
     })
   })
@@ -193,13 +193,13 @@ describe('core/services/telemetry', () => {
   it('listarAlertas sin opciones aplica límite por defecto', async () => {
     getMock.mockResolvedValue({ data: [] })
     await listarAlertas()
-    expect(getMock).toHaveBeenCalledWith('/api/alertas', { params: { limit: 100 } })
+    expect(getMock).toHaveBeenCalledWith('/api/v1/alertas', { params: { limit: 100 } })
   })
 
   it('resolverAlerta hace POST y parsea', async () => {
     postMock.mockResolvedValue({ data: { ...alertaValida, esta_resuelta: true } })
     await expect(resolverAlerta(1)).resolves.toMatchObject({ id: 1, esta_resuelta: true })
-    expect(postMock).toHaveBeenCalledWith('/api/alertas/1/resolver')
+    expect(postMock).toHaveBeenCalledWith('/api/v1/alertas/1/resolver')
 
     postMock.mockResolvedValue({
       data: { ...alertaValida, esta_resuelta: true, observaciones: 'Ajuste OK' },
@@ -208,7 +208,7 @@ describe('core/services/telemetry', () => {
       id: 1,
       observaciones: 'Ajuste OK',
     })
-    expect(postMock).toHaveBeenCalledWith('/api/alertas/1/resolver', {
+    expect(postMock).toHaveBeenCalledWith('/api/v1/alertas/1/resolver', {
       observaciones: 'Ajuste OK',
     })
   })
@@ -223,7 +223,7 @@ describe('core/services/telemetry', () => {
     await expect(
       actualizarDispositivo('dev-1', { nombre: 'Nuevo Nombre', ubicacion_tag: 'Nave 5' }),
     ).resolves.toEqual(dispositivoActualizado)
-    expect(patchMock).toHaveBeenCalledWith('/api/dispositivos/dev-1', {
+    expect(patchMock).toHaveBeenCalledWith('/api/v1/dispositivos/dev-1', {
       nombre: 'Nuevo Nombre',
       ubicacion_tag: 'Nave 5',
     })
