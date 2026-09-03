@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { ModoVisualizacionUnifilar, TopologiaUnifilar } from '@/core/types/unifilar'
+import type { ModoVisualizacionUnifilar, TopologiaUnifilar } from '@/features/unifilar/types/unifilar'
 import NodoAlimentador from '@/features/unifilar/components/NodoAlimentador.vue'
 import SimboloAcometidaMT from '@/features/unifilar/components/SimboloAcometidaMT.vue'
 import SimboloBarraColectora from '@/features/unifilar/components/SimboloBarraColectora.vue'

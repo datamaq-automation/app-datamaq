@@ -1,6 +1,6 @@
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
-import type { AlimentadorUnifilar, TopologiaUnifilar } from '@/core/types/unifilar'
+import type { AlimentadorUnifilar, TopologiaUnifilar } from '@/features/unifilar/types/unifilar'
 
 export interface AlimentadorConTelemetria extends AlimentadorUnifilar {
   dispositivo_asociado: Dispositivo | null

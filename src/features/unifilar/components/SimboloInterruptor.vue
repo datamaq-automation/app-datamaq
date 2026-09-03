@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { EstadoInterruptor } from '@/core/types/unifilar'
+import type { EstadoInterruptor } from '@/features/unifilar/types/unifilar'
 
 const props = withDefaults(
   defineProps<{

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
-import type { ModoVisualizacionUnifilar, TopologiaUnifilar } from '@/core/types/unifilar'
+import type { ModoVisualizacionUnifilar, TopologiaUnifilar } from '@/features/unifilar/types/unifilar'
 import { TOPOLOGIA_INICIAL } from '@/features/unifilar/data/semillaPlantaGarin'
 import {
   cargaTransformador,

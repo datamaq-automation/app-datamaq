@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
-import type { AlimentadorUnifilar, ModoVisualizacionUnifilar } from '@/core/types/unifilar'
+import type { AlimentadorUnifilar, ModoVisualizacionUnifilar } from '@/features/unifilar/types/unifilar'
 import { UMBRAL_FP_OPTIMO } from '@/shared/electrotecnia/umbrales'
 import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
 import {

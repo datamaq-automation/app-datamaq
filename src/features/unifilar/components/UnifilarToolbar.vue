@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ModoVisualizacionUnifilar } from '@/core/types/unifilar'
+import type { ModoVisualizacionUnifilar } from '@/features/unifilar/types/unifilar'
 
 defineProps<{
   modo: ModoVisualizacionUnifilar

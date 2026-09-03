@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BarraTGBTInfo } from '@/core/types/unifilar'
+import type { BarraTGBTInfo } from '@/features/unifilar/types/unifilar'
 
 defineProps<{
   x: number

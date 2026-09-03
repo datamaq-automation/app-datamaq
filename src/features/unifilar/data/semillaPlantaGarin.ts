@@ -1,4 +1,4 @@
-import type { TopologiaUnifilar } from '@/core/types/unifilar'
+import type { TopologiaUnifilar } from '@/features/unifilar/types/unifilar'
 
 export const TOPOLOGIA_INICIAL: TopologiaUnifilar = {
   planta_id: 'planta-principal-01',
