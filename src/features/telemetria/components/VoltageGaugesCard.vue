@@ -7,6 +7,7 @@ import {
   clasificarTension,
 } from '@/features/telemetria/dominio/calidadEnergia'
 import { UMBRAL_ENRE_MAX, UMBRAL_ENRE_MIN } from '@/features/telemetria/dominio/umbrales'
+import GaugeFase from '@/features/telemetria/components/GaugeFase.vue'
 import { formatearTension } from '@/shared/utils/format'
 
 const props = defineProps<{
@@ -155,13 +156,6 @@ const promedioTrifasico = computed(() => {
 const desbalanceTrifasico = computed(() => props.instantanea?.desbalance_tension_porcentaje ?? null)
 
 const estadoDesbalance = computed(() => clasificarDesbalanceTension(desbalanceTrifasico.value))
-
-const clasesEstado = {
-  optimo: 'estado-optimo text-dm-success',
-  advertencia: 'estado-advertencia text-dm-warning',
-  peligro: 'estado-peligro text-dm-danger',
-  vacio: 'estado-vacio text-dm-text-muted',
-}
 </script>
 
 <template>
@@ -201,230 +195,23 @@ const clasesEstado = {
 
     <!-- 3 Relojes Simétricos Estilo Google Charts Gauge con escalado fluido -->
     <div class="grid grid-cols-3 gap-2 sm:gap-4">
-      <div
+      <GaugeFase
         v-for="fase in fases"
+        :id="fase.id"
         :key="fase.id"
-        :data-test="`gauge-${fase.id}`"
-        class="flex flex-col items-center rounded-2xl border border-dm-text-0/5 bg-dm-surface-1/40 p-2.5 sm:p-3 shadow-inner"
-        :class="clasesEstado[fase.estado]"
-        :aria-label="`${fase.nombre}: ${fase.formateado}`"
-      >
-        <!-- Dial SVG simétrico con tamaño fluido y aspect-square -->
-        <div class="relative aspect-square w-full max-w-37.5 sm:max-w-42.5">
-          <svg viewBox="0 0 200 200" class="h-full w-full select-none" role="img">
-            <defs>
-              <radialGradient :id="`bezel-${fase.id}`" cx="50%" cy="50%" r="50%">
-                <stop offset="85%" stop-color="currentColor" stop-opacity="0.12" />
-                <stop offset="95%" stop-color="currentColor" stop-opacity="0.28" />
-                <stop offset="100%" stop-color="currentColor" stop-opacity="0.45" />
-              </radialGradient>
-              <linearGradient :id="`dialGrad-${fase.id}`" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="currentColor" stop-opacity="0.06" />
-                <stop offset="100%" stop-color="currentColor" stop-opacity="0.02" />
-              </linearGradient>
-
-              <!-- Degradé continuo para subtensión (Rojo -> Amarillo -> Verde) -->
-              <linearGradient
-                :id="`grad-subtension-${fase.id}`"
-                :x1="gradSubtensionCoords.x1"
-                :y1="gradSubtensionCoords.y1"
-                :x2="gradSubtensionCoords.x2"
-                :y2="gradSubtensionCoords.y2"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop offset="0%" stop-color="var(--color-dm-danger, #ef4444)" />
-                <stop offset="55%" stop-color="var(--color-dm-danger, #ef4444)" />
-                <stop offset="82%" stop-color="var(--color-dm-warning, #f59e0b)" />
-                <stop offset="100%" stop-color="var(--color-dm-success, #25d366)" />
-              </linearGradient>
-
-              <!-- Degradé continuo para sobretensión (Verde -> Amarillo -> Rojo) -->
-              <linearGradient
-                :id="`grad-sobretension-${fase.id}`"
-                :x1="gradSobretensionCoords.x1"
-                :y1="gradSobretensionCoords.y1"
-                :x2="gradSobretensionCoords.x2"
-                :y2="gradSobretensionCoords.y2"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop offset="0%" stop-color="var(--color-dm-success, #25d366)" />
-                <stop offset="25%" stop-color="var(--color-dm-warning, #f59e0b)" />
-                <stop offset="45%" stop-color="var(--color-dm-danger, #ef4444)" />
-                <stop offset="100%" stop-color="var(--color-dm-danger, #ef4444)" />
-              </linearGradient>
-            </defs>
-
-            <!-- Bisel exterior -->
-            <circle
-              cx="100"
-              cy="100"
-              r="94"
-              :fill="`url(#bezel-${fase.id})`"
-              stroke="currentColor"
-              stroke-opacity="0.25"
-              stroke-width="1.5"
-            />
-            <!-- Fondo de la esfera -->
-            <circle
-              cx="100"
-              cy="100"
-              r="86"
-              :fill="`url(#dialGrad-${fase.id})`"
-              class="stroke-dm-text-0/10"
-              stroke-width="1"
-            />
-
-            <!-- Pista base de fondo del dial -->
-            <path
-              data-test="arco-fondo"
-              :d="arcFondo"
-              fill="none"
-              stroke-width="8"
-              class="stroke-dm-text-0/10"
-              stroke-linecap="round"
-            />
-
-            <!-- Arcos continuos con degradé normativo ENRE -->
-            <path
-              data-test="arco-subtension"
-              :d="arcSubtension"
-              fill="none"
-              stroke-width="8"
-              :stroke="`url(#grad-subtension-${fase.id})`"
-              stroke-linecap="butt"
-            />
-            <path
-              data-test="arco-optimo"
-              :d="arcOptimo"
-              fill="none"
-              stroke-width="8"
-              class="stroke-dm-success"
-              stroke-linecap="butt"
-            />
-            <path
-              data-test="arco-sobretension"
-              :d="arcSobretension"
-              fill="none"
-              stroke-width="8"
-              :stroke="`url(#grad-sobretension-${fase.id})`"
-              stroke-linecap="butt"
-            />
-
-            <!-- Marcas secundarias (minor ticks) -->
-            <line
-              v-for="(tick, idx) in marcasSecundarias"
-              :key="`sec-${idx}`"
-              :x1="tick.p1.x.toFixed(1)"
-              :y1="tick.p1.y.toFixed(1)"
-              :x2="tick.p2.x.toFixed(1)"
-              :y2="tick.p2.y.toFixed(1)"
-              stroke="currentColor"
-              stroke-opacity="0.3"
-              stroke-width="1"
-            />
-
-            <!-- Marcas principales (major ticks con números) -->
-            <g v-for="(tick, idx) in marcasPrincipales" :key="`pri-${idx}`">
-              <line
-                :x1="tick.p1.x.toFixed(1)"
-                :y1="tick.p1.y.toFixed(1)"
-                :x2="tick.p2.x.toFixed(1)"
-                :y2="tick.p2.y.toFixed(1)"
-                stroke="currentColor"
-                stroke-opacity="0.8"
-                stroke-width="2"
-              />
-              <text
-                :x="tick.textPos.x.toFixed(1)"
-                :y="(tick.textPos.y + 3.5).toFixed(1)"
-                text-anchor="middle"
-                font-size="9"
-                font-weight="600"
-                class="fill-dm-text-muted select-none"
-              >
-                {{ tick.v }}
-              </text>
-            </g>
-
-            <!-- Etiqueta de Fase dentro del dial con color normativo IRAM -->
-            <text
-              x="100"
-              y="145"
-              text-anchor="middle"
-              font-size="11"
-              font-weight="800"
-              letter-spacing="0.05em"
-              class="uppercase select-none"
-              :class="{
-                'fill-[#d97706]': fase.id === 'r',
-                'fill-neutral-300': fase.id === 's',
-                'fill-red-400': fase.id === 't',
-              }"
-            >
-              {{ fase.nombre }}
-            </text>
-
-            <!-- Aguja pivotada animada -->
-            <g
-              :style="{
-                transform: `rotate(${fase.angulo}deg)`,
-                transformOrigin: '100px 100px',
-                transition: 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
-              }"
-            >
-              <!-- Sombra de la aguja -->
-              <polygon
-                points="98,103 102,103 100.8,28 99.2,28"
-                fill="rgba(0,0,0,0.35)"
-                transform="translate(1, 2)"
-              />
-              <!-- Cuerpo de la aguja -->
-              <polygon points="97.8,100 102.2,100 100.6,26 99.4,26" class="fill-red-500" />
-              <!-- Contrapeso -->
-              <polygon points="97.8,100 102.2,100 101,114 99,114" class="fill-red-700" />
-            </g>
-
-            <!-- Tapa central metálica -->
-            <circle
-              cx="100"
-              cy="100"
-              r="7"
-              class="fill-dm-surface-0 stroke-dm-text-0/30"
-              stroke-width="1.5"
-            />
-            <circle cx="100" cy="100" r="3.5" class="fill-red-500" />
-          </svg>
-        </div>
-
-        <!-- Valor digital al pie del reloj -->
-        <div class="mt-1 flex flex-col items-center">
-          <span
-            :data-test="`voltaje-${fase.id}`"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
-          >
-            {{ fase.formateado }}
-          </span>
-          <span
-            class="mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
-            :class="{
-              'bg-dm-success/15 text-dm-success': fase.estado === 'optimo',
-              'bg-dm-warning/15 text-dm-warning': fase.estado === 'advertencia',
-              'bg-dm-danger/15 text-dm-danger': fase.estado === 'peligro',
-              'bg-dm-text-muted/10 text-dm-text-muted': fase.estado === 'vacio',
-            }"
-          >
-            {{
-              fase.estado === 'optimo'
-                ? 'ÓPTIMO'
-                : fase.estado === 'advertencia'
-                  ? 'ADVERTENCIA'
-                  : fase.estado === 'peligro'
-                    ? 'CRÍTICO'
-                    : 'SIN DATOS'
-            }}
-          </span>
-        </div>
-      </div>
+        :nombre="fase.nombre"
+        :formateado="fase.formateado"
+        :estado="fase.estado"
+        :angulo="fase.angulo"
+        :arc-fondo="arcFondo"
+        :arc-subtension="arcSubtension"
+        :arc-optimo="arcOptimo"
+        :arc-sobretension="arcSobretension"
+        :grad-subtension-coords="gradSubtensionCoords"
+        :grad-sobretension-coords="gradSobretensionCoords"
+        :marcas-principales="marcasPrincipales"
+        :marcas-secundarias="marcasSecundarias"
+      />
     </div>
 
     <!-- Consolidado Trifásico al pie: Promedio y Desbalance en grid responsivo -->
