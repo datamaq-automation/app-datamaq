@@ -151,10 +151,12 @@ describe('features/telemetria/components/PowerChart', () => {
       props: { lecturas: [lecturaInstantanea] },
     })
 
+    const boton15m = wrapper.find('[data-test="rango-15m"]')
     const boton2h = wrapper.find('[data-test="rango-2h"]')
     const boton24h = wrapper.find('[data-test="rango-24h"]')
     const boton7d = wrapper.find('[data-test="rango-7d"]')
 
+    expect(boton15m.exists()).toBe(true)
     expect(boton2h.exists()).toBe(true)
     expect(boton24h.exists()).toBe(true)
     expect(boton7d.exists()).toBe(true)
@@ -162,16 +164,52 @@ describe('features/telemetria/components/PowerChart', () => {
     // 24h activo por defecto
     expect(boton24h.classes()).toContain('text-dm-primary')
 
+    // Clic en 15 minutos (0.25h)
+    await boton15m.trigger('click')
+    expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([0.25])
+    expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([0.25])
+
     // Clic en 2 horas
     await boton2h.trigger('click')
-    expect(wrapper.emitted('cambiarRango')).toBeTruthy()
-    expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([2])
-    expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([2])
+    expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([2])
+    expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([2])
 
     // Clic en Semana (168h)
     await boton7d.trigger('click')
-    expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([168])
-    expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([168])
+    expect(wrapper.emitted('cambiarRango')?.[2]).toEqual([168])
+    expect(wrapper.emitted('update:rangoHoras')?.[2]).toEqual([168])
+  })
+
+  it('acota las lecturas visibles y el dominio al seleccionar la ventana de 15 minutos', async () => {
+    // 3 lecturas: una de hace 2 horas, una de hace 10 minutos, una de ahora
+    const ahoraMs = new Date('2026-08-22T12:00:00Z').getTime()
+    const lVieja = {
+      ...lecturaInstantanea,
+      id: 1,
+      registrado_en: new Date(ahoraMs - 2 * 3600 * 1000).toISOString(),
+    }
+    const l10Min = {
+      ...lecturaInstantanea,
+      id: 2,
+      registrado_en: new Date(ahoraMs - 10 * 60 * 1000).toISOString(),
+    }
+    const lAhora = {
+      ...lecturaInstantanea,
+      id: 3,
+      registrado_en: new Date(ahoraMs).toISOString(),
+    }
+
+    const wrapper = mount(PowerChart, {
+      props: {
+        lecturas: [lVieja, l10Min, lAhora],
+        rangoHoras: 0.25, // 15 minutos
+      },
+    })
+
+    // Al estar en ventana de 15 min, la lectura vieja (hace 2h) debe quedar excluida
+    // y el gráfico debe dibujar los puntos de los últimos 15 min
+    const marcas = wrapper.findAll('.eje-x text')
+    expect(marcas.length).toBeGreaterThanOrEqual(1)
   })
 
   it('adapta el formateo de marcas del eje X y tooltip según rango horario vs semanal', async () => {

@@ -51,6 +51,25 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.instantaneas[0]?.origen).toBe('historico')
   })
 
+  it('cargarInstantaneas con 0.25h fija la ventana activa a 0.25 y poda datos fuera de los 15 minutos', async () => {
+    const lVieja = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T11:00:00Z', // 1h atrás
+    }
+    const lReciente = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T11:50:00Z', // 10 min atrás respecto a 12:00
+    }
+    instantaneasMock.mockResolvedValue([lVieja, lReciente])
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneas('dev-1', 0.25)
+
+    expect(store.ventanaHorasActiva).toBe(0.25)
+    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', undefined, 0.25)
+    expect(store.instantaneas).toHaveLength(1)
+    expect(store.instantaneas[0]?.registrado_en).toBe('2026-08-17T11:50:00Z')
+  })
+
   it('una solicitud vieja que resuelve tarde no pisa el resultado de una solicitud más nueva', async () => {
     let resolverVieja!: (v: (typeof lecturaInstantanea)[]) => void
     let resolverNueva!: (v: (typeof lecturaInstantanea)[]) => void

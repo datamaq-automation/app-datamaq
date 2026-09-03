@@ -19,7 +19,7 @@ import {
   HORAS_HISTORICO_DEFAULT,
   LIMIT_TELEMETRIA_MAX,
 } from '@/shared/config/constants'
-import { logDebug, logError } from '@/shared/utils/logger'
+import { logError, logInfo } from '@/shared/utils/logger'
 
 export { podarPorVentana }
 export type { LecturaConOrigen, OrigenLectura }
@@ -91,11 +91,28 @@ export const useTelemetriaStore = defineStore('telemetria', {
       this.cargandoInstantaneas = true
       this.errorInstantaneas = null
       this.error = null
+      logInfo('telemetria:peticion_instantaneas', { deviceId, hours })
       try {
         const resultado = await listarInstantaneas(deviceId, undefined, hours)
         // Ya hay una solicitud más nueva en curso o resuelta: descartar esta respuesta tardía.
         if (solicitudId !== secuenciaInstantaneas) return
-        this.instantaneas = resultado.map((l) => ({ ...l, origen: 'historico' as const }))
+        const lecturasVentana =
+          hours < 1 ? podarPorVentana(resultado as LecturaConOrigen[], hours) : resultado
+        this.instantaneas = lecturasVentana.map((l) => ({ ...l, origen: 'historico' as const }))
+        const primera = resultado[0]?.registrado_en
+        const ultima = resultado[resultado.length - 1]?.registrado_en
+        const spanMinutos =
+          primera && ultima
+            ? Math.round((new Date(ultima).getTime() - new Date(primera).getTime()) / 60000)
+            : 0
+        logInfo('telemetria:respuesta_instantaneas', {
+          deviceId,
+          hours,
+          cantidad: resultado.length,
+          primeraLectura: primera,
+          ultimaLectura: ultima,
+          spanMinutos,
+        })
       } catch (e) {
         if (solicitudId !== secuenciaInstantaneas) return
         const msg = e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
@@ -162,10 +179,6 @@ export const useTelemetriaStore = defineStore('telemetria', {
           lectura,
           this.ventanaHorasActiva,
         )
-        logDebug('telemetria_store:mensaje_en_vivo_aplicado', {
-          dispositivo_id: lectura.dispositivo_id,
-          registrado_en: lectura.registrado_en,
-        })
       } catch (err) {
         logError('telemetria_store:error_aplicar_en_vivo', { error: err })
       }

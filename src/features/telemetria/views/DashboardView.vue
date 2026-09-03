@@ -12,6 +12,7 @@ import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCar
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { formatearMonedaARS } from '@/shared/utils/format'
+import { logInfo } from '@/shared/utils/logger'
 
 const {
   dispositivos,
@@ -31,6 +32,7 @@ const analiticaActiva = computed(
 )
 
 const tituloPotencia = computed(() => {
+  if (rangoPotencia.value === 0.25) return 'Potencia activa (últimos 15 minutos)'
   if (rangoPotencia.value === 2) return 'Potencia activa (últimas 2 horas)'
   if (rangoPotencia.value === 168) return 'Potencia activa (últimos 7 días)'
   return 'Potencia activa (últimas 24 horas)'
@@ -42,6 +44,11 @@ const tituloEnergia = computed(() => {
 })
 
 async function alCambiarRangoPotencia(horas: number): Promise<void> {
+  logInfo('dashboard:cambio_rango_potencia', {
+    deviceId: dispositivos.seleccionadoId,
+    rangoAnterior: rangoPotencia.value,
+    nuevoRango: horas,
+  })
   rangoPotencia.value = horas
   if (dispositivos.seleccionadoId) {
     await telemetria.cargarInstantaneas(dispositivos.seleccionadoId, horas)

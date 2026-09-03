@@ -10,6 +10,7 @@ import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import { formatearPotencia } from '@/shared/utils/format'
+import { logDebug, logInfo } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -36,6 +37,10 @@ watch(
 )
 
 function seleccionarRango(horas: number): void {
+  logInfo('power_chart:seleccion_rango', {
+    rangoAnterior: rangoActivo.value,
+    nuevoRango: horas,
+  })
   rangoActivo.value = horas
   emit('update:rangoHoras', horas)
   emit('cambiarRango', horas)
@@ -70,17 +75,28 @@ const lecturasOrdenadas = computed(() =>
   [...props.lecturas].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en)),
 )
 
-const tieneDatos = computed(() => lecturasOrdenadas.value.length > 0)
-
-// Dominio temporal real (min/max de registrado_en) usado para posicionar todo en el eje X.
-// Reemplaza el reparto por índice: el ancho se distribuye proporcional al tiempo transcurrido,
-// no a la cantidad de puntos (evita que el tramo denso de WebSocket "estire" el gráfico).
+// Dominio temporal real usado para posicionar todo en el eje X.
+// Anclado a la ventana activa (rangoActivo en horas):
+// Si las lecturas en memoria cubren más que la ventana (ej. al cambiar de 24h a 15m),
+// se acota tMin al inicio de la ventana activa para que el gráfico refleje el rango seleccionado.
 const dominioTemporal = computed(() => {
   const lista = lecturasOrdenadas.value
   if (lista.length === 0) return { tMin: 0, tMax: 0 }
+  const tMinLecturas = new Date(lista[0]!.registrado_en).getTime()
+  const tMaxLecturas = new Date(lista[lista.length - 1]!.registrado_en).getTime()
+  const spanLecturas = tMaxLecturas - tMinLecturas
+  const ventanaMs = rangoActivo.value * 3_600_000
+
+  if (spanLecturas > ventanaMs) {
+    return {
+      tMin: tMaxLecturas - ventanaMs,
+      tMax: tMaxLecturas,
+    }
+  }
+
   return {
-    tMin: new Date(lista[0]!.registrado_en).getTime(),
-    tMax: new Date(lista[lista.length - 1]!.registrado_en).getTime(),
+    tMin: tMinLecturas,
+    tMax: tMaxLecturas,
   }
 })
 
@@ -90,19 +106,28 @@ function escalarX(timestampMs: number): number {
   return PADDING_LEFT + ((timestampMs - tMin) / (tMax - tMin)) * PLOT_WIDTH
 }
 
-// Primer índice (sobre la lista ya ordenada por tiempo) cuyo origen es 'vivo' (WebSocket).
-// No se asume que sean "los últimos K elementos": se busca explícitamente por si llega
-// fuera de orden.
+// Lecturas dentro del dominio visible: si hay datos fuera de ventana en memoria,
+// solo se dibujan e interactúan las que caen dentro de tMin.
+const lecturasVisibles = computed(() => {
+  const lista = lecturasOrdenadas.value
+  if (lista.length === 0) return []
+  const { tMin } = dominioTemporal.value
+  return lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
+})
+
+const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
+
+// Primer índice (sobre la lista visible ya ordenada por tiempo) cuyo origen es 'vivo' (WebSocket).
 const indiceInicioVivo = computed(() =>
-  lecturasOrdenadas.value.findIndex((l) => l.origen === 'vivo'),
+  lecturasVisibles.value.findIndex((l) => l.origen === 'vivo'),
 )
 const hayTramoVivo = computed(() => indiceInicioVivo.value !== -1)
 
 // Cálculo del valor máximo para la escala del eje Y considerando las series visibles
 const valorMaximo = computed(() => {
-  if (lecturasOrdenadas.value.length === 0) return 1000
+  if (lecturasVisibles.value.length === 0) return 1000
   let max = 0
-  for (const l of lecturasOrdenadas.value) {
+  for (const l of lecturasVisibles.value) {
     if (verTotal.value && l.potencia_activa_total_W) {
       max = Math.max(max, l.potencia_activa_total_W)
     }
@@ -126,38 +151,69 @@ const valorMaximo = computed(() => {
 // Niveles del eje Y (4 líneas de grilla horizontal estilo Google Charts)
 const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearPotencia))
 
-// Marcas temporales del eje X: 5 puntos equiespaciados en el DOMINIO TEMPORAL (no por índice
-// de lectura), para que las marcas reflejen el tiempo real sin agruparse en el tramo denso.
+// Marcas temporales del eje X: 5 puntos equiespaciados en el DOMINIO TEMPORAL.
 const marcasX = computed(() => {
-  const n = lecturasOrdenadas.value.length
+  const n = lecturasVisibles.value.length
   if (n === 0) return []
   const { tMin, tMax } = dominioTemporal.value
   if (n === 1 || tMax <= tMin) {
-    const hora = formatearEjeX(lecturasOrdenadas.value[0]?.registrado_en)
+    const hora = formatearEjeX(lecturasVisibles.value[0]?.registrado_en)
     return [{ x: PADDING_LEFT + PLOT_WIDTH / 2, etiqueta: hora }]
   }
 
   const cantidadMarcas = 5
   const marcas = []
+  const spanMs = tMax - tMin
+  const incluirSegundos = spanMs < 5 * 60 * 1000
 
   for (let i = 0; i < cantidadMarcas; i++) {
     const frac = i / (cantidadMarcas - 1)
-    const ts = tMin + frac * (tMax - tMin)
+    const ts = tMin + frac * spanMs
     marcas.push({
       x: escalarX(ts),
-      etiqueta: formatearEjeX(ts),
+      etiqueta: formatearEjeX(ts, incluirSegundos),
     })
   }
   return marcas
 })
 
-function formatearEjeX(entrada?: string | number): string {
+watch(
+  () => [dominioTemporal.value, marcasX.value] as const,
+  ([dom, marcas]) => {
+    if (dom.tMin > 0 && dom.tMax > 0) {
+      logDebug('power_chart:calculo_eje_x', {
+        rangoHoras: rangoActivo.value,
+        totalPuntosVisibles: lecturasVisibles.value.length,
+        tMin: new Date(dom.tMin).toISOString(),
+        tMax: new Date(dom.tMax).toISOString(),
+        spanMinutos: Math.round((dom.tMax - dom.tMin) / 60000),
+        marcas: marcas.map((m) => m.etiqueta),
+      })
+    }
+  },
+  { immediate: true },
+)
+
+function formatearEjeX(entrada?: string | number, conSegundos: boolean = false): string {
   if (entrada === undefined) return ''
   try {
     const d = new Date(entrada)
     if (Number.isNaN(d.getTime())) return ''
-    if (rangoActivo.value > 24) {
+    const { tMin, tMax } = dominioTemporal.value
+    const spanHoras = (tMax - tMin) / 3_600_000
+
+    if (spanHoras > 48) {
       return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+    }
+    if (spanHoras > 24) {
+      return `${d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+    }
+    if (conSegundos) {
+      return d.toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
     }
     return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
   } catch {
@@ -189,7 +245,7 @@ function puntoXY(l: LecturaConOrigen, extractor: (l: LecturaConOrigen) => number
 }
 
 function generarPuntosSerie(extractor: (l: LecturaConOrigen) => number | null): string {
-  return lecturasOrdenadas.value.map((l) => puntoXY(l, extractor)).join(' ')
+  return lecturasVisibles.value.map((l) => puntoXY(l, extractor)).join(' ')
 }
 
 // Sub-tramo "en vivo": desde el punto histórico anterior (ancla, para no dejar un salto visual)
@@ -198,7 +254,7 @@ function generarPuntosSerieVivo(extractor: (l: LecturaConOrigen) => number | nul
   const idx = indiceInicioVivo.value
   if (idx === -1) return ''
   const inicio = Math.max(idx - 1, 0)
-  return lecturasOrdenadas.value
+  return lecturasVisibles.value
     .slice(inicio)
     .map((l) => puntoXY(l, extractor))
     .join(' ')
@@ -218,7 +274,7 @@ const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_ac
 const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafico(
   layout,
   (mouseX: number) => {
-    const n = lecturasOrdenadas.value.length
+    const n = lecturasVisibles.value.length
     if (n === 0) return null
     if (n === 1) return 0
 
@@ -231,7 +287,7 @@ const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafic
     let mejorIdx = 0
     let mejorDiff = Infinity
     for (let i = 0; i < n; i++) {
-      const ts = new Date(lecturasOrdenadas.value[i]!.registrado_en).getTime()
+      const ts = new Date(lecturasVisibles.value[i]!.registrado_en).getTime()
       const diff = Math.abs(ts - objetivoMs)
       if (diff < mejorDiff) {
         mejorDiff = diff
@@ -243,13 +299,13 @@ const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafic
 )
 
 const lecturaActiva = computed(() => {
-  if (indiceHover.value === null || !lecturasOrdenadas.value[indiceHover.value]) return null
-  return lecturasOrdenadas.value[indiceHover.value]
+  if (indiceHover.value === null || !lecturasVisibles.value[indiceHover.value]) return null
+  return lecturasVisibles.value[indiceHover.value]
 })
 
 const posicionHoverX = computed(() => {
   if (indiceHover.value === null) return 0
-  const lectura = lecturasOrdenadas.value[indiceHover.value]
+  const lectura = lecturasVisibles.value[indiceHover.value]
   if (!lectura) return 0
   return escalarX(new Date(lectura.registrado_en).getTime())
 })
@@ -262,7 +318,7 @@ function calcularY(valor: number | null): number {
 // Posición del punto pulsante "en vivo": siempre el último punto de la lista ordenada,
 // mostrado sólo cuando hay al menos un punto de origen 'vivo'.
 const ultimaLectura = computed(
-  () => lecturasOrdenadas.value[lecturasOrdenadas.value.length - 1] ?? null,
+  () => lecturasVisibles.value[lecturasVisibles.value.length - 1] ?? null,
 )
 const posicionVivoX = computed(() =>
   ultimaLectura.value ? escalarX(new Date(ultimaLectura.value.registrado_en).getTime()) : 0,
@@ -625,6 +681,21 @@ const posicionVivoX = computed(() =>
       <div
         class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"
       >
+        <button
+          data-test="rango-15m"
+          type="button"
+          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+          :class="
+            rangoActivo === 0.25
+              ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
+              : 'text-dm-text-muted hover:text-dm-text-0'
+          "
+          @click="seleccionarRango(0.25)"
+        >
+          <span class="sm:hidden">15m</span>
+          <span class="hidden sm:inline">15 min</span>
+        </button>
+
         <button
           data-test="rango-2h"
           type="button"
