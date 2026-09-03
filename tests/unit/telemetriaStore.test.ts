@@ -253,6 +253,23 @@ describe('features/telemetria/stores/telemetria', () => {
     await store.cargarEnergiasAgregadas('dev-1')
     expect(store.error).toBe('Error al cargar histórico de energía')
   })
+
+  it('mantiene flags granulares de carga y error por recurso', async () => {
+    ultimaMock.mockRejectedValue(new Error('Fallo última'))
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    const store = useTelemetriaStore()
+
+    expect(store.cargandoUltima).toBe(false)
+    expect(store.cargandoInstantaneas).toBe(false)
+    expect(store.cargando).toBe(false)
+
+    await store.cargarUltima('dev-1')
+    expect(store.errorUltima).toBe('Fallo última')
+    expect(store.errorInstantaneas).toBeNull()
+
+    await store.cargarInstantaneas('dev-1')
+    expect(store.errorInstantaneas).toBeNull()
+  })
 })
 
 describe('features/telemetria/stores/telemetria: podarPorVentana', () => {

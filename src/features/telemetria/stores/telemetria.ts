@@ -13,6 +13,7 @@ import {
   type LecturaConOrigen,
   type OrigenLectura,
 } from '@/features/telemetria/dominio/ventanaTelemetria'
+import { useConexionStore } from '@/features/telemetria/stores/conexion'
 import {
   HORAS_HISTOGRAMA_DEFAULT,
   HORAS_HISTORICO_DEFAULT,
@@ -36,26 +37,49 @@ export const useTelemetriaStore = defineStore('telemetria', {
     instantaneas: [] as LecturaConOrigen[],
     instantaneasHistograma: [] as LecturaInstantanea[],
     energiasAgregadas: [] as EnergiaAgregada[],
-    cargando: false,
+    cargandoUltima: false,
+    cargandoInstantaneas: false,
+    cargandoHistograma: false,
+    cargandoEnergias: false,
+    errorUltima: null as string | null,
+    errorInstantaneas: null as string | null,
+    errorHistograma: null as string | null,
+    errorEnergias: null as string | null,
     error: null as string | null,
-    estadoConexion: 'desconectado' as EstadoConexion,
     ventanaHorasActiva: HORAS_HISTORICO_DEFAULT as number,
   }),
   getters: {
-    conectado: (state) => state.estadoConexion === 'conectado',
-    conectando: (state) => state.estadoConexion === 'conectando',
-    desconectado: (state) => state.estadoConexion === 'desconectado',
+    cargando: (state) =>
+      state.cargandoUltima ||
+      state.cargandoInstantaneas ||
+      state.cargandoHistograma ||
+      state.cargandoEnergias,
+    estadoConexion(): EstadoConexion {
+      return useConexionStore().estadoConexion
+    },
+    conectado(): boolean {
+      return useConexionStore().conectado
+    },
+    conectando(): boolean {
+      return useConexionStore().conectando
+    },
+    desconectado(): boolean {
+      return useConexionStore().desconectado
+    },
   },
   actions: {
     async cargarUltima(deviceId: string): Promise<void> {
-      this.cargando = true
+      this.cargandoUltima = true
+      this.errorUltima = null
       this.error = null
       try {
         this.ultima = await obtenerUltimaTelemetria(deviceId)
       } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Error al cargar telemetría'
+        const msg = e instanceof Error ? e.message : 'Error al cargar telemetría'
+        this.errorUltima = msg
+        this.error = msg
       } finally {
-        this.cargando = false
+        this.cargandoUltima = false
       }
     },
     async cargarInstantaneas(
@@ -64,7 +88,8 @@ export const useTelemetriaStore = defineStore('telemetria', {
     ): Promise<void> {
       const solicitudId = ++secuenciaInstantaneas
       this.ventanaHorasActiva = hours
-      this.cargando = true
+      this.cargandoInstantaneas = true
+      this.errorInstantaneas = null
       this.error = null
       try {
         const resultado = await listarInstantaneas(deviceId, undefined, hours)
@@ -73,16 +98,19 @@ export const useTelemetriaStore = defineStore('telemetria', {
         this.instantaneas = resultado.map((l) => ({ ...l, origen: 'historico' as const }))
       } catch (e) {
         if (solicitudId !== secuenciaInstantaneas) return
-        this.error = e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
+        const msg = e instanceof Error ? e.message : 'Error al cargar histórico de potencia'
+        this.errorInstantaneas = msg
+        this.error = msg
       } finally {
-        if (solicitudId === secuenciaInstantaneas) this.cargando = false
+        if (solicitudId === secuenciaInstantaneas) this.cargandoInstantaneas = false
       }
     },
     async cargarInstantaneasHistograma(
       deviceId: string,
       hours: number = HORAS_HISTOGRAMA_DEFAULT,
     ): Promise<void> {
-      this.cargando = true
+      this.cargandoHistograma = true
+      this.errorHistograma = null
       this.error = null
       try {
         this.instantaneasHistograma = await listarInstantaneas(
@@ -91,9 +119,11 @@ export const useTelemetriaStore = defineStore('telemetria', {
           hours,
         )
       } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Error al cargar distribución de consumo'
+        const msg = e instanceof Error ? e.message : 'Error al cargar distribución de consumo'
+        this.errorHistograma = msg
+        this.error = msg
       } finally {
-        this.cargando = false
+        this.cargandoHistograma = false
       }
     },
     async cargarEnergiasAgregadas(
@@ -102,7 +132,8 @@ export const useTelemetriaStore = defineStore('telemetria', {
       days?: number,
       timezone?: string,
     ): Promise<void> {
-      this.cargando = true
+      this.cargandoEnergias = true
+      this.errorEnergias = null
       this.error = null
       try {
         this.energiasAgregadas = await listarEnergiasAgregadas(
@@ -112,9 +143,11 @@ export const useTelemetriaStore = defineStore('telemetria', {
           timezone,
         )
       } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Error al cargar histórico de energía'
+        const msg = e instanceof Error ? e.message : 'Error al cargar histórico de energía'
+        this.errorEnergias = msg
+        this.error = msg
       } finally {
-        this.cargando = false
+        this.cargandoEnergias = false
       }
     },
     aplicarMensajeEnVivo(lectura: LecturaInstantanea): void {
@@ -139,7 +172,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
     },
 
     fijarEstadoConexion(estado: EstadoConexion): void {
-      this.estadoConexion = estado
+      useConexionStore().fijarEstadoConexion(estado)
     },
   },
 })
