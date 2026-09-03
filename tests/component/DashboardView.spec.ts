@@ -18,7 +18,8 @@ const {
     },
     telemetria: {
       conectado: false,
-      estadoConexion: 'desconectado',
+      conectando: false,
+      desconectado: true,
       ultima: null as { instantanea: unknown; energia: unknown } | null,
       instantaneas: [] as unknown[],
       instantaneasHistograma: [] as unknown[],
@@ -69,7 +70,8 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.dispositivos.catalogo = []
     estado.dispositivos.seleccionadoId = null
     estado.telemetria.conectado = false
-    estado.telemetria.estadoConexion = 'desconectado'
+    estado.telemetria.conectando = false
+    estado.telemetria.desconectado = true
     estado.telemetria.ultima = null
     estado.telemetria.instantaneas = []
     estado.telemetria.instantaneasHistograma = []
@@ -100,14 +102,16 @@ describe('features/telemetria/views/DashboardView', () => {
   })
 
   it('muestra Conectando... cuando el websocket está en proceso de handshake y oculta botón', () => {
-    estado.telemetria.estadoConexion = 'conectando'
+    estado.telemetria.conectando = true
+    estado.telemetria.desconectado = false
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.text()).toContain('Conectando...')
     expect(wrapper.find('[data-test="boton-reconectar"]').exists()).toBe(false)
   })
 
   it('muestra En vivo cuando el websocket está conectado y oculta botón', () => {
-    estado.telemetria.estadoConexion = 'conectado'
+    estado.telemetria.conectado = true
+    estado.telemetria.desconectado = false
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.text()).toContain('En vivo')
     expect(wrapper.find('[data-test="boton-reconectar"]').exists()).toBe(false)

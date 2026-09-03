@@ -75,29 +75,29 @@ async function resolverAlerta(id: number): Promise<void> {
         data-test="estado-conexion"
         class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium transition-colors"
         :class="{
-          'bg-dm-success/15 text-dm-success': telemetria.estadoConexion === 'conectado',
-          'bg-dm-warning/15 text-dm-warning': telemetria.estadoConexion === 'conectando',
-          'bg-dm-danger/15 text-dm-danger': telemetria.estadoConexion === 'desconectado',
+          'bg-dm-success/15 text-dm-success': telemetria.conectado,
+          'bg-dm-warning/15 text-dm-warning': telemetria.conectando,
+          'bg-dm-danger/15 text-dm-danger': telemetria.desconectado,
         }"
       >
         <span class="relative flex h-2 w-2">
           <span
-            v-if="telemetria.estadoConexion === 'conectado'"
+            v-if="telemetria.conectado"
             class="absolute inline-flex h-full w-full animate-ping rounded-full bg-dm-success opacity-75"
           />
           <span
             class="relative inline-flex h-2 w-2 rounded-full"
             :class="{
-              'bg-dm-success': telemetria.estadoConexion === 'conectado',
-              'bg-dm-warning animate-pulse': telemetria.estadoConexion === 'conectando',
-              'bg-dm-danger': telemetria.estadoConexion === 'desconectado',
+              'bg-dm-success': telemetria.conectado,
+              'bg-dm-warning animate-pulse': telemetria.conectando,
+              'bg-dm-danger': telemetria.desconectado,
             }"
           />
         </span>
         {{
-          telemetria.estadoConexion === 'conectado'
+          telemetria.conectado
             ? 'En vivo'
-            : telemetria.estadoConexion === 'conectando'
+            : telemetria.conectando
               ? 'Conectando...'
               : 'Desconectado'
         }}
@@ -105,7 +105,7 @@ async function resolverAlerta(id: number): Promise<void> {
 
       <!-- Botón de Reconexión Manual cuando está desconectado -->
       <button
-        v-if="telemetria.estadoConexion === 'desconectado'"
+        v-if="telemetria.desconectado"
         data-test="boton-reconectar"
         type="button"
         class="inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
