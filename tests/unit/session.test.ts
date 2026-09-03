@@ -10,23 +10,23 @@ describe('app/stores/session', () => {
     localStorage.clear()
   })
 
-  it('por defecto usa tema claro', () => {
-    expect(useSessionStore().tema).toBe('claro')
-    expect(useSessionStore().esOscuro).toBe(false)
+  it('por defecto usa tema oscuro', () => {
+    expect(useSessionStore().tema).toBe('oscuro')
+    expect(useSessionStore().esOscuro).toBe(true)
   })
 
   it('alterna tema y persiste', () => {
     const store = useSessionStore()
     store.alternarTema()
-    expect(store.tema).toBe('oscuro')
-    expect(store.esOscuro).toBe(true)
-    expect(localStorage.getItem(TEMA_STORAGE_KEY)).toBe('oscuro')
-    store.alternarTema()
     expect(store.tema).toBe('claro')
+    expect(store.esOscuro).toBe(false)
+    expect(localStorage.getItem(TEMA_STORAGE_KEY)).toBe('claro')
+    store.alternarTema()
+    expect(store.tema).toBe('oscuro')
   })
 
-  it('lee tema oscuro persistido', () => {
-    localStorage.setItem(TEMA_STORAGE_KEY, 'oscuro')
-    expect(useSessionStore().tema).toBe('oscuro')
+  it('lee tema claro persistido', () => {
+    localStorage.setItem(TEMA_STORAGE_KEY, 'claro')
+    expect(useSessionStore().tema).toBe('claro')
   })
 })

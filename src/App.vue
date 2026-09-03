@@ -4,32 +4,17 @@ import { useRoute } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
+const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
 
-const tema = ref<'dark' | 'light'>('dark')
 const menuMovilAbierto = ref(false)
-
-function aplicarTema(nuevoTema: 'dark' | 'light'): void {
-  tema.value = nuevoTema
-  if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', nuevoTema)
-  }
-  try {
-    localStorage.setItem('datamaq_theme', nuevoTema)
-  } catch {
-    // ignorar en entornos sin localStorage
-  }
-}
-
-function alternarTema(): void {
-  aplicarTema(tema.value === 'dark' ? 'light' : 'dark')
-}
 
 function alternarMenuMovil(): void {
   menuMovilAbierto.value = !menuMovilAbierto.value
@@ -46,14 +31,7 @@ function manejarKeydown(evento: KeyboardEvent): void {
 }
 
 onMounted(() => {
-  try {
-    const guardado = localStorage.getItem('datamaq_theme') as 'dark' | 'light' | null
-    if (guardado === 'light' || guardado === 'dark') {
-      aplicarTema(guardado)
-    }
-  } catch {
-    // ignorar
-  }
+  theme.aplicarAlDom()
 
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', manejarKeydown)
@@ -140,13 +118,13 @@ const mostrarCabecera = computed(() => {
             data-test="boton-tema"
             type="button"
             class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 cursor-pointer"
-            :aria-label="tema === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-            :title="tema === 'dark' ? 'Modo claro (Industrial Light)' : 'Modo oscuro (Dark SCADA)'"
-            @click="alternarTema"
+            :aria-label="theme.esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+            :title="theme.esOscuro ? 'Modo claro (Industrial Light)' : 'Modo oscuro (Dark SCADA)'"
+            @click="theme.alternarTema"
           >
             <!-- Icono Sol para modo oscuro -->
             <svg
-              v-if="tema === 'dark'"
+              v-if="theme.esOscuro"
               class="h-4 w-4 text-amber-400"
               fill="none"
               viewBox="0 0 24 24"

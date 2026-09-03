@@ -24,6 +24,7 @@ vi.mock('vue-router', () => ({
 
 import App from '@/App.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { TEMA_STORAGE_KEY } from '@/shared/config/constants'
 
 const stubs = {
   RouterView: true,
@@ -100,10 +101,10 @@ describe('App', () => {
     expect(botonTema.exists()).toBe(true)
 
     await botonTema.trigger('click')
-    expect(localStorage.getItem('datamaq_theme')).toBe('light')
+    expect(localStorage.getItem(TEMA_STORAGE_KEY)).toBe('claro')
 
     await botonTema.trigger('click')
-    expect(localStorage.getItem('datamaq_theme')).toBe('dark')
+    expect(localStorage.getItem(TEMA_STORAGE_KEY)).toBe('oscuro')
   })
 
   it('renderiza el badge de versión', () => {
