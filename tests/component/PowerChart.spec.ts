@@ -436,4 +436,36 @@ describe('features/telemetria/components/PowerChart', () => {
     await svg.trigger('mousemove', { clientX: 575 })
     expect(wrapper.text()).toContain('(en vivo)')
   })
+
+  it('ancla el dominio temporal a la ventana completa aunque las lecturas no la cubran', () => {
+    const lectura1 = { ...lecturaInstantanea, id: 1, registrado_en: '2026-08-22T10:00:00Z' }
+    const lectura2 = { ...lecturaInstantanea, id: 2, registrado_en: '2026-08-22T12:00:00Z' }
+
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [lectura1, lectura2], rangoHoras: 24 },
+    })
+
+    const solida = wrapper.findAll('polyline')[0]
+    const puntos = solida!.attributes('points')!.trim().split(' ')
+    const xPrimer = Number(puntos[0]!.split(',')[0])
+    const xUltimo = Number(puntos[puntos.length - 1]!.split(',')[0])
+
+    // Dominio 24h: la lectura de las 10:00 queda a 22h del inicio → desplazada a la derecha;
+    // la de las 12:00 define tMax → extremo derecho del área de trazado (55 + 525 = 580).
+    expect(xPrimer).toBeGreaterThan(55)
+    expect(xUltimo).toBeCloseTo(580, 0)
+  })
+
+  it('posiciona la marca única del eje X en la posición real del timestamp, no centrada', () => {
+    const unica = { ...lecturaInstantanea, registrado_en: '2026-08-22T10:00:00Z' }
+
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [unica], rangoHoras: 24 },
+    })
+
+    const marca = wrapper.find('.eje-x text')
+    expect(marca.exists()).toBe(true)
+    // Con dominio anclado a 24h, la única lectura está en tMax (extremo derecho: 580).
+    expect(Number(marca.attributes('x'))).toBeCloseTo(580, 0)
+  })
 })
