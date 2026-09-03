@@ -9,6 +9,8 @@ import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
+import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotencia.vue'
+import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { formatearPotencia } from '@/shared/utils/format'
 import { logDebug, logInfo } from '@/shared/utils/logger'
 
@@ -445,50 +447,38 @@ const posicionVivoX = computed(() =>
         <!-- Líneas de series multilínea estilo Google Charts con colores IRAM dinámicos -->
         <g v-if="tieneDatos">
           <!-- Serie Fase R: Marrón chocolate (on-demand) -->
-          <polyline
+          <SerieLineaPotencia
             v-if="verFaseR"
-            :points="puntosR"
-            fill="none"
-            stroke="var(--color-dm-fase-r)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="transition-all duration-300 opacity-90"
+            :puntos="puntosR"
+            color-var="var(--color-dm-fase-r)"
+            :grosor="2.5"
+            clase="transition-all duration-300 opacity-90"
           />
 
           <!-- Serie Fase S: Negro / Grafito visible (on-demand) -->
-          <polyline
+          <SerieLineaPotencia
             v-if="verFaseS"
-            :points="puntosS"
-            fill="none"
-            stroke="var(--color-dm-fase-s)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="transition-all duration-300 opacity-90"
+            :puntos="puntosS"
+            color-var="var(--color-dm-fase-s)"
+            :grosor="2.5"
+            clase="transition-all duration-300 opacity-90"
           />
 
           <!-- Serie Fase T: Rojo (on-demand) -->
-          <polyline
+          <SerieLineaPotencia
             v-if="verFaseT"
-            :points="puntosT"
-            fill="none"
-            stroke="var(--color-dm-fase-t)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="transition-all duration-300 opacity-90"
+            :puntos="puntosT"
+            color-var="var(--color-dm-fase-t)"
+            :grosor="2.5"
+            clase="transition-all duration-300 opacity-90"
           />
 
           <!-- Serie Total Trifásico: Línea gruesa Naranja DataMaq (Activa por defecto) -->
-          <polyline
+          <SerieLineaPotencia
             v-if="verTotal"
-            :points="puntosTotal"
-            fill="none"
-            stroke-width="3"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="stroke-dm-primary transition-all duration-300 shadow-sm"
+            :puntos="puntosTotal"
+            :grosor="3"
+            clase="stroke-dm-primary transition-all duration-300 shadow-sm"
           />
         </g>
 
@@ -496,45 +486,33 @@ const posicionVivoX = computed(() =>
              sobre el final de cada serie visible, ancla en el último punto histórico para no
              dejar un salto visual. -->
         <g v-if="tieneDatos && hayTramoVivo" data-test="tramo-vivo">
-          <polyline
+          <SerieLineaPotencia
             v-if="verFaseR"
-            :points="puntosRVivo"
-            fill="none"
-            stroke="var(--color-dm-fase-r)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-dasharray="4 3"
+            :puntos="puntosRVivo"
+            color-var="var(--color-dm-fase-r)"
+            :grosor="2.5"
+            dasharray="4 3"
           />
-          <polyline
+          <SerieLineaPotencia
             v-if="verFaseS"
-            :points="puntosSVivo"
-            fill="none"
-            stroke="var(--color-dm-fase-s)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-dasharray="4 3"
+            :puntos="puntosSVivo"
+            color-var="var(--color-dm-fase-s)"
+            :grosor="2.5"
+            dasharray="4 3"
           />
-          <polyline
+          <SerieLineaPotencia
             v-if="verFaseT"
-            :points="puntosTVivo"
-            fill="none"
-            stroke="var(--color-dm-fase-t)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-dasharray="4 3"
+            :puntos="puntosTVivo"
+            color-var="var(--color-dm-fase-t)"
+            :grosor="2.5"
+            dasharray="4 3"
           />
-          <polyline
+          <SerieLineaPotencia
             v-if="verTotal"
-            :points="puntosTotalVivo"
-            fill="none"
-            stroke-width="3"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-dasharray="4 3"
-            class="stroke-dm-primary"
+            :puntos="puntosTotalVivo"
+            :grosor="3"
+            dasharray="4 3"
+            clase="stroke-dm-primary"
           />
 
           <!-- Punto pulsante en el extremo más reciente -->
@@ -557,53 +535,18 @@ const posicionVivoX = computed(() =>
 
         <!-- Mira vertical y puntos activos al hacer hover -->
         <g v-if="lecturaActiva" class="hover-overlay">
-          <!-- Línea vertical crosshair -->
-          <line
-            :x1="posicionHoverX"
-            :y1="PADDING_TOP"
-            :x2="posicionHoverX"
-            :y2="PADDING_TOP + PLOT_HEIGHT"
-            stroke="currentColor"
-            class="stroke-dm-text-0/40"
-            stroke-width="1.5"
-            stroke-dasharray="2 2"
-          />
-
-          <!-- Puntos destacados sobre las líneas visibles -->
-          <circle
-            v-if="verFaseR && lecturaActiva.fase_r.net_active_power_W !== null"
-            :cx="posicionHoverX"
-            :cy="calcularY(lecturaActiva.fase_r.net_active_power_W)"
-            r="4.5"
-            style="fill: var(--color-dm-fase-r)"
-            class="stroke-dm-bg-0"
-            stroke-width="2"
-          />
-          <circle
-            v-if="verFaseS && lecturaActiva.fase_s.net_active_power_W !== null"
-            :cx="posicionHoverX"
-            :cy="calcularY(lecturaActiva.fase_s.net_active_power_W)"
-            r="4.5"
-            style="fill: var(--color-dm-fase-s)"
-            class="stroke-dm-bg-0"
-            stroke-width="2"
-          />
-          <circle
-            v-if="verFaseT && lecturaActiva.fase_t.net_active_power_W !== null"
-            :cx="posicionHoverX"
-            :cy="calcularY(lecturaActiva.fase_t.net_active_power_W)"
-            r="4.5"
-            style="fill: var(--color-dm-fase-t)"
-            class="stroke-dm-bg-0"
-            stroke-width="2"
-          />
-          <circle
-            v-if="verTotal && lecturaActiva.potencia_activa_total_W !== null"
-            :cx="posicionHoverX"
-            :cy="calcularY(lecturaActiva.potencia_activa_total_W)"
-            r="6"
-            class="fill-dm-primary stroke-dm-bg-0"
-            stroke-width="2.5"
+          <MiraHoverPotencia
+            :x="posicionHoverX"
+            :y-top="PADDING_TOP"
+            :y-bottom="PADDING_TOP + PLOT_HEIGHT"
+            :mostrar-r="verFaseR && lecturaActiva.fase_r.net_active_power_W !== null"
+            :y-r="calcularY(lecturaActiva.fase_r.net_active_power_W)"
+            :mostrar-s="verFaseS && lecturaActiva.fase_s.net_active_power_W !== null"
+            :y-s="calcularY(lecturaActiva.fase_s.net_active_power_W)"
+            :mostrar-t="verFaseT && lecturaActiva.fase_t.net_active_power_W !== null"
+            :y-t="calcularY(lecturaActiva.fase_t.net_active_power_W)"
+            :mostrar-total="verTotal && lecturaActiva.potencia_activa_total_W !== null"
+            :y-total="calcularY(lecturaActiva.potencia_activa_total_W)"
           />
         </g>
 
