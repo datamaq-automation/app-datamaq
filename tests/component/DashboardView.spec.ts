@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   estado,
+  penalizacion,
   seleccionarDispositivoMock,
   resolverMock,
   reconectarMock,
@@ -31,6 +32,11 @@ const {
     },
     alertas: { items: [] as unknown[], resolver: null as unknown as () => Promise<void> },
   },
+  penalizacion: {
+    visible: false,
+    datos: null as unknown,
+    argumentos: [] as (() => unknown)[],
+  },
   seleccionarDispositivoMock: vi.fn(),
   resolverMock: vi.fn(),
   reconectarMock: vi.fn(),
@@ -58,6 +64,16 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   }),
 }))
 
+vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () => {
+  const { ref } = await import('vue')
+  return {
+    usePenalizacionReactiva: (...args: (() => unknown)[]) => {
+      penalizacion.argumentos = args
+      return { visible: ref(penalizacion.visible), datos: ref(penalizacion.datos) }
+    },
+  }
+})
+
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
@@ -79,6 +95,9 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.telemetria.energiasAgregadas = []
     estado.alertas.items = []
     estado.alertas.resolver = resolverMock
+    penalizacion.visible = false
+    penalizacion.datos = null
+    penalizacion.argumentos = []
     seleccionarDispositivoMock.mockReset()
     resolverMock.mockReset()
     reconectarMock.mockReset()
@@ -180,16 +199,50 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(recargarTelemetriaMock).toHaveBeenCalledTimes(1)
   })
 
-  it('muestra banner de auditoría financiera cuando analitica.requiere_compensacion es true', () => {
+  it('mantiene el carril de penalización colapsado y sin banner mientras el veredicto no está sostenido', () => {
     estado.telemetria.ultima = {
       instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
       energia: acumuladoEnergia,
     }
     const wrapper = shallowMount(DashboardView)
+
+    expect(wrapper.find('[data-test="banner-penalizacion-reactiva"]').exists()).toBe(false)
+    const slot = wrapper.find('[data-test="slot-penalizacion"]')
+    expect(slot.exists()).toBe(true)
+    expect(slot.classes()).toContain('grid-rows-[0fr]')
+    // Colapsado no aporta margen: no desplaza el grid.
+    expect(slot.classes()).not.toContain('mb-4')
+  })
+
+  it('expande el carril y muestra el banner de auditoría financiera con el veredicto sostenido', () => {
+    penalizacion.visible = true
+    penalizacion.datos = analiticaValida
+    estado.telemetria.ultima = {
+      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
+      energia: acumuladoEnergia,
+    }
+    const wrapper = shallowMount(DashboardView, {
+      global: { stubs: { BannerPenalizacionReactiva: false } },
+    })
+
     const banner = wrapper.find('[data-test="banner-penalizacion-reactiva"]')
     expect(banner.exists()).toBe(true)
     expect(banner.text()).toContain('Alerta de Penalización por Energía Reactiva')
     expect(banner.text()).toContain('1.098.487,80')
+    expect(wrapper.find('[data-test="slot-penalizacion"]').classes()).toContain('grid-rows-[1fr]')
+  })
+
+  it('alimenta la histéresis con la última telemetría y el dispositivo seleccionado', () => {
+    estado.dispositivos.seleccionadoId = 'dev-1'
+    estado.telemetria.ultima = {
+      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
+      energia: acumuladoEnergia,
+    }
+    shallowMount(DashboardView)
+
+    const [obtenerUltima, obtenerDispositivoId] = penalizacion.argumentos
+    expect(obtenerUltima?.()).toBe(estado.telemetria.ultima)
+    expect(obtenerDispositivoId?.()).toBe('dev-1')
   })
 
   it('cambia el rango de energía a 12m, adapta el título y llama a cargarEnergiasAgregadas', async () => {

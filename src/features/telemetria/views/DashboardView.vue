@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
+import BannerPenalizacionReactiva from '@/features/telemetria/components/BannerPenalizacionReactiva.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
@@ -9,9 +10,9 @@ import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCr
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
+import { usePenalizacionReactiva } from '@/features/telemetria/composables/usePenalizacionReactiva'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import BaseCard from '@/shared/ui/BaseCard.vue'
-import { formatearMonedaARS } from '@/shared/utils/format'
 import { logInfo } from '@/shared/utils/logger'
 
 const {
@@ -27,8 +28,13 @@ const rangoPotencia = ref(24)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
 const mostrarNormativas = ref(false)
 
-const analiticaActiva = computed(
-  () => telemetria.ultima?.analitica ?? telemetria.ultima?.instantanea?.analitica ?? null,
+/**
+ * El banner de penalización se enciende sólo ante un veredicto sostenido del backend: sin
+ * histéresis parpadeaba con cada lectura (ver `dominio/penalizacionReactiva`).
+ */
+const { visible: penalizacionVisible, datos: penalizacionDatos } = usePenalizacionReactiva(
+  () => telemetria.ultima,
+  () => dispositivos.seleccionadoId,
 )
 
 const tituloPotencia = computed(() => {
@@ -140,33 +146,20 @@ async function resolverAlerta(id: number): Promise<void> {
       </button>
     </div>
 
-    <!-- Banner de Auditoría Financiera / Penalización por Reactiva del Backend -->
+    <!--
+      Zona de la alerta de penalización: expande y colapsa en su propio carril en vez de
+      empujar el grid de golpe cuando el veredicto del backend cambia.
+    -->
     <div
-      v-if="
-        analiticaActiva?.requiere_compensacion && analiticaActiva.penalizacion_estimada_ars !== null
-      "
-      data-test="banner-penalizacion-reactiva"
-      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 sm:p-4 text-xs sm:text-sm text-amber-300"
+      data-test="slot-penalizacion"
+      class="grid transition-[grid-template-rows,margin] duration-300 ease-out motion-reduce:transition-none"
+      :class="penalizacionVisible ? 'grid-rows-[1fr] mb-4' : 'grid-rows-[0fr]'"
     >
-      <div class="flex items-center gap-2.5">
-        <span class="text-base sm:text-lg">💰</span>
-        <div>
-          <span class="font-bold text-amber-200">Alerta de Penalización por Energía Reactiva:</span>
-          <span class="ml-1 text-amber-100">
-            Penalización estimada en factura mensual de
-            <strong class="font-mono text-amber-200">
-              {{ formatearMonedaARS(analiticaActiva.penalizacion_estimada_ars) }}
-            </strong>
-            / mes.
-          </span>
-          <span
-            v-if="analiticaActiva.banco_sugerido_kvar !== null"
-            class="block sm:inline sm:ml-1 text-[11px] text-amber-300/80"
-          >
-            (Banco de capacitores sugerido:
-            {{ analiticaActiva.banco_sugerido_kvar.toFixed(2) }} kVAr).
-          </span>
-        </div>
+      <div class="overflow-hidden">
+        <BannerPenalizacionReactiva
+          v-if="penalizacionVisible && penalizacionDatos"
+          :analitica="penalizacionDatos"
+        />
       </div>
     </div>
 

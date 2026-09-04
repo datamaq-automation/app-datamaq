@@ -166,10 +166,18 @@ export const useTelemetriaStore = defineStore('telemetria', {
     },
     aplicarMensajeEnVivo(lectura: LecturaInstantanea): void {
       try {
+        // El transporte legacy del WS (`normalizarLecturaInstantanea`) no emite el bloque
+        // `analitica`: la clave llega ausente (`undefined`), no en `null`. Perderla apagaba el
+        // veredicto de calidad hasta la siguiente respuesta REST. `null` sí es una abstención
+        // deliberada del backend (semántica `SIN_DATOS`, `docs/contratos-api.md` §3.1.1) y se
+        // respeta tal cual.
+        const analiticaPrevia = this.ultima?.analitica ?? this.ultima?.instantanea?.analitica
+        const analitica = lectura.analitica === undefined ? analiticaPrevia : lectura.analitica
         this.ultima = {
           device_id: lectura.dispositivo_id,
-          instantanea: lectura,
+          instantanea: { ...lectura, analitica },
           energia: this.ultima?.energia ?? null,
+          analitica,
         }
         this.instantaneas = fusionarLecturaEnVivo(
           this.instantaneas,

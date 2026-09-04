@@ -7,7 +7,12 @@ import {
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
 import { podarPorVentana, useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { energiaAgregadaValida, lecturaInstantanea, telemetriaLatest } from '../fixtures'
+import {
+  analiticaValida,
+  energiaAgregadaValida,
+  lecturaInstantanea,
+  telemetriaLatest,
+} from '../fixtures'
 
 vi.mock('@/core/services/telemetry', () => ({
   listarEnergiasAgregadas: vi.fn(),
@@ -140,6 +145,44 @@ describe('features/telemetria/stores/telemetria', () => {
     store.aplicarMensajeEnVivo(lecturaInstantanea)
     expect(store.ultima?.instantanea).toEqual(lecturaInstantanea)
     expect(store.ultima?.device_id).toBe(lecturaInstantanea.dispositivo_id)
+  })
+
+  it('conserva la analítica previa si la lectura en vivo llega sin el bloque (transporte legacy)', () => {
+    const store = useTelemetriaStore()
+    store.ultima = {
+      device_id: lecturaInstantanea.dispositivo_id,
+      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
+      energia: null,
+      analitica: analiticaValida,
+    }
+
+    // La vía de fallback del WS no transporta `analitica`: la clave llega ausente.
+    store.aplicarMensajeEnVivo({ ...lecturaInstantanea, potencia_activa_total_W: 900 })
+
+    expect(store.ultima?.analitica).toEqual(analiticaValida)
+    expect(store.ultima?.instantanea?.analitica).toEqual(analiticaValida)
+  })
+
+  it('respeta la abstención explícita del backend cuando la analítica llega en null', () => {
+    const store = useTelemetriaStore()
+    store.ultima = {
+      device_id: lecturaInstantanea.dispositivo_id,
+      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
+      energia: null,
+      analitica: analiticaValida,
+    }
+
+    store.aplicarMensajeEnVivo({ ...lecturaInstantanea, analitica: null })
+
+    expect(store.ultima?.analitica).toBeNull()
+    expect(store.ultima?.instantanea?.analitica).toBeNull()
+  })
+
+  it('propaga la analítica de la propia lectura en vivo cuando viene incluida', () => {
+    const store = useTelemetriaStore()
+    store.aplicarMensajeEnVivo({ ...lecturaInstantanea, analitica: analiticaValida })
+
+    expect(store.ultima?.analitica).toEqual(analiticaValida)
   })
 
   it('al aplicar mensaje en vivo anexa la lectura a instantaneas si la lista ya contenía datos', () => {
