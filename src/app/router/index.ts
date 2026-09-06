@@ -25,6 +25,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/cargas',
+      name: 'cargas',
+      component: () => import('@/app/views/CargasPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/unifilar',
       name: 'unifilar',
       component: () => import('@/app/views/UnifilarPage.vue'),

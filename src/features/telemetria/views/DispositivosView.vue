@@ -26,6 +26,11 @@ function abrirDispositivo(id: string): void {
   void router.push({ name: 'dashboard' })
 }
 
+function abrirCargas(id: string): void {
+  dispositivos.seleccionar(id)
+  void router.push({ name: 'cargas' })
+}
+
 function abrirConfiguracion(dispositivo: Dispositivo): void {
   dispositivoAEditar.value = dispositivo
   modalAbierto.value = true
@@ -104,6 +109,7 @@ onMounted(() => {
       :seleccionado-id="dispositivos.seleccionadoId"
       @seleccionar="abrirDispositivo"
       @configurar="abrirConfiguracion"
+      @cargas="abrirCargas"
     />
 
     <!-- Modal de Configuración Electrotécnica -->

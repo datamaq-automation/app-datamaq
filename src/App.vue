@@ -25,6 +25,7 @@ interface EnlaceNav {
 const enlacesNav: EnlaceNav[] = [
   { to: '/', etiqueta: 'Dashboard', dataTestMovil: 'link-movil-dashboard' },
   { to: '/dispositivos', etiqueta: 'Dispositivos', dataTestMovil: 'link-movil-dispositivos' },
+  { to: '/cargas', etiqueta: 'Cargas', dataTestMovil: 'link-movil-cargas' },
   { to: '/unifilar', etiqueta: 'Unifilar', dataTestMovil: 'link-movil-unifilar' },
   { to: '/layout', etiqueta: 'Layout', dataTestMovil: 'link-movil-layout' },
   { to: '/perfil', etiqueta: 'Mi cuenta', dataTestMovil: 'link-movil-perfil' },

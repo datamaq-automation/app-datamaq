@@ -35,4 +35,15 @@ describe('features/telemetria/components/TablaDispositivos', () => {
     expect(wrapper.emitted('configurar')?.[0]).toEqual([dispositivoValido])
     expect(wrapper.emitted('seleccionar')).toBeUndefined()
   })
+
+  it('emite cargas al hacer clic en el boton de cargas sin emitir seleccionar', async () => {
+    const wrapper = mount(TablaDispositivos, {
+      props: { dispositivos: [dispositivoValido], seleccionadoId: 'dev-1' },
+    })
+    const botonCargas = wrapper.find('[data-test="btn-cargas-dispositivo"]')
+    expect(botonCargas.exists()).toBe(true)
+    await botonCargas.trigger('click')
+    expect(wrapper.emitted('cargas')?.[0]).toEqual(['dev-1'])
+    expect(wrapper.emitted('seleccionar')).toBeUndefined()
+  })
 })

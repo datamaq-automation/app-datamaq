@@ -143,6 +143,7 @@ describe('App', () => {
     expect(panel.exists()).toBe(true)
     expect(panel.text()).toContain('Dashboard')
     expect(panel.text()).toContain('Dispositivos')
+    expect(panel.text()).toContain('Cargas')
     expect(panel.text()).toContain('Unifilar')
     expect(panel.text()).toContain('Layout')
     expect(panel.text()).toContain('Mi cuenta')

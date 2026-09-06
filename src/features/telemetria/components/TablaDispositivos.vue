@@ -10,6 +10,7 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'seleccionar', id: string): void
   (e: 'configurar', dispositivo: Dispositivo): void
+  (e: 'cargas', id: string): void
 }>()
 
 function activoTexto(activo: boolean): string {
@@ -65,7 +66,17 @@ function ubicacionTexto(tag: string | null): string {
             <td class="px-2 py-2 text-dm-text-0">
               {{ ubicacionTexto(dispositivo.ubicacion_tag) }}
             </td>
-            <td class="px-2 py-2 text-right" @click.stop>
+            <td class="px-2 py-2 text-right space-x-1" @click.stop>
+              <button
+                type="button"
+                data-test="btn-cargas-dispositivo"
+                class="inline-flex items-center gap-1 rounded-lg border border-dm-text-0/15 bg-dm-surface-1 px-2.5 py-1 text-xs font-semibold text-dm-text-0 transition hover:border-dm-accent hover:bg-dm-accent/15 hover:text-dm-accent cursor-pointer"
+                title="Ver desagregación de cargas y NILM"
+                @click.stop="emit('cargas', dispositivo.id)"
+              >
+                <span>⚡</span>
+                <span>Cargas</span>
+              </button>
               <button
                 type="button"
                 data-test="btn-configurar-dispositivo"
