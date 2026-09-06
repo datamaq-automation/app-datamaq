@@ -89,4 +89,28 @@ describe('features/cargas/views/CargasView.vue', () => {
     await btnAnalizar.trigger('click')
     expect(store.ejecutarAnalisis).toHaveBeenCalledWith('dev-1', 7)
   })
+
+  it('deshabilita el botón de análisis cuando puedeEscribir es false', () => {
+    const wrapper = mount(CargasView, {
+      props: {
+        deviceId: 'dev-1',
+        puedeEscribir: false,
+      },
+    })
+
+    const btnAnalizar = wrapper.find('[data-test="btn-analizar-periodo"]')
+    expect(btnAnalizar.attributes('disabled')).toBeDefined()
+  })
+
+  it('muestra banner informativo cuando esInvitado es true', () => {
+    const wrapper = mount(CargasView, {
+      props: {
+        deviceId: 'dev-1',
+        esInvitado: true,
+      },
+    })
+
+    expect(wrapper.find('[data-test="banner-modo-invitado"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Modo Invitado: Visualización en solo lectura')
+  })
 })

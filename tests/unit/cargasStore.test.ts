@@ -226,4 +226,16 @@ describe('features/cargas/stores/cargas', () => {
     // Al atribuirse a una carga, ya no es un intervalo "solo_no_atribuido"
     expect(store.intervalos).toHaveLength(0)
   })
+
+  it('ejecutarAnalisis asigna mensaje legible ante error 403 / forbidden', async () => {
+    const error403 = new Error('forbidden')
+    ;(error403 as unknown as { status: number }).status = 403
+    analizarConsumoMock.mockRejectedValue(error403)
+
+    const store = useCargasStore()
+    store.deviceId = 'dev-1'
+
+    await expect(store.ejecutarAnalisis('dev-1', 7)).rejects.toThrow()
+    expect(store.error).toBe('No posees permisos de operador para disparar un nuevo análisis.')
+  })
 })

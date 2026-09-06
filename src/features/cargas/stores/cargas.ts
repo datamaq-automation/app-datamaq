@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 
+import { ApiError } from '@/core/http/client'
 import {
   actualizarCarga as actualizarCargaService,
   analizarConsumo as analizarConsumoService,
@@ -157,7 +158,17 @@ export const useCargasStore = defineStore('cargas', {
         ])
         logInfo('cargas:analisis_completado', { deviceId, dias: d })
       } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Error al ejecutar análisis de cargas'
+        if (
+          (e instanceof ApiError && e.status === 403) ||
+          (e instanceof Error &&
+            ((e as unknown as { status?: number }).status === 403 ||
+              e.message.toLowerCase().includes('forbidden') ||
+              e.message.includes('403')))
+        ) {
+          this.error = 'No posees permisos de operador para disparar un nuevo análisis.'
+        } else {
+          this.error = e instanceof Error ? e.message : 'Error al ejecutar análisis de cargas'
+        }
         logError('cargas:error_analisis', { error: this.error, deviceId })
         throw e
       } finally {

@@ -5,11 +5,17 @@ import type { Carga, IntervaloActividad } from '@/core/types/cargas'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
-const props = defineProps<{
-  intervalos: IntervaloActividad[]
-  cargas: Carga[]
-  guardando: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    intervalos: IntervaloActividad[]
+    cargas: Carga[]
+    guardando: boolean
+    puedeEscribir?: boolean
+  }>(),
+  {
+    puedeEscribir: true,
+  },
+)
 
 const emit = defineEmits<{
   confirmar: [intervaloId: number, cargaId: string, notas?: string]
@@ -148,7 +154,7 @@ function formatearHora(iso: string): string {
             "
             data-test="btn-confirmar-sugerencia"
             variante="primario"
-            :deshabilitado="guardando"
+            :deshabilitado="guardando || !props.puedeEscribir"
             class="w-full py-2 text-xs"
             @click="manejarConfirmarRapido(item)"
           >
@@ -172,7 +178,7 @@ function formatearHora(iso: string): string {
             </select>
             <button
               type="button"
-              :disabled="guardando || !cargasSeleccionadas[item.id!]"
+              :disabled="guardando || !props.puedeEscribir || !cargasSeleccionadas[item.id!]"
               class="shrink-0 rounded-lg bg-dm-surface-1 px-3 py-1.5 text-xs font-medium text-dm-text-0 hover:bg-dm-surface-2 disabled:opacity-40"
               @click="manejarAsignarManual(item.id)"
             >

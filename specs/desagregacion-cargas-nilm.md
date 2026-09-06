@@ -63,6 +63,12 @@ Todos los endpoints requieren autenticación activa mediante cookie HttpOnly `da
   - `notas`: string | null (incluye sugerencia determinista del backend, ej. `"Sugerido por regla: Heladera (88%) - Delta P: 120 W, Q: 90 VAr"`)
 - `PATCH /api/v1/cargas/intervalos/{intervalo_id}/corregir` → Body `{ carga_id: string | null, notas?: string | null }` → `IntervaloActividadResponseDTO`
 
+### 2.4. Control de Roles y Permisos (4 niveles)
+
+- Jerarquía: `superadmin` > `admin` > `operador` > `invitado`.
+- Escritura y análisis (`POST /api/v1/cargas/analisis`, `POST /api/v1/cargas/presets/inicializar`, `POST /api/v1/cargas`, `PATCH /intervalos/{id}/corregir`): permitida únicamente a `superadmin`, `admin` y `operador`.
+- Rol `invitado`: Solo lectura. La UI deshabilita las acciones de mutación, muestra un banner explicativo y degrada elegantemente ante HTTP 403 con mensaje informativo.
+
 ---
 
 ## 3. Arquitectura FSD & Módulos en `src/`

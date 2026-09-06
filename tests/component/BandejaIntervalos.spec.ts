@@ -73,4 +73,21 @@ describe('features/cargas/components/BandejaIntervalos.vue', () => {
 
     expect(wrapper.text()).toContain('No hay eventos pendientes de confirmación')
   })
+
+  it('deshabilita confirmar sugerencia y asignación manual cuando puedeEscribir es false', () => {
+    const wrapper = mount(BandejaIntervalos, {
+      props: {
+        intervalos: [intervaloMock],
+        cargas: cargasMock,
+        guardando: false,
+        puedeEscribir: false,
+      },
+    })
+
+    const btnConfirmar = wrapper.find('[data-test="btn-confirmar-sugerencia"]')
+    expect(btnConfirmar.attributes('disabled')).toBeDefined()
+
+    const btnAsignar = wrapper.find('select + button')
+    expect(btnAsignar.attributes('disabled')).toBeDefined()
+  })
 })

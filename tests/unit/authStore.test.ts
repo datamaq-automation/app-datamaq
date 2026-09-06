@@ -72,4 +72,36 @@ describe('features/auth/stores/authStore', () => {
     expect(store.rol).toBe('invitado')
     expect(store.sesion?.expiraEnMs).toBe(Date.parse('2099-01-01T00:00:00Z'))
   })
+
+  it('evalúa getters de permisos según jerarquía de roles', () => {
+    const store = useAuthStore()
+    expect(store.puedeEscribir).toBe(false)
+    expect(store.esAdmin).toBe(false)
+    expect(store.esSuperAdmin).toBe(false)
+    expect(store.esInvitado).toBe(false)
+
+    store.restaurarSesion({ usuario: 'super', rol: 'superadmin' })
+    expect(store.puedeEscribir).toBe(true)
+    expect(store.esAdmin).toBe(true)
+    expect(store.esSuperAdmin).toBe(true)
+    expect(store.esInvitado).toBe(false)
+
+    store.restaurarSesion({ usuario: 'adm', rol: 'admin' })
+    expect(store.puedeEscribir).toBe(true)
+    expect(store.esAdmin).toBe(true)
+    expect(store.esSuperAdmin).toBe(false)
+    expect(store.esInvitado).toBe(false)
+
+    store.restaurarSesion({ usuario: 'op', rol: 'operador' })
+    expect(store.puedeEscribir).toBe(true)
+    expect(store.esAdmin).toBe(false)
+    expect(store.esSuperAdmin).toBe(false)
+    expect(store.esInvitado).toBe(false)
+
+    store.restaurarSesion({ usuario: 'inv', rol: 'invitado' })
+    expect(store.puedeEscribir).toBe(false)
+    expect(store.esAdmin).toBe(false)
+    expect(store.esSuperAdmin).toBe(false)
+    expect(store.esInvitado).toBe(true)
+  })
 })

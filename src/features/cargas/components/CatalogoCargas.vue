@@ -3,10 +3,16 @@ import type { Carga } from '@/core/types/cargas'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
-defineProps<{
-  cargas: Carga[]
-  cargando: boolean
-}>()
+withDefaults(
+  defineProps<{
+    cargas: Carga[]
+    cargando: boolean
+    puedeEscribir?: boolean
+  }>(),
+  {
+    puedeEscribir: true,
+  },
+)
 
 const emit = defineEmits<{
   inicializarPresets: []
@@ -30,7 +36,7 @@ const emit = defineEmits<{
         <BaseButton
           data-test="btn-nueva-carga"
           variante="secundario"
-          :deshabilitado="cargando"
+          :deshabilitado="cargando || !puedeEscribir"
           class="py-2 text-xs"
           @click="emit('abrirModalCrear')"
         >
@@ -40,7 +46,7 @@ const emit = defineEmits<{
         <BaseButton
           data-test="btn-inicializar-presets"
           variante="primario"
-          :deshabilitado="cargando"
+          :deshabilitado="cargando || !puedeEscribir"
           class="py-2 text-xs"
           @click="emit('inicializarPresets')"
         >
@@ -70,7 +76,7 @@ const emit = defineEmits<{
           <BaseButton
             data-test="btn-inicializar-presets"
             variante="primario"
-            :deshabilitado="cargando"
+            :deshabilitado="cargando || !puedeEscribir"
             @click="emit('inicializarPresets')"
           >
             Cargar electrodomésticos típicos
@@ -136,7 +142,8 @@ const emit = defineEmits<{
             <td class="px-4 py-3 text-center font-sans">
               <button
                 type="button"
-                class="rounded px-2 py-1 text-xs font-medium cursor-pointer transition-colors"
+                :disabled="!puedeEscribir"
+                class="rounded px-2 py-1 text-xs font-medium cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                 :class="
                   carga.activa
                     ? 'bg-dm-success/15 text-dm-success hover:bg-dm-success/25'

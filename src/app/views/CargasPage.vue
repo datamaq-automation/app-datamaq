@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
 
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useCargasStore } from '@/features/cargas/stores/cargas'
 import CargasView from '@/features/cargas/views/CargasView.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 
+const auth = useAuthStore()
 const dispositivos = useDispositivosStore()
 const cargas = useCargasStore()
 
@@ -43,6 +45,10 @@ function seleccionarDispositivo(id: string): void {
         />
       </div>
     </div>
-    <CargasView :device-id="dispositivos.seleccionadoId" />
+    <CargasView
+      :device-id="dispositivos.seleccionadoId"
+      :puede-escribir="auth.puedeEscribir"
+      :es-invitado="auth.esInvitado"
+    />
   </div>
 </template>

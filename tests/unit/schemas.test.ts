@@ -158,10 +158,10 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
-    for (const rol of ['admin', 'operador', 'invitado']) {
+    for (const rol of ['superadmin', 'admin', 'operador', 'invitado']) {
       expect(RolUsuarioSchema.parse(rol)).toBe(rol)
     }
-    expect(RolUsuarioSchema.safeParse('superadmin').success).toBe(false)
+    expect(RolUsuarioSchema.safeParse('root').success).toBe(false)
     expect(RolUsuarioSchema.safeParse('').success).toBe(false)
   })
 
@@ -170,7 +170,11 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       usuario: 'operador',
       rol: 'operador',
     })
-    expect(() => MeResponseSchema.parse({ usuario: 'operador', rol: 'superadmin' })).toThrow()
+    expect(MeResponseSchema.parse({ usuario: 'admin_master', rol: 'superadmin' })).toEqual({
+      usuario: 'admin_master',
+      rol: 'superadmin',
+    })
+    expect(() => MeResponseSchema.parse({ usuario: 'operador', rol: 'root' })).toThrow()
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 

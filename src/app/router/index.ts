@@ -53,7 +53,7 @@ const router = createRouter({
 })
 
 function esRol(valor: unknown): valor is RolUsuario {
-  return valor === 'admin' || valor === 'operador' || valor === 'invitado'
+  return valor === 'superadmin' || valor === 'admin' || valor === 'operador' || valor === 'invitado'
 }
 
 function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean {

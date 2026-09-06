@@ -14,9 +14,13 @@ import BaseCard from '@/shared/ui/BaseCard.vue'
 const props = withDefaults(
   defineProps<{
     deviceId?: string | null
+    puedeEscribir?: boolean
+    esInvitado?: boolean
   }>(),
   {
     deviceId: null,
+    puedeEscribir: true,
+    esInvitado: false,
   },
 )
 
@@ -93,13 +97,23 @@ async function manejarConfirmarIntervalo(
         <BaseButton
           data-test="btn-analizar-periodo"
           variante="primario"
-          :deshabilitado="store.analizando || !idDispositivoActivo"
+          :deshabilitado="store.analizando || !idDispositivoActivo || !puedeEscribir"
           class="py-2 text-xs sm:text-sm"
           @click="manejarAnalizar"
         >
           {{ store.analizando ? 'Analizando...' : 'Analizar consumo' }}
         </BaseButton>
       </div>
+    </div>
+
+    <!-- Banner Modo Invitado -->
+    <div
+      v-if="esInvitado"
+      data-test="banner-modo-invitado"
+      class="rounded-xl border border-dm-info/30 bg-dm-info/10 p-3 text-xs text-dm-info"
+    >
+      Modo Invitado: Visualización en solo lectura. Para ejecutar nuevos análisis NILM o etiquetar
+      cargas, iniciá sesión como Operador o Administrador.
     </div>
 
     <!-- Error Banner si ocurre -->
@@ -250,6 +264,7 @@ async function manejarConfirmarIntervalo(
         :intervalos="store.intervalosPendientes"
         :cargas="store.cargas"
         :guardando="store.guardando"
+        :puede-escribir="puedeEscribir"
         @confirmar="manejarConfirmarIntervalo"
       />
     </div>
@@ -259,6 +274,7 @@ async function manejarConfirmarIntervalo(
       <CatalogoCargas
         :cargas="store.cargas"
         :cargando="store.cargando"
+        :puede-escribir="puedeEscribir"
         @inicializar-presets="manejarInicializarPresets"
         @abrir-modal-crear="modalCrearAbierto = true"
         @toggle-activa="manejarToggleActiva"

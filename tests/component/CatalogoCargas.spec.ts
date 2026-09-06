@@ -64,4 +64,22 @@ describe('features/cargas/components/CatalogoCargas.vue', () => {
     await btnCrear.trigger('click')
     expect(wrapper.emitted('abrirModalCrear')).toBeTruthy()
   })
+
+  it('deshabilita botones de acción cuando puedeEscribir es false', () => {
+    const wrapper = mount(CatalogoCargas, {
+      props: {
+        cargas: [cargaMock],
+        cargando: false,
+        puedeEscribir: false,
+      },
+    })
+
+    const btnCrear = wrapper.find('[data-test="btn-nueva-carga"]')
+    const btnPresets = wrapper.find('[data-test="btn-inicializar-presets"]')
+    expect(btnCrear.attributes('disabled')).toBeDefined()
+    expect(btnPresets.attributes('disabled')).toBeDefined()
+
+    const btnToggle = wrapper.find('tbody button')
+    expect(btnToggle.attributes('disabled')).toBeDefined()
+  })
 })

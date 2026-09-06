@@ -11,6 +11,16 @@ export const useAuthStore = defineStore('auth', {
     estaAutenticado: (state) => state.sesion !== null && !sesionExpirada(state.sesion),
     usuario: (state) => state.sesion?.usuario ?? null,
     rol: (state): RolUsuario | null => state.sesion?.rol ?? null,
+    puedeEscribir: (state): boolean =>
+      state.sesion !== null &&
+      state.sesion.rol !== null &&
+      ['superadmin', 'admin', 'operador'].includes(state.sesion.rol),
+    esAdmin: (state): boolean =>
+      state.sesion !== null &&
+      state.sesion.rol !== null &&
+      ['superadmin', 'admin'].includes(state.sesion.rol),
+    esSuperAdmin: (state): boolean => state.sesion?.rol === 'superadmin',
+    esInvitado: (state): boolean => state.sesion?.rol === 'invitado',
   },
   actions: {
     iniciarSesion(usuario: string, respuesta: LoginResponse): void {

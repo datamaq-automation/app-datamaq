@@ -106,7 +106,7 @@ describe('core/services/auth', () => {
   })
 
   it('obtenerUsuarioActual rechaza rol inválido', async () => {
-    getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'superadmin' } } as never)
+    getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'rol_invalido' } } as never)
     await expect(obtenerUsuarioActual()).rejects.toThrow()
   })
 

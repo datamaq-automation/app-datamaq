@@ -12,7 +12,7 @@ export const LoginResponseSchema = z.object({
   }),
 })
 
-export const RolUsuarioSchema = z.enum(['admin', 'operador', 'invitado'])
+export const RolUsuarioSchema = z.enum(['superadmin', 'admin', 'operador', 'invitado'])
 
 export const MeResponseSchema = z.object({
   usuario: z.string().min(1),
