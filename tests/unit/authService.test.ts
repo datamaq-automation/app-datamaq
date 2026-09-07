@@ -112,7 +112,7 @@ describe('core/services/auth', () => {
 
     const respuesta = await obtenerUsuarioActual()
 
-    expect(respuesta).toEqual({ usuario: 'operador', rol: 'operador' })
+    expect(respuesta).toEqual({ usuario: 'operador', rol: 'operador', totp_enabled: false })
     expect(getMock).toHaveBeenCalledWith('/api/v1/auth/me')
   })
 

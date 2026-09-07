@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 
 import { desactivar2FA } from '@/core/services/auth'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import { logError, logInfo } from '@/shared/utils/logger'
 
 const props = defineProps<{
   abierto: boolean
@@ -34,15 +35,18 @@ async function manejarDesactivar(): Promise<void> {
   cargando.value = true
   error.value = null
   try {
+    logInfo('auth:2fa:desactivar_iniciado')
     await desactivar2FA({
       contrasena: contrasena.value,
       codigo: codigo.value.trim(),
     })
+    logInfo('auth:2fa:desactivar_exitoso')
     emit('desactivado')
     emit('cerrar')
   } catch (e) {
     error.value =
       e instanceof Error ? e.message : 'No se pudo desactivar 2FA. Verificá contraseña y código.'
+    logError('auth:2fa:desactivar_error', { error: error.value })
   } finally {
     cargando.value = false
   }

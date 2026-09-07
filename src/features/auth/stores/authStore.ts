@@ -23,6 +23,7 @@ export const useAuthStore = defineStore('auth', {
       ['superadmin', 'admin'].includes(state.sesion.rol),
     esSuperAdmin: (state): boolean => state.sesion?.rol === 'superadmin',
     esInvitado: (state): boolean => state.sesion?.rol === 'invitado',
+    totpHabilitado: (state): boolean => Boolean(state.sesion?.totpHabilitado),
   },
   actions: {
     iniciarSesion(usuario: string, respuesta: LoginResponse): void {
@@ -32,6 +33,7 @@ export const useAuthStore = defineStore('auth', {
         usuario,
         rol: null,
         expiraEnMs,
+        totpHabilitado: false,
       }
     },
     iniciarSesionInvitado(respuesta: LoginResponse): void {
@@ -41,6 +43,7 @@ export const useAuthStore = defineStore('auth', {
         usuario: 'invitado',
         rol: 'invitado',
         expiraEnMs,
+        totpHabilitado: false,
       }
     },
     setMfaPendiente(usuario: string, mfaToken: string): void {
@@ -53,8 +56,18 @@ export const useAuthStore = defineStore('auth', {
       this.sesion = null
       this.mfaPendiente = null
     },
+    setTotpHabilitado(habilitado: boolean): void {
+      if (this.sesion) {
+        this.sesion.totpHabilitado = habilitado
+      }
+    },
     restaurarSesion(me: MeResponse): void {
-      this.sesion = { usuario: me.usuario, rol: me.rol, expiraEnMs: null }
+      this.sesion = {
+        usuario: me.usuario,
+        rol: me.rol,
+        expiraEnMs: null,
+        totpHabilitado: me.totp_enabled ?? false,
+      }
     },
   },
 })

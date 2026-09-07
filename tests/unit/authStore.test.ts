@@ -121,4 +121,22 @@ describe('features/auth/stores/authStore', () => {
     expect(store.requiere2FA).toBe(false)
     expect(store.mfaPendiente).toBeNull()
   })
+
+  it('gestiona totpHabilitado en la sesión y mediante setTotpHabilitado', () => {
+    const store = useAuthStore()
+    expect(store.totpHabilitado).toBe(false)
+
+    store.restaurarSesion({
+      usuario: 'contacto@datamaq.com.ar',
+      rol: 'superadmin',
+      totp_enabled: true,
+    })
+    expect(store.totpHabilitado).toBe(true)
+
+    store.setTotpHabilitado(false)
+    expect(store.totpHabilitado).toBe(false)
+
+    store.setTotpHabilitado(true)
+    expect(store.totpHabilitado).toBe(true)
+  })
 })

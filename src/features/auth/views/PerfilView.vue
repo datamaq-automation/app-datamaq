@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
+import { obtenerUsuarioActual } from '@/core/services/auth'
 import ModalDesactivar2FA from '@/features/auth/components/ModalDesactivar2FA.vue'
 import ModalSetup2FA from '@/features/auth/components/ModalSetup2FA.vue'
 import { useLogin } from '@/features/auth/composables/useLogin'
@@ -8,20 +9,85 @@ import { useAuthStore } from '@/features/auth/stores/authStore'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
+import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 const auth = useAuthStore()
 const { cerrarSesion } = useLogin()
 
 const modalSetupAbierto = ref(false)
 const modalDesactivarAbierto = ref(false)
-const totpHabilitado = ref(false)
+const cargandoPerfil = ref(false)
 
-function on2FAActivado(): void {
-  totpHabilitado.value = true
+const totpHabilitado = computed(() => auth.totpHabilitado)
+
+async function cargarEstadoPerfil(): Promise<void> {
+  cargandoPerfil.value = true
+  try {
+    logDebug('auth:perfil:cargar_iniciado', { usuario: auth.usuario })
+    const me = await obtenerUsuarioActual()
+    auth.restaurarSesion(me)
+    logInfo('auth:perfil:estado_cargado', {
+      usuario: me.usuario,
+      rol: me.rol,
+      totp_enabled: me.totp_enabled,
+    })
+  } catch (err) {
+    logError('auth:perfil:error_cargar_estado', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  } finally {
+    cargandoPerfil.value = false
+  }
 }
 
-function on2FADesactivado(): void {
-  totpHabilitado.value = false
+onMounted(() => {
+  void cargarEstadoPerfil()
+})
+
+function abrirModalSetup(): void {
+  try {
+    logDebug('auth:2fa:abrir_modal_setup')
+    modalSetupAbierto.value = true
+  } catch (err) {
+    logError('auth:2fa:error_abrir_modal_setup', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+}
+
+function abrirModalDesactivar(): void {
+  try {
+    logDebug('auth:2fa:abrir_modal_desactivar')
+    modalDesactivarAbierto.value = true
+  } catch (err) {
+    logError('auth:2fa:error_abrir_modal_desactivar', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+}
+
+async function on2FAActivado(): Promise<void> {
+  try {
+    auth.setTotpHabilitado(true)
+    logInfo('auth:2fa:activado_local', { usuario: auth.usuario })
+    await cargarEstadoPerfil()
+  } catch (err) {
+    logWarn('auth:2fa:error_on_activado', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+}
+
+async function on2FADesactivado(): Promise<void> {
+  try {
+    auth.setTotpHabilitado(false)
+    logInfo('auth:2fa:desactivado_local', { usuario: auth.usuario })
+    await cargarEstadoPerfil()
+  } catch (err) {
+    logWarn('auth:2fa:error_on_desactivado', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 </script>
 
@@ -69,7 +135,7 @@ function on2FADesactivado(): void {
               data-test="btn-configurar-2fa"
               variante="primario"
               class="text-xs"
-              @click="modalSetupAbierto = true"
+              @click="abrirModalSetup"
             >
               Configurar 2FA
             </BaseButton>
@@ -78,7 +144,7 @@ function on2FADesactivado(): void {
               data-test="btn-desactivar-2fa"
               variante="secundario"
               class="text-xs text-dm-danger"
-              @click="modalDesactivarAbierto = true"
+              @click="abrirModalDesactivar"
             >
               Desactivar 2FA
             </BaseButton>

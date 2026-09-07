@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 import { activar2FA, setup2FA } from '@/core/services/auth'
 import type { Setup2FAResponse } from '@/core/types/auth'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 const props = defineProps<{
   abierto: boolean
@@ -27,9 +28,12 @@ async function cargarSetup(): Promise<void> {
   error.value = null
   codigoConfirmacion.value = ''
   try {
+    logDebug('auth:2fa:setup_iniciado')
     datosSetup.value = await setup2FA()
+    logInfo('auth:2fa:setup_exitoso', { tiene_qr: Boolean(datosSetup.value.qr_svg) })
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Error al inicializar 2FA'
+    logError('auth:2fa:setup_error', { error: error.value })
   } finally {
     cargando.value = false
   }
@@ -50,33 +54,54 @@ watch(
 
 async function copiarSecreto(): Promise<void> {
   if (!datosSetup.value) return
-  await navigator.clipboard.writeText(datosSetup.value.secret)
-  copiado.value = true
-  setTimeout(() => {
-    copiado.value = false
-  }, 2000)
+  try {
+    await navigator.clipboard.writeText(datosSetup.value.secret)
+    copiado.value = true
+    logDebug('auth:2fa:secreto_copiado')
+    setTimeout(() => {
+      copiado.value = false
+    }, 2000)
+  } catch (err) {
+    logWarn('auth:2fa:error_copiar_secreto', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 async function copiarCodigos(): Promise<void> {
   if (!datosSetup.value) return
-  const texto = datosSetup.value.backup_codes.join('\n')
-  await navigator.clipboard.writeText(texto)
-  codigosCopiados.value = true
-  setTimeout(() => {
-    codigosCopiados.value = false
-  }, 2000)
+  try {
+    const texto = datosSetup.value.backup_codes.join('\n')
+    await navigator.clipboard.writeText(texto)
+    codigosCopiados.value = true
+    logDebug('auth:2fa:codigos_copiados', { total: datosSetup.value.backup_codes.length })
+    setTimeout(() => {
+      codigosCopiados.value = false
+    }, 2000)
+  } catch (err) {
+    logWarn('auth:2fa:error_copiar_codigos', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 function descargarCodigos(): void {
   if (!datosSetup.value) return
-  const contenido = `DATAMAQ - CÓDIGOS DE RESPALDO 2FA\n\nGuardá estos códigos en un lugar seguro. Cada uno es de un solo uso.\n\n${datosSetup.value.backup_codes.join('\n')}\n`
-  const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'datamaq-codigos-respaldo-2fa.txt'
-  a.click()
-  URL.revokeObjectURL(url)
+  try {
+    const contenido = `DATAMAQ - CÓDIGOS DE RESPALDO 2FA\n\nGuardá estos códigos en un lugar seguro. Cada uno es de un solo uso.\n\n${datosSetup.value.backup_codes.join('\n')}\n`
+    const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'datamaq-codigos-respaldo-2fa.txt'
+    a.click()
+    URL.revokeObjectURL(url)
+    logDebug('auth:2fa:codigos_descargados_txt')
+  } catch (err) {
+    logWarn('auth:2fa:error_descargar_codigos', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 async function manejarActivar(): Promise<void> {
@@ -84,16 +109,19 @@ async function manejarActivar(): Promise<void> {
   guardando.value = true
   error.value = null
   try {
+    logInfo('auth:2fa:activar_iniciado')
     await activar2FA({
       secret: datosSetup.value.secret,
       codigo: codigoConfirmacion.value.trim(),
       backup_codes: datosSetup.value.backup_codes,
     })
+    logInfo('auth:2fa:activar_exitoso')
     emit('activado')
     emit('cerrar')
   } catch (e) {
     error.value =
       e instanceof Error ? e.message : 'Código incorrecto. Verificá la hora de tu dispositivo.'
+    logError('auth:2fa:activar_error', { error: error.value })
   } finally {
     guardando.value = false
   }
@@ -136,11 +164,12 @@ async function manejarActivar(): Promise<void> {
             Abrí Google Authenticator, Bitwarden, 1Password o tu aplicación preferida y apuntá la
             cámara al código.
           </p>
-          <!-- eslint-disable-next-line vue/no-v-html -->
+          <!-- eslint-disable vue/no-v-html -->
           <div
             class="flex items-center justify-center rounded-xl bg-white p-4 shadow-inner"
             v-html="datosSetup.qr_svg"
           />
+          <!-- eslint-enable vue/no-v-html -->
         </div>
 
         <!-- Clave manual alternativa -->

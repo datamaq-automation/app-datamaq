@@ -25,6 +25,7 @@ export const RolUsuarioSchema = z.enum(['superadmin', 'admin', 'operador', 'invi
 export const MeResponseSchema = z.object({
   usuario: z.string().min(1),
   rol: RolUsuarioSchema,
+  totp_enabled: z.boolean().default(false),
 })
 
 export const Verificar2FARequestSchema = z.object({

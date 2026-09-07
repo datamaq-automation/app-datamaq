@@ -2,7 +2,14 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-const { cerrarSesionMock } = vi.hoisted(() => ({ cerrarSesionMock: vi.fn() }))
+const { cerrarSesionMock, obtenerUsuarioActualMock } = vi.hoisted(() => ({
+  cerrarSesionMock: vi.fn(),
+  obtenerUsuarioActualMock: vi.fn(),
+}))
+
+vi.mock('@/core/services/auth', () => ({
+  obtenerUsuarioActual: obtenerUsuarioActualMock,
+}))
 
 vi.mock('@/features/auth/composables/useLogin', () => ({
   useLogin: () => ({
@@ -21,16 +28,27 @@ describe('PerfilView', () => {
     setActivePinia(createPinia())
     localStorage.clear()
     cerrarSesionMock.mockReset()
+    obtenerUsuarioActualMock.mockReset()
+    obtenerUsuarioActualMock.mockResolvedValue({
+      usuario: 'agustin',
+      rol: 'admin',
+      totp_enabled: false,
+    })
   })
 
   it('muestra usuario y rol de la sesión', () => {
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin', totp_enabled: false })
     const wrapper = mount(PerfilView)
     expect(wrapper.text()).toContain('agustin')
     expect(wrapper.text()).toContain('admin')
   })
 
   it('muestra "—" cuando el rol es null', () => {
+    obtenerUsuarioActualMock.mockResolvedValue({
+      usuario: 'operador',
+      rol: null,
+      totp_enabled: false,
+    })
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(PerfilView)
     expect(wrapper.text()).toContain('—')
