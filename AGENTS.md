@@ -26,3 +26,12 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 - **Autenticación:** login real contra `datamaq-telemetry` (`POST /api/auth/login`, JWT HS256, vigencia 480 min). La sesión viaja en la cookie HttpOnly `datamaq_token` emitida por el backend (el navegador la adjunta automáticamente); la SPA nunca lee ni almacena el token, nunca firma tokens y solo mantiene `{usuario, expiraEnMs}` en memoria. El cierre de sesión llama `POST /api/auth/logout`. Contrato: `docs/contratos-api.md`. Las guardas de token del backend (`get_usuario_actual`) están activas; las mejoras se coordinan vía `docs/delegaciones-backend.md`.
 - **WS `data`:** el subtópico `inst` publica el `LecturaInstantaneaDTO` normalizado (mismo contrato que REST) y se valida directo con `LecturaInstantaneaSchema` en `parsearMensajeInst` (`core/services/websocket.ts`). El normalizador legacy (`normalizarLecturaInstantanea`, arreglo `f` y raíz `root-n`) queda **solo como fallback** para backends anteriores u otros productores crudos.
 - **Analítica de Calidad y Dimensionamiento (Thin Client / Backend SSOT):** Todo cálculo electrotécnico pesado (bancos de capacitores $Q_c$, penalizaciones en pesos y desbalances normativos) se procesa en el backend (`datamaq-telemetry`) y la SPA consume el bloque `AnaliticaCalidadEnergiaDTO`. Contrato: `docs/contratos-api.md`.
+
+## Perímetro de Sesión y Prohibición Estricta de Hot-Patching
+
+1. **Aislamiento de Repositorio:** El agente solo tiene autorización para leer y escribir dentro del árbol del repositorio activo (`app-datamaq`). Queda terminantemente prohibido modificar repositorios paralelos (ej. `datamaq-telemetry`) durante sesiones de frontend.
+2. **VPS de Solo Lectura (Diagnóstico):** El VPS remoto es entorno de ejecución y producción. Queda **estrictamente prohibido modificar código en el VPS** (prohibido usar `vps-patch`, `sed`, scripts de escritura o hacer `git commit` directamente en el servidor). El acceso al VPS es exclusivamente para inspección de solo lectura (`journalctl`, `systemctl status`, `SELECT` en base de datos o verificación de red).
+3. **Protocolo de Delegación Backend:** Si se detecta un faltante en la API o en la base de datos, el agente debe:
+   - Implementar resiliencia en el cliente (ej. valores `default` en schemas Zod).
+   - Generar un informe Markdown para el equipo backend o actualizar `docs/delegaciones-backend.md`.
+   - **Nunca** intentar implementar o parchar el backend directamente en el servidor.
