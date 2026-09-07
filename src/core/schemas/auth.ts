@@ -22,11 +22,28 @@ export const LoginResponseSchema = z.object({
 
 export const RolUsuarioSchema = z.enum(['superadmin', 'admin', 'operador', 'invitado'])
 
-export const MeResponseSchema = z.object({
-  usuario: z.string().min(1),
-  rol: RolUsuarioSchema,
-  totp_enabled: z.boolean().default(false),
-})
+export const MeResponseSchema = z.preprocess(
+  (val: unknown) => {
+    if (val && typeof val === 'object') {
+      const v = val as Record<string, unknown>
+      return {
+        ...v,
+        usuario: v.usuario ?? v.username,
+        rol: v.rol ?? v.role,
+      }
+    }
+    return val
+  },
+  z.object({
+    usuario: z.string().min(1),
+    rol: RolUsuarioSchema,
+    totp_enabled: z.boolean().default(false),
+    id: z.number().optional(),
+    nombre: z.string().nullable().optional(),
+    apellido: z.string().nullable().optional(),
+    organization_id: z.number().nullable().optional(),
+  }),
+)
 
 export const Verificar2FARequestSchema = z.object({
   mfa_token: z.string().min(1),

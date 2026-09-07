@@ -31,6 +31,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/disponibilidad',
+      name: 'disponibilidad',
+      component: () => import('@/app/views/DisponibilidadPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/cargas',
       name: 'cargas',
       component: () => import('@/app/views/CargasPage.vue'),

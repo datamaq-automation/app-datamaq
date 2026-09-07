@@ -6,6 +6,7 @@ import {
   formatearDuracion,
   formatearHoraAlerta,
   formatearTipoAlerta,
+  obtenerAccionRecomendada,
   obtenerFase,
 } from '@/features/telemetria/dominio/alerta'
 import { alertaValida } from '../../fixtures'
@@ -30,8 +31,11 @@ describe('features/telemetria/dominio/alerta', () => {
   })
 
   describe('obtenerFase', () => {
-    it('usa el campo fase explícito si está presente', () => {
+    it('usa el campo fase explícito si está presente y normaliza L1/L2/L3 a R/S/T', () => {
       expect(obtenerFase({ ...alertaValida, fase: 'T' })).toBe('T')
+      expect(obtenerFase({ ...alertaValida, fase: 'L1' })).toBe('R')
+      expect(obtenerFase({ ...alertaValida, fase: 'L2' })).toBe('S')
+      expect(obtenerFase({ ...alertaValida, fase: 'L3' })).toBe('T')
     })
 
     it('infiere la fase desde el tipo_alerta o el mensaje cuando no hay campo fase', () => {
@@ -39,17 +43,50 @@ describe('features/telemetria/dominio/alerta', () => {
       expect(obtenerFase({ ...alertaValida, mensaje: 'Sobretensión en fase s' })).toBe('S')
       expect(obtenerFase({ ...alertaValida, tipo_alerta: 'corriente_t' })).toBe('T')
       expect(obtenerFase({ ...alertaValida, mensaje: 'Falla en el neutro' })).toBe('N')
+      expect(obtenerFase({ ...alertaValida, tipo_alerta: 'cruce_ti_fase_l1' })).toBe('R')
     })
 
-    it('infiere 3F para tipos trifásicos consolidados', () => {
+    it('infiere 3F para tipos trifásicos consolidados y nuevas alertas de red', () => {
       expect(obtenerFase({ ...alertaValida, tipo_alerta: 'factor_potencia' })).toBe('3F')
       expect(obtenerFase({ ...alertaValida, tipo_alerta: 'desbalance_vur' })).toBe('3F')
+      expect(obtenerFase({ ...alertaValida, tipo_alerta: 'secuencia_fases_inversa' })).toBe('3F')
+      expect(obtenerFase({ ...alertaValida, tipo_alerta: 'sobrecompensacion_reactiva' })).toBe('3F')
     })
 
     it('devuelve null cuando no puede inferir ninguna fase', () => {
       expect(
         obtenerFase({ ...alertaValida, tipo_alerta: 'temperatura', mensaje: 'Alerta genérica' }),
       ).toBe(null)
+    })
+  })
+
+  describe('obtenerAccionRecomendada', () => {
+    it('recomienda acciones para alertas de diagnóstico eléctrico crítico o advertencia', () => {
+      expect(obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'CRUCE_TI_FASE' })).toContain(
+        'Verificar orientación física del sensor TI',
+      )
+
+      expect(
+        obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'DESBALANCE_CORRIENTE_CRITICAL' }),
+      ).toContain('Desbalance crítico (>40%)')
+
+      expect(
+        obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'DESBALANCE_CORRIENTE' }),
+      ).toContain('Desbalance moderado (>25%)')
+
+      expect(
+        obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'SECUENCIA_FASES_INVERSA' }),
+      ).toContain('Secuencia angular inversa')
+
+      expect(
+        obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'SOBRECOMPENSACION_REACTIVA' }),
+      ).toContain('FP capacitivo')
+    })
+
+    it('devuelve null si el tipo de alerta no tiene acción recomendada predefinida', () => {
+      expect(
+        obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'VOLTAJE_FUERA_DE_RANGO' }),
+      ).toBeNull()
     })
   })
 

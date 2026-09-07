@@ -272,6 +272,25 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       rol: 'superadmin',
       totp_enabled: true,
     })
+    expect(
+      MeResponseSchema.parse({
+        id: 1,
+        username: 'contacto@datamaq.com.ar',
+        role: 'admin',
+        nombre: 'Agustín',
+        apellido: 'González',
+        organization_id: 1,
+        totp_enabled: true,
+      }),
+    ).toEqual({
+      id: 1,
+      usuario: 'contacto@datamaq.com.ar',
+      rol: 'admin',
+      nombre: 'Agustín',
+      apellido: 'González',
+      organization_id: 1,
+      totp_enabled: true,
+    })
     expect(() => MeResponseSchema.parse({ usuario: 'operador', rol: 'root' })).toThrow()
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })

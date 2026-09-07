@@ -9,7 +9,7 @@ export const AlertaSchema = z.object({
   esta_resuelta: z.boolean(),
   disparada_en: z.string(),
   resuelta_en: z.string().nullable(),
-  fase: z.enum(['R', 'S', 'T', 'N', '3F', 'TOTAL']).nullable().optional(),
+  fase: z.enum(['R', 'S', 'T', 'N', '3F', 'TOTAL', 'L1', 'L2', 'L3']).nullable().optional(),
   valor_medido: z.number().nullable().optional(),
   valor_umbral: z.number().nullable().optional(),
   unidad: z.string().nullable().optional(),

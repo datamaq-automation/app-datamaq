@@ -11,20 +11,57 @@ export function esAdvertencia(severidad: string): boolean {
 }
 
 export function obtenerFase(alerta: Alerta): FaseAlerta | null {
-  if (alerta.fase) return alerta.fase
+  if (alerta.fase) {
+    const f = alerta.fase.toUpperCase()
+    if (f === 'L1') return 'R'
+    if (f === 'L2') return 'S'
+    if (f === 'L3') return 'T'
+    if (f === 'R' || f === 'S' || f === 'T' || f === 'N' || f === '3F' || f === 'TOTAL') {
+      return f as FaseAlerta
+    }
+  }
   const tipo = alerta.tipo_alerta.toLowerCase()
   const msg = alerta.mensaje.toLowerCase()
-  if (tipo.includes('_r') || msg.includes('fase r')) return 'R'
-  if (tipo.includes('_s') || msg.includes('fase s')) return 'S'
-  if (tipo.includes('_t') || msg.includes('fase t')) return 'T'
-  if (tipo.includes('_n') || msg.includes('neutro')) return 'N'
+
+  if (/(?:^|[_ ])(r|l1)(?:[_ ]|$)/.test(tipo) || msg.includes('fase r') || msg.includes('fase l1'))
+    return 'R'
+  if (/(?:^|[_ ])(s|l2)(?:[_ ]|$)/.test(tipo) || msg.includes('fase s') || msg.includes('fase l2'))
+    return 'S'
+  if (/(?:^|[_ ])(t|l3)(?:[_ ]|$)/.test(tipo) || msg.includes('fase t') || msg.includes('fase l3'))
+    return 'T'
+  if (/(?:^|[_ ])n(?:[_ ]|$)/.test(tipo) || msg.includes('neutro')) return 'N'
+
   if (
     tipo.includes('desbalance') ||
     tipo.includes('factor_potencia') ||
     tipo.includes('trifas') ||
-    tipo.includes('total')
-  )
+    tipo.includes('total') ||
+    tipo.includes('secuencia_fases') ||
+    tipo.includes('sobrecompensacion')
+  ) {
     return '3F'
+  }
+
+  return null
+}
+
+export function obtenerAccionRecomendada(alerta: Alerta): string | null {
+  const tipo = alerta.tipo_alerta.toUpperCase()
+  if (tipo.includes('CRUCE_TI_FASE')) {
+    return 'Verificar orientación física del sensor TI en la fase señalada.'
+  }
+  if (tipo === 'DESBALANCE_CORRIENTE_CRITICAL') {
+    return 'Desbalance crítico (>40%): riesgo de disparo o sobrecalentamiento del neutro.'
+  }
+  if (tipo === 'DESBALANCE_CORRIENTE') {
+    return 'Desbalance moderado (>25%): revisar distribución de cargas entre fases.'
+  }
+  if (tipo.includes('SECUENCIA_FASES_INVERSA')) {
+    return 'Secuencia angular inversa (CBA): advertencia de riesgo de rotación inversa en motores trifásicos.'
+  }
+  if (tipo.includes('SOBRECOMPENSACION_REACTIVA')) {
+    return 'FP capacitivo: posible banco de capacitores sobrecompensando en vacío.'
+  }
   return null
 }
 
