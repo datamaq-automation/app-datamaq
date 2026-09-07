@@ -1,9 +1,16 @@
 import { AlertaSchema } from '@/core/schemas/alerta'
 import {
+  Activar2FARequestSchema,
+  Desactivar2FARequestSchema,
   LoginRequestSchema,
   LoginResponseSchema,
   MeResponseSchema,
+  Operacion2FAResponseSchema,
+  RestablecerContrasenaRequestSchema,
   RolUsuarioSchema,
+  Setup2FAResponseSchema,
+  SolicitarRecuperacionRequestSchema,
+  Verificar2FARequestSchema,
 } from '@/core/schemas/auth'
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { PlanSchema, VisibilidadPlanSchema } from '@/core/schemas/plan'
@@ -149,12 +156,95 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => LoginRequestSchema.parse({ usuario: '', contrasena: 'x' })).toThrow()
   })
 
-  it('LoginResponseSchema exige token no vacío', () => {
-    expect(LoginResponseSchema.parse({ token: 'abc', expira_en: '2026-08-17T13:00:00Z' })).toEqual({
+  it('LoginResponseSchema valida respuesta directa o reto 2FA', () => {
+    const resDirecta = LoginResponseSchema.parse({
       token: 'abc',
       expira_en: '2026-08-17T13:00:00Z',
     })
+    expect(resDirecta.token).toBe('abc')
+    expect(resDirecta.require_2fa).toBeFalsy()
+
+    const res2FA = LoginResponseSchema.parse({
+      require_2fa: true,
+      mfa_token: 'mfa-temp-123',
+    })
+    expect(res2FA.require_2fa).toBe(true)
+    expect(res2FA.mfa_token).toBe('mfa-temp-123')
+
     expect(() => LoginResponseSchema.parse({ token: '', expira_en: 'x' })).toThrow()
+  })
+
+  it('Verificar2FARequestSchema valida mfa_token y codigo', () => {
+    expect(
+      Verificar2FARequestSchema.parse({
+        mfa_token: 'token-abc',
+        codigo: '123456',
+      }),
+    ).toEqual({
+      mfa_token: 'token-abc',
+      codigo: '123456',
+    })
+    expect(() => Verificar2FARequestSchema.parse({ mfa_token: '', codigo: '' })).toThrow()
+  })
+
+  it('Setup2FAResponseSchema valida uri, secret, qr_svg y backup_codes', () => {
+    const datos = {
+      secret: 'JBSWY3DPEHPK3PXP',
+      uri: 'otpauth://totp/DataMaq:user?secret=JBSWY3DPEHPK3PXP',
+      qr_svg: '<svg>...</svg>',
+      backup_codes: ['code-1', 'code-2'],
+    }
+    expect(Setup2FAResponseSchema.parse(datos)).toEqual(datos)
+    expect(() => Setup2FAResponseSchema.parse({ secret: '' })).toThrow()
+  })
+
+  it('Activar2FARequestSchema y Desactivar2FARequestSchema validan entradas requeridas', () => {
+    expect(
+      Activar2FARequestSchema.parse({
+        secret: 'sec',
+        codigo: '123456',
+        backup_codes: ['code-1'],
+      }),
+    ).toEqual({
+      secret: 'sec',
+      codigo: '123456',
+      backup_codes: ['code-1'],
+    })
+
+    expect(
+      Desactivar2FARequestSchema.parse({
+        contrasena: 'pass123',
+        codigo: '123456',
+      }),
+    ).toEqual({
+      contrasena: 'pass123',
+      codigo: '123456',
+    })
+
+    expect(Operacion2FAResponseSchema.parse({})).toEqual({
+      exito: true,
+      mensaje: 'Operación exitosa',
+    })
+  })
+
+  it('SolicitarRecuperacionRequestSchema y RestablecerContrasenaRequestSchema validan entradas', () => {
+    expect(
+      SolicitarRecuperacionRequestSchema.parse({
+        usuario: 'user@datamaq.com.ar',
+      }),
+    ).toEqual({
+      usuario: 'user@datamaq.com.ar',
+    })
+
+    expect(
+      RestablecerContrasenaRequestSchema.parse({
+        token: 'token-recup',
+        nueva_contrasena: 'NuevaClave123!',
+      }),
+    ).toEqual({
+      token: 'token-recup',
+      nueva_contrasena: 'NuevaClave123!',
+    })
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {

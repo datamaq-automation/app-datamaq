@@ -39,7 +39,37 @@ describe('PerfilView', () => {
   it('llama a cerrarSesion al pulsar Salir', async () => {
     useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
     const wrapper = mount(PerfilView)
-    await wrapper.find('button').trigger('click')
+    const botonSalir = wrapper.findAll('button').find((b) => b.text().includes('Salir'))
+    expect(botonSalir).toBeTruthy()
+    await botonSalir?.trigger('click')
     expect(cerrarSesionMock).toHaveBeenCalled()
+  })
+
+  it('renderiza sección de 2FA y permite abrir el modal de configuración', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    const wrapper = mount(PerfilView)
+
+    expect(wrapper.text()).toContain('Autenticador TOTP')
+    expect(wrapper.text()).toContain('Desactivado')
+
+    const btnConfigurar = wrapper.find('[data-test="btn-configurar-2fa"]')
+    expect(btnConfigurar.exists()).toBe(true)
+
+    await btnConfigurar.trigger('click')
+    expect(wrapper.findComponent({ name: 'ModalSetup2FA' }).props('abierto')).toBe(true)
+
+    // Simular evento activado
+    await wrapper.findComponent({ name: 'ModalSetup2FA' }).vm.$emit('activado')
+    expect(wrapper.text()).toContain('Habilitado')
+
+    // Ahora el botón debe ser Desactivar 2FA
+    const btnDesactivar = wrapper.findAll('button').find((b) => b.text().includes('Desactivar 2FA'))
+    expect(btnDesactivar).toBeTruthy()
+    await btnDesactivar?.trigger('click')
+    expect(wrapper.findComponent({ name: 'ModalDesactivar2FA' }).props('abierto')).toBe(true)
+
+    // Simular evento desactivado
+    await wrapper.findComponent({ name: 'ModalDesactivar2FA' }).vm.$emit('desactivado')
+    expect(wrapper.text()).toContain('Desactivado')
   })
 })

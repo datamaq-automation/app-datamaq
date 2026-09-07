@@ -13,6 +13,12 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
     {
+      path: '/restablecer-contrasena',
+      name: 'restablecer-contrasena',
+      component: () => import('@/features/auth/views/RestablecerContrasenaView.vue'),
+      meta: { requiresAuth: false },
+    },
+    {
       path: '/',
       name: 'dashboard',
       component: () => import('@/features/telemetria/views/DashboardView.vue'),

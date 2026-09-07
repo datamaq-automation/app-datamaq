@@ -7,6 +7,9 @@ import {
   entrarComoInvitado as entrarComoInvitadoService,
   login,
   logout,
+  restablecerContrasena as restablecerContrasenaService,
+  solicitarRecuperacionContrasena as solicitarRecuperacionContrasenaService,
+  verificar2FA as verificar2FAService,
 } from '@/core/services/auth'
 import type { LoginRequest } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
@@ -46,6 +49,12 @@ export function useLogin() {
     try {
       const validas = LoginRequestSchema.parse(credenciales)
       const respuesta = await login(validas)
+      if (respuesta.require_2fa || respuesta.requiere_2fa) {
+        const mfaToken = respuesta.mfa_token ?? respuesta.pre_auth_token ?? ''
+        auth.setMfaPendiente(validas.usuario, mfaToken)
+        logInfo('auth:login:requiere_2fa', { usuario: validas.usuario })
+        return false
+      }
       auth.iniciarSesion(validas.usuario, respuesta)
       logInfo('auth:login:ok', { usuario: validas.usuario })
       await router.push('/')
@@ -53,6 +62,59 @@ export function useLogin() {
     } catch (e) {
       error.value = mensajeDeError(e)
       logError('auth:login:fallo', metadatosDeError(e))
+      return false
+    } finally {
+      cargando.value = false
+    }
+  }
+
+  async function verificarCodigo2FA(codigo: string): Promise<boolean> {
+    if (!auth.mfaPendiente) return false
+    cargando.value = true
+    error.value = null
+    try {
+      const respuesta = await verificar2FAService({
+        mfa_token: auth.mfaPendiente.mfaToken,
+        codigo,
+      })
+      auth.iniciarSesion(auth.mfaPendiente.usuario, respuesta)
+      logInfo('auth:2fa:ok', { usuario: auth.usuario })
+      await router.push('/')
+      return true
+    } catch (e) {
+      error.value =
+        e instanceof ApiError && e.status === 401
+          ? 'Código 2FA o de respaldo inválido'
+          : mensajeDeError(e)
+      logError('auth:2fa:fallo', metadatosDeError(e))
+      return false
+    } finally {
+      cargando.value = false
+    }
+  }
+
+  async function solicitarRecuperacion(usuario: string): Promise<string | null> {
+    cargando.value = true
+    error.value = null
+    try {
+      const res = await solicitarRecuperacionContrasenaService({ usuario })
+      return res.mensaje
+    } catch (e) {
+      error.value = mensajeDeError(e)
+      return null
+    } finally {
+      cargando.value = false
+    }
+  }
+
+  async function restablecerClave(token: string, nuevaContrasena: string): Promise<boolean> {
+    cargando.value = true
+    error.value = null
+    try {
+      await restablecerContrasenaService({ token, nueva_contrasena: nuevaContrasena })
+      return true
+    } catch (e) {
+      error.value = mensajeDeError(e)
       return false
     } finally {
       cargando.value = false
@@ -88,5 +150,14 @@ export function useLogin() {
     await router.push('/login')
   }
 
-  return { cargando, error, iniciarSesion, entrarComoInvitado, cerrarSesion }
+  return {
+    cargando,
+    error,
+    iniciarSesion,
+    verificarCodigo2FA,
+    solicitarRecuperacion,
+    restablecerClave,
+    entrarComoInvitado,
+    cerrarSesion,
+  }
 }

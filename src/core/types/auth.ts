@@ -1,9 +1,25 @@
 import type { z } from 'zod'
-
-import type { LoginRequestSchema, LoginResponseSchema } from '@/core/schemas/auth'
+import type {
+  Activar2FARequestSchema,
+  Desactivar2FARequestSchema,
+  LoginRequestSchema,
+  LoginResponseSchema,
+  Operacion2FAResponseSchema,
+  RestablecerContrasenaRequestSchema,
+  Setup2FAResponseSchema,
+  SolicitarRecuperacionRequestSchema,
+  Verificar2FARequestSchema,
+} from '@/core/schemas/auth'
 
 export type LoginRequest = z.infer<typeof LoginRequestSchema>
 export type LoginResponse = z.infer<typeof LoginResponseSchema>
+export type Verificar2FARequest = z.infer<typeof Verificar2FARequestSchema>
+export type Setup2FAResponse = z.infer<typeof Setup2FAResponseSchema>
+export type Activar2FARequest = z.infer<typeof Activar2FARequestSchema>
+export type Desactivar2FARequest = z.infer<typeof Desactivar2FARequestSchema>
+export type Operacion2FAResponse = z.infer<typeof Operacion2FAResponseSchema>
+export type SolicitarRecuperacionRequest = z.infer<typeof SolicitarRecuperacionRequestSchema>
+export type RestablecerContrasenaRequest = z.infer<typeof RestablecerContrasenaRequestSchema>
 
 /** Roles de usuario emitidos por datamaq-telemetry (claim `rol` del JWT). */
 export type RolUsuario = 'superadmin' | 'admin' | 'operador' | 'invitado'

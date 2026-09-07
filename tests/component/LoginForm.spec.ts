@@ -1,9 +1,20 @@
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { estado, iniciarSesionMock, entrarComoInvitadoMock } = vi.hoisted(() => ({
+import { useAuthStore } from '@/features/auth/stores/authStore'
+
+const {
+  estado,
+  iniciarSesionMock,
+  verificarCodigo2FAMock,
+  solicitarRecuperacionMock,
+  entrarComoInvitadoMock,
+} = vi.hoisted(() => ({
   estado: { cargando: false, error: null as string | null },
   iniciarSesionMock: vi.fn(),
+  verificarCodigo2FAMock: vi.fn(),
+  solicitarRecuperacionMock: vi.fn(),
   entrarComoInvitadoMock: vi.fn(),
 }))
 
@@ -12,6 +23,8 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
     cargando: estado.cargando,
     error: estado.error,
     iniciarSesion: iniciarSesionMock,
+    verificarCodigo2FA: verificarCodigo2FAMock,
+    solicitarRecuperacion: solicitarRecuperacionMock,
     entrarComoInvitado: entrarComoInvitadoMock,
     cerrarSesion: vi.fn(),
   }),
@@ -21,9 +34,12 @@ import LoginForm from '@/features/auth/components/LoginForm.vue'
 
 describe('features/auth/components/LoginForm', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     estado.error = null
     estado.cargando = false
     iniciarSesionMock.mockReset()
+    verificarCodigo2FAMock.mockReset()
+    solicitarRecuperacionMock.mockReset()
     entrarComoInvitadoMock.mockReset()
   })
 
@@ -51,8 +67,9 @@ describe('features/auth/components/LoginForm', () => {
   it('muestra texto de carga y deshabilita el botón', () => {
     estado.cargando = true
     const wrapper = mount(LoginForm)
-    expect(wrapper.find('button').text()).toContain('Ingresando')
-    expect(wrapper.find('button').attributes('disabled')).toBeDefined()
+    const botonSubmit = wrapper.find('button[type="submit"]')
+    expect(botonSubmit.text()).toContain('Ingresando')
+    expect(botonSubmit.attributes('disabled')).toBeDefined()
   })
 
   it('renderiza botón de invitado y lo invoca al pulsarlo', async () => {
@@ -63,5 +80,32 @@ describe('features/auth/components/LoginForm', () => {
     expect(botonInvitado).toBeTruthy()
     await botonInvitado?.trigger('click')
     expect(entrarComoInvitadoMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('renderiza paso de 2FA cuando el store tiene mfaPendiente activo', async () => {
+    const auth = useAuthStore()
+    auth.setMfaPendiente('operador@datamaq.com.ar', 'token-mfa-123')
+
+    const wrapper = mount(LoginForm)
+
+    expect(wrapper.text()).toContain('Verificación de dos factores')
+    expect(wrapper.find('#codigo2fa').exists()).toBe(true)
+
+    await wrapper.find('#codigo2fa').setValue('123456')
+    expect(verificarCodigo2FAMock).toHaveBeenCalledWith('123456')
+  })
+
+  it('permite abrir y cerrar el modal de recuperación de contraseña', async () => {
+    const wrapper = mount(LoginForm)
+    const btnOlvido = wrapper.find('button.text-dm-primary')
+    expect(btnOlvido.exists()).toBe(true)
+
+    await btnOlvido.trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Recuperar contraseña')
+
+    const btnCancelar = wrapper.findAll('button').find((b) => b.text().includes('Cancelar'))
+    await btnCancelar?.trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
   })
 })

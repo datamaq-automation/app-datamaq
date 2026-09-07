@@ -104,4 +104,21 @@ describe('features/auth/stores/authStore', () => {
     expect(store.esSuperAdmin).toBe(false)
     expect(store.esInvitado).toBe(true)
   })
+
+  it('gestiona el flujo de mfaPendiente y cancelacion', () => {
+    const store = useAuthStore()
+    expect(store.requiere2FA).toBe(false)
+    expect(store.mfaPendiente).toBeNull()
+
+    store.setMfaPendiente('contacto@datamaq.com.ar', 'mfa-jwt-token')
+    expect(store.requiere2FA).toBe(true)
+    expect(store.mfaPendiente).toEqual({
+      usuario: 'contacto@datamaq.com.ar',
+      mfaToken: 'mfa-jwt-token',
+    })
+
+    store.cancelarMfa()
+    expect(store.requiere2FA).toBe(false)
+    expect(store.mfaPendiente).toBeNull()
+  })
 })

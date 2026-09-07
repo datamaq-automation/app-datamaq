@@ -5,11 +5,22 @@ import { ApiError } from '@/core/http/client'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
-const { loginMock, logoutMock, invitadoMock, pushMock } = vi.hoisted(() => ({
+const {
+  loginMock,
+  logoutMock,
+  invitadoMock,
+  pushMock,
+  verificar2FAMock,
+  solicitarRecuperacionMock,
+  restablecerContrasenaMock,
+} = vi.hoisted(() => ({
   loginMock: vi.fn(),
   logoutMock: vi.fn(),
   invitadoMock: vi.fn(),
   pushMock: vi.fn(),
+  verificar2FAMock: vi.fn(),
+  solicitarRecuperacionMock: vi.fn(),
+  restablecerContrasenaMock: vi.fn(),
 }))
 
 vi.mock('vue-router', () => ({
@@ -20,6 +31,9 @@ vi.mock('@/core/services/auth', () => ({
   login: loginMock,
   logout: logoutMock,
   entrarComoInvitado: invitadoMock,
+  verificar2FA: verificar2FAMock,
+  solicitarRecuperacionContrasena: solicitarRecuperacionMock,
+  restablecerContrasena: restablecerContrasenaMock,
 }))
 
 describe('features/auth/composables/useLogin', () => {
@@ -30,6 +44,9 @@ describe('features/auth/composables/useLogin', () => {
     logoutMock.mockReset()
     invitadoMock.mockReset()
     pushMock.mockReset()
+    verificar2FAMock.mockReset()
+    solicitarRecuperacionMock.mockReset()
+    restablecerContrasenaMock.mockReset()
   })
 
   it('inicia sesión con el servicio y navega al dashboard', async () => {
@@ -237,5 +254,67 @@ describe('features/auth/composables/useLogin', () => {
       expect.objectContaining({ status: 401 }),
     )
     infoSpy.mockRestore()
+  })
+
+  it('si login requiere 2FA, fija mfaPendiente y no navega al dashboard', async () => {
+    loginMock.mockResolvedValue({
+      require_2fa: true,
+      mfa_token: 'mfa-temp-token',
+    })
+    const { iniciarSesion } = useLogin()
+
+    const ok = await iniciarSesion({ usuario: 'contacto@datamaq.com.ar', contrasena: 'secreto' })
+
+    expect(ok).toBe(false)
+    expect(useAuthStore().requiere2FA).toBe(true)
+    expect(useAuthStore().mfaPendiente).toEqual({
+      usuario: 'contacto@datamaq.com.ar',
+      mfaToken: 'mfa-temp-token',
+    })
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('verificarCodigo2FA completa el inicio de sesión y navega al dashboard', async () => {
+    verificar2FAMock.mockResolvedValue({ token: 'jwt-final', expira_en: '2099-01-01T00:00:00Z' })
+    const store = useAuthStore()
+    store.setMfaPendiente('contacto@datamaq.com.ar', 'mfa-temp-token')
+
+    const { verificarCodigo2FA } = useLogin()
+    const ok = await verificarCodigo2FA('123456')
+
+    expect(ok).toBe(true)
+    expect(verificar2FAMock).toHaveBeenCalledWith({
+      mfa_token: 'mfa-temp-token',
+      codigo: '123456',
+    })
+    expect(store.estaAutenticado).toBe(true)
+    expect(store.requiere2FA).toBe(false)
+    expect(pushMock).toHaveBeenCalledWith('/')
+  })
+
+  it('solicitarRecuperacion llama al servicio y retorna el mensaje', async () => {
+    solicitarRecuperacionMock.mockResolvedValue({
+      exito: true,
+      mensaje: 'Correo de recuperación enviado',
+    })
+    const { solicitarRecuperacion } = useLogin()
+
+    const msg = await solicitarRecuperacion('contacto@datamaq.com.ar')
+    expect(msg).toBe('Correo de recuperación enviado')
+    expect(solicitarRecuperacionMock).toHaveBeenCalledWith({
+      usuario: 'contacto@datamaq.com.ar',
+    })
+  })
+
+  it('restablecerClave envía token y clave nueva al servicio', async () => {
+    restablecerContrasenaMock.mockResolvedValue({ exito: true, mensaje: 'Clave restablecida' })
+    const { restablecerClave } = useLogin()
+
+    const ok = await restablecerClave('jwt-token-reset', 'NuevaClaveSegura2026!')
+    expect(ok).toBe(true)
+    expect(restablecerContrasenaMock).toHaveBeenCalledWith({
+      token: 'jwt-token-reset',
+      nueva_contrasena: 'NuevaClaveSegura2026!',
+    })
   })
 })

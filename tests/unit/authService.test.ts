@@ -1,7 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, httpClient } from '@/core/http/client'
-import { entrarComoInvitado, login, logout, obtenerUsuarioActual } from '@/core/services/auth'
+import {
+  activar2FA,
+  desactivar2FA,
+  entrarComoInvitado,
+  login,
+  logout,
+  obtenerUsuarioActual,
+  restablecerContrasena,
+  setup2FA,
+  solicitarRecuperacionContrasena,
+  verificar2FA,
+} from '@/core/services/auth'
 
 vi.mock('@/core/http/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/core/http/client')>()
@@ -129,5 +140,86 @@ describe('core/services/auth', () => {
   it('entrarComoInvitado propaga ApiError 429', async () => {
     postMock.mockRejectedValue(new ApiError('Demasiados intentos, reintentá más tarde', 429))
     await expect(entrarComoInvitado()).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('verificar2FA llama al endpoint con el código y token efímero', async () => {
+    postMock.mockResolvedValue({
+      data: { token: 'jwt-final', expira_en: '2026-08-17T13:00:00Z' },
+    } as never)
+
+    const res = await verificar2FA({ mfa_token: 'token-mfa', codigo: '123456' })
+    expect(res).toEqual({ token: 'jwt-final', expira_en: '2026-08-17T13:00:00Z' })
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/2fa/verificar', {
+      mfa_token: 'token-mfa',
+      codigo: '123456',
+    })
+  })
+
+  it('setup2FA obtiene secreto, uri y códigos de respaldo', async () => {
+    const mockSetup = {
+      secret: 'JBSWY3DPEHPK3PXP',
+      uri: 'otpauth://totp/DataMaq:user@datamaq.com.ar?secret=JBSWY3DPEHPK3PXP',
+      qr_svg: '<svg></svg>',
+      backup_codes: ['A1B2-C3D4'],
+    }
+    postMock.mockResolvedValue({ data: mockSetup } as never)
+
+    const res = await setup2FA()
+    expect(res).toEqual(mockSetup)
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/2fa/setup')
+  })
+
+  it('activar2FA envía código y códigos de respaldo', async () => {
+    postMock.mockResolvedValue({ data: { exito: true, mensaje: 'OK' } } as never)
+
+    const res = await activar2FA({
+      secret: 'JBSWY3DPEHPK3PXP',
+      codigo: '123456',
+      backup_codes: ['A1B2-C3D4'],
+    })
+    expect(res.exito).toBe(true)
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/2fa/activar', {
+      secret: 'JBSWY3DPEHPK3PXP',
+      codigo: '123456',
+      backup_codes: ['A1B2-C3D4'],
+    })
+  })
+
+  it('desactivar2FA envía contraseña y código actual', async () => {
+    postMock.mockResolvedValue({ data: { exito: true, mensaje: 'Desactivado' } } as never)
+
+    const res = await desactivar2FA({
+      contrasena: 'clave123',
+      codigo: '654321',
+    })
+    expect(res.exito).toBe(true)
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/2fa/desactivar', {
+      contrasena: 'clave123',
+      codigo: '654321',
+    })
+  })
+
+  it('solicitarRecuperacionContrasena envía el correo del usuario', async () => {
+    postMock.mockResolvedValue({ data: { exito: true, mensaje: 'Enviado' } } as never)
+
+    const res = await solicitarRecuperacionContrasena({ usuario: 'user@datamaq.com.ar' })
+    expect(res.exito).toBe(true)
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/recuperar-contrasena', {
+      usuario: 'user@datamaq.com.ar',
+    })
+  })
+
+  it('restablecerContrasena envía el token y la nueva contraseña', async () => {
+    postMock.mockResolvedValue({ data: { exito: true, mensaje: 'Restablecida' } } as never)
+
+    const res = await restablecerContrasena({
+      token: 'jwt-recuperacion',
+      nueva_contrasena: 'NuevaClaveSegura2026!',
+    })
+    expect(res.exito).toBe(true)
+    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/restablecer-contrasena', {
+      token: 'jwt-recuperacion',
+      nueva_contrasena: 'NuevaClaveSegura2026!',
+    })
   })
 })
