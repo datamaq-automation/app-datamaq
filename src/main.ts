@@ -13,6 +13,8 @@ async function arrancar(): Promise<void> {
   const pinia = createPinia()
 
   app.use(pinia)
+  await restaurarSesion(pinia)
+
   app.use(router)
 
   window.addEventListener('auth:unauthorized', () => {
@@ -21,7 +23,7 @@ async function arrancar(): Promise<void> {
     void router.push('/login')
   })
 
-  await restaurarSesion(pinia)
+  await router.isReady()
   app.mount('#app')
 }
 
