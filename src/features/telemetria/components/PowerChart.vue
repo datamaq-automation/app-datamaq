@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import { nivelesLinealesY, redondearMaximoLimpio } from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { useBrushZoom } from '@/shared/charts/useBrushZoom'
 import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
@@ -35,10 +36,12 @@ watch(
   () => props.rangoHoras,
   (nuevo) => {
     rangoActivo.value = nuevo
+    restablecerZoom()
   },
 )
 
 function seleccionarRango(horas: number): void {
+  restablecerZoom()
   logInfo('power_chart:seleccion_rango', {
     rangoAnterior: rangoActivo.value,
     nuevoRango: horas,
@@ -77,13 +80,29 @@ const lecturasOrdenadas = computed(() =>
   [...props.lecturas].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en)),
 )
 
+const {
+  rectanguloSeleccion,
+  rangoZoom,
+  enSeleccionZoom,
+  iniciarArrastre,
+  moverArrastre,
+  finalizarArrastre,
+  cancelarArrastre,
+  restablecerZoom,
+} = useBrushZoom(layout, (svgX) => resolverTimestamp(svgX))
+
 // Dominio temporal real usado para posicionar todo en el eje X.
-// Siempre anclado a la ventana activa (rangoActivo en horas): tMax es la lectura más
-// reciente y tMin = tMax - ventana, de modo que la escala refleja el rango seleccionado
-// aunque el medidor haya estado apagado o no haya datos en parte de la ventana.
+// Siempre anclado a la ventana activa (rangoActivo en horas) o al subrango de zoom:
+// tMax es la lectura más reciente y tMin = tMax - ventana.
 const dominioTemporal = computed(() => {
   const lista = lecturasOrdenadas.value
   if (lista.length === 0) return { tMin: 0, tMax: 0 }
+  if (rangoZoom.value) {
+    return {
+      tMin: rangoZoom.value.inicioMs,
+      tMax: rangoZoom.value.finMs,
+    }
+  }
   const tMax = new Date(lista[lista.length - 1]!.registrado_en).getTime()
   const ventanaMs = rangoActivo.value * 3_600_000
 
@@ -93,6 +112,13 @@ const dominioTemporal = computed(() => {
   }
 })
 
+function resolverTimestamp(svgX: number): number {
+  const { tMin, tMax } = dominioTemporal.value
+  if (tMax <= tMin) return tMin
+  const proporcion = (svgX - PADDING_LEFT) / PLOT_WIDTH
+  return tMin + proporcion * (tMax - tMin)
+}
+
 function escalarX(timestampMs: number): number {
   const { tMin, tMax } = dominioTemporal.value
   if (tMax <= tMin) return PADDING_LEFT + PLOT_WIDTH / 2
@@ -100,11 +126,20 @@ function escalarX(timestampMs: number): number {
 }
 
 // Lecturas dentro del dominio visible: si hay datos fuera de ventana en memoria,
-// solo se dibujan e interactúan las que caen dentro de tMin.
+// solo se dibujan e interactúan las que caen dentro del dominio temporal activo.
 const lecturasVisibles = computed(() => {
   const lista = lecturasOrdenadas.value
   if (lista.length === 0) return []
-  const { tMin } = dominioTemporal.value
+  const { tMin, tMax } = dominioTemporal.value
+  if (rangoZoom.value) {
+    const dentro = lista.filter((l) => {
+      const ts = new Date(l.registrado_en).getTime()
+      return ts >= tMin && ts <= tMax
+    })
+    return dentro.length > 0
+      ? dentro
+      : lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
+  }
   return lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
 })
 
@@ -264,32 +299,75 @@ const puntosSVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_s.net_ac
 const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_active_power_W))
 
 // Manejo de interacción de cursor / hover para tooltip
-const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafico(
-  layout,
-  (mouseX: number) => {
-    const n = lecturasVisibles.value.length
-    if (n === 0) return null
-    if (n === 1) return 0
+const {
+  indiceHover,
+  alMoverMouse: alMoverMouseHover,
+  alMoverTouch: alMoverTouchHover,
+  alSalirMouse: alSalirMouseHover,
+} = useHoverGrafico(layout, (mouseX: number) => {
+  const n = lecturasVisibles.value.length
+  if (n === 0) return null
+  if (n === 1) return 0
 
-    const { tMin, tMax } = dominioTemporal.value
-    if (tMax <= tMin) return 0
+  const { tMin, tMax } = dominioTemporal.value
+  if (tMax <= tMin) return 0
 
-    const ratio = (mouseX - PADDING_LEFT) / PLOT_WIDTH
-    const objetivoMs = tMin + ratio * (tMax - tMin)
+  const ratio = (mouseX - PADDING_LEFT) / PLOT_WIDTH
+  const objetivoMs = tMin + ratio * (tMax - tMin)
 
-    let mejorIdx = 0
-    let mejorDiff = Infinity
-    for (let i = 0; i < n; i++) {
-      const ts = new Date(lecturasVisibles.value[i]!.registrado_en).getTime()
-      const diff = Math.abs(ts - objetivoMs)
-      if (diff < mejorDiff) {
-        mejorDiff = diff
-        mejorIdx = i
-      }
+  let mejorIdx = 0
+  let mejorDiff = Infinity
+  for (let i = 0; i < n; i++) {
+    const ts = new Date(lecturasVisibles.value[i]!.registrado_en).getTime()
+    const diff = Math.abs(ts - objetivoMs)
+    if (diff < mejorDiff) {
+      mejorDiff = diff
+      mejorIdx = i
     }
-    return mejorIdx
-  },
-)
+  }
+  return mejorIdx
+})
+
+function alPresionarMouse(evento: MouseEvent): void {
+  iniciarArrastre(evento.clientX, evento.currentTarget || evento.target)
+}
+
+function alMoverMouse(evento: MouseEvent): void {
+  moverArrastre(evento.clientX, evento.currentTarget || evento.target)
+  if (!enSeleccionZoom.value) {
+    alMoverMouseHover(evento)
+  }
+}
+
+function alSoltarMouse(): void {
+  finalizarArrastre()
+}
+
+function alIniciarTouch(evento: TouchEvent): void {
+  const touch = evento.touches[0]
+  if (touch) {
+    iniciarArrastre(touch.clientX, evento.currentTarget || evento.target)
+  }
+  alMoverTouchHover(evento)
+}
+
+function alMoverTouch(evento: TouchEvent): void {
+  const touch = evento.touches[0]
+  if (touch) {
+    moverArrastre(touch.clientX, evento.currentTarget || evento.target)
+  }
+  alMoverTouchHover(evento)
+}
+
+function alFinalizarTouch(): void {
+  finalizarArrastre()
+  alSalirMouseHover()
+}
+
+function alSalirMouse(): void {
+  cancelarArrastre()
+  alSalirMouseHover()
+}
 
 const lecturaActiva = computed(() => {
   if (indiceHover.value === null || !lecturasVisibles.value[indiceHover.value]) return null
@@ -418,11 +496,13 @@ const posicionVivoX = computed(() =>
         class="h-full w-full select-none touch-pan-y"
         role="img"
         aria-label="Gráfico interactivo de potencia trifásica"
+        @mousedown="alPresionarMouse"
         @mousemove="alMoverMouse"
+        @mouseup="alSoltarMouse"
         @mouseleave="alSalirMouse"
-        @touchstart.passive="alMoverTouch"
+        @touchstart.passive="alIniciarTouch"
         @touchmove.passive="alMoverTouch"
-        @touchend="alSalirMouse"
+        @touchend="alFinalizarTouch"
       >
         <!-- Grilla cartesiana horizontal y etiquetas del eje Y -->
         <!-- Grilla cartesiana horizontal y etiquetas del eje Y -->
@@ -550,9 +630,42 @@ const posicionVivoX = computed(() =>
           />
         </g>
 
+        <!-- Rectángulo indicador de selección por arrastre (Brush Selection) -->
+        <rect
+          v-if="rectanguloSeleccion"
+          data-test="brush-selection-rect"
+          :x="rectanguloSeleccion.x"
+          :y="rectanguloSeleccion.y"
+          :width="rectanguloSeleccion.width"
+          :height="rectanguloSeleccion.height"
+          fill="rgba(59, 130, 246, 0.2)"
+          stroke="#3b82f6"
+          stroke-width="1.5"
+          stroke-dasharray="4 2"
+          class="pointer-events-none"
+        />
+
         <!-- Mensaje de estado sin datos -->
         <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
       </svg>
+
+      <!-- Botón para restablecer el zoom aplicado por arrastre -->
+      <button
+        v-if="rangoZoom"
+        type="button"
+        data-test="btn-reset-zoom"
+        class="absolute top-2 right-2 z-20 inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-neutral-900/90 px-2.5 py-1 text-xs font-medium text-primary shadow-md backdrop-blur transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation hover:bg-neutral-800"
+        @click="restablecerZoom"
+      >
+        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+          <path
+            fill-rule="evenodd"
+            d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <span>Restablecer Zoom</span>
+      </button>
 
       <!-- Tooltip interactivo flotante estilo Google Charts -->
       <TooltipGrafico

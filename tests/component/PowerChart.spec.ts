@@ -468,4 +468,149 @@ describe('features/telemetria/components/PowerChart', () => {
     // Con dominio anclado a 24h, la única lectura está en tMax (extremo derecho: 580).
     expect(Number(marca.attributes('x'))).toBeCloseTo(580, 0)
   })
+
+  describe('Zoom y selección por arrastre (Brush Selection)', () => {
+    const lecturas = [
+      {
+        ...lecturaInstantanea,
+        id: 1,
+        registrado_en: '2026-08-22T10:00:00Z',
+        potencia_activa_total_W: 1000,
+      },
+      {
+        ...lecturaInstantanea,
+        id: 2,
+        registrado_en: '2026-08-22T10:30:00Z',
+        potencia_activa_total_W: 2500,
+      },
+      {
+        ...lecturaInstantanea,
+        id: 3,
+        registrado_en: '2026-08-22T11:00:00Z',
+        potencia_activa_total_W: 1500,
+      },
+      {
+        ...lecturaInstantanea,
+        id: 4,
+        registrado_en: '2026-08-22T11:30:00Z',
+        potencia_activa_total_W: 3000,
+      },
+      {
+        ...lecturaInstantanea,
+        id: 5,
+        registrado_en: '2026-08-22T12:00:00Z',
+        potencia_activa_total_W: 2000,
+      },
+    ]
+
+    function mockSvgRect(svg: { element: { getBoundingClientRect: () => unknown } }) {
+      svg.element.getBoundingClientRect = () => ({
+        left: 0,
+        top: 0,
+        width: 600,
+        height: 260,
+        right: 600,
+        bottom: 260,
+        x: 0,
+        y: 0,
+        toJSON: () => {},
+      })
+    }
+
+    it('no renderiza el rectángulo de selección ni el botón de restablecer zoom por defecto', () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas, rangoHoras: 2 },
+      })
+      expect(wrapper.find('[data-test="brush-selection-rect"]').exists()).toBe(false)
+      expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(false)
+    })
+
+    it('muestra el rectángulo de selección mientras se arrastra con touch', async () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas, rangoHoras: 2 },
+      })
+      const svg = wrapper.find('svg')
+      mockSvgRect(svg)
+
+      await svg.trigger('touchstart', {
+        touches: [{ clientX: 100, clientY: 50 }],
+      })
+      await svg.trigger('touchmove', {
+        touches: [{ clientX: 250, clientY: 50 }],
+      })
+
+      const rect = wrapper.find('[data-test="brush-selection-rect"]')
+      expect(rect.exists()).toBe(true)
+      expect(Number(rect.attributes('x'))).toBe(100)
+      expect(Number(rect.attributes('width'))).toBe(150)
+    })
+
+    it('aplica el zoom al soltar el arrastre y muestra el botón de restablecer zoom', async () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas, rangoHoras: 2 },
+      })
+      const svg = wrapper.find('svg')
+      mockSvgRect(svg)
+
+      // Arrastre desde X=150 a X=400
+      await svg.trigger('touchstart', {
+        touches: [{ clientX: 150, clientY: 50 }],
+      })
+      await svg.trigger('touchmove', {
+        touches: [{ clientX: 400, clientY: 50 }],
+      })
+      await svg.trigger('touchend')
+
+      // Debe haberse ocultado el rect de selección y mostrarse el botón de reset zoom
+      expect(wrapper.find('[data-test="brush-selection-rect"]').exists()).toBe(false)
+      const btnReset = wrapper.find('[data-test="btn-reset-zoom"]')
+      expect(btnReset.exists()).toBe(true)
+      expect(btnReset.text()).toContain('Restablecer Zoom')
+    })
+
+    it('restablece el zoom al presionar el botón de restablecer', async () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas, rangoHoras: 2 },
+      })
+      const svg = wrapper.find('svg')
+      mockSvgRect(svg)
+
+      await svg.trigger('touchstart', {
+        touches: [{ clientX: 150, clientY: 50 }],
+      })
+      await svg.trigger('touchmove', {
+        touches: [{ clientX: 400, clientY: 50 }],
+      })
+      await svg.trigger('touchend')
+
+      const btnReset = wrapper.find('[data-test="btn-reset-zoom"]')
+      expect(btnReset.exists()).toBe(true)
+
+      await btnReset.trigger('click')
+      expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(false)
+    })
+
+    it('restablece el zoom al cambiar de rango temporal (ej. 24h)', async () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas, rangoHoras: 2 },
+      })
+      const svg = wrapper.find('svg')
+      mockSvgRect(svg)
+
+      await svg.trigger('touchstart', {
+        touches: [{ clientX: 150, clientY: 50 }],
+      })
+      await svg.trigger('touchmove', {
+        touches: [{ clientX: 400, clientY: 50 }],
+      })
+      await svg.trigger('touchend')
+
+      expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(true)
+
+      const btn24h = wrapper.find('[data-test="rango-24h"]')
+      await btn24h.trigger('click')
+
+      expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(false)
+    })
+  })
 })
