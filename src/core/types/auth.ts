@@ -30,6 +30,8 @@ export interface SesionUsuario {
   rol: RolUsuario | null
   expiraEnMs: number | null
   totpHabilitado?: boolean
+  organizationId?: number | string | null
+  organizacionNombre?: string | null
 }
 
 /** Respuesta de `GET /api/auth/me` (D-01). */
@@ -37,6 +39,11 @@ export interface MeResponse {
   usuario: string
   rol: RolUsuario
   totp_enabled?: boolean
+  id?: number
+  nombre?: string | null
+  apellido?: string | null
+  organization_id?: number | string | null
+  organizacion_nombre?: string | null
 }
 
 /** Indica si la sesión ya venció. `expiraEnMs: null` representa sesión restaurada sin marca local. */

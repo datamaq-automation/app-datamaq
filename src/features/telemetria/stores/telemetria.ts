@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
 
+import type { DiagnosticoFasorial } from '@/core/schemas/diagnosticoFasorial'
 import {
   listarEnergiasAgregadas,
   listarInstantaneas,
+  obtenerDiagnosticoFasorial,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
 import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
@@ -46,6 +48,9 @@ export const useTelemetriaStore = defineStore('telemetria', {
     errorInstantaneas: null as string | null,
     errorHistograma: null as string | null,
     errorEnergias: null as string | null,
+    diagnosticoFasorial: null as DiagnosticoFasorial | null,
+    cargandoDiagnosticoFasorial: false,
+    errorDiagnosticoFasorial: null as string | null,
     ventanaHorasActiva: HORAS_HISTORICO_DEFAULT as number,
   }),
   getters: {
@@ -191,6 +196,19 @@ export const useTelemetriaStore = defineStore('telemetria', {
 
     fijarEstadoConexion(estado: EstadoConexion): void {
       useConexionStore().fijarEstadoConexion(estado)
+    },
+
+    async cargarDiagnosticoFasorial(deviceId: string): Promise<void> {
+      this.cargandoDiagnosticoFasorial = true
+      this.errorDiagnosticoFasorial = null
+      try {
+        this.diagnosticoFasorial = await obtenerDiagnosticoFasorial(deviceId)
+      } catch (err) {
+        this.errorDiagnosticoFasorial =
+          err instanceof Error ? err.message : 'Error al cargar diagnóstico fasorial'
+      } finally {
+        this.cargandoDiagnosticoFasorial = false
+      }
     },
   },
 })

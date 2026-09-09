@@ -26,11 +26,21 @@ export const MeResponseSchema = z.preprocess(
   (val: unknown) => {
     if (val && typeof val === 'object') {
       const v = val as Record<string, unknown>
-      return {
+      const res: Record<string, unknown> = {
         ...v,
         usuario: v.usuario ?? v.username,
         rol: v.rol ?? v.role,
       }
+      const orgId = v.organization_id ?? v.org
+      if (orgId !== undefined) {
+        res.organization_id =
+          typeof orgId === 'string' && !isNaN(Number(orgId)) ? Number(orgId) : orgId
+      }
+      const orgNombre = v.organizacion_nombre ?? v.org_nombre ?? v.organizacion
+      if (orgNombre !== undefined) {
+        res.organizacion_nombre = orgNombre
+      }
+      return res
     }
     return val
   },
@@ -41,7 +51,8 @@ export const MeResponseSchema = z.preprocess(
     id: z.number().optional(),
     nombre: z.string().nullable().optional(),
     apellido: z.string().nullable().optional(),
-    organization_id: z.number().nullable().optional(),
+    organization_id: z.union([z.number(), z.string()]).nullable().optional(),
+    organizacion_nombre: z.string().nullable().optional(),
   }),
 )
 

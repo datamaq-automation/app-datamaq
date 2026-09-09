@@ -24,6 +24,15 @@ export const useAuthStore = defineStore('auth', {
     esSuperAdmin: (state): boolean => state.sesion?.rol === 'superadmin',
     esInvitado: (state): boolean => state.sesion?.rol === 'invitado',
     totpHabilitado: (state): boolean => Boolean(state.sesion?.totpHabilitado),
+    organizationId: (state): number | string | null => state.sesion?.organizationId ?? null,
+    organizacionNombre: (state): string | null => state.sesion?.organizacionNombre ?? null,
+    contextoOrganizacion: (state): string | null => {
+      if (state.sesion?.organizacionNombre) return state.sesion.organizacionNombre
+      if (state.sesion?.organizationId !== undefined && state.sesion?.organizationId !== null) {
+        return `Organización #${state.sesion.organizationId}`
+      }
+      return null
+    },
   },
   actions: {
     iniciarSesion(usuario: string, respuesta: LoginResponse): void {
@@ -67,6 +76,8 @@ export const useAuthStore = defineStore('auth', {
         rol: me.rol,
         expiraEnMs: null,
         totpHabilitado: me.totp_enabled ?? false,
+        organizationId: me.organization_id ?? null,
+        organizacionNombre: me.organizacion_nombre ?? null,
       }
     },
   },

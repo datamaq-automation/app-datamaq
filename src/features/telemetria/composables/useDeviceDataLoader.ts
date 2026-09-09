@@ -25,6 +25,7 @@ export function useDeviceDataLoader() {
       telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva),
       telemetria.cargarInstantaneasHistograma(deviceId),
       telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
+      telemetria.cargarDiagnosticoFasorial(deviceId),
       alertas.cargar(deviceId),
     ])
   }

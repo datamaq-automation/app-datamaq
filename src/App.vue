@@ -107,6 +107,23 @@ const mostrarCabecera = computed(() => {
           </RouterLink>
         </nav>
         <div class="flex items-center gap-2">
+          <!-- Contexto de Organización / Multi-Tenancy (Claim org) -->
+          <span
+            v-if="auth.contextoOrganizacion"
+            data-test="badge-organizacion"
+            class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary"
+            :title="`Organización: ${auth.contextoOrganizacion}`"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span>{{ auth.contextoOrganizacion }}</span>
+          </span>
+
           <!-- Switch de Tema Dual (Claro IRAM / Oscuro SCADA) -->
           <button
             data-test="boton-tema"
@@ -215,6 +232,21 @@ const mostrarCabecera = computed(() => {
           data-test="panel-menu-movil"
           class="absolute top-full inset-x-0 z-50 border-b border-dm-text-0/10 bg-dm-bg-0/98 px-4 py-4 shadow-2xl backdrop-blur-xl md:hidden"
         >
+          <div
+            v-if="auth.contextoOrganizacion"
+            data-test="badge-organizacion-movil"
+            class="mb-3 flex items-center gap-2 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-3 py-2 text-xs font-semibold text-dm-primary"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span>{{ auth.contextoOrganizacion }}</span>
+          </div>
+
           <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
             <RouterLink
               v-for="enlace in enlacesNav"

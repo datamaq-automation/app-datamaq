@@ -26,6 +26,7 @@ const {
       instantaneasHistograma: [] as unknown[],
       energias: [] as unknown[],
       energiasAgregadas: [] as unknown[],
+      diagnosticoFasorial: null as unknown,
       error: null as string | null,
       cargarInstantaneas: vi.fn(),
       cargarEnergiasAgregadas: vi.fn(),
@@ -298,5 +299,47 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(contenedor.exists()).toBe(true)
     expect(contenedor.classes()).toContain('lg:col-span-3')
     expect(wrapper.html()).toContain('Distribución de consumo (potencia activa, últimos 7 días)')
+  })
+
+  it('renderiza la card de diagnostico fasorial cuando hay diagnostico disponible', () => {
+    estado.telemetria.diagnosticoFasorial = {
+      dispositivo_id: 'dev-1',
+      secuencia_fases: 'DIRECTA',
+      rotacion_correcta: true,
+      fases: {
+        R: {
+          tension_v: 220,
+          corriente_a: 5,
+          potencia_activa_w: 1000,
+          potencia_reactiva_var: 0,
+          factor_potencia: 1,
+          angulo_fasorial_grados: 0,
+          tc_invertido_180: false,
+        },
+        S: {
+          tension_v: 220,
+          corriente_a: 5,
+          potencia_activa_w: 1000,
+          potencia_reactiva_var: 0,
+          factor_potencia: 1,
+          angulo_fasorial_grados: -120,
+          tc_invertido_180: false,
+        },
+        T: {
+          tension_v: 220,
+          corriente_a: 5,
+          potencia_activa_w: 1000,
+          potencia_reactiva_var: 0,
+          factor_potencia: 1,
+          angulo_fasorial_grados: 120,
+          tc_invertido_180: false,
+        },
+      },
+      alertas_fasoriales: [],
+    }
+    const wrapper = shallowMount(DashboardView)
+    const contenedor = wrapper.find('[data-test="contenedor-diagnostico-fasorial"]')
+    expect(contenedor.exists()).toBe(true)
+    expect(contenedor.classes()).toContain('lg:col-span-3')
   })
 })

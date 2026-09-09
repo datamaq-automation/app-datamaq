@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import BannerPenalizacionReactiva from '@/features/telemetria/components/BannerPenalizacionReactiva.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
+import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
@@ -264,6 +265,15 @@ async function resolverAlerta(id: number): Promise<void> {
         <BaseCard titulo="Distribución de consumo (potencia activa, últimos 7 días)">
           <PowerHistogramChart :lecturas="telemetria.instantaneasHistograma" />
         </BaseCard>
+      </div>
+
+      <!-- 8. Diagnóstico Fasorial y Rotación de Fases -->
+      <div
+        v-if="telemetria.diagnosticoFasorial"
+        data-test="contenedor-diagnostico-fasorial"
+        class="order-8 lg:order-8 lg:col-span-3"
+      >
+        <DiagramaFasorial :diagnostico="telemetria.diagnosticoFasorial" />
       </div>
     </div>
 

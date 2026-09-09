@@ -1,5 +1,9 @@
 import { httpClient } from '@/core/http/client'
 import { AlertaSchema } from '@/core/schemas/alerta'
+import {
+  DiagnosticoFasorialSchema,
+  type DiagnosticoFasorial,
+} from '@/core/schemas/diagnosticoFasorial'
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlantaSchema } from '@/core/schemas/planta'
@@ -110,4 +114,9 @@ export async function actualizarDispositivo(
 ): Promise<Dispositivo> {
   const { data } = await httpClient.patch<unknown>(`/api/v1/dispositivos/${deviceId}`, cambios)
   return parsearSeguro(DispositivoSchema, data, 'dispositivo/actualizar')
+}
+
+export async function obtenerDiagnosticoFasorial(deviceId: string): Promise<DiagnosticoFasorial> {
+  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/fases-diagnostico/${deviceId}`)
+  return parsearSeguro(DiagnosticoFasorialSchema, data, 'telemetria/fases-diagnostico')
 }

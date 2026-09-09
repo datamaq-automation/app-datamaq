@@ -197,4 +197,19 @@ describe('App', () => {
     await backdrop.trigger('click')
     expect(wrapper.find('[data-test="panel-menu-movil"]').exists()).toBe(false)
   })
+
+  it('muestra el badge de organizacion cuando el usuario tiene contexto de organizacion', () => {
+    const auth = useAuthStore()
+    auth.restaurarSesion({
+      usuario: 'operador_durax',
+      rol: 'operador',
+      totp_enabled: false,
+      organization_id: 10,
+      organizacion_nombre: 'Vajillas Durax S.A.',
+    })
+    const wrapper = mount(App, { global: { stubs } })
+    const badge = wrapper.find('[data-test="badge-organizacion"]')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('Vajillas Durax S.A.')
+  })
 })
