@@ -10,6 +10,7 @@ const auth = useAuthStore()
 const usuario = ref('')
 const contrasena = ref('')
 const codigo2fa = ref('')
+const mostrarContrasena = ref(false)
 
 const mostrarRecuperar = ref(false)
 const usuarioRecuperar = ref('')
@@ -148,15 +149,25 @@ async function entrarInvitado(): Promise<void> {
             ¿Olvidaste tu contraseña?
           </button>
         </div>
-        <input
-          id="contrasena"
-          v-model="contrasena"
-          name="contrasena"
-          type="password"
-          required
-          autocomplete="current-password"
-          class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-1.5 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-        />
+        <div class="relative">
+          <input
+            id="contrasena"
+            v-model="contrasena"
+            name="contrasena"
+            :type="mostrarContrasena ? 'text' : 'password'"
+            required
+            autocomplete="current-password"
+            class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-1.5 pr-10 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+          />
+          <button
+            type="button"
+            class="absolute inset-y-0 right-2 flex items-center text-xs text-dm-text-muted hover:text-dm-text-0"
+            :aria-label="mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            @click="mostrarContrasena = !mostrarContrasena"
+          >
+            {{ mostrarContrasena ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
       </div>
 
       <p v-if="error" role="alert" class="text-sm text-dm-danger">
