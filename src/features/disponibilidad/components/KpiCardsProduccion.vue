@@ -24,7 +24,10 @@ const eficienciaClase = computed(() => claseIndicador(props.eficienciaPorcentaje
 </script>
 
 <template>
-  <div data-test="kpi-cards-produccion" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+  <div
+    data-test="kpi-cards-produccion"
+    class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+  >
     <!-- Bolsas Totales -->
     <div class="flex flex-col rounded-xl border border-dm-text-0/10 bg-dm-surface-0/60 p-3.5">
       <div class="flex items-center justify-between text-xs text-dm-text-muted">

@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PuntoProduccionHora } from '@/core/types/produccion'
-import { marcasEquiespaciadas, nivelesLinealesY, redondearMaximoLimpio } from '@/shared/charts/escalas'
+import {
+  marcasEquiespaciadas,
+  nivelesLinealesY,
+  redondearMaximoLimpio,
+} from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
 import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
@@ -90,13 +94,16 @@ const polylinesPorSerie = computed(() =>
   })),
 )
 
-const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafico(layout, (svgX) => {
-  const n = props.serieHoraria.length
-  if (n === 0) return null
-  const slotWidth = layout.plotWidth / Math.max(n - 1, 1)
-  const idx = Math.round((svgX - layout.paddingLeft) / slotWidth)
-  return Math.max(0, Math.min(idx, n - 1))
-})
+const { indiceHover, alMoverMouse, alMoverTouch, alSalirMouse } = useHoverGrafico(
+  layout,
+  (svgX) => {
+    const n = props.serieHoraria.length
+    if (n === 0) return null
+    const slotWidth = layout.plotWidth / Math.max(n - 1, 1)
+    const idx = Math.round((svgX - layout.paddingLeft) / slotWidth)
+    return Math.max(0, Math.min(idx, n - 1))
+  },
+)
 
 const puntoActivo = computed(() => {
   if (indiceHover.value === null) return null
@@ -190,9 +197,10 @@ const puntoActivo = computed(() => {
       <TooltipGrafico
         :visible="!!puntoActivo"
         :estilo-posicion="{
-          left: `${Math.min(Math.max((((puntoActivo?.x ?? 0) / ANCHO) * 100), 5), 95)}%`,
+          left: `${Math.min(Math.max(((puntoActivo?.x ?? 0) / ANCHO) * 100, 5), 95)}%`,
           top: '10px',
-          transform: (puntoActivo?.x ?? 0) > ANCHO * 0.65 ? 'translateX(-105%)' : 'translateX(10px)',
+          transform:
+            (puntoActivo?.x ?? 0) > ANCHO * 0.65 ? 'translateX(-105%)' : 'translateX(10px)',
         }"
       >
         <template v-if="puntoActivo">
