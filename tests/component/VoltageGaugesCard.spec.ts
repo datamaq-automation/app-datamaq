@@ -158,4 +158,18 @@ describe('VoltageGaugesCard', () => {
     expect(svgR.find('[data-test="arco-optimo"]').exists()).toBe(true)
     expect(svgR.find('[data-test="arco-sobretension"]').exists()).toBe(true)
   })
+
+  it('renderiza únicamente la Fase R y oculta S, T y desbalance en modo monofásico (fasesConTi="R")', () => {
+    const wrapper = mount(VoltageGaugesCard, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R',
+      },
+    })
+
+    expect(wrapper.find('[data-test="gauge-r"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="gauge-s"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="gauge-t"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="desbalance-voltaje"]').exists()).toBe(false)
+  })
 })

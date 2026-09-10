@@ -10,9 +10,15 @@ import { UMBRAL_ENRE_MAX, UMBRAL_ENRE_MIN } from '@/features/telemetria/dominio/
 import GaugeFase from '@/features/telemetria/components/GaugeFase.vue'
 import { formatearTension } from '@/shared/utils/format'
 
-const props = defineProps<{
-  instantanea: LecturaInstantanea | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    instantanea: LecturaInstantanea | null
+    fasesConTi?: string
+  }>(),
+  {
+    fasesConTi: 'R,S,T',
+  },
+)
 
 // Escala simétrica centrada en 220 V (180 V a 260 V)
 const MIN_V = 180
@@ -29,12 +35,7 @@ function voltajeAAngulo(voltaje: number | null): number {
   return START_ANGLE + ratio * TOTAL_SWEEP
 }
 
-function polarToCartesian(
-  cx: number,
-  cy: number,
-  r: number,
-  angleInDegrees: number,
-): { x: number; y: number } {
+function polarToCartesian(cx: number, cy: number, r: number, angleInDegrees: number) {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0
   return {
     x: cx + r * Math.cos(angleInRadians),
@@ -42,20 +43,13 @@ function polarToCartesian(
   }
 }
 
-function describeArc(
-  cx: number,
-  cy: number,
-  r: number,
-  startAngle: number,
-  endAngle: number,
-): string {
+function describeArc(cx: number, cy: number, r: number, startAngle: number, endAngle: number) {
   const start = polarToCartesian(cx, cy, r, endAngle)
   const end = polarToCartesian(cx, cy, r, startAngle)
   const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1'
-  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
+  return ['M', start.x, start.y, 'A', r, r, 0, largeArcFlag, 0, end.x, end.y].join(' ')
 }
 
-// Arcos con degradé y zonas normativas ENRE (180..260 V)
 const arcFondo = describeArc(100, 100, 78, voltajeAAngulo(MIN_V), voltajeAAngulo(MAX_V))
 const arcSubtension = describeArc(
   100,
@@ -94,6 +88,17 @@ const gradSobretensionCoords = {
   y2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V)).y.toFixed(2),
 }
 
+const fasesInstaladas = computed(() => {
+  if (!props.fasesConTi) return ['R', 'S', 'T']
+  const lista = props.fasesConTi
+    .toUpperCase()
+    .split(',')
+    .map((f) => f.trim())
+  return lista.length > 0 ? lista : ['R', 'S', 'T']
+})
+
+const esMonofasico = computed(() => fasesInstaladas.value.length === 1)
+
 // Marcas de escala principales simétricas (cada 20 V)
 const marcasPrincipales = [180, 200, 220, 240, 260].map((v) => {
   const angulo = voltajeAAngulo(v)
@@ -116,9 +121,10 @@ const fases = computed(() => {
   const s = props.instantanea?.fase_s?.voltage_V ?? null
   const t = props.instantanea?.fase_t?.voltage_V ?? null
 
-  return [
+  const todas = [
     {
       id: 'r',
+      faseKey: 'R',
       nombre: 'Fase R',
       voltaje: r,
       formateado: formatearTension(r),
@@ -127,6 +133,7 @@ const fases = computed(() => {
     },
     {
       id: 's',
+      faseKey: 'S',
       nombre: 'Fase S',
       voltaje: s,
       formateado: formatearTension(s),
@@ -135,6 +142,7 @@ const fases = computed(() => {
     },
     {
       id: 't',
+      faseKey: 'T',
       nombre: 'Fase T',
       voltaje: t,
       formateado: formatearTension(t),
@@ -142,6 +150,8 @@ const fases = computed(() => {
       angulo: voltajeAAngulo(t),
     },
   ]
+
+  return todas.filter((f) => fasesInstaladas.value.includes(f.faseKey))
 })
 
 const promedioTrifasico = computed(() => {
@@ -151,11 +161,16 @@ const promedioTrifasico = computed(() => {
   return suma / valores.length
 })
 
-// VUR calculado por el backend (SSOT). Sin dato del backend no se estima acá: el desbalance
-// medido sobre tensiones parciales o carga despreciable no describe la instalación.
-const desbalanceTrifasico = computed(() => props.instantanea?.desbalance_tension_porcentaje ?? null)
+// VUR calculado por el backend (SSOT). En instalaciones monofásicas no aplica desbalance.
+const desbalanceTrifasico = computed(() => {
+  if (esMonofasico.value) return null
+  return props.instantanea?.desbalance_tension_porcentaje ?? null
+})
 
-const estadoDesbalance = computed(() => clasificarDesbalanceTension(desbalanceTrifasico.value))
+const estadoDesbalance = computed(() => {
+  if (esMonofasico.value) return 'normal'
+  return clasificarDesbalanceTension(desbalanceTrifasico.value)
+})
 </script>
 
 <template>
@@ -193,8 +208,11 @@ const estadoDesbalance = computed(() => clasificarDesbalanceTension(desbalanceTr
       </div>
     </div>
 
-    <!-- 3 Relojes Simétricos Estilo Google Charts Gauge con escalado fluido -->
-    <div class="grid grid-cols-3 gap-2 sm:gap-4">
+    <!-- Relojes estilo Gauge con escalado fluido -->
+    <div
+      class="grid gap-2 sm:gap-4"
+      :class="esMonofasico ? 'grid-cols-1 max-w-xs mx-auto' : 'grid-cols-3'"
+    >
       <GaugeFase
         v-for="fase in fases"
         :id="fase.id"
@@ -214,17 +232,18 @@ const estadoDesbalance = computed(() => clasificarDesbalanceTension(desbalanceTr
       />
     </div>
 
-    <!-- Consolidado Trifásico al pie: Promedio y Desbalance en grid responsivo -->
+    <!-- Consolidado al pie: Promedio y Desbalance en grid responsivo -->
     <div
-      class="mt-4 grid grid-cols-2 divide-x divide-dm-text-0/10 rounded-xl border border-dm-text-0/5 bg-dm-surface-1/30 py-2.5 text-center text-xs"
+      class="mt-4 grid divide-dm-text-0/10 rounded-xl border border-dm-text-0/5 bg-dm-surface-1/30 py-2.5 text-center text-xs"
+      :class="esMonofasico ? 'grid-cols-1' : 'grid-cols-2 divide-x'"
     >
       <div class="px-2">
-        <span class="text-dm-text-muted">Promedio: </span>
+        <span class="text-dm-text-muted">{{ esMonofasico ? 'Tensión Fase: ' : 'Promedio: ' }}</span>
         <strong data-test="voltaje-promedio" class="font-bold text-dm-text-0">
           {{ formatearTension(promedioTrifasico) }}
         </strong>
       </div>
-      <div class="px-2">
+      <div v-if="!esMonofasico" class="px-2">
         <span class="text-dm-text-muted">Desbalance (VUR): </span>
         <strong
           data-test="desbalance-voltaje"

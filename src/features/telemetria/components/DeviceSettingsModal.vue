@@ -236,7 +236,10 @@ function alGuardar(): void {
                 data-test="select-fases-con-ti"
                 class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
               >
-                <option value="R,S,T">R, S, T (3-TI Completo)</option>
+                <option value="R,S,T">R, S, T (Trifásico Completo 3-TI)</option>
+                <option value="R">R (Monofásico - Fase R)</option>
+                <option value="S">S (Monofásico - Fase S)</option>
+                <option value="T">T (Monofásico - Fase T)</option>
                 <option value="S,T">S, T (2-TI Método Aron)</option>
                 <option value="R,T">R, T (2-TI Reducción)</option>
               </select>

@@ -241,7 +241,10 @@ async function resolverAlerta(id: number): Promise<void> {
 
       <!-- 4. Voltímetros trifásicos (En Mobile orden 4, en Desktop orden 3) -->
       <div data-test="contenedor-voltage-gauges" class="order-4 lg:order-3">
-        <VoltageGaugesCard :instantanea="telemetria.ultima?.instantanea ?? null" />
+        <VoltageGaugesCard
+          :instantanea="telemetria.ultima?.instantanea ?? null"
+          :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? undefined"
+        />
       </div>
 
       <!-- 5. Panel de alertas (En Mobile orden 5, en Desktop orden 5) -->
