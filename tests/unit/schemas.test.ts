@@ -248,7 +248,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
-    for (const rol of ['superadmin', 'admin', 'operador', 'invitado']) {
+    for (const rol of ['superadmin', 'admin', 'operador', 'invitado', 'invitado_global']) {
       expect(RolUsuarioSchema.parse(rol)).toBe(rol)
     }
     expect(RolUsuarioSchema.safeParse('root').success).toBe(false)

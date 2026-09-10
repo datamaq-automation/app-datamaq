@@ -103,6 +103,16 @@ describe('features/auth/stores/authStore', () => {
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
     expect(store.esInvitado).toBe(true)
+    expect(store.esInvitadoGlobal).toBe(false)
+    expect(store.esSoloLectura).toBe(true)
+
+    store.restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
+    expect(store.puedeEscribir).toBe(false)
+    expect(store.esAdmin).toBe(false)
+    expect(store.esSuperAdmin).toBe(false)
+    expect(store.esInvitado).toBe(false)
+    expect(store.esInvitadoGlobal).toBe(true)
+    expect(store.esSoloLectura).toBe(true)
   })
 
   it('gestiona el flujo de mfaPendiente y cancelacion', () => {

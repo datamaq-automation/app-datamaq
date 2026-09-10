@@ -20,7 +20,13 @@ export const LoginResponseSchema = z.object({
   pre_auth_token: z.string().nullable().optional(),
 })
 
-export const RolUsuarioSchema = z.enum(['superadmin', 'admin', 'operador', 'invitado'])
+export const RolUsuarioSchema = z.enum([
+  'superadmin',
+  'admin',
+  'operador',
+  'invitado',
+  'invitado_global',
+])
 
 export const MeResponseSchema = z.preprocess(
   (val: unknown) => {

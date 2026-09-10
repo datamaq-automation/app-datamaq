@@ -48,7 +48,7 @@ function seleccionarDispositivo(id: string): void {
     <CargasView
       :device-id="dispositivos.seleccionadoId"
       :puede-escribir="auth.puedeEscribir"
-      :es-invitado="auth.esInvitado"
+      :es-invitado="auth.esSoloLectura"
     />
   </div>
 </template>

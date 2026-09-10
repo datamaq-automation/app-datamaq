@@ -23,6 +23,9 @@ export const useAuthStore = defineStore('auth', {
       ['superadmin', 'admin'].includes(state.sesion.rol),
     esSuperAdmin: (state): boolean => state.sesion?.rol === 'superadmin',
     esInvitado: (state): boolean => state.sesion?.rol === 'invitado',
+    esInvitadoGlobal: (state): boolean => state.sesion?.rol === 'invitado_global',
+    esSoloLectura: (state): boolean =>
+      state.sesion?.rol === 'invitado' || state.sesion?.rol === 'invitado_global',
     totpHabilitado: (state): boolean => Boolean(state.sesion?.totpHabilitado),
     organizationId: (state): number | string | null => state.sesion?.organizationId ?? null,
     organizacionNombre: (state): string | null => state.sesion?.organizacionNombre ?? null,
