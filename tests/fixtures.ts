@@ -1,5 +1,6 @@
 import type { Alerta } from '@/core/types/alerta'
 import type { Dispositivo } from '@/core/types/dispositivo'
+import type { Maquina } from '@/core/types/maquina'
 import type { Plan } from '@/core/types/plan'
 import type { Planta } from '@/core/types/planta'
 import type {
@@ -65,6 +66,18 @@ export const dispositivoValido: Dispositivo = {
   esta_activo: true,
   estado: 'activo',
   visto_por_ultima_vez: null,
+  creado_en: fechaIso,
+  actualizado_en: fechaIso,
+}
+
+export const maquinaValida: Maquina = {
+  id: 'maq-1',
+  dispositivo_id: 'dev-1',
+  nombre: 'Formadora de Bolsas 1',
+  umbral_marcha_w: 350,
+  ventana_persistencia_lecturas: 2,
+  ventana_persistencia_segundos: 60,
+  esta_calibrada: true,
   creado_en: fechaIso,
   actualizado_en: fechaIso,
 }
