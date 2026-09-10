@@ -1,20 +1,20 @@
 name: CD Deploy
 
 # Despliegue del build estático al VPS (rsync de dist/ + nginx).
-# Trigger encadenado: se dispara sólo cuando el workflow "CI" termina con éxito
-# (workflow_run) + manual (workflow_dispatch). Nunca corre en paralelo al CI.
+# GH Actions es sólo CD: la verificación (lint, tipos, formato, arquitectura,
+# cobertura, build) corre en local vía hook pre-push (husky, ver .husky/pre-push
+# y `npm run gauntlet`) antes de que el push llegue al remoto.
+# Trigger: push directo a main + manual (workflow_dispatch).
 # Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
 on:
-  workflow_run:
-    workflows: ['CI']
-    types: [completed]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   build:
     name: Build de producción
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

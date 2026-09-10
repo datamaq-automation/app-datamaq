@@ -1,0 +1,2 @@
+echo "==> Gauntlet local pre-push (lint, tipos, formato, arquitectura, cobertura, build)"
+npm run gauntlet
