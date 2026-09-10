@@ -2,7 +2,8 @@
 
 > **Documento:** `specs/replica-estilo-www.md`
 > **Versión:** `1.1.0`
-> **Estado:** `aprobado`
+> **Estado:** `aprobado` — Superseded parcialmente: el tema dejó de ser dark-only forzado,
+> ver nota en §2.1/§2.2.
 > **Fecha:** `2026-08-18`
 > **Autor:** DataMaq — Agustín Bustos (CEO)
 > **Referencia:** `spec.md` (documento maestro §4.1, §5.5)
@@ -26,7 +27,10 @@ canónica de DataMaq (`#0c092f` / `#ff6a00`) consolidada en `www-datamaq`
 - Tipografía `Inter` vía Google Fonts (`preconnect` + link `display=swap` en `index.html`).
 - Tailwind **sin prefijo** (`tw:` no se usa; las utilities `dm-*` ya son únicas).
 - **Footer mínimo** (marca + tagline + copyright), estilo `c-home-footer`.
-- Tema **dark-only** (`color-scheme: dark`), replicando `www-datamaq`.
+- Tema **dark-only** (`color-scheme: dark`), replicando `www-datamaq`. **Superseded:** más
+  adelante se implementó un toggle claro/oscuro (`src/app/stores/theme.ts`, tipo
+  `'claro' | 'oscuro'`, persistido en `localStorage`) sin una spec dedicada — este ítem ya
+  no refleja el comportamiento actual.
 
 **Fuera de alcance:** footer completo de `www`, dock móvil, cookie banner, WhatsApp FAB,
 páginas de marketing/SEO.
@@ -63,7 +67,7 @@ El "dominio" de esta spec es la paleta y los tokens de diseño. Se definen en
 
 | Regla                                     | Valor                                                                                                                                           |
 | :---------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `:root { color-scheme: dark }`            | Tema oscuro forzado                                                                                                                             |
+| `:root { color-scheme: dark }`            | Tema oscuro forzado — **superseded**, ver nota en §2.1                                                                                          |
 | `body`                                    | `font-family: var(--font-sans)`; `background-color: var(--color-dm-bg-0)`; `color: var(--color-dm-text-0)`; `overflow-x: hidden`                |
 | `:focus-visible`                          | `outline: 3px solid rgba(255,106,0,.95)`; `outline-offset: 4px`                                                                                 |
 | `@media (prefers-reduced-motion: reduce)` | Animaciones/transiciones/scroll ~0ms                                                                                                            |

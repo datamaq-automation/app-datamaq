@@ -1,11 +1,11 @@
-# SPEC — Sesión con rol (`/api/auth/me`) y restauración desacoplada
+# SPEC — Sesión con rol (`/api/v1/auth/me`) y restauración desacoplada
 
 > **Documento:** `specs/auth-sesion-rol.md`
 > **Versión:** `1.0.0`
 > **Estado:** `aprobado`
 > **Fecha:** `2026-08-17`
 > **Autor:** DataMaq — Agustín Bustos (CEO)
-> **Referencia:** `spec.md` §4.2, §5.5; `docs/contrato-auth.md`; `docs/delegacion-backend-auth.md` (D-01)
+> **Referencia:** `spec.md` §4.2, §5.5; ítem D-01 en `docs/delegaciones-backend.md` (los documentos dedicados `docs/contrato-auth.md` y `docs/delegacion-backend-auth.md` nunca se crearon por separado)
 
 ---
 
@@ -17,13 +17,13 @@ restauración de sesión sondea `GET /api/planes` como _probe_ (acoplamiento sem
 nombre de usuario desde `sessionStorage`, lo que puede desincronizarse.
 
 **Objetivo:** modelar el `rol` en la sesión de la SPA, restaurar la sesión mediante el endpoint
-dedicado `GET /api/auth/me` (D-01) y eliminar el probe de `/api/planes` y la persistencia en
+dedicado `GET /api/v1/auth/me` (D-01) y eliminar el probe de `/api/planes` y la persistencia en
 `sessionStorage`.
 
 **Fuera de alcance:** lógica de negocio por rol (Spec 2 invitado, Spec 5 alta administrada),
 pantalla de perfil (Spec 4), UI condicional por rol.
 
-**Dependencia backend:** `D-01 — GET /api/auth/me → 200 {usuario, rol} / 401`. Hasta que el backend
+**Dependencia backend:** `D-01 — GET /api/v1/auth/me → 200 {usuario, rol} / 401`. Hasta que el backend
 lo implemente, el contrato queda tipado y testeado en cliente (unit con mocks); en integración real
 la restauración degrada a sesión anónima (no rompe el login).
 
@@ -68,7 +68,7 @@ export const MeResponseSchema = z.object({
 export async function obtenerUsuarioActual(): Promise<MeResponse>
 ```
 
-- `GET /api/auth/me`, valida con `MeResponseSchema`, propaga `ApiError` (401/≥500) y rechaza rol inválido.
+- `GET /api/v1/auth/me`, valida con `MeResponseSchema`, propaga `ApiError` (401/≥500) y rechaza rol inválido.
 
 ---
 
@@ -105,7 +105,7 @@ export async function restaurarSesion(pinia: Pinia): Promise<void>
 | #   | Tipo | Archivo                              | Escenario (Gherkin)                                                                                                                                                                       |
 | :-- | :--- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | T1  | unit | `tests/unit/schemas.test.ts`         | `RolUsuarioSchema` acepta `admin`/`operador`/`invitado` y rechaza valores inválidos; `MeResponseSchema` acepta `{usuario, rol}` y rechaza `rol` faltante/inválido.                        |
-| T2  | unit | `tests/unit/authService.test.ts`     | `obtenerUsuarioActual()` hace `GET /api/auth/me`, valida `{usuario, rol}` y propaga `ApiError 401`; rechaza `rol` inválido.                                                               |
+| T2  | unit | `tests/unit/authService.test.ts`     | `obtenerUsuarioActual()` hace `GET /api/v1/auth/me`, valida `{usuario, rol}` y propaga `ApiError 401`; rechaza `rol` inválido.                                                               |
 | T3  | unit | `tests/unit/restaurarSesion.test.ts` | Con `/me` exitoso restaura `{usuario, rol}` (autenticado); con `401` queda anónima; no llama a `/api/planes`.                                                                             |
 | T4  | unit | `tests/unit/authStore.test.ts`       | `iniciarSesion` guarda `rol: null` y **no** toca `sessionStorage`; `restaurarSesion(me)` guarda `{usuario, rol}`; `cerrarSesion` limpia sin `sessionStorage`; getter `rol` expone el rol. |
 | T5  | unit | `tests/unit/router.test.ts`          | Ruta con `meta.requiereRol: ['admin']` redirige a `dashboard` para `operador`/rol `null` y permite para `admin`.                                                                          |

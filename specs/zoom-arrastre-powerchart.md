@@ -36,7 +36,7 @@
 
 1. `tests/component/PowerChart.spec.ts`:
    - No muestra el rectángulo de selección ni el botón de reset por defecto.
-   - Al simular arrastre táctil (`touchstart`, `touchmove` con $\Delta X > 15$), renderiza el `<rect data-test="brush-selection-rect">`.
+   - Al simular arrastre táctil (`touchstart`, `touchmove` con $\Delta X \ge 12$), renderiza el `<rect data-test="brush-selection-rect">`.
    - Al completar el arrastre (`touchend`), aplica el zoom, actualiza los puntos SVG y muestra el botón `data-test="btn-reset-zoom"`.
    - Al hacer clic en `data-test="btn-reset-zoom"`, vuelve al dominio original y oculta el botón.
    - Al cambiar el selector de rango horario (ej. botón `2h`), se resetea cualquier zoom activo.

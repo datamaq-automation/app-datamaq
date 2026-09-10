@@ -29,10 +29,14 @@
    - Estructura de tabla de 5 columnas:
      1. **Fase / Conductor** (`R`, `S`, `T`, `N`)
      2. **Tensión** (`V`)
-     3. **Amperaje** (`A`) con badges de estado (`Sin TI`, `Standby`, `Est.`)
+     3. **Amperaje** (`A`) con badges de estado (`Sin TI`, `Standby`, `Est.`) — **superseded:**
+        el badge `Est.` fue removido por `specs/tabla-factor-potencia-fases.md` (spec
+        posterior); en el código actual (`PhaseReadingsTable.vue`) solo existen `Sin TI` y
+        `Standby`.
      4. **Pot. Activa** (`W` / `kW` / `MW`)
      5. **Pot. Reactiva** (`VAR` / `kVAR` / `MVAR`)
-   - Valores para Neutro (`N`): Tensión `—`, Amperaje estimado con badge `Est.`, Pot. Activa `—`, Pot. Reactiva `—`.
+   - Valores para Neutro (`N`): Tensión `—`, Amperaje estimado con badge `Est.` (superseded,
+     ver arriba), Pot. Activa `—`, Pot. Reactiva `—`.
    - Valores para Fase sin TI (ej. fase R en instalación 2-TI "S,T"): Tensión presente, Amperaje `'—'` con badge `Sin TI`, Pot. Activa `'—'`, Pot. Reactiva `'—'`.
    - Data-attributes para pruebas:
      - `data-test="potencia-activa-{R|S|T|N}"`

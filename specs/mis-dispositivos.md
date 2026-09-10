@@ -1,6 +1,6 @@
 # Spec 3 — Mis Dispositivos (catálogo en lectura)
 
-> **Estado:** aprobada por el plan. Ejecución en curso (TDD RED → GREEN → gauntlet).
+> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Dependencias backend:** ninguna nueva. `GET /api/dispositivos` y `GET /api/plantas` ya existen y están protegidos por `get_usuario_actual` (verificado en `datamaq-telemetry/src/infrastructure/fastapi/routes/dispositivos_router.py` y `organizaciones_router.py`).
 
 ## 1. Objetivo y Contexto

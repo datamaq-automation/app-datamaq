@@ -22,7 +22,7 @@
 
 ## 1. Contexto y Objetivos
 
-El backend (`datamaq-telemetry`) introdujo agregación nativa en el endpoint `GET /api/telemetria/energy/{device_id}` mediante los parámetros `granularity=day|month` y `timezone` (default `America/Argentina/Buenos_Aires`).
+El backend (`datamaq-telemetry`) introdujo agregación nativa en el endpoint `GET /api/v1/telemetria/energy/{device_id}` mediante los parámetros `granularity=day|month` y `timezone` (default `America/Argentina/Buenos_Aires`).
 
 La SPA debe migrar de visualizar lecturas crudas a renderizar **consumo real neto (deltas)** agrupados por día o mes:
 
@@ -48,7 +48,7 @@ La SPA debe migrar de visualizar lecturas crudas a renderizar **consumo real net
 ### 2.2 Servicio REST (`core/services/telemetry.ts`)
 
 - Función `listarEnergiasAgregadas(deviceId, granularidad, days?, timezone?)`:
-  - `GET /api/telemetria/energy/{deviceId}` con `params: { granularity: granularidad, timezone, ...(days !== undefined ? { days } : {}) }`.
+  - `GET /api/v1/telemetria/energy/{deviceId}` con `params: { granularity: granularidad, timezone, ...(days !== undefined ? { days } : {}) }`.
   - Parseo con `parsearLista(EnergiaAgregadaSchema, data, 'telemetria/energy/agregada')`.
   - La serie se retorna directamente ya que el backend la entrega en orden ascendente.
 - Se preserva `listarEnergias` para compatibilidad con lecturas crudas (`granularity=raw`).

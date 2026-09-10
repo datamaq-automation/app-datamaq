@@ -1,7 +1,10 @@
 # Especificación Técnica: Métricas OEE de Disponibilidad de Máquinas
 
 **Fecha:** 2026-09-07  
-**Estado:** Aprobado  
+**Estado:** Aprobado — Nota: el alcance de esta spec (solo Disponibilidad/Availability) fue
+extendido por la feature de gestión de Máquinas (CRUD, calibración vía histograma) — ver
+`docs/informe-frontend-backend-maquinas-oee.md`. Performance y Quality del OEE siguen sin
+implementar.  
 **Módulo:** `src/features/disponibilidad/` / `src/core/schemas/disponibilidad.ts`
 
 ---
@@ -103,4 +106,4 @@ export const MetricasOEEFiltroSchema = z.object({
 | T1      | Unit      | `tests/unit/disponibilidad.schema.test.ts`       | Valida payload completo de métricas OEE; tolera MTBF/MTTR nulos cuando no hubo fallas.                  |
 | T2      | Unit      | `tests/unit/disponibilidad.service.test.ts`      | Llama `GET /api/v1/disponibilidad/maquinas/{id}/metricas-oee` con parámetros de query y parsea con Zod. |
 | T3      | Unit      | `tests/unit/disponibilidad.store.test.ts`        | Manejo de estados (cargando, error, datos), selector de días reactivo.                                  |
-| T4      | Component | `tests/unit/components/MetricasOeePanel.test.ts` | Renderizado de Gauge, KPIs y selector de rango de días.                                                 |
+| T4      | Component | `tests/component/MetricasOeePanel.spec.ts` | Renderizado de Gauge, KPIs y selector de rango de días.                                                 |

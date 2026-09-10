@@ -4,7 +4,7 @@
 
 ```
 app/       orquesta: router, stores globales, bootstrap
-features/  módulos de negocio autocontenidos (auth, telemetria)
+features/  módulos de negocio autocontenidos (auth, telemetria, disponibilidad, cargas, unifilar)
 core/      lógica pura: types, schemas Zod, http, services, composables
 shared/    UI reutilizable + utils + config (cero dependencias internas)
 ```

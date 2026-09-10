@@ -16,6 +16,7 @@
 
 1. **Selector de Rango Temporal al Pie de `PowerChart.vue`:**
    - Incorporar una barra de botones compactos (_segmented control_) al pie del componente con las siguientes opciones:
+     - **15 minutos:** valor `0.25`, selectores `data-test="rango-15m"`, etiquetas `"15m"` (mobile) / `"15 min"` (desktop). _(Agregado después de la aprobación original de esta spec — no estaba documentado.)_
      - **2 horas:** valor `2`, selectores `data-test="rango-2h"`, etiquetas `"2h"` (mobile) / `"2 horas"` (desktop).
      - **Día (24 horas):** valor `24`, selectores `data-test="rango-24h"`, etiquetas `"24h"` (mobile) / `"24 horas"` (desktop). (Activo por defecto).
      - **Semana (7 días):** valor `168`, selectores `data-test="rango-7d"`, etiquetas `"7d"` (mobile) / `"Semana"` (desktop).

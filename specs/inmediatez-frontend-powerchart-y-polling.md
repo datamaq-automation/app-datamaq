@@ -1,5 +1,7 @@
 # Fase 4 — Inmediatez en Frontend: PowerChart en Vivo y Fallback Polling
 
+> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+
 ## 1. Objetivo y Contexto
 
 Resolver el desacople de telemetría en vivo en `app-datamaq`:

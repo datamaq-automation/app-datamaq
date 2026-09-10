@@ -1,6 +1,6 @@
 # Spec 6 — Indicador de versión del frontend (build)
 
-> **Estado:** aprobada por el plan. Ejecución en curso (TDD RED → GREEN → gauntlet).
+> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Alcance:** solo frontend (`app-datamaq`). No se modifica `datamaq-telemetry`.
 
 ## 1. Objetivo y Contexto

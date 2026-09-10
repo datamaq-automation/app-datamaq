@@ -1,7 +1,8 @@
 # SPEC: Relojes de Voltaje Trifásico en Vivo (`VoltageGaugesCard`)
 
 > **Documento:** `specs/relojes-voltaje.md`  
-> **Estado:** `aprobado`  
+> **Estado:** `aprobado` — Nota de actualización: los umbrales de esta spec quedaron
+> desalineados con la implementación real; ver umbrales corregidos abajo.
 > **Módulo:** `src/features/telemetria/components/VoltageGaugesCard.vue`
 
 ---
@@ -16,9 +17,12 @@
      - Arco de progreso que refleja la tensión instantánea de la fase.
      - Valor central numérico formateado (ej: `223.4 V` o `— V` si es null).
      - Código de color dinámico:
-       - **Óptimo (verde `dm-success`):** 200 V ≤ V ≤ 240 V.
-       - **Advertencia (amarillo `dm-warning`):** 180 V ≤ V < 200 V ó 240 V < V ≤ 250 V.
-       - **Peligro (rojo `dm-danger`):** V < 180 V ó V > 250 V.
+       - **Óptimo (verde `dm-success`):** 198 V ≤ V ≤ 242 V (banda contractual ENRE ±10%,
+         `UMBRAL_ENRE_MIN`/`UMBRAL_ENRE_MAX` en `src/features/telemetria/dominio/umbrales.ts`).
+       - **Advertencia (amarillo `dm-warning`):** 190 V ≤ V < 198 V ó 242 V < V ≤ 248 V.
+       - **Peligro (rojo `dm-danger`):** V < 190 V ó V > 248 V.
+       - Estos umbrales son los mismos que usa `modal-criterios-normativos.md` — deben
+         mantenerse sincronizados si cambian.
 
 2. **Consolidado Trifásico:**
    - **Voltaje Promedio ($V_{prom}$):** Media aritmética de las fases con lectura:

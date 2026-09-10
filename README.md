@@ -34,15 +34,17 @@ npm run test:unit -- --coverage  # Vitest + cobertura >= 85%
 npm run test:e2e          # Playwright
 ```
 
-Atajo completo: `./scripts/pre-push.sh` (sin E2E) o `./scripts/ci.sh` (con E2E).
+El gate que corre automáticamente es el hook `.husky/pre-push` (`npm run gauntlet`,
+instalado por `npm install` vía el script `prepare`) — bloquea el push si falla. Atajo
+manual equivalente: `./scripts/pre-push.sh` (sin E2E) o `./scripts/ci.sh` (con E2E).
 
 ## Estructura
 
-Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, telemetria, unifilar, layout) → `core/` (lógica pura: schemas Zod, types, HTTP, WS) → `shared/` (UI reutilizable, utils, config).
+Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, telemetria, disponibilidad, cargas, unifilar) → `core/` (lógica pura: schemas Zod, types, HTTP, WS) → `shared/` (UI reutilizable, utils, config).
 
 ## Documentación y Contratos de Integración
 
 - **Historial de Cambios y Versiones:** [`CHANGELOG.md`](./CHANGELOG.md).
-- **Especificación del Sistema (SSOT):** [`spec.md`](./spec.md) (v1.7.0).
+- **Especificación del Sistema (SSOT):** [`spec.md`](./spec.md) (v1.8.0).
 - **Convenciones y Arquitectura:** [`CONVENTIONS.md`](./CONVENTIONS.md) y [`AGENTS.md`](./AGENTS.md).
 - **Directorio de Documentación Técnica:** [`docs/README.md`](./docs/README.md) (Contratos de API, analítica de potencia, dimensionamiento de capacitores y delegaciones al backend).

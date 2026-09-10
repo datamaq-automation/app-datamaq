@@ -58,6 +58,10 @@ flowchart TD
 
 ## 3. Directivas de Contenido para el Sitio Web Público (`www-datamaq`)
 
+> [!NOTE]
+> Esta sección es material de referencia normativa para el copy de `www-datamaq` (repo
+> distinto). No es un requisito de `app-datamaq` ni implica trabajo pendiente en esta SPA.
+
 Para aprovechar la autoridad técnica y generar prospectos comerciales calificados, se definen las calculadoras y recursos interactivos para `datamaq.com.ar/normativas`:
 
 1. **Calculadora de Penalización por Reactiva:** Permite al cliente ingresar su factura mensual y su factor de potencia actual para estimar el ahorro anual y el retorno de inversión (ROI) de los analizadores DataMaq.

@@ -1,6 +1,6 @@
 # Spec 5 — Observabilidad de autenticación (logs estructurados)
 
-> **Estado:** aprobada por el plan. Ejecución en curso (TDD RED → GREEN → gauntlet).
+> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Alcance:** solo frontend (`app-datamaq`). No se modifica `datamaq-telemetry`.
 
 ## 1. Objetivo y Contexto
@@ -91,7 +91,7 @@ Listener `auth:unauthorized` → `logInfo('auth:unauthorized', { ruta: router.cu
 
 El interceptor de `client.ts` dispara `auth:unauthorized` solo ante 401 de endpoints
 autenticados (sesión expirada). Quedan **excluidos** del dispatch los endpoints de
-autenticación explícita `/api/auth/login` y `/api/auth/guest`, donde un 401 significa
+autenticación explícita `/api/v1/auth/login` y `/api/v1/auth/guest`, donde un 401 significa
 "credenciales inválidas" o límite alcanzado, no sesión expirada.
 
 Regla de implementación:
@@ -99,7 +99,7 @@ Regla de implementación:
 ```ts
 if (status === 401) {
   const url = error.config?.url ?? ''
-  const esEndpointAuth = url === '/api/auth/login' || url === '/api/auth/guest'
+  const esEndpointAuth = url === '/api/v1/auth/login' || url === '/api/v1/auth/guest'
   if (!esEndpointAuth) {
     window.dispatchEvent(new CustomEvent('auth:unauthorized'))
   }
@@ -108,6 +108,6 @@ if (status === 401) {
 
 Matriz de pruebas (ampliar `tests/unit/client.test.ts`):
 
-- 401 en `/api/auth/login` → **no** dispara `auth:unauthorized`.
-- 401 en `/api/auth/guest` → **no** dispara `auth:unauthorized`.
+- 401 en `/api/v1/auth/login` → **no** dispara `auth:unauthorized`.
+- 401 en `/api/v1/auth/guest` → **no** dispara `auth:unauthorized`.
 - (El test existente de 401 sin `config.url` sigue disparando el evento.)

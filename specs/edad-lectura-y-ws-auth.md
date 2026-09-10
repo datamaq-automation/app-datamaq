@@ -1,5 +1,7 @@
 # Fase 3 — Edad de lectura y manejo de autenticación del WebSocket
 
+> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+
 ## 1. Objetivo y Contexto
 
 Fase 3 del plan de inmediatez (spec backend `inmediatez-telemetria-en-vivo.md`). Cierra dos

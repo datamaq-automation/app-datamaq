@@ -13,7 +13,7 @@
 
 El backend (`datamaq-telemetry`) ya emite, desde su Fase 1, el **`LecturaInstantaneaDTO` normalizado**
 por el subtópico `inst` del WebSocket. Ese DTO es **idéntico** al contrato REST
-`GET /api/telemetria/latest/{id} → instantanea` y, por tanto, al schema `LecturaInstantaneaSchema`
+`GET /api/v1/telemetria/latest/{id} → instantanea` y, por tanto, al schema `LecturaInstantaneaSchema`
 (paridad verificada campo a campo: `fase_r/s/t`, totales `potencia_activa_total_W`/`potencia_reactiva_total_VAR`/
 `potencia_aparente_total_VA`/`factor_potencia_total`, `analitica`, `registrado_en`, `dispositivo_id` UUID, `id: null`).
 

@@ -2,7 +2,7 @@
 
 > **Documento:** `specs/2fa-totp-autenticacion.md`  
 > **Versión:** `1.0.0`  
-> **Estado:** `aprobado`  
+> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Fecha:** `2026-09-06`  
 > **Autor:** DataMaq — Agustín Bustos (CEO) / Antigravity Architect  
 > **Referencia:** `specs/auth-sesion-rol.md`, `specs/perfil-cuenta.md`, `docs/contratos-api.md`, RFC 6238 (TOTP)

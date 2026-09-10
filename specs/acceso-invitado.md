@@ -1,7 +1,7 @@
 # Spec 2 — Acceso como invitado (sin credenciales)
 
-> **Estado:** aprobada por el plan. Ejecución en curso (TDD RED → GREEN → gauntlet).
-> **Dependencia backend:** D-04 `POST /api/auth/guest` (delegado en `docs/delegacion-backend-auth.md`, aún no implementado). El frontend consume el contrato; los tests usan mocks. Previo a exponer en producción, debe implementarse D-04b (scoping por rol `invitado`).
+> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+> **Dependencia backend:** D-04 `POST /api/v1/auth/guest` (ítem D-04 en `docs/delegaciones-backend.md`; el documento dedicado `docs/delegacion-backend-auth.md` nunca se creó por separado, aún no implementado). El frontend consume el contrato; los tests usan mocks. Previo a exponer en producción, debe implementarse D-04b (scoping por rol `invitado`).
 
 ## 1. Objetivo y Contexto
 
@@ -17,7 +17,7 @@ Límites:
 ### Contrato backend (D-04)
 
 ```
-POST /api/auth/guest    (sin body, sin autenticación previa)
+POST /api/v1/auth/guest    (sin body, sin autenticación previa)
 ```
 
 - `200` → `LoginResponseDTO` (`{token, expira_en}`) + cookie HttpOnly `datamaq_token` con claim `rol=invitado`.
@@ -25,7 +25,7 @@ POST /api/auth/guest    (sin body, sin autenticación previa)
 
 ### Servicio nuevo en `src/core/services/auth.ts`
 
-- `entrarComoInvitado(): Promise<LoginResponse>` → `POST /api/auth/guest`, valida con `LoginResponseSchema`.
+- `entrarComoInvitado(): Promise<LoginResponse>` → `POST /api/v1/auth/guest`, valida con `LoginResponseSchema`.
 
 ## 3. Casos de Uso
 
@@ -37,7 +37,7 @@ Nueva acción `iniciarSesionInvitado(respuesta: LoginResponse): void`:
 this.sesion = { usuario: 'invitado', rol: 'invitado', expiraEnMs: Date.parse(respuesta.expira_en) }
 ```
 
-Racional: el endpoint de invitado garantiza por contrato el rol `invitado`; no hace falta esperar a `GET /api/auth/me` (D-01) para conocerlo. `usuario: 'invitado'` es un rótulo público, no un secreto.
+Racional: el endpoint de invitado garantiza por contrato el rol `invitado`; no hace falta esperar a `GET /api/v1/auth/me` (D-01) para conocerlo. `usuario: 'invitado'` es un rótulo público, no un secreto.
 
 ### Composable (`src/features/auth/composables/useLogin.ts`)
 
@@ -63,7 +63,7 @@ Sin cambios: `/` (`dashboard`) ya exige `requiresAuth: true` para cualquier rol 
 
 ### `tests/unit/authService.test.ts` (ampliar)
 
-- `entrarComoInvitado` → `POST /api/auth/guest` y valida `LoginResponseSchema`.
+- `entrarComoInvitado` → `POST /api/v1/auth/guest` y valida `LoginResponseSchema`.
 - `entrarComoInvitado` propaga `ApiError 429`.
 
 ### `tests/unit/authStore.test.ts` (ampliar)

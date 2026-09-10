@@ -1,7 +1,8 @@
 # SPEC: Gráfico de Potencia Activa Mobile-First (`PowerChart` & `DashboardView`)
 
 > **Documento:** `specs/power-chart-mobile-first.md`  
-> **Estado:** `aprobado`  
+> **Estado:** `aprobado` — Superseded parcialmente: el título dejó de ser estático, ver
+> `specs/selector-rango-powerchart.md`.
 > **Módulos:**
 >
 > - `src/features/telemetria/views/DashboardView.vue`
@@ -13,6 +14,8 @@
 
 1. **Título del Contenedor en `DashboardView.vue`:**
    - La tarjeta contenedora de potencia activa debe titularse explícitamente `"Potencia activa (últimas 24 horas)"`.
+     **Superseded:** el título pasó a ser dinámico según el rango seleccionado — ver
+     `specs/selector-rango-powerchart.md`.
 
 2. **Chips de Selección de Series Mobile-First en `PowerChart.vue`:**
    - En pantallas pequeñas (`< sm` / mobile), las etiquetas de los botones de serie deben ser compactas:
