@@ -2,4 +2,7 @@ export { default as MetricasOeePanel } from '@/features/disponibilidad/component
 export { default as OeeGauge } from '@/features/disponibilidad/components/OeeGauge.vue'
 export { default as KpiCardsOee } from '@/features/disponibilidad/components/KpiCardsOee.vue'
 export { default as DesgloseTiemposBar } from '@/features/disponibilidad/components/DesgloseTiemposBar.vue'
+export { default as KpiCardsProduccion } from '@/features/disponibilidad/components/KpiCardsProduccion.vue'
+export { default as TendenciaProduccionChart } from '@/features/disponibilidad/components/TendenciaProduccionChart.vue'
 export { useDisponibilidadStore } from '@/features/disponibilidad/stores/disponibilidad'
+export { useProduccionStore } from '@/features/disponibilidad/stores/produccion'
