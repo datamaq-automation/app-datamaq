@@ -10,6 +10,7 @@ import {
 import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
 import type { EstadoConexion } from '@/core/types/websocket'
 import {
+  agruparTelemetriaPorBuckets,
   fusionarLecturaEnVivo,
   limiteInstantaneasParaVentana,
   podarPorVentana,
@@ -73,6 +74,14 @@ export const useTelemetriaStore = defineStore('telemetria', {
     },
     desconectado(): boolean {
       return useConexionStore().desconectado
+    },
+    /**
+     * Retorna las instantáneas agrupadas por buckets de tiempo según la granularidad
+     * óptima de la ventana horaria activa (~15 a 48 puntos de densidad constante).
+     */
+    instantaneasAgrupadas(state): LecturaConOrigen[] {
+      if (!state.instantaneas) return []
+      return agruparTelemetriaPorBuckets(state.instantaneas, state.ventanaHorasActiva)
     },
   },
   actions: {

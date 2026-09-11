@@ -57,3 +57,76 @@ export function fusionarLecturaEnVivo(
 export function limiteInstantaneasParaVentana(horas: number): number {
   return horas >= 168 ? 1000 : 500
 }
+
+/**
+ * Retorna la granularidad óptima en minutos para mantener una densidad constante de puntos (~15 a 48 puntos):
+ * - 15m (0.25h) -> 1 min (15 puntos)
+ * - 2h          -> 5 min (24 puntos)
+ * - 24h         -> 30 min (48 puntos)
+ * - 168h (7d)   -> 240 min / 4h (42 puntos)
+ */
+export function obtenerGranularidadMinutos(ventanaHoras: number): number {
+  if (ventanaHoras <= 0.25) return 1
+  if (ventanaHoras <= 2) return 5
+  if (ventanaHoras <= 24) return 30
+  return 240
+}
+
+/**
+ * Agrupa y promedia lecturas de telemetría por buckets temporales según la ventana activa.
+ */
+export function agruparTelemetriaPorBuckets(
+  lecturas: LecturaConOrigen[],
+  ventanaHoras: number,
+): LecturaConOrigen[] {
+  if (!Array.isArray(lecturas) || lecturas.length === 0) return []
+
+  const granMin = obtenerGranularidadMinutos(ventanaHoras)
+  const bucketMs = granMin * 60 * 1000
+
+  const bucketsMap = new Map<number, LecturaConOrigen[]>()
+
+  for (const l of lecturas) {
+    const ts = new Date(l.registrado_en).getTime()
+    if (Number.isNaN(ts)) continue
+    const bucketTs = Math.floor(ts / bucketMs) * bucketMs
+    const lista = bucketsMap.get(bucketTs) ?? []
+    lista.push(l)
+    bucketsMap.set(bucketTs, lista)
+  }
+
+  const resultado: LecturaConOrigen[] = []
+
+  const sortedBucketKeys = Array.from(bucketsMap.keys()).sort((a, b) => a - b)
+
+  for (const bucketTs of sortedBucketKeys) {
+    const items = bucketsMap.get(bucketTs)!
+    if (items.length === 1 && items[0]) {
+      resultado.push(items[0])
+      continue
+    }
+
+    const base = items[0]!
+    const n = items.length
+
+    const sumaP = items.reduce((acc, i) => acc + (i.potencia_activa_total_W ?? 0), 0)
+    const sumaQ = items.reduce((acc, i) => acc + (i.potencia_reactiva_total_VAR ?? 0), 0)
+    const sumaS = items.reduce((acc, i) => acc + (i.potencia_aparente_total_VA ?? 0), 0)
+
+    const promedioP = sumaP / n
+    const promedioQ = sumaQ / n
+    const promedioS = sumaS / n
+
+    const puntoAgrupado: LecturaConOrigen = {
+      ...base,
+      registrado_en: new Date(bucketTs).toISOString(),
+      potencia_activa_total_W: Math.round(promedioP * 100) / 100,
+      potencia_reactiva_total_VAR: Math.round(promedioQ * 100) / 100,
+      potencia_aparente_total_VA: Math.round(promedioS * 100) / 100,
+    }
+
+    resultado.push(puntoAgrupado)
+  }
+
+  return resultado
+}

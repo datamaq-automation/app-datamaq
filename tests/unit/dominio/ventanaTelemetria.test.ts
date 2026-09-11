@@ -4,6 +4,8 @@ import {
   fusionarLecturaEnVivo,
   limiteInstantaneasParaVentana,
   podarPorVentana,
+  obtenerGranularidadMinutos,
+  agruparTelemetriaPorBuckets,
   type LecturaConOrigen,
 } from '@/features/telemetria/dominio/ventanaTelemetria'
 import { lecturaInstantanea } from '../../fixtures'
@@ -102,6 +104,41 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
         '2026-08-17T11:30:00Z',
       ])
       expect(resultado[1]?.origen).toBe('vivo')
+    })
+  })
+
+  describe('obtenerGranularidadMinutos', () => {
+    it('retorna la granularidad óptima para mantener densidad constante (~15 a 48 puntos)', () => {
+      expect(obtenerGranularidadMinutos(0.25)).toBe(1) // 15 min -> 1 min (15 pts)
+      expect(obtenerGranularidadMinutos(2)).toBe(5) // 2 horas -> 5 min (24 pts)
+      expect(obtenerGranularidadMinutos(24)).toBe(30) // 24 horas -> 30 min (48 pts)
+      expect(obtenerGranularidadMinutos(168)).toBe(240) // 7 días -> 4 horas (42 pts)
+    })
+  })
+
+  describe('agruparTelemetriaPorBuckets', () => {
+    it('agrupa y promedia lecturas dentro de buckets temporales según la ventana', () => {
+      const p1: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:01:00Z',
+        potencia_activa_total_W: 1000,
+      }
+      const p2: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:03:00Z',
+        potencia_activa_total_W: 2000,
+      }
+      const p3: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:08:00Z',
+        potencia_activa_total_W: 3000,
+      }
+
+      // Ventana 2 horas => buckets de 5 minutos (11:00..11:05 -> promedio (1000+2000)/2 = 1500; 11:05..11:10 -> 3000)
+      const agrupados = agruparTelemetriaPorBuckets([p1, p2, p3], 2)
+      expect(agrupados).toHaveLength(2)
+      expect(agrupados[0]?.potencia_activa_total_W).toBe(1500)
+      expect(agrupados[1]?.potencia_activa_total_W).toBe(3000)
     })
   })
 })

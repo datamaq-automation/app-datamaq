@@ -232,7 +232,7 @@ async function resolverAlerta(id: number): Promise<void> {
       <div data-test="contenedor-power-chart" class="order-3 lg:order-4 lg:col-span-2">
         <BaseCard :titulo="tituloPotencia">
           <PowerChart
-            :lecturas="telemetria.instantaneas"
+            :lecturas="telemetria.instantaneasAgrupadas ?? []"
             :rango-horas="rangoPotencia"
             @cambiar-rango="alCambiarRangoPotencia"
           />
