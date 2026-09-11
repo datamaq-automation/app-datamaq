@@ -6,7 +6,7 @@ export const SgeRoleLevelSchema = z.enum([
   'ingeniero',
   'administrador',
   'auditor',
-  'invitado'
+  'invitado',
 ])
 
 export type SgeRoleLevel = z.infer<typeof SgeRoleLevelSchema>
@@ -16,7 +16,7 @@ export const SgeDocCategorySchema = z.enum([
   'operacion',
   'mantenimiento',
   'normativa_enre',
-  'metas_enpi'
+  'metas_enpi',
 ])
 
 export type SgeDocCategory = z.infer<typeof SgeDocCategorySchema>
@@ -30,7 +30,7 @@ export const SgeDocArticleSchema = z.object({
   puntosClave: z.array(z.string()),
   accionesInmediatas: z.array(z.string()),
   referenciaIso: z.string(),
-  documentoUrl: z.string().optional()
+  documentoUrl: z.string().optional(),
 })
 
 export type SgeDocArticle = z.infer<typeof SgeDocArticleSchema>
@@ -41,10 +41,12 @@ export type SgeDocArticle = z.infer<typeof SgeDocArticleSchema>
  */
 export function obtenerGuiasPorRol(
   rol: string | null | undefined,
-  articulos: SgeDocArticle[]
+  articulos: SgeDocArticle[],
 ): SgeDocArticle[] {
   if (!rol) {
-    return articulos.filter((a) => a.rolesPermitidos.includes('operador') || a.categoria === 'politica')
+    return articulos.filter(
+      (a) => a.rolesPermitidos.includes('operador') || a.categoria === 'politica',
+    )
   }
 
   const rolNormalizado = rol.toLowerCase().trim() as SgeRoleLevel
@@ -57,9 +59,7 @@ export function obtenerGuiasPorRol(
     )
   })
 
-  return filtrados.length > 0
-    ? filtrados
-    : articulos.filter((a) => a.categoria === 'politica')
+  return filtrados.length > 0 ? filtrados : articulos.filter((a) => a.categoria === 'politica')
 }
 
 export interface SgeEstadoInstalacion {
@@ -73,66 +73,78 @@ export const PAUTAS_UNIVERSALES_EFICIENCIA: SgeDocArticle[] = [
     id: 'universal-fp-01',
     titulo: 'Control del Factor de Potencia (cos φ ≥ 0.95)',
     categoria: 'normativa_enre',
-    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'administrador', 'auditor', 'invitado'],
-    resumen: 'Mantener el factor de potencia dentro de la banda contractual ENRE evita recargos del 10% al 40% en la factura eléctrica.',
+    rolesPermitidos: [
+      'operador',
+      'mantenimiento',
+      'ingeniero',
+      'administrador',
+      'auditor',
+      'invitado',
+    ],
+    resumen:
+      'Mantener el factor de potencia dentro de la banda contractual ENRE evita recargos del 10% al 40% en la factura eléctrica.',
     puntosClave: [
       'Límite regulatorio nacional ENRE: cos φ ≥ 0.95.',
       'Valores inferiores a 0.95 generan penalizaciones automáticas por energía reactiva inductiva.',
-      'La inyección excesiva de reactiva capacitiva hacia la red también está sujeta a penalización.'
+      'La inyección excesiva de reactiva capacitiva hacia la red también está sujeta a penalización.',
     ],
     accionesInmediatas: [
       'Verificar que el indicador de Factor de Potencia en el Dashboard permanezca en zona verde (≥ 0.95).',
-      'Informar a mantenimiento si el cos φ cae sostenidamente por debajo de 0.92.'
+      'Informar a mantenimiento si el cos φ cae sostenidamente por debajo de 0.92.',
     ],
-    referenciaIso: 'Normativa ENRE / Marco Contractual Distribuidoras'
+    referenciaIso: 'Normativa ENRE / Marco Contractual Distribuidoras',
   },
   {
     id: 'universal-aire-01',
     titulo: 'Gestión y Detección de Fugas en Aire Comprimido',
     categoria: 'operacion',
     rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero'],
-    resumen: 'El aire comprimido es uno de los vectores energéticos más costosos de una industria (hasta el 80% de la energía se disipa en calor).',
+    resumen:
+      'El aire comprimido es uno de los vectores energéticos más costosos de una industria (hasta el 80% de la energía se disipa en calor).',
     puntosClave: [
       'Una fuga de 3 mm en una línea de 6 bar desperdicia miles de kWh al año.',
-      'Compresores funcionando en ciclo de carga/alivio continuo elevan la potencia de base sin producción real.'
+      'Compresores funcionando en ciclo de carga/alivio continuo elevan la potencia de base sin producción real.',
     ],
     accionesInmediatas: [
       'Apagar o aislar sectores de aire comprimido al concluir los turnos de producción.',
-      'Reportar de inmediato silbidos o acoples defectuosos en mangueras neumáticas.'
+      'Reportar de inmediato silbidos o acoples defectuosos en mangueras neumáticas.',
     ],
-    referenciaIso: 'Buenas Prácticas de Eficiencia Energética Industrial'
+    referenciaIso: 'Buenas Prácticas de Eficiencia Energética Industrial',
   },
   {
     id: 'universal-pico-01',
     titulo: 'Control de Potencia en Horario de Punta (18:00 a 23:00)',
     categoria: 'operacion',
     rolesPermitidos: ['operador', 'mantenimiento', 'administrador'],
-    resumen: 'La demanda máxima registrada en horas pico define el cargo por capacidad de suministro contratada.',
+    resumen:
+      'La demanda máxima registrada en horas pico define el cargo por capacidad de suministro contratada.',
     puntosClave: [
       'Evitar el arranque simultáneo de motores pesados durante las horas de mayor tarifa.',
-      'Programar tareas de mantenimiento o calentamiento previo fuera de la ventana de punta.'
+      'Programar tareas de mantenimiento o calentamiento previo fuera de la ventana de punta.',
     ],
     accionesInmediatas: [
-      'Supervisar la potencia activa total trifásica antes de iniciar maniobras con cargas mayores a 20 kW.'
+      'Supervisar la potencia activa total trifásica antes de iniciar maniobras con cargas mayores a 20 kW.',
     ],
-    referenciaIso: 'Régimen Tarifario de Potencia y Demanda Máxima'
-  }
+    referenciaIso: 'Régimen Tarifario de Potencia y Demanda Máxima',
+  },
 ]
 
 export function evaluarEstadoSgen(articulos: SgeDocArticle[]): SgeEstadoInstalacion {
-  const tieneEspecificos = articulos.some((a) => a.categoria === 'operacion' || a.categoria === 'mantenimiento')
+  const tieneEspecificos = articulos.some(
+    (a) => a.categoria === 'operacion' || a.categoria === 'mantenimiento',
+  )
 
   if (tieneEspecificos) {
     return {
       tieneSgenActivo: true,
-      articulos
+      articulos,
     }
   }
 
   return {
     tieneSgenActivo: false,
     articulos: PAUTAS_UNIVERSALES_EFICIENCIA,
-    mensajeEstado: 'Esta instalación opera en modo Telemetría Estándar sin un SGEn ISO 50001 caracterizado.'
+    mensajeEstado:
+      'Esta instalación opera en modo Telemetría Estándar sin un SGEn ISO 50001 caracterizado.',
   }
 }
-

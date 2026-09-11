@@ -13,7 +13,9 @@ defineProps<{
   >
     <div class="flex items-start justify-between gap-2">
       <div>
-        <span class="inline-block rounded bg-dm-primary/10 px-2 py-0.5 text-xs font-semibold text-dm-primary">
+        <span
+          class="inline-block rounded bg-dm-primary/10 px-2 py-0.5 text-xs font-semibold text-dm-primary"
+        >
           {{ articulo.categoria.toUpperCase() }}
         </span>
         <h4 class="mt-1 font-semibold text-dm-text-0">

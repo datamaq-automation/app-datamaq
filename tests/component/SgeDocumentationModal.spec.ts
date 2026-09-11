@@ -11,7 +11,7 @@ describe('SgeDocumentationModal.vue', () => {
 
   it('no renderiza nada cuando abierto es false', () => {
     const wrapper = mount(SgeDocumentationModal, {
-      props: { abierto: false }
+      props: { abierto: false },
     })
     expect(wrapper.find('[data-test="modal-sge-contenedor"]').exists()).toBe(false)
   })
@@ -22,7 +22,7 @@ describe('SgeDocumentationModal.vue', () => {
 
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
-      attachTo: document.body
+      attachTo: document.body,
     })
 
     expect(wrapper.find('[data-test="modal-sge-contenedor"]').exists()).toBe(true)
@@ -34,7 +34,7 @@ describe('SgeDocumentationModal.vue', () => {
   it('emite el evento cerrar al hacer clic en el botón de cerrar', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
-      attachTo: document.body
+      attachTo: document.body,
     })
 
     const btnCerrar = wrapper.find('[data-test="btn-cerrar-sge-docs"]')
@@ -48,7 +48,7 @@ describe('SgeDocumentationModal.vue', () => {
   it('emite el evento cerrar al hacer clic en el backdrop', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
-      attachTo: document.body
+      attachTo: document.body,
     })
 
     const backdrop = wrapper.find('[data-test="modal-sge-backdrop"]')
@@ -61,7 +61,7 @@ describe('SgeDocumentationModal.vue', () => {
   it('permite cambiar entre las pestañas de navegación', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
-      attachTo: document.body
+      attachTo: document.body,
     })
 
     const tabNormativa = wrapper.find('[data-test="tab-sge-normativa"]')
@@ -76,7 +76,7 @@ describe('SgeDocumentationModal.vue', () => {
     // Mockeamos servicio para devolver lista vacia (sin SGEN especifico)
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
-      attachTo: document.body
+      attachTo: document.body,
     })
 
     // SgeEmptyStateCard no renderiza cuando el catalogo por defecto tiene datos de Planta Ejemplo

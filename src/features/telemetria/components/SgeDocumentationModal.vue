@@ -12,8 +12,8 @@ const props = withDefaults(
     rol?: string | null
   }>(),
   {
-    rol: 'operador'
-  }
+    rol: 'operador',
+  },
 )
 
 const emit = defineEmits<{
@@ -36,18 +36,20 @@ watch(
       cargarArticulos()
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 const estadoSgen = computed(() => evaluarEstadoSgen(articulos.value))
-const guiasRolActual = computed(() => obtenerGuiasPorRol(rolUsuario.value, estadoSgen.value.articulos))
+const guiasRolActual = computed(() =>
+  obtenerGuiasPorRol(rolUsuario.value, estadoSgen.value.articulos),
+)
 
 const guiasNormativas = computed(() =>
-  articulos.value.filter((a) => a.categoria === 'normativa_enre' || a.categoria === 'politica')
+  articulos.value.filter((a) => a.categoria === 'normativa_enre' || a.categoria === 'politica'),
 )
 
 const guiasProcedimientos = computed(() =>
-  articulos.value.filter((a) => a.categoria === 'operacion' || a.categoria === 'mantenimiento')
+  articulos.value.filter((a) => a.categoria === 'operacion' || a.categoria === 'mantenimiento'),
 )
 
 function manejarKeyDown(e: KeyboardEvent) {
@@ -71,146 +73,152 @@ onUnmounted(() => {
     data-test="modal-sge-contenedor"
     class="fixed inset-0 z-50 flex items-center justify-center p-4"
   >
-      <!-- Backdrop -->
-      <div
-        data-test="modal-sge-backdrop"
-        class="fixed inset-0 bg-black/60 backdrop-blur-xs"
-        @click="emit('cerrar')"
-      />
+    <!-- Backdrop -->
+    <div
+      data-test="modal-sge-backdrop"
+      class="fixed inset-0 bg-black/60 backdrop-blur-xs"
+      @click="emit('cerrar')"
+    />
 
-      <!-- Modal Card -->
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-sge-titulo"
-        class="relative z-10 flex max-h-[85vh] w-full max-w-3xl flex-col rounded-xl border border-dm-border bg-dm-bg p-6 shadow-2xl transition-all"
-      >
-        <!-- Cabecera -->
-        <div class="flex items-center justify-between border-b border-dm-border pb-4">
-          <div>
-            <h2 id="modal-sge-titulo" class="text-xl font-bold text-dm-text-0 flex items-center gap-2">
-              <span>📖 Documentación SGE ISO 50001</span>
-              <span
-                data-test="sge-rol-badge"
-                class="rounded bg-dm-primary/20 px-2 py-0.5 text-xs font-medium text-dm-primary"
-              >
-                Rol: {{ rolUsuario }}
-              </span>
-            </h2>
-            <p class="text-xs text-dm-text-2 mt-0.5">
-              Sistema de Gestión de la Energía — Planta Cooperativa Planta Ejemplo
-            </p>
-          </div>
-          <button
-            data-test="btn-cerrar-sge-docs"
-            class="rounded-lg p-2 text-dm-text-2 hover:bg-dm-surface hover:text-dm-text-0"
-            aria-label="Cerrar modal"
-            @click="emit('cerrar')"
+    <!-- Modal Card -->
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-sge-titulo"
+      class="relative z-10 flex max-h-[85vh] w-full max-w-3xl flex-col rounded-xl border border-dm-border bg-dm-bg p-6 shadow-2xl transition-all"
+    >
+      <!-- Cabecera -->
+      <div class="flex items-center justify-between border-b border-dm-border pb-4">
+        <div>
+          <h2
+            id="modal-sge-titulo"
+            class="text-xl font-bold text-dm-text-0 flex items-center gap-2"
           >
-            ✕
-          </button>
+            <span>📖 Documentación SGE ISO 50001</span>
+            <span
+              data-test="sge-rol-badge"
+              class="rounded bg-dm-primary/20 px-2 py-0.5 text-xs font-medium text-dm-primary"
+            >
+              Rol: {{ rolUsuario }}
+            </span>
+          </h2>
+          <p class="text-xs text-dm-text-2 mt-0.5">
+            Sistema de Gestión de la Energía — Planta Cooperativa Planta Ejemplo
+          </p>
+        </div>
+        <button
+          data-test="btn-cerrar-sge-docs"
+          class="rounded-lg p-2 text-dm-text-2 hover:bg-dm-surface hover:text-dm-text-0"
+          aria-label="Cerrar modal"
+          @click="emit('cerrar')"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Navegación por Pestañas -->
+      <div class="flex border-b border-dm-border mt-4 gap-2 text-sm font-medium text-dm-text-2">
+        <button
+          data-test="tab-sge-mi-rol"
+          class="px-4 py-2 border-b-2 transition-colors"
+          :class="
+            tabActiva === 'mi_rol'
+              ? 'border-dm-primary text-dm-primary font-bold'
+              : 'border-transparent hover:text-dm-text-0'
+          "
+          @click="tabActiva = 'mi_rol'"
+        >
+          📋 Mi Rol en la ISO 50001
+        </button>
+        <button
+          data-test="tab-sge-normativa"
+          class="px-4 py-2 border-b-2 transition-colors"
+          :class="
+            tabActiva === 'normativa'
+              ? 'border-dm-primary text-dm-primary font-bold'
+              : 'border-transparent hover:text-dm-text-0'
+          "
+          @click="tabActiva = 'normativa'"
+        >
+          ⚖️ Criterios Normativos & ENRE
+        </button>
+        <button
+          data-test="tab-sge-procedimientos"
+          class="px-4 py-2 border-b-2 transition-colors"
+          :class="
+            tabActiva === 'procedimientos'
+              ? 'border-dm-primary text-dm-primary font-bold'
+              : 'border-transparent hover:text-dm-text-0'
+          "
+          @click="tabActiva = 'procedimientos'"
+        >
+          🛠️ Procedimientos Operativos
+        </button>
+      </div>
+
+      <!-- Contenido Escroleable -->
+      <div class="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
+        <!-- Tab 1: Mi Rol -->
+        <div v-if="tabActiva === 'mi_rol'" class="space-y-4">
+          <SgeEmptyStateCard
+            v-if="!estadoSgen.tieneSgenActivo"
+            :mensaje="estadoSgen.mensajeEstado"
+          />
+          <p class="text-xs text-dm-text-2">
+            <span v-if="estadoSgen.tieneSgenActivo">
+              Guías y obligaciones asignadas específicamente para el perfil
+              <strong class="text-dm-primary">{{ rolUsuario }}</strong> en el SGE:
+            </span>
+            <span v-else>
+              Pautas transversales de eficiencia recomendadas para el perfil
+              <strong class="text-dm-primary">{{ rolUsuario }}</strong
+              >:
+            </span>
+          </p>
+          <SgeRoleGuideCard
+            v-for="articulo in guiasRolActual"
+            :key="articulo.id"
+            :articulo="articulo"
+          />
         </div>
 
-        <!-- Navegación por Pestañas -->
-        <div class="flex border-b border-dm-border mt-4 gap-2 text-sm font-medium text-dm-text-2">
-          <button
-            data-test="tab-sge-mi-rol"
-            class="px-4 py-2 border-b-2 transition-colors"
-            :class="
-              tabActiva === 'mi_rol'
-                ? 'border-dm-primary text-dm-primary font-bold'
-                : 'border-transparent hover:text-dm-text-0'
-            "
-            @click="tabActiva = 'mi_rol'"
-          >
-            📋 Mi Rol en la ISO 50001
-          </button>
-          <button
-            data-test="tab-sge-normativa"
-            class="px-4 py-2 border-b-2 transition-colors"
-            :class="
-              tabActiva === 'normativa'
-                ? 'border-dm-primary text-dm-primary font-bold'
-                : 'border-transparent hover:text-dm-text-0'
-            "
-            @click="tabActiva = 'normativa'"
-          >
-            ⚖️ Criterios Normativos & ENRE
-          </button>
-          <button
-            data-test="tab-sge-procedimientos"
-            class="px-4 py-2 border-b-2 transition-colors"
-            :class="
-              tabActiva === 'procedimientos'
-                ? 'border-dm-primary text-dm-primary font-bold'
-                : 'border-transparent hover:text-dm-text-0'
-            "
-            @click="tabActiva = 'procedimientos'"
-          >
-            🛠️ Procedimientos Operativos
-          </button>
+        <!-- Tab 2: Criterios Normativos -->
+        <div v-else-if="tabActiva === 'normativa'" class="space-y-4">
+          <p class="text-xs text-dm-text-2">
+            Parámetros de calidad electrotécnica normativos (ENRE / IEC / IRAM):
+          </p>
+          <SgeRoleGuideCard
+            v-for="articulo in guiasNormativas"
+            :key="articulo.id"
+            :articulo="articulo"
+          />
         </div>
 
-        <!-- Contenido Escroleable -->
-        <div class="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
-          <!-- Tab 1: Mi Rol -->
-          <div v-if="tabActiva === 'mi_rol'" class="space-y-4">
-            <SgeEmptyStateCard
-              v-if="!estadoSgen.tieneSgenActivo"
-              :mensaje="estadoSgen.mensajeEstado"
-            />
-            <p class="text-xs text-dm-text-2">
-              <span v-if="estadoSgen.tieneSgenActivo">
-                Guías y obligaciones asignadas específicamente para el perfil
-                <strong class="text-dm-primary">{{ rolUsuario }}</strong> en el SGE:
-              </span>
-              <span v-else>
-                Pautas transversales de eficiencia recomendadas para el perfil
-                <strong class="text-dm-primary">{{ rolUsuario }}</strong>:
-              </span>
-            </p>
-            <SgeRoleGuideCard
-              v-for="articulo in guiasRolActual"
-              :key="articulo.id"
-              :articulo="articulo"
-            />
-          </div>
-
-          <!-- Tab 2: Criterios Normativos -->
-          <div v-else-if="tabActiva === 'normativa'" class="space-y-4">
-            <p class="text-xs text-dm-text-2">
-              Parámetros de calidad electrotécnica normativos (ENRE / IEC / IRAM):
-            </p>
-            <SgeRoleGuideCard
-              v-for="articulo in guiasNormativas"
-              :key="articulo.id"
-              :articulo="articulo"
-            />
-          </div>
-
-          <!-- Tab 3: Procedimientos -->
-          <div v-else-if="tabActiva === 'procedimientos'" class="space-y-4">
-            <p class="text-xs text-dm-text-2">
-              Instructivos operativos de piso de planta, maniobras y mantenimiento:
-            </p>
-            <SgeRoleGuideCard
-              v-for="articulo in guiasProcedimientos"
-              :key="articulo.id"
-              :articulo="articulo"
-            />
-          </div>
-        </div>
-
-        <!-- Pie de Modal -->
-        <div class="border-t border-dm-border pt-3 flex items-center justify-between text-xs text-dm-text-2">
-          <span>🌱 Norma ISO 50001:2018 · Gestión de la Energía</span>
-          <button
-            class="rounded bg-dm-surface px-3 py-1.5 font-medium text-dm-text-0 hover:bg-dm-border"
-            @click="emit('cerrar')"
-          >
-            Entendido
-          </button>
+        <!-- Tab 3: Procedimientos -->
+        <div v-else-if="tabActiva === 'procedimientos'" class="space-y-4">
+          <p class="text-xs text-dm-text-2">
+            Instructivos operativos de piso de planta, maniobras y mantenimiento:
+          </p>
+          <SgeRoleGuideCard
+            v-for="articulo in guiasProcedimientos"
+            :key="articulo.id"
+            :articulo="articulo"
+          />
         </div>
       </div>
+
+      <!-- Pie de Modal -->
+      <div
+        class="border-t border-dm-border pt-3 flex items-center justify-between text-xs text-dm-text-2"
+      >
+        <span>🌱 Norma ISO 50001:2018 · Gestión de la Energía</span>
+        <button
+          class="rounded bg-dm-surface px-3 py-1.5 font-medium text-dm-text-0 hover:bg-dm-border"
+          @click="emit('cerrar')"
+        >
+          Entendido
+        </button>
+      </div>
     </div>
+  </div>
 </template>

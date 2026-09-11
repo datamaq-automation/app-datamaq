@@ -6,8 +6,8 @@ describe('SgeEmptyStateCard.vue', () => {
   it('renderiza correctamente el mensaje y la insignia de telemetría estándar', () => {
     const wrapper = mount(SgeEmptyStateCard, {
       props: {
-        mensaje: 'Planta de prueba sin caracterización energética'
-      }
+        mensaje: 'Planta de prueba sin caracterización energética',
+      },
     })
 
     expect(wrapper.find('[data-test="sge-empty-state"]').exists()).toBe(true)
