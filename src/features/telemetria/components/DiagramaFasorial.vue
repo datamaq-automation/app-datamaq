@@ -20,24 +20,24 @@ function calcularPunta(anguloGrados: number, longitud: number) {
 }
 
 const puntaVR = computed(() =>
-  calcularPunta(props.diagnostico.fases.R.angulo_fasorial_grados, LONGITUD_V),
+  calcularPunta(props.diagnostico.fases.R.angulo_fasorial_grados ?? 0, LONGITUD_V),
 )
 const puntaVS = computed(() =>
-  calcularPunta(props.diagnostico.fases.S.angulo_fasorial_grados, LONGITUD_V),
+  calcularPunta(props.diagnostico.fases.S.angulo_fasorial_grados ?? 0, LONGITUD_V),
 )
 const puntaVT = computed(() =>
-  calcularPunta(props.diagnostico.fases.T.angulo_fasorial_grados, LONGITUD_V),
+  calcularPunta(props.diagnostico.fases.T.angulo_fasorial_grados ?? 0, LONGITUD_V),
 )
 
 // Vectores de corriente calculados con desfase relativo según factor de potencia / convención
 const puntaIR = computed(() =>
-  calcularPunta(props.diagnostico.fases.R.angulo_fasorial_grados - 20, LONGITUD_I),
+  calcularPunta((props.diagnostico.fases.R.angulo_fasorial_grados ?? 0) - 20, LONGITUD_I),
 )
 const puntaIS = computed(() =>
-  calcularPunta(props.diagnostico.fases.S.angulo_fasorial_grados - 20, LONGITUD_I),
+  calcularPunta((props.diagnostico.fases.S.angulo_fasorial_grados ?? 0) - 20, LONGITUD_I),
 )
 const puntaIT = computed(() =>
-  calcularPunta(props.diagnostico.fases.T.angulo_fasorial_grados - 20, LONGITUD_I),
+  calcularPunta((props.diagnostico.fases.T.angulo_fasorial_grados ?? 0) - 20, LONGITUD_I),
 )
 
 const fasesConTcInvertido = computed(() => {
@@ -312,11 +312,17 @@ const fasesArray = computed(() => [
                   ></span>
                   <span>{{ fase.clave }}</span>
                 </td>
-                <td class="py-2 px-2 font-mono">{{ fase.datos.tension_v.toFixed(1) }}</td>
-                <td class="py-2 px-2 font-mono">{{ fase.datos.corriente_a.toFixed(1) }}</td>
-                <td class="py-2 px-2 font-mono">{{ fase.datos.factor_potencia.toFixed(2) }}</td>
                 <td class="py-2 px-2 font-mono">
-                  {{ fase.datos.angulo_fasorial_grados.toFixed(1) }}°
+                  {{ (fase.datos.tension_v ?? 0).toFixed(1) }}
+                </td>
+                <td class="py-2 px-2 font-mono">
+                  {{ (fase.datos.corriente_a ?? 0).toFixed(1) }}
+                </td>
+                <td class="py-2 px-2 font-mono">
+                  {{ (fase.datos.factor_potencia ?? 0).toFixed(2) }}
+                </td>
+                <td class="py-2 px-2 font-mono">
+                  {{ (fase.datos.angulo_fasorial_grados ?? 0).toFixed(1) }}°
                 </td>
                 <td class="py-2 pl-2">
                   <span
@@ -337,7 +343,7 @@ const fasesArray = computed(() => [
 
         <!-- Lista de alertas fasoriales -->
         <div
-          v-if="diagnostico.alertas_fasoriales.length > 0"
+          v-if="(diagnostico.alertas_fasoriales?.length ?? 0) > 0"
           class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-3"
         >
           <span class="text-[11px] font-bold uppercase tracking-wider text-dm-text-muted"
