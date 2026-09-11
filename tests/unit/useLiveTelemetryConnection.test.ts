@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { WebSocketClient } from '@/core/services/websocket'
+import type { Alerta } from '@/core/types/alerta'
+import type { LecturaInstantanea } from '@/core/types/telemetria'
 import type { EstadoConexion, MensajeWS } from '@/core/types/websocket'
 import * as enrutadorTelemetria from '@/features/telemetria/dominio/enrutadorTelemetria'
 import { useLiveTelemetryConnection } from '@/features/telemetria/composables/useLiveTelemetryConnection'
@@ -50,7 +52,7 @@ describe('features/telemetria/composables/useLiveTelemetryConnection', () => {
     conectarEnVivo()
     expect(clienteWs.conectar).toHaveBeenCalledTimes(1)
 
-    const lectura = { dispositivo_id: 'dev-1' } as any
+    const lectura = { dispositivo_id: 'dev-1' } as unknown as LecturaInstantanea
     vi.spyOn(enrutadorTelemetria, 'enrutarMensajeTelemetria').mockReturnValueOnce({
       tipo: 'instantanea',
       lectura,
@@ -58,7 +60,7 @@ describe('features/telemetria/composables/useLiveTelemetryConnection', () => {
     clienteWs.emitirMensaje(mensajeBase)
     expect(handlers.alRecibirInstantanea).toHaveBeenCalledWith(lectura)
 
-    const alerta = { id: 'a1', tipo_alerta: 'x' } as any
+    const alerta = { id: 'a1', tipo_alerta: 'x' } as unknown as Alerta
     vi.spyOn(enrutadorTelemetria, 'enrutarMensajeTelemetria').mockReturnValueOnce({
       tipo: 'alerta',
       alerta,
