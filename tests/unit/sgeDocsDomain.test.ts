@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SGE_PLANTA_EJEMPLO_CATALOGO } from '@/core/constants/sgePlanta EjemploCatalogo'
-import { obtenerGuiasPorRol } from '@/core/types/sgeDocs'
+import { evaluarEstadoSgen, obtenerGuiasPorRol } from '@/core/types/sgeDocs'
 
 describe('Dominio SGE - Filtrado de Guías por Rol', () => {
   it('retorna guías de operación y política para el rol operador', () => {
@@ -33,5 +33,21 @@ describe('Dominio SGE - Filtrado de Guías por Rol', () => {
     const guias = obtenerGuiasPorRol(null, SGE_PLANTA_EJEMPLO_CATALOGO)
     expect(guias.length).toBeGreaterThan(0)
     expect(guias[0]?.categoria).toBe('politica')
+  })
+
+  it('evaluarEstadoSgen detecta correctamente cuando una instalacion tiene SGEn activo', () => {
+    const estado = evaluarEstadoSgen(SGE_PLANTA_EJEMPLO_CATALOGO)
+    expect(estado.tieneSgenActivo).toBe(true)
+    expect(estado.articulos.length).toBe(SGE_PLANTA_EJEMPLO_CATALOGO.length)
+  })
+
+  it('evaluarEstadoSgen detecta cuando no hay SGEn y provee las pautas universales de eficiencia', () => {
+    const estado = evaluarEstadoSgen([])
+    expect(estado.tieneSgenActivo).toBe(false)
+    expect(estado.articulos.length).toBeGreaterThan(0)
+    expect(estado.mensajeEstado).toContain('Telemetría Estándar')
+    const ids = estado.articulos.map((a) => a.id)
+    expect(ids).toContain('universal-fp-01')
+    expect(ids).toContain('universal-aire-01')
   })
 })

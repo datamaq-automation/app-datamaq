@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { SGE_PLANTA_EJEMPLO_CATALOGO } from '@/core/constants/sgePlanta EjemploCatalogo'
-import { obtenerGuiasPorRol, type SgeDocArticle } from '@/core/types/sgeDocs'
+import { evaluarEstadoSgen, obtenerGuiasPorRol, type SgeDocArticle } from '@/core/types/sgeDocs'
+import SgeEmptyStateCard from '@/features/telemetria/components/SgeEmptyStateCard.vue'
 import SgeRoleGuideCard from '@/features/telemetria/components/SgeRoleGuideCard.vue'
 import { obtenerDocumentacionSge } from '@/features/telemetria/services/sgeService'
 
@@ -38,7 +39,8 @@ watch(
   { immediate: true }
 )
 
-const guiasRolActual = computed(() => obtenerGuiasPorRol(rolUsuario.value, articulos.value))
+const estadoSgen = computed(() => evaluarEstadoSgen(articulos.value))
+const guiasRolActual = computed(() => obtenerGuiasPorRol(rolUsuario.value, estadoSgen.value.articulos))
 
 const guiasNormativas = computed(() =>
   articulos.value.filter((a) => a.categoria === 'normativa_enre' || a.categoria === 'politica')
@@ -153,9 +155,19 @@ onUnmounted(() => {
         <div class="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
           <!-- Tab 1: Mi Rol -->
           <div v-if="tabActiva === 'mi_rol'" class="space-y-4">
+            <SgeEmptyStateCard
+              v-if="!estadoSgen.tieneSgenActivo"
+              :mensaje="estadoSgen.mensajeEstado"
+            />
             <p class="text-xs text-dm-text-2">
-              Guías y obligaciones asignadas específicamente para el perfil
-              <strong class="text-dm-primary">{{ rolUsuario }}</strong> en el SGE Planta Ejemplo:
+              <span v-if="estadoSgen.tieneSgenActivo">
+                Guías y obligaciones asignadas específicamente para el perfil
+                <strong class="text-dm-primary">{{ rolUsuario }}</strong> en el SGE:
+              </span>
+              <span v-else>
+                Pautas transversales de eficiencia recomendadas para el perfil
+                <strong class="text-dm-primary">{{ rolUsuario }}</strong>:
+              </span>
             </p>
             <SgeRoleGuideCard
               v-for="articulo in guiasRolActual"

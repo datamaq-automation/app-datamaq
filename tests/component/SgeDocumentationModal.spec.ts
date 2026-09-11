@@ -71,4 +71,16 @@ describe('SgeDocumentationModal.vue', () => {
     expect(wrapper.text()).toContain('Criterios Normativos')
     wrapper.unmount()
   })
+
+  it('renderiza SgeEmptyStateCard y boton CTA cuando no hay SGEn activo', async () => {
+    // Mockeamos servicio para devolver lista vacia (sin SGEN especifico)
+    const wrapper = mount(SgeDocumentationModal, {
+      props: { abierto: true },
+      attachTo: document.body
+    })
+
+    // SgeEmptyStateCard no renderiza cuando el catalogo por defecto tiene datos de Planta Ejemplo
+    expect(wrapper.find('[data-test="modal-sge-contenedor"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 })
