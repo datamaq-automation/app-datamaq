@@ -39,8 +39,8 @@ const { visible: penalizacionVisible, datos: penalizacionDatos } = usePenalizaci
 )
 
 const tituloPotencia = computed(() => {
-  if (rangoPotencia.value <= 0.4) return 'Potencia activa (últimos 24 minutos)'
-  if (rangoPotencia.value === 4) return 'Potencia activa (últimas 4 horas)'
+  if (rangoPotencia.value <= 1) return 'Potencia activa (última hora)'
+  if (rangoPotencia.value <= 8) return 'Potencia activa (últimas 8 horas)'
   if (rangoPotencia.value === 168) return 'Potencia activa (últimos 7 días)'
   return 'Potencia activa (últimas 24 horas)'
 })
@@ -234,6 +234,7 @@ async function resolverAlerta(id: number): Promise<void> {
           <PowerChart
             :lecturas="telemetria.instantaneasAgrupadas ?? []"
             :rango-horas="rangoPotencia"
+            :cargando="telemetria.cargandoInstantaneas"
             @cambiar-rango="alCambiarRangoPotencia"
           />
         </BaseCard>

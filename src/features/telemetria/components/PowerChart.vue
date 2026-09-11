@@ -19,9 +19,11 @@ const props = withDefaults(
   defineProps<{
     lecturas: LecturaConOrigen[]
     rangoHoras?: number
+    cargando?: boolean
   }>(),
   {
     rangoHoras: 24,
+    cargando: false,
   },
 )
 
@@ -143,25 +145,38 @@ const lecturasVisibles = computed(() => {
   return lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
 })
 
+function reportarPuntosPantalla(puntos: number): void {
+  if (!props.cargando && puntos > 0) {
+    const ventana =
+      rangoActivo.value <= 1
+        ? '1 hora'
+        : rangoActivo.value <= 8
+          ? '8 horas'
+          : rangoActivo.value <= 24
+            ? '24 horas'
+            : '7 días'
+    logInfo('power_chart:puntos_pantalla', {
+      ventana,
+      puntosVisibles: puntos,
+    })
+  }
+}
+
 watch(
   () => lecturasVisibles.value.length,
   (puntos) => {
-    if (puntos > 0) {
-      const ventana =
-        rangoActivo.value <= 0.4
-          ? '24 min'
-          : rangoActivo.value <= 4
-            ? '4 horas'
-            : rangoActivo.value <= 24
-              ? '24 horas'
-              : '7 días'
-      logInfo('power_chart:puntos_pantalla', {
-        ventana,
-        puntosVisibles: puntos,
-      })
-    }
+    reportarPuntosPantalla(puntos)
   },
   { immediate: true },
+)
+
+watch(
+  () => props.cargando,
+  (enCarga) => {
+    if (!enCarga) {
+      reportarPuntosPantalla(lecturasVisibles.value.length)
+    }
+  },
 )
 
 const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
@@ -493,7 +508,11 @@ const posicionVivoX = computed(() =>
     </div>
 
     <!-- Contenedor del Gráfico de Líneas -->
-    <div class="relative h-64 w-full">
+    <div
+      data-test="area-grafico"
+      class="relative h-64 w-full transition-opacity duration-200"
+      :class="{ 'opacity-50 pointer-events-none': props.cargando }"
+    >
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
         preserveAspectRatio="none"
@@ -733,39 +752,39 @@ const posicionVivoX = computed(() =>
         class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"
       >
         <button
-          data-test="rango-24m"
+          data-test="rango-1h"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
-            rangoActivo === 0.4
+            rangoActivo === 1
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
               : 'text-dm-text-muted hover:text-dm-text-0'
           "
-          @click="seleccionarRango(0.4)"
+          @click="seleccionarRango(1)"
         >
-          <span class="sm:hidden">24m</span>
-          <span class="hidden sm:inline">24 min</span>
+          <span class="sm:hidden">1h</span>
+          <span class="hidden sm:inline">1 hora</span>
         </button>
 
         <button
-          data-test="rango-4h"
+          data-test="rango-8h"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
-            rangoActivo === 4
+            rangoActivo === 8
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
               : 'text-dm-text-muted hover:text-dm-text-0'
           "
-          @click="seleccionarRango(4)"
+          @click="seleccionarRango(8)"
         >
-          <span class="sm:hidden">4h</span>
-          <span class="hidden sm:inline">4 horas</span>
+          <span class="sm:hidden">8h</span>
+          <span class="hidden sm:inline">8 horas</span>
         </button>
 
         <button
           data-test="rango-24h"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
             rangoActivo === 24
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -780,7 +799,7 @@ const posicionVivoX = computed(() =>
         <button
           data-test="rango-7d"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
             rangoActivo === 168
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'

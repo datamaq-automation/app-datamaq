@@ -14,8 +14,7 @@ export function podarPorVentana(
 ): LecturaConOrigen[] {
   if (lecturas.length === 0) return []
   const maxTs = Math.max(...lecturas.map((l) => new Date(l.registrado_en).getTime()))
-  const ahoraEfectivo =
-    ahora !== undefined ? ahora : Date.now() - maxTs > 24 * 3_600_000 ? maxTs : Date.now()
+  const ahoraEfectivo = ahora !== undefined ? ahora : maxTs
   const corteMs = ahoraEfectivo - horas * 3_600_000
   return lecturas.filter((l) => new Date(l.registrado_en).getTime() >= corteMs)
 }
@@ -51,7 +50,7 @@ export function fusionarLecturaEnVivo(
 
 /**
  * Número máximo de lecturas a solicitar al backend para cubrir el span completo de la ventana:
- * - 15m / 2h / 24h → 500 puntos.
+ * - 1h / 8h / 24h → 500 puntos.
  * - Semana (168h) → 1000 puntos.
  */
 export function limiteInstantaneasParaVentana(horas: number): number {
@@ -59,15 +58,15 @@ export function limiteInstantaneasParaVentana(horas: number): number {
 }
 
 /**
- * Retorna la granularidad óptima en minutos para mantener una densidad constante de puntos (42 a 48 puntos):
- * - 24m (0.4h)  -> 0.5 min / 30 seg (48 puntos)
- * - 4h          -> 5 min (48 puntos)
+ * Retorna la granularidad óptima en minutos para mantener una densidad constante de puntos (42 a 60 puntos):
+ * - 1h          -> 1 min (60 puntos)
+ * - 8h          -> 10 min (48 puntos)
  * - 24h         -> 30 min (48 puntos)
  * - 168h (7d)   -> 240 min / 4h (42 puntos)
  */
 export function obtenerGranularidadMinutos(ventanaHoras: number): number {
-  if (ventanaHoras <= 0.4) return 0.5
-  if (ventanaHoras <= 4) return 5
+  if (ventanaHoras <= 1) return 1
+  if (ventanaHoras <= 8) return 10
   if (ventanaHoras <= 24) return 30
   return 240
 }

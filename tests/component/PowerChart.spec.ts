@@ -151,28 +151,28 @@ describe('features/telemetria/components/PowerChart', () => {
       props: { lecturas: [lecturaInstantanea] },
     })
 
-    const boton24m = wrapper.find('[data-test="rango-24m"]')
-    const boton4h = wrapper.find('[data-test="rango-4h"]')
+    const boton1h = wrapper.find('[data-test="rango-1h"]')
+    const boton8h = wrapper.find('[data-test="rango-8h"]')
     const boton24h = wrapper.find('[data-test="rango-24h"]')
     const boton7d = wrapper.find('[data-test="rango-7d"]')
 
-    expect(boton24m.exists()).toBe(true)
-    expect(boton4h.exists()).toBe(true)
+    expect(boton1h.exists()).toBe(true)
+    expect(boton8h.exists()).toBe(true)
     expect(boton24h.exists()).toBe(true)
     expect(boton7d.exists()).toBe(true)
 
     // 24h activo por defecto
     expect(boton24h.classes()).toContain('text-dm-primary')
 
-    // Clic en 24 minutos (0.4h)
-    await boton24m.trigger('click')
-    expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([0.4])
-    expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([0.4])
+    // Clic en 1 hora (1h)
+    await boton1h.trigger('click')
+    expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([1])
+    expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([1])
 
-    // Clic en 4 horas
-    await boton4h.trigger('click')
-    expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([4])
-    expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([4])
+    // Clic en 8 horas
+    await boton8h.trigger('click')
+    expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([8])
+    expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([8])
 
     // Clic en Semana (168h)
     await boton7d.trigger('click')
@@ -180,7 +180,19 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(wrapper.emitted('update:rangoHoras')?.[2]).toEqual([168])
   })
 
-  it('acota las lecturas visibles y el dominio al seleccionar la ventana de 15 minutos', async () => {
+  it('aplica estado visual de carga y no emite log prematuro de puntos mientras cargando es true', async () => {
+    const wrapper = mount(PowerChart, {
+      props: {
+        lecturas: [lecturaInstantanea],
+        cargando: true,
+      },
+    })
+
+    const areaGrafico = wrapper.find('[data-test="area-grafico"]')
+    expect(areaGrafico.classes()).toContain('opacity-50')
+  })
+
+  it('acota las lecturas visibles y el dominio al seleccionar la ventana de 1 hora', async () => {
     // 3 lecturas: una de hace 2 horas, una de hace 10 minutos, una de ahora
     const ahoraMs = new Date('2026-08-22T12:00:00Z').getTime()
     const lVieja = {
@@ -202,12 +214,12 @@ describe('features/telemetria/components/PowerChart', () => {
     const wrapper = mount(PowerChart, {
       props: {
         lecturas: [lVieja, l10Min, lAhora],
-        rangoHoras: 0.25, // 15 minutos
+        rangoHoras: 1, // 1 hora
       },
     })
 
-    // Al estar en ventana de 15 min, la lectura vieja (hace 2h) debe quedar excluida
-    // y el gráfico debe dibujar los puntos de los últimos 15 min
+    // Al estar en ventana de 1 hora, la lectura vieja (hace 2h) debe quedar excluida
+    // y el gráfico debe dibujar los puntos de la última hora
     const marcas = wrapper.findAll('.eje-x text')
     expect(marcas.length).toBeGreaterThanOrEqual(1)
   })

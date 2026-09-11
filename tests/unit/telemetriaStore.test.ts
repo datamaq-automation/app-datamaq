@@ -378,3 +378,26 @@ describe('features/telemetria/stores/telemetria: podarPorVentana', () => {
     expect(podarPorVentana([vieja], 24, ahoraMs)).toEqual([])
   })
 })
+
+describe('features/telemetria/stores/telemetria: instantaneasAgrupadas', () => {
+  it('agrupa lecturas según la ventanaHorasActiva (ej. 8 horas -> 10 min buckets)', () => {
+    const store = useTelemetriaStore()
+    const tFinal = new Date('2026-09-11T02:26:42Z').getTime()
+    const tInicio = tFinal - 480 * 60 * 1000 // 8 horas
+    const lecturas: typeof store.instantaneas = []
+    for (let i = 0; i < 150; i++) {
+      const ts = tInicio + (i / 149) * (tFinal - tInicio)
+      lecturas.push({
+        ...lecturaInstantanea,
+        registrado_en: new Date(ts).toISOString(),
+        origen: 'historico',
+      })
+    }
+    store.instantaneas = lecturas
+    store.ventanaHorasActiva = 8
+
+    const agrupadas = store.instantaneasAgrupadas
+    expect(agrupadas.length).toBeGreaterThanOrEqual(45)
+    expect(agrupadas.length).toBeLessThanOrEqual(49)
+  })
+})
