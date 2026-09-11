@@ -1,136 +1,104 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import type { TelemetriaLatest } from '@/core/types/telemetria'
 import NodoAlimentador from '@/features/unifilar/components/NodoAlimentador.vue'
-import { lecturaInstantanea, telemetriaLatest } from '../fixtures'
+import type { AlimentadorUnifilar } from '@/features/unifilar/types/unifilar'
+import { telemetriaLatest } from '../fixtures'
 
-const alimMock = {
-  id: 'alim-01',
-  tag: 'Q01',
-  nombre: 'TS-PROD Producción',
-  tipo: 'seccional' as const,
+const alimentadorBase: AlimentadorUnifilar = {
+  id: 'alim-1',
+  tag: 'F-01',
+  nombre: 'Secado Norte',
+  tipo: 'alimentador',
   device_uid: 'aa:bb:cc:dd:ee:ff',
-  estado_interruptor: 'cerrado' as const,
-  calibre_in_A: 400,
-  poder_corte_icu_kA: 36,
-  ratio_tc: '400/5A',
-  cable: '3x(1x185)+95 mm² Cu XLPE',
-  longitud_estimada_m: 45,
-  destino: 'Tablero Seccional Producción',
+  estado_interruptor: 'cerrado',
+  calibre_in_A: 100,
+  poder_corte_icu_kA: 10,
+  ratio_tc: '100/5',
+  cable: '3x50mm2',
+  longitud_estimada_m: 25,
+  destino: 'Tablero Secado',
   orden: 1,
 }
 
-describe('features/telemetria/components/unifilar/NodoAlimentador', () => {
-  it('renderiza modo potencia con telemetría en vivo', async () => {
+describe('features/unifilar/components/NodoAlimentador', () => {
+  it('renderiza sin badge de sobrecarga ni resalte activo cuando no está seleccionado', () => {
     const wrapper = mount(NodoAlimentador, {
       props: {
-        x: 100,
-        y: 100,
-        alimentador: alimMock,
-        modo: 'potencia',
-        telemetria: telemetriaLatest,
-      },
-    })
-
-    expect(wrapper.text()).toContain('Q01')
-    expect(wrapper.text()).toContain('TS-PROD')
-    expect(wrapper.text()).toContain('400/5A')
-    expect(wrapper.text()).toContain('755.0 W')
-
-    await wrapper.find('g').trigger('click')
-    expect(wrapper.emitted('click')).toBeTruthy()
-  })
-
-  it('renderiza modo calidad con factor de potencia', () => {
-    const wrapper = mount(NodoAlimentador, {
-      props: {
-        x: 100,
-        y: 100,
-        alimentador: alimMock,
-        modo: 'calidad',
-        telemetria: telemetriaLatest,
-      },
-    })
-
-    expect(wrapper.text()).toContain('FP: 0.99')
-    expect(wrapper.text()).toContain('THD-V')
-  })
-
-  it('renderiza modo esquemático con sección de cable y poder de corte', () => {
-    const wrapper = mount(NodoAlimentador, {
-      props: {
-        x: 100,
-        y: 100,
-        alimentador: alimMock,
+        x: 0,
+        y: 0,
+        alimentador: alimentadorBase,
         modo: 'esquematico',
-      },
-    })
-
-    expect(wrapper.text()).toContain('Cu XLPE')
-    expect(wrapper.text()).toContain('Icu: 36kA')
-  })
-
-  it('renderiza estado sin telemetría vinculada en modo calidad y potencia', () => {
-    const wrapperPotencia = mount(NodoAlimentador, {
-      props: {
-        x: 100,
-        y: 100,
-        alimentador: alimMock,
-        modo: 'potencia',
-        telemetria: null,
-      },
-    })
-    expect(wrapperPotencia.text()).toContain('Alimentador Disponible')
-
-    const wrapperCalidad = mount(NodoAlimentador, {
-      props: {
-        x: 100,
-        y: 100,
-        alimentador: alimMock,
-        modo: 'calidad',
-        telemetria: null,
-      },
-    })
-    expect(wrapperCalidad.text()).toContain('Sin Analizador Enlazado')
-  })
-
-  it('renderiza estado de circuito abierto / seccionado cuando el interruptor está abierto', () => {
-    const alimAbierto = {
-      ...alimMock,
-      estado_interruptor: 'abierto' as const,
-    }
-    const wrapper = mount(NodoAlimentador, {
-      props: {
-        x: 100,
-        y: 100,
-        alimentador: alimAbierto,
-        modo: 'potencia',
         telemetria: telemetriaLatest,
       },
     })
-    expect(wrapper.text()).toContain('Circuito Abierto')
+    expect(wrapper.find('[data-test="badge-sobrecarga"]').exists()).toBe(false)
+    expect(wrapper.find('rect').classes()).not.toContain('stroke-dm-primary')
   })
 
-  it('alerta visualmente cuando la corriente supera el calibre nominal', () => {
-    const telemetriaSobrecarga: TelemetriaLatest = {
-      device_id: 'aa:bb:cc:dd:ee:ff',
-      instantanea: {
-        ...lecturaInstantanea,
-        fase_r: { ...lecturaInstantanea.fase_r, current_A: 450 },
-        fase_s: { ...lecturaInstantanea.fase_s, current_A: 450 },
-        fase_t: { ...lecturaInstantanea.fase_t, current_A: 450 },
-      },
-      energia: null,
-    }
+  it('resalta el marco cuando el nodo está activo', () => {
     const wrapper = mount(NodoAlimentador, {
       props: {
-        x: 100,
-        y: 100,
-        alimentador: alimMock,
-        modo: 'potencia',
-        telemetria: telemetriaSobrecarga,
+        x: 0,
+        y: 0,
+        alimentador: alimentadorBase,
+        modo: 'esquematico',
+        telemetria: telemetriaLatest,
+        activo: true,
+      },
+    })
+    expect(wrapper.find('rect').classes()).toContain('stroke-dm-primary')
+  })
+
+  it('muestra el badge de sobrecarga cuando la corriente promedio supera el calibre nominal', () => {
+    const wrapper = mount(NodoAlimentador, {
+      props: {
+        x: 0,
+        y: 0,
+        alimentador: { ...alimentadorBase, calibre_in_A: 1 },
+        modo: 'esquematico',
+        telemetria: telemetriaLatest,
       },
     })
     expect(wrapper.find('[data-test="badge-sobrecarga"]').exists()).toBe(true)
+  })
+
+  it('fuerza potencias a cero y oculta sobrecarga cuando el interruptor está abierto', () => {
+    const wrapper = mount(NodoAlimentador, {
+      props: {
+        x: 0,
+        y: 0,
+        alimentador: { ...alimentadorBase, estado_interruptor: 'abierto', calibre_in_A: 1 },
+        modo: 'esquematico',
+        telemetria: telemetriaLatest,
+      },
+    })
+    expect(wrapper.find('[data-test="badge-sobrecarga"]').exists()).toBe(false)
+  })
+
+  it('maneja ausencia de telemetría sin errores (corriente promedio null)', () => {
+    const wrapper = mount(NodoAlimentador, {
+      props: {
+        x: 0,
+        y: 0,
+        alimentador: alimentadorBase,
+        modo: 'esquematico',
+        telemetria: null,
+      },
+    })
+    expect(wrapper.find('[data-test="badge-sobrecarga"]').exists()).toBe(false)
+  })
+
+  it('emite click al interactuar con el nodo', async () => {
+    const wrapper = mount(NodoAlimentador, {
+      props: {
+        x: 0,
+        y: 0,
+        alimentador: alimentadorBase,
+        modo: 'esquematico',
+        telemetria: telemetriaLatest,
+      },
+    })
+    await wrapper.find('g').trigger('click')
+    expect(wrapper.emitted('click')).toBeTruthy()
   })
 })

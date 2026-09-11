@@ -1,6 +1,7 @@
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { mount } from '@vue/test-utils'
 
 import {
   listarAlertas,
@@ -370,4 +371,86 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     expect(ultimaMock).not.toHaveBeenCalled()
     vi.useRealTimers()
   })
+
+  it('al montar, carga dispositivos, conecta en vivo e inicia el fallback polling', async () => {
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+
+    const TestComponent = defineComponent({
+      setup() {
+        return useTelemetryDashboard()
+      },
+      render: () => h('div'),
+    })
+
+    const wrapper = mount(TestComponent)
+    await flushPromises()
+
+    expect(listarDispositivosMock).toHaveBeenCalledTimes(1)
+    expect(conectarMock).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+    expect(desconectarMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('al montar con un dispositivo ya seleccionado, carga su histórico', async () => {
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+    ultimaMock.mockResolvedValue(telemetriaLatest)
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    alertasMock.mockResolvedValue([alertaValida])
+
+    useDispositivosStore().seleccionar('dev-1')
+
+    const TestComponent = defineComponent({
+      setup() {
+        return useTelemetryDashboard()
+      },
+      render: () => h('div'),
+    })
+
+    const wrapper = mount(TestComponent)
+    await flushPromises()
+
+    expect(ultimaMock).toHaveBeenCalledWith('dev-1')
+    wrapper.unmount()
+  })
+
+  it('detenerFallbackPolling se invoca al desmontar el componente', async () => {
+    vi.useFakeTimers()
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+    ultimaMock.mockResolvedValue(telemetriaLatest)
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    alertasMock.mockResolvedValue([alertaValida])
+
+    const telemetria = useTelemetriaStore()
+    telemetria.fijarEstadoConexion('desconectado')
+
+    const TestComponent = defineComponent({
+      setup() {
+        return useTelemetryDashboard()
+      },
+      render: () => h('div'),
+    })
+
+    const wrapper = mount(TestComponent)
+    await vi.advanceTimersByTimeAsync(0)
+
+    wrapper.unmount()
+
+    ultimaMock.mockClear()
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(ultimaMock).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
 })
+
+async function flushPromises(): Promise<void> {
+  for (let i = 0; i < 5; i += 1) {
+    await nextTick()
+    await Promise.resolve()
+  }
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
+}

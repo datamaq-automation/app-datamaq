@@ -7,6 +7,7 @@ import {
   useTelemetriaStore,
   useTelemetryDashboard,
 } from '@/features/telemetria'
+import { UnifilarView, useUnifilarStore } from '@/features/unifilar'
 
 describe('barrels públicos de features', () => {
   it('exportan los símbolos de auth', () => {
@@ -19,5 +20,10 @@ describe('barrels públicos de features', () => {
     expect(typeof useAlertasStore).toBe('function')
     expect(typeof useDispositivosStore).toBe('function')
     expect(typeof useTelemetriaStore).toBe('function')
+  })
+
+  it('exportan los símbolos de unifilar', () => {
+    expect(typeof useUnifilarStore).toBe('function')
+    expect(UnifilarView).toBeTruthy()
   })
 })

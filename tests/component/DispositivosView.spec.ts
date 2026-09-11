@@ -60,6 +60,26 @@ describe('features/telemetria/views/DispositivosView', () => {
     expect(pushMock).toHaveBeenCalledWith({ name: 'dashboard' })
   })
 
+  it('fija la selección y navega a cargas al elegir "Ver cargas"', async () => {
+    plantasMock.mockResolvedValue([plantaValida])
+    listarMock.mockResolvedValue([dispositivoValido])
+    const wrapper = mount(DispositivosView)
+    await flushPromises()
+    await wrapper.find('[data-test="btn-cargas-dispositivo"]').trigger('click')
+    expect(useDispositivosStore().seleccionadoId).toBe('dev-1')
+    expect(pushMock).toHaveBeenCalledWith({ name: 'cargas' })
+  })
+
+  it('muestra un mensaje de error cuando el store falla al cargar', async () => {
+    plantasMock.mockResolvedValue([plantaValida])
+    listarMock.mockRejectedValue(new Error('Fallo de red'))
+    const wrapper = mount(DispositivosView)
+    await flushPromises()
+    const alerta = wrapper.find('[role="alert"]')
+    expect(alerta.exists()).toBe(true)
+    expect(alerta.text()).toContain('Fallo de red')
+  })
+
   it('abre modal de configuracion al hacer clic en Configurar y guarda los cambios', async () => {
     plantasMock.mockResolvedValue([plantaValida])
     listarMock.mockResolvedValue([dispositivoValido])

@@ -105,6 +105,17 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       ])
       expect(resultado[1]?.origen).toBe('vivo')
     })
+
+    it('agrega la lectura con origen vivo si el valor recibido no es un array', () => {
+      const resultado = fusionarLecturaEnVivo(
+        null as unknown as LecturaConOrigen[],
+        lecturaInstantanea,
+        24,
+        ahoraMs,
+      )
+      expect(resultado).toHaveLength(1)
+      expect(resultado[0]?.origen).toBe('vivo')
+    })
   })
 
   describe('obtenerGranularidadMinutos', () => {
@@ -163,6 +174,38 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       expect(agrupados).toHaveLength(1)
       expect(agrupados[0]?.potencia_activa_total_W).toBe(1500)
       expect(agrupados[0]?.origen).toBe('vivo')
+    })
+
+    it('devuelve un array vacío si el valor recibido no es un array', () => {
+      expect(agruparTelemetriaPorBuckets(null as unknown as LecturaConOrigen[], 8)).toEqual([])
+    })
+
+    it('ignora lecturas con timestamp inválido', () => {
+      const valida: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:01:00Z',
+        potencia_activa_total_W: 1000,
+      }
+      const invalida: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: 'no-es-una-fecha',
+        potencia_activa_total_W: 9999,
+      }
+
+      const agrupados = agruparTelemetriaPorBuckets([valida, invalida], 8)
+      expect(agrupados).toHaveLength(1)
+      expect(agrupados[0]?.potencia_activa_total_W).toBe(1000)
+    })
+
+    it('conserva un punto sin promediar cuando el bucket tiene una sola lectura', () => {
+      const unica: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:01:00Z',
+        potencia_activa_total_W: 1234,
+      }
+      const agrupados = agruparTelemetriaPorBuckets([unica], 8)
+      expect(agrupados).toHaveLength(1)
+      expect(agrupados[0]).toEqual(unica)
     })
   })
 })

@@ -102,6 +102,81 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     expect(wrapper.text()).toContain('1.5%')
   })
 
+  it('usa qc (potencia_reactiva_a_compensar_kvar) y omite penalización cuando el backend no la envía', () => {
+    const dispStore = useDispositivosStore()
+    const telemStore = useTelemetriaStore()
+    const unifilarStore = useUnifilarStore()
+
+    dispStore.catalogo = [dispositivoValido]
+    dispStore.seleccionadoId = dispositivoValido.id
+    telemStore.ultima = {
+      ...telemetriaLatest,
+      instantanea: {
+        ...lecturaInstantanea,
+        analitica: {
+          ...analiticaValida,
+          banco_sugerido_kvar: null,
+          penalizacion_estimada_ars: null,
+        },
+      },
+    }
+
+    unifilarStore.seleccionarNodo('alim-01')
+
+    const wrapper = mount(UnifilarDetalleDrawer)
+    expect(wrapper.find('[data-test="badge-compensacion-unifilar"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Instalar banco de capacitores local de al menos')
+    expect(wrapper.text()).not.toContain('Penalización estimada')
+  })
+
+  it('resalta en rojo la carga del calibre por encima del 100% y en ámbar el desbalance mayor al 10%', () => {
+    const dispStore = useDispositivosStore()
+    const telemStore = useTelemetriaStore()
+    const unifilarStore = useUnifilarStore()
+
+    dispStore.catalogo = [dispositivoValido]
+    dispStore.seleccionadoId = dispositivoValido.id
+    telemStore.ultima = {
+      ...telemetriaLatest,
+      instantanea: {
+        ...lecturaInstantanea,
+        fase_r: { ...lecturaInstantanea.fase_r, current_A: 900 },
+        fase_s: { ...lecturaInstantanea.fase_s, current_A: 900 },
+        fase_t: { ...lecturaInstantanea.fase_t, current_A: 900 },
+        analitica: { ...analiticaValida, desbalance_corriente_porcentaje: 15 },
+      },
+    }
+
+    unifilarStore.seleccionarNodo('alim-01')
+
+    const wrapper = mount(UnifilarDetalleDrawer)
+    const tiles = wrapper.findAll('p.font-mono.font-bold')
+    const cargaTile = tiles.find((t) => t.text().includes('%') && t.text() !== '15.0%')
+    expect(cargaTile?.classes()).toContain('text-red-400')
+    const desbalanceTile = tiles.find((t) => t.text() === '15.0%')
+    expect(desbalanceTile?.classes()).toContain('text-amber-400')
+  })
+
+  it('marca en verde el factor de potencia cuando está por encima del umbral óptimo', () => {
+    const dispStore = useDispositivosStore()
+    const telemStore = useTelemetriaStore()
+    const unifilarStore = useUnifilarStore()
+
+    dispStore.catalogo = [dispositivoValido]
+    dispStore.seleccionadoId = dispositivoValido.id
+    telemStore.ultima = {
+      ...telemetriaLatest,
+      instantanea: { ...lecturaInstantanea, factor_potencia_total: 0.99 },
+    }
+
+    unifilarStore.seleccionarNodo('alim-01')
+
+    const wrapper = mount(UnifilarDetalleDrawer)
+    const tiles = wrapper.findAll('p.font-mono.font-bold')
+    const fpTile = tiles.find((t) => t.text().includes('0.99'))
+    expect(fpTile?.classes()).toContain('text-emerald-400')
+  })
+
   it('se abstiene igual que el backend cuando la analítica viene sin datos', () => {
     const dispStore = useDispositivosStore()
     const telemStore = useTelemetriaStore()

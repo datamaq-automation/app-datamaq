@@ -46,4 +46,116 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     expect(wrapper.emitted('select-node')).toBeTruthy()
     expect(wrapper.emitted('select-node')?.[0]).toEqual(['trafo'])
   })
+
+  it('emite select-node al hacer clic en acometida, TGBT, capacitor y alimentadores', async () => {
+    const store = useUnifilarStore()
+    const wrapper = mount(SvgUnifilarCanvas, {
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    await wrapper.findComponent({ name: 'SimboloAcometidaMT' }).trigger('click')
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['acometida'])
+
+    await wrapper.findComponent({ name: 'SimboloInterruptor' }).trigger('click')
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['tgbt'])
+
+    await wrapper.findComponent({ name: 'SimboloBarraColectora' }).trigger('click')
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['tgbt'])
+
+    await wrapper.findComponent({ name: 'SimboloCapacitor' }).trigger('click')
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['capacitor'])
+
+    const nodoAlimentador = wrapper.findComponent({ name: 'NodoAlimentador' })
+    expect(nodoAlimentador.exists()).toBe(true)
+    await nodoAlimentador.trigger('click')
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual([
+      store.alimentadoresConTelemetria[0].id,
+    ])
+  })
+
+  it('soporta pan (arrastre) con mousedown/mousemove/mouseup sobre el SVG', async () => {
+    const store = useUnifilarStore()
+    const wrapper = mount(SvgUnifilarCanvas, {
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
+
+    await svg.trigger('mousedown', { clientX: 100, clientY: 100 })
+    expect(svg.classes()).toContain('cursor-grabbing')
+
+    await svg.trigger('mousemove', { clientX: 120, clientY: 130 })
+
+    await svg.trigger('mouseup')
+    expect(svg.classes()).toContain('cursor-grab')
+  })
+
+  it('finaliza el arrastre al salir del SVG con mouseleave', async () => {
+    const store = useUnifilarStore()
+    const wrapper = mount(SvgUnifilarCanvas, {
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
+
+    await svg.trigger('mousedown', { clientX: 50, clientY: 50 })
+    expect(svg.classes()).toContain('cursor-grabbing')
+
+    await svg.trigger('mouseleave')
+    expect(svg.classes()).toContain('cursor-grab')
+  })
+
+  it('hace zoom con la rueda del mouse sobre el SVG', async () => {
+    const store = useUnifilarStore()
+    const wrapper = mount(SvgUnifilarCanvas, {
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
+    const viewBoxAntes = svg.attributes('viewBox')
+
+    await svg.trigger('wheel', { deltaY: -100 })
+
+    expect(svg.attributes('viewBox')).not.toBe(viewBoxAntes)
+  })
+
+  it('expone zoomIn, zoomOut y resetView vía defineExpose', async () => {
+    const store = useUnifilarStore()
+    const wrapper = mount(SvgUnifilarCanvas, {
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
+    const viewBoxInicial = svg.attributes('viewBox')
+
+    expect(typeof wrapper.vm.zoomIn).toBe('function')
+    expect(typeof wrapper.vm.zoomOut).toBe('function')
+    expect(typeof wrapper.vm.resetView).toBe('function')
+
+    wrapper.vm.zoomIn()
+    await wrapper.vm.$nextTick()
+    expect(svg.attributes('viewBox')).not.toBe(viewBoxInicial)
+
+    wrapper.vm.zoomOut()
+    await wrapper.vm.$nextTick()
+
+    wrapper.vm.resetView()
+    await wrapper.vm.$nextTick()
+    expect(svg.attributes('viewBox')).toBe(viewBoxInicial)
+  })
 })
