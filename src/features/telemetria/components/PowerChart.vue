@@ -729,18 +729,18 @@ const posicionVivoX = computed(() =>
         class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"
       >
         <button
-          data-test="rango-15m"
+          data-test="rango-20m"
           type="button"
           class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
-            rangoActivo === 0.25
+            Math.abs(rangoActivo - 1 / 3) < 0.01
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
               : 'text-dm-text-muted hover:text-dm-text-0'
           "
-          @click="seleccionarRango(0.25)"
+          @click="seleccionarRango(1 / 3)"
         >
-          <span class="sm:hidden">15m</span>
-          <span class="hidden sm:inline">15 min</span>
+          <span class="sm:hidden">20m</span>
+          <span class="hidden sm:inline">20 min</span>
         </button>
 
         <button

@@ -279,9 +279,9 @@ describe('features/telemetria/views/DashboardView', () => {
     const powerChart = wrapper.findComponent(PowerChart)
     expect(powerChart.exists()).toBe(true)
 
-    await powerChart.vm.$emit('cambiarRango', 0.25)
-    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 0.25)
-    expect(wrapper.html()).toContain('Potencia activa (últimos 15 minutos)')
+    await powerChart.vm.$emit('cambiarRango', 1 / 3)
+    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 1 / 3)
+    expect(wrapper.html()).toContain('Potencia activa (últimos 20 minutos)')
 
     await powerChart.vm.$emit('cambiarRango', 4)
     expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 4)
