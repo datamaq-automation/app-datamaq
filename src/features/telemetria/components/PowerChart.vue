@@ -143,6 +143,27 @@ const lecturasVisibles = computed(() => {
   return lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
 })
 
+watch(
+  () => lecturasVisibles.value.length,
+  (puntos) => {
+    if (puntos > 0) {
+      const ventana =
+        rangoActivo.value <= 0.4
+          ? '24 min'
+          : rangoActivo.value <= 4
+            ? '4 horas'
+            : rangoActivo.value <= 24
+              ? '24 horas'
+              : '7 días'
+      logInfo('power_chart:puntos_pantalla', {
+        ventana,
+        puntosVisibles: puntos,
+      })
+    }
+  },
+  { immediate: true },
+)
+
 const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
 
 // Primer índice (sobre la lista visible ya ordenada por tiempo) cuyo origen es 'vivo' (WebSocket).
