@@ -152,12 +152,12 @@ describe('features/telemetria/components/PowerChart', () => {
     })
 
     const boton15m = wrapper.find('[data-test="rango-15m"]')
-    const boton2h = wrapper.find('[data-test="rango-2h"]')
+    const boton4h = wrapper.find('[data-test="rango-4h"]')
     const boton24h = wrapper.find('[data-test="rango-24h"]')
     const boton7d = wrapper.find('[data-test="rango-7d"]')
 
     expect(boton15m.exists()).toBe(true)
-    expect(boton2h.exists()).toBe(true)
+    expect(boton4h.exists()).toBe(true)
     expect(boton24h.exists()).toBe(true)
     expect(boton7d.exists()).toBe(true)
 
@@ -169,10 +169,10 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([0.25])
     expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([0.25])
 
-    // Clic en 2 horas
-    await boton2h.trigger('click')
-    expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([2])
-    expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([2])
+    // Clic en 4 horas
+    await boton4h.trigger('click')
+    expect(wrapper.emitted('cambiarRango')?.[1]).toEqual([4])
+    expect(wrapper.emitted('update:rangoHoras')?.[1]).toEqual([4])
 
     // Clic en Semana (168h)
     await boton7d.trigger('click')

@@ -283,9 +283,9 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 0.25)
     expect(wrapper.html()).toContain('Potencia activa (últimos 15 minutos)')
 
-    await powerChart.vm.$emit('cambiarRango', 2)
-    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 2)
-    expect(wrapper.html()).toContain('Potencia activa (últimas 2 horas)')
+    await powerChart.vm.$emit('cambiarRango', 4)
+    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 4)
+    expect(wrapper.html()).toContain('Potencia activa (últimas 4 horas)')
 
     await powerChart.vm.$emit('cambiarRango', 168)
     expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 168)

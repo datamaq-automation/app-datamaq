@@ -744,18 +744,18 @@ const posicionVivoX = computed(() =>
         </button>
 
         <button
-          data-test="rango-2h"
+          data-test="rango-4h"
           type="button"
           class="rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
           :class="
-            rangoActivo === 2
+            rangoActivo === 4
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
               : 'text-dm-text-muted hover:text-dm-text-0'
           "
-          @click="seleccionarRango(2)"
+          @click="seleccionarRango(4)"
         >
-          <span class="sm:hidden">2h</span>
-          <span class="hidden sm:inline">2 horas</span>
+          <span class="sm:hidden">4h</span>
+          <span class="hidden sm:inline">4 horas</span>
         </button>
 
         <button
