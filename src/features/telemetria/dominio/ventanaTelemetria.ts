@@ -108,6 +108,7 @@ export function agruparTelemetriaPorBuckets(
 
     const base = items[0]!
     const n = items.length
+    const hayVivo = items.some((i) => i.origen === 'vivo')
 
     const sumaP = items.reduce((acc, i) => acc + (i.potencia_activa_total_W ?? 0), 0)
     const sumaQ = items.reduce((acc, i) => acc + (i.potencia_reactiva_total_VAR ?? 0), 0)
@@ -123,6 +124,7 @@ export function agruparTelemetriaPorBuckets(
       potencia_activa_total_W: Math.round(promedioP * 100) / 100,
       potencia_reactiva_total_VAR: Math.round(promedioQ * 100) / 100,
       potencia_aparente_total_VA: Math.round(promedioS * 100) / 100,
+      origen: hayVivo ? 'vivo' : base.origen,
     }
 
     resultado.push(puntoAgrupado)

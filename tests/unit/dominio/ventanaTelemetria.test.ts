@@ -140,5 +140,29 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       expect(agrupados[0]?.potencia_activa_total_W).toBe(1500)
       expect(agrupados[1]?.potencia_activa_total_W).toBe(3000)
     })
+
+    it('mantiene la cantidad de puntos constante al agrupar lecturas continuas en vivo dentro del mismo bucket', () => {
+      const base: LecturaConOrigen[] = [
+        {
+          ...lecturaInstantanea,
+          registrado_en: '2026-08-17T11:00:05Z',
+          potencia_activa_total_W: 1000,
+          origen: 'vivo',
+        },
+      ]
+
+      const nuevaMuestraMismoBucket: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:00:20Z',
+        potencia_activa_total_W: 2000,
+        origen: 'vivo',
+      }
+
+      // En ventana de 24 min (0.4h), el bucket es de 30 segundos (11:00:00 - 11:00:30)
+      const agrupados = agruparTelemetriaPorBuckets([...base, nuevaMuestraMismoBucket], 0.4)
+      expect(agrupados).toHaveLength(1)
+      expect(agrupados[0]?.potencia_activa_total_W).toBe(1500)
+      expect(agrupados[0]?.origen).toBe('vivo')
+    })
   })
 })
