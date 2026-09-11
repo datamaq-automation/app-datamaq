@@ -58,7 +58,7 @@ describe('SgeDocumentationModal.vue', () => {
     wrapper.unmount()
   })
 
-  it('permite cambiar entre las pestañas de navegación', async () => {
+  it('permite cambiar entre las pestañas de navegación y procedimientos', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
       attachTo: document.body,
@@ -67,8 +67,24 @@ describe('SgeDocumentationModal.vue', () => {
     const tabNormativa = wrapper.find('[data-test="tab-sge-normativa"]')
     expect(tabNormativa.exists()).toBe(true)
     await tabNormativa.trigger('click')
-
     expect(wrapper.text()).toContain('Criterios Normativos')
+
+    const tabProc = wrapper.find('[data-test="tab-sge-procedimientos"]')
+    expect(tabProc.exists()).toBe(true)
+    await tabProc.trigger('click')
+    expect(wrapper.text()).toContain('Procedimientos')
+
+    wrapper.unmount()
+  })
+
+  it('emite el evento cerrar al presionar la tecla Escape', async () => {
+    const wrapper = mount(SgeDocumentationModal, {
+      props: { abierto: true },
+      attachTo: document.body,
+    })
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(wrapper.emitted('cerrar')).toBeTruthy()
     wrapper.unmount()
   })
 
