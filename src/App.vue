@@ -265,11 +265,12 @@ const mostrarCabecera = computed(() => {
     <main id="contenido-principal" class="flex-1 overflow-y-auto">
       <RouterView />
     </main>
-    <footer class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-3 sm:py-6">
+    <footer class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-2">
       <div class="mx-auto max-w-7xl px-4 text-center">
-        <p class="text-lg font-extrabold tracking-wide text-dm-text-0">DataMaq</p>
-        <p class="mt-1 text-sm text-dm-text-muted">Telemetría industrial en tiempo real</p>
-        <p class="mt-2 text-xs text-dm-text-muted opacity-60">© 2026 DataMaq</p>
+        <p class="text-xs text-dm-text-muted">
+          <span class="font-bold text-dm-text-0">DataMaq</span>
+          <span class="opacity-60"> · © 2026</span>
+        </p>
       </div>
     </footer>
     <VersionBadge />
