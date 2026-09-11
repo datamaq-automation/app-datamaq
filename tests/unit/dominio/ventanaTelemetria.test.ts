@@ -108,8 +108,8 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
   })
 
   describe('obtenerGranularidadMinutos', () => {
-    it('retorna la granularidad óptima para mantener densidad constante (~40 a 48 puntos)', () => {
-      expect(obtenerGranularidadMinutos(1 / 3)).toBe(0.5) // 20 min -> 30 segundos (40 pts)
+    it('retorna la granularidad óptima para mantener densidad constante (42 a 48 puntos)', () => {
+      expect(obtenerGranularidadMinutos(0.4)).toBe(0.5) // 24 min -> 30 segundos (48 pts)
       expect(obtenerGranularidadMinutos(4)).toBe(5) // 4 horas -> 5 min (48 pts)
       expect(obtenerGranularidadMinutos(24)).toBe(30) // 24 horas -> 30 min (48 pts)
       expect(obtenerGranularidadMinutos(168)).toBe(240) // 7 días -> 4 horas (42 pts)

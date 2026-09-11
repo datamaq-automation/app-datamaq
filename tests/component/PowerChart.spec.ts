@@ -151,12 +151,12 @@ describe('features/telemetria/components/PowerChart', () => {
       props: { lecturas: [lecturaInstantanea] },
     })
 
-    const boton20m = wrapper.find('[data-test="rango-20m"]')
+    const boton24m = wrapper.find('[data-test="rango-24m"]')
     const boton4h = wrapper.find('[data-test="rango-4h"]')
     const boton24h = wrapper.find('[data-test="rango-24h"]')
     const boton7d = wrapper.find('[data-test="rango-7d"]')
 
-    expect(boton20m.exists()).toBe(true)
+    expect(boton24m.exists()).toBe(true)
     expect(boton4h.exists()).toBe(true)
     expect(boton24h.exists()).toBe(true)
     expect(boton7d.exists()).toBe(true)
@@ -164,10 +164,10 @@ describe('features/telemetria/components/PowerChart', () => {
     // 24h activo por defecto
     expect(boton24h.classes()).toContain('text-dm-primary')
 
-    // Clic en 20 minutos (1/3h)
-    await boton20m.trigger('click')
-    expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([1 / 3])
-    expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([1 / 3])
+    // Clic en 24 minutos (0.4h)
+    await boton24m.trigger('click')
+    expect(wrapper.emitted('cambiarRango')?.[0]).toEqual([0.4])
+    expect(wrapper.emitted('update:rangoHoras')?.[0]).toEqual([0.4])
 
     // Clic en 4 horas
     await boton4h.trigger('click')

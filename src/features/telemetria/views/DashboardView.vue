@@ -39,7 +39,7 @@ const { visible: penalizacionVisible, datos: penalizacionDatos } = usePenalizaci
 )
 
 const tituloPotencia = computed(() => {
-  if (rangoPotencia.value <= 0.35) return 'Potencia activa (últimos 20 minutos)'
+  if (rangoPotencia.value <= 0.4) return 'Potencia activa (últimos 24 minutos)'
   if (rangoPotencia.value === 4) return 'Potencia activa (últimas 4 horas)'
   if (rangoPotencia.value === 168) return 'Potencia activa (últimos 7 días)'
   return 'Potencia activa (últimas 24 horas)'
