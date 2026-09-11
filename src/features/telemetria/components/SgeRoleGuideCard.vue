@@ -48,5 +48,18 @@ defineProps<{
         </li>
       </ul>
     </div>
+
+    <div v-if="articulo.documentoUrl" class="mt-3 pt-2 border-t border-dm-border">
+      <a
+        :href="articulo.documentoUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold text-dm-primary hover:text-dm-primary-hover hover:underline"
+        data-test="link-documento-sge"
+      >
+        <span>📄</span>
+        <span>Descargar Informe / Documento Oficial (PDF)</span>
+      </a>
+    </div>
   </div>
 </template>

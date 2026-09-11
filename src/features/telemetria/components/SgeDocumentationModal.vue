@@ -22,7 +22,7 @@ const emit = defineEmits<{
 
 const rolUsuario = computed(() => props.rol || 'operador')
 
-const tabActiva = ref<'mi_rol' | 'normativa' | 'procedimientos'>('mi_rol')
+const tabActiva = ref<'mi_rol' | 'diagnostico' | 'normativa' | 'procedimientos'>('mi_rol')
 const articulos = ref<SgeDocArticle[]>(SGE_PLANTA_EJEMPLO_CATALOGO)
 
 async function cargarArticulos() {
@@ -42,6 +42,16 @@ watch(
 const estadoSgen = computed(() => evaluarEstadoSgen(articulos.value))
 const guiasRolActual = computed(() =>
   obtenerGuiasPorRol(rolUsuario.value, estadoSgen.value.articulos),
+)
+
+const guiasDiagnostico = computed(() =>
+  articulos.value.filter(
+    (a) =>
+      a.categoria === 'metas_enpi' ||
+      a.id.startsWith('sge-diag') ||
+      a.id.startsWith('sge-ome') ||
+      a.referenciaIso.toLowerCase().includes('50002'),
+  ),
 )
 
 const guiasNormativas = computed(() =>
@@ -131,6 +141,18 @@ onUnmounted(() => {
           📋 Mi Rol en la ISO 50001
         </button>
         <button
+          data-test="tab-sge-diagnostico"
+          class="px-4 py-2 border-b-2 transition-colors"
+          :class="
+            tabActiva === 'diagnostico'
+              ? 'border-dm-primary text-dm-primary font-bold'
+              : 'border-transparent hover:text-dm-text-0'
+          "
+          @click="tabActiva = 'diagnostico'"
+        >
+          📊 Diagnóstico & OMEs (PAC)
+        </button>
+        <button
           data-test="tab-sge-normativa"
           class="px-4 py-2 border-b-2 transition-colors"
           :class="
@@ -182,7 +204,20 @@ onUnmounted(() => {
           />
         </div>
 
-        <!-- Tab 2: Criterios Normativos -->
+        <!-- Tab: Diagnóstico Energético & OMEs (Preludio SGEn) -->
+        <div v-else-if="tabActiva === 'diagnostico'" class="space-y-4">
+          <p class="text-xs text-dm-text-2">
+            Diagnóstico Energético Preliminar (ISO 50002 / PAC), línea de base de 70 kW y
+            Oportunidades de Mejora (OMEs):
+          </p>
+          <SgeRoleGuideCard
+            v-for="articulo in guiasDiagnostico"
+            :key="articulo.id"
+            :articulo="articulo"
+          />
+        </div>
+
+        <!-- Tab: Criterios Normativos -->
         <div v-else-if="tabActiva === 'normativa'" class="space-y-4">
           <p class="text-xs text-dm-text-2">
             Parámetros de calidad electrotécnica normativos (ENRE / IEC / IRAM):

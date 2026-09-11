@@ -50,20 +50,31 @@ function contactarSoporte() {
     </p>
 
     <div
-      class="rounded-lg border border-dm-border bg-dm-bg/60 p-3 text-xs text-dm-text-2 space-y-1.5"
+      class="rounded-lg border border-dm-border bg-dm-bg/60 p-3 text-xs text-dm-text-2 space-y-2"
     >
       <p class="font-semibold text-dm-text-0">
-        💡 ¿Qué beneficios aporta certificar o implementar la ISO 50001 con DataMaq?
+        💡 ¿Cómo iniciar la transición hacia la ISO 50001 con DataMaq?
       </p>
-      <ul class="list-disc pl-4 space-y-1">
-        <li>Identificación y control sistemático de Usos Significativos de la Energía (USEs).</li>
-        <li>
-          Eliminación sistemática de penalizaciones por factor de potencia inductivo y capacitivo.
-        </li>
-        <li>
-          Protocolos de arranque escalonado para reducir el cargo por potencia máxima contratada.
-        </li>
-      </ul>
+      <div class="space-y-1.5 text-dm-text-1">
+        <p>
+          <strong class="text-dm-primary"
+            >1. Diagnóstico Energético Preliminar (ISO 50002 / PAC):</strong
+          >
+          Relevamiento del piso de consumo de base en vacío (~70 kW) e inventario de Usos
+          Significativos de la Energía (USEs).
+        </p>
+        <p>
+          <strong class="text-dm-primary">2. Plan de Oportunidades de Mejora (OMEs):</strong>
+          Alivio de picos de potencia en punta, preenfriado y compensación de reactiva.
+        </p>
+        <p>
+          <strong class="text-dm-primary"
+            >3. Certificación y Seguimiento Continuo (ISO 50001):</strong
+          >
+          Establecimiento de Líneas de Base Energética (LBE) y control automatizado de EnPIs desde
+          la telemetría.
+        </p>
+      </div>
     </div>
   </div>
 </template>

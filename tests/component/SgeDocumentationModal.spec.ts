@@ -64,6 +64,11 @@ describe('SgeDocumentationModal.vue', () => {
       attachTo: document.body,
     })
 
+    const tabDiag = wrapper.find('[data-test="tab-sge-diagnostico"]')
+    expect(tabDiag.exists()).toBe(true)
+    await tabDiag.trigger('click')
+    expect(wrapper.text()).toContain('Diagnóstico')
+
     const tabNormativa = wrapper.find('[data-test="tab-sge-normativa"]')
     expect(tabNormativa.exists()).toBe(true)
     await tabNormativa.trigger('click')
