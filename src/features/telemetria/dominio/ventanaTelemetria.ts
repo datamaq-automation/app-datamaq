@@ -60,13 +60,13 @@ export function limiteInstantaneasParaVentana(horas: number): number {
 
 /**
  * Retorna la granularidad óptima en minutos para mantener una densidad constante de puntos (~15 a 48 puntos):
- * - 15m (0.25h) -> 1 min (15 puntos)
+ * - 15m (0.25h) -> 0.5 min / 30 seg (30 puntos)
  * - 2h          -> 5 min (24 puntos)
  * - 24h         -> 30 min (48 puntos)
  * - 168h (7d)   -> 240 min / 4h (42 puntos)
  */
 export function obtenerGranularidadMinutos(ventanaHoras: number): number {
-  if (ventanaHoras <= 0.25) return 1
+  if (ventanaHoras <= 0.25) return 0.5
   if (ventanaHoras <= 2) return 5
   if (ventanaHoras <= 24) return 30
   return 240
