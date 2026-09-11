@@ -68,7 +68,7 @@ export function useLogin() {
     }
   }
 
-  async function verificarCodigo2FA(codigo: string): Promise<boolean> {
+  async function verificarCodigo2FA(codigo: string, recordarDispositivo = false): Promise<boolean> {
     if (!auth.mfaPendiente) return false
     cargando.value = true
     error.value = null
@@ -76,9 +76,10 @@ export function useLogin() {
       const respuesta = await verificar2FAService({
         mfa_token: auth.mfaPendiente.mfaToken,
         codigo,
+        recordar_dispositivo: recordarDispositivo,
       })
       auth.iniciarSesion(auth.mfaPendiente.usuario, respuesta)
-      logInfo('auth:2fa:ok', { usuario: auth.usuario })
+      logInfo('auth:2fa:ok', { usuario: auth.usuario, recordar: recordarDispositivo })
       await router.push('/')
       return true
     } catch (e) {

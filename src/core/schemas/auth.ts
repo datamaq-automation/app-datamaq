@@ -65,6 +65,7 @@ export const MeResponseSchema = z.preprocess(
 export const Verificar2FARequestSchema = z.object({
   mfa_token: z.string().min(1),
   codigo: z.string().min(1).max(32),
+  recordar_dispositivo: z.boolean().optional().default(false),
 })
 
 export const Setup2FAResponseSchema = z.object({

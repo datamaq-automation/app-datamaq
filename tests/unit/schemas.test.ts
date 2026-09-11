@@ -174,7 +174,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => LoginResponseSchema.parse({ token: '', expira_en: 'x' })).toThrow()
   })
 
-  it('Verificar2FARequestSchema valida mfa_token y codigo', () => {
+  it('Verificar2FARequestSchema valida mfa_token, codigo y el valor por defecto de recordar_dispositivo', () => {
     expect(
       Verificar2FARequestSchema.parse({
         mfa_token: 'token-abc',
@@ -183,6 +183,18 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     ).toEqual({
       mfa_token: 'token-abc',
       codigo: '123456',
+      recordar_dispositivo: false,
+    })
+    expect(
+      Verificar2FARequestSchema.parse({
+        mfa_token: 'token-abc',
+        codigo: '123456',
+        recordar_dispositivo: true,
+      }),
+    ).toEqual({
+      mfa_token: 'token-abc',
+      codigo: '123456',
+      recordar_dispositivo: true,
     })
     expect(() => Verificar2FARequestSchema.parse({ mfa_token: '', codigo: '' })).toThrow()
   })

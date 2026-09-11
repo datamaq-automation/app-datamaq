@@ -280,12 +280,13 @@ describe('features/auth/composables/useLogin', () => {
     store.setMfaPendiente('contacto@datamaq.com.ar', 'mfa-temp-token')
 
     const { verificarCodigo2FA } = useLogin()
-    const ok = await verificarCodigo2FA('123456')
+    const ok = await verificarCodigo2FA('123456', true)
 
     expect(ok).toBe(true)
     expect(verificar2FAMock).toHaveBeenCalledWith({
       mfa_token: 'mfa-temp-token',
       codigo: '123456',
+      recordar_dispositivo: true,
     })
     expect(store.estaAutenticado).toBe(true)
     expect(store.requiere2FA).toBe(false)

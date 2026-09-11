@@ -142,16 +142,21 @@ describe('core/services/auth', () => {
     await expect(entrarComoInvitado()).rejects.toMatchObject({ status: 429 })
   })
 
-  it('verificar2FA llama al endpoint con el código y token efímero', async () => {
+  it('verificar2FA llama al endpoint con el código, token efímero y flag recordar_dispositivo', async () => {
     postMock.mockResolvedValue({
       data: { token: 'jwt-final', expira_en: '2026-08-17T13:00:00Z' },
     } as never)
 
-    const res = await verificar2FA({ mfa_token: 'token-mfa', codigo: '123456' })
+    const res = await verificar2FA({
+      mfa_token: 'token-mfa',
+      codigo: '123456',
+      recordar_dispositivo: true,
+    })
     expect(res).toEqual({ token: 'jwt-final', expira_en: '2026-08-17T13:00:00Z' })
     expect(postMock).toHaveBeenCalledWith('/api/v1/auth/2fa/verificar', {
       mfa_token: 'token-mfa',
       codigo: '123456',
+      recordar_dispositivo: true,
     })
   })
 

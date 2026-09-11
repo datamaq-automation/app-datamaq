@@ -10,6 +10,7 @@ const auth = useAuthStore()
 const usuario = ref('')
 const contrasena = ref('')
 const codigo2fa = ref('')
+const recordarDispositivo = ref(true)
 const mostrarContrasena = ref(false)
 
 const mostrarRecuperar = ref(false)
@@ -31,7 +32,7 @@ async function enviar(): Promise<void> {
 
 async function enviar2FA(): Promise<void> {
   if (!codigo2fa.value.trim()) return
-  await verificarCodigo2FA(codigo2fa.value.trim())
+  await verificarCodigo2FA(codigo2fa.value.trim(), recordarDispositivo.value)
 }
 
 watch(codigo2fa, (nuevo) => {
@@ -95,6 +96,17 @@ async function entrarInvitado(): Promise<void> {
           class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 font-mono text-center text-lg tracking-widest text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
         />
       </div>
+
+      <label class="flex items-center gap-2 text-xs text-dm-text-muted cursor-pointer select-none">
+        <input
+          id="recordar_dispositivo"
+          v-model="recordarDispositivo"
+          data-test="check-recordar-dispositivo"
+          type="checkbox"
+          class="rounded border-dm-border-0 bg-dm-surface-1 text-dm-primary focus:ring-dm-primary/50 cursor-pointer"
+        />
+        <span>Recordar este dispositivo durante 30 días</span>
+      </label>
 
       <p v-if="error" role="alert" class="text-sm text-dm-danger">
         {{ error }}

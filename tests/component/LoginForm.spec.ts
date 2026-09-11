@@ -82,7 +82,7 @@ describe('features/auth/components/LoginForm', () => {
     expect(entrarComoInvitadoMock).toHaveBeenCalledTimes(1)
   })
 
-  it('renderiza paso de 2FA cuando el store tiene mfaPendiente activo', async () => {
+  it('renderiza paso de 2FA cuando el store tiene mfaPendiente activo y permite cambiar checkbox de recordar dispositivo', async () => {
     const auth = useAuthStore()
     auth.setMfaPendiente('operador@datamaq.com.ar', 'token-mfa-123')
 
@@ -91,8 +91,12 @@ describe('features/auth/components/LoginForm', () => {
     expect(wrapper.text()).toContain('Verificación de dos factores')
     expect(wrapper.find('#codigo2fa').exists()).toBe(true)
 
+    const checkRecordar = wrapper.find('[data-test="check-recordar-dispositivo"]')
+    expect(checkRecordar.exists()).toBe(true)
+    expect((checkRecordar.element as HTMLInputElement).checked).toBe(true)
+
     await wrapper.find('#codigo2fa').setValue('123456')
-    expect(verificarCodigo2FAMock).toHaveBeenCalledWith('123456')
+    expect(verificarCodigo2FAMock).toHaveBeenCalledWith('123456', true)
   })
 
   it('permite abrir y cerrar el modal de recuperación de contraseña', async () => {
