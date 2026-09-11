@@ -8,6 +8,7 @@ import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
+import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
@@ -28,6 +29,7 @@ const {
 const rangoPotencia = ref(24)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
 const mostrarNormativas = ref(false)
+const mostrarSgeDocs = ref(false)
 
 /**
  * El banner de penalización se enciende sólo ante un veredicto sostenido del backend: sin
@@ -134,17 +136,30 @@ async function resolverAlerta(id: number): Promise<void> {
         <span>Reconectar</span>
       </button>
 
-      <!-- Botón de Normativas y Criterios Electrotécnicos -->
-      <button
-        data-test="btn-abrir-normativas"
-        type="button"
-        class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition-all duration-150 ease-out hover:bg-dm-surface-2 hover:border-dm-text-0/30 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
-        @click="mostrarNormativas = true"
-      >
-        <span>📚</span>
-        <span class="hidden sm:inline">Criterios Normativos</span>
-        <span class="sm:hidden">Normativas</span>
-      </button>
+      <!-- Botones de Documentación y Normativas -->
+      <div class="ml-auto flex items-center gap-2">
+        <button
+          data-test="btn-abrir-sge-docs"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-3 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 hover:border-dm-primary/50 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
+          @click="mostrarSgeDocs = true"
+        >
+          <span>📖</span>
+          <span class="hidden sm:inline">Centro de Guías SGE</span>
+          <span class="sm:hidden">Guías SGE</span>
+        </button>
+
+        <button
+          data-test="btn-abrir-normativas"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition-all duration-150 ease-out hover:bg-dm-surface-2 hover:border-dm-text-0/30 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
+          @click="mostrarNormativas = true"
+        >
+          <span>📚</span>
+          <span class="hidden sm:inline">Criterios Normativos</span>
+          <span class="sm:hidden">Normativas</span>
+        </button>
+      </div>
     </div>
 
     <!--
@@ -281,7 +296,8 @@ async function resolverAlerta(id: number): Promise<void> {
       </div>
     </div>
 
-    <!-- Modal de Criterios y Normativas Electrotécnicas -->
+    <!-- Modales de Documentación SGE y Normativas Electrotécnicas -->
+    <SgeDocumentationModal :abierto="mostrarSgeDocs" @cerrar="mostrarSgeDocs = false" />
     <NormativeCriteriaModal :abierto="mostrarNormativas" @cerrar="mostrarNormativas = false" />
   </div>
 </template>
