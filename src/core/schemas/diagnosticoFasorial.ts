@@ -15,17 +15,34 @@ export const FaseDiagnosticoSchema = z.object({
 export type FaseDiagnostico = z.infer<typeof FaseDiagnosticoSchema>
 
 export const DiagnosticoFasorialSchema = z.object({
-  dispositivo_id: z.string(),
-  secuencia_fases: z.preprocess(
-    (v) => (typeof v === 'string' ? v.toUpperCase() : v),
-    SecuenciaFasesEnum,
+  dispositivo_id: z.preprocess(
+    (v) => (typeof v === 'string' ? v : String(v ?? '')),
+    z.string().default(''),
   ),
+  secuencia_fases: z.preprocess((v) => {
+    if (typeof v === 'string') {
+      const u = v.toUpperCase()
+      if (['DIRECTA', 'INVERSA', 'INCOMPLETA'].includes(u)) return u
+    }
+    return 'INCOMPLETA'
+  }, SecuenciaFasesEnum),
   rotacion_correcta: z.boolean().nullable().optional().default(false),
-  fases: z.object({
-    R: FaseDiagnosticoSchema.optional().default({}),
-    S: FaseDiagnosticoSchema.optional().default({}),
-    T: FaseDiagnosticoSchema.optional().default({}),
-  }),
+  fases: z.preprocess(
+    (v) => {
+      if (!v || typeof v !== 'object') return {}
+      const obj = v as Record<string, unknown>
+      return {
+        R: obj.R ?? obj.r ?? {},
+        S: obj.S ?? obj.s ?? {},
+        T: obj.T ?? obj.t ?? {},
+      }
+    },
+    z.object({
+      R: FaseDiagnosticoSchema.optional().default({}),
+      S: FaseDiagnosticoSchema.optional().default({}),
+      T: FaseDiagnosticoSchema.optional().default({}),
+    }),
+  ),
   alertas_fasoriales: z.array(z.string()).nullable().optional().default([]),
 })
 export type DiagnosticoFasorial = z.infer<typeof DiagnosticoFasorialSchema>

@@ -89,11 +89,12 @@ describe('DiagnosticoFasorialSchema', () => {
     expect(resultado.alertas_fasoriales).toEqual([])
   })
 
-  it('rechaza secuencia_fases que no coincide con enum', () => {
+  it('degrada secuencia_fases desconocida a INCOMPLETA de forma resiliente', () => {
     const invalido = {
       ...payloadValido,
       secuencia_fases: 'DESCONOCIDA',
     }
-    expect(() => DiagnosticoFasorialSchema.parse(invalido)).toThrow()
+    const resultado = DiagnosticoFasorialSchema.parse(invalido)
+    expect(resultado.secuencia_fases).toBe('INCOMPLETA')
   })
 })
