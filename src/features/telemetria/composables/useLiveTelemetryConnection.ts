@@ -46,8 +46,6 @@ export function useLiveTelemetryConnection(
               logDebug('telemetria:ws_inst_ignorado_dispositivo_inactivo', enrutado.detalle)
             } else if (enrutado.razon === 'alerta_invalida') {
               logWarn('telemetria:ws_alerta_invalida', enrutado.detalle)
-            } else if (enrutado.razon === 'subtopico_no_procesado') {
-              logDebug('telemetria:ws_subtopico_no_procesado', enrutado.detalle)
             } else if (enrutado.razon === 'excepcion') {
               logError('telemetria:ws_despacho_excepcion', enrutado.detalle)
             }

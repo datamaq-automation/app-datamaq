@@ -13,7 +13,7 @@ import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotencia.vue'
 import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { formatearPotencia } from '@/shared/utils/format'
-import { logDebug, logInfo } from '@/shared/utils/logger'
+import { logInfo } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -204,23 +204,6 @@ const marcasX = computed(() => {
   }
   return marcas
 })
-
-watch(
-  () => [dominioTemporal.value, marcasX.value] as const,
-  ([dom, marcas]) => {
-    if (dom.tMin > 0 && dom.tMax > 0) {
-      logDebug('power_chart:calculo_eje_x', {
-        rangoHoras: rangoActivo.value,
-        totalPuntosVisibles: lecturasVisibles.value.length,
-        tMin: new Date(dom.tMin).toISOString(),
-        tMax: new Date(dom.tMax).toISOString(),
-        spanMinutos: Math.round((dom.tMax - dom.tMin) / 60000),
-        marcas: marcas.map((m) => m.etiqueta),
-      })
-    }
-  },
-  { immediate: true },
-)
 
 function formatearEjeX(entrada?: string | number, conSegundos: boolean = false): string {
   if (entrada === undefined) return ''

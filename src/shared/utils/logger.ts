@@ -15,5 +15,10 @@ export function logWarn(contexto: string, metadatos: Metadatos = {}): void {
 }
 
 export function logDebug(contexto: string, metadatos: Metadatos = {}): void {
-  console.debug('[datamaq]', contexto, metadatos)
+  if (
+    import.meta.env.DEV ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('datamaq_debug') === 'true')
+  ) {
+    console.debug('[datamaq]', contexto, metadatos)
+  }
 }
