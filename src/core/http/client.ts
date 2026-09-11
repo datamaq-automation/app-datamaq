@@ -68,15 +68,19 @@ httpClient.interceptors.response.use(
       message = error.message ?? 'Error de red inesperado'
     }
 
-    logError('http:error', {
-      baseURL: httpClient.defaults.baseURL,
-      endpoint: error.config?.url,
-      metodo: error.config?.method,
-      status,
-      detalle: message,
-      request_id: requestId,
-      retry_after: retryAfterSegundos,
-    })
+    const esProbeAuthMe401 = status === 401 && Boolean(error.config?.url?.includes('/auth/me'))
+
+    if (!esProbeAuthMe401) {
+      logError('http:error', {
+        baseURL: httpClient.defaults.baseURL,
+        endpoint: error.config?.url,
+        metodo: error.config?.method,
+        status,
+        detalle: message,
+        request_id: requestId,
+        retry_after: retryAfterSegundos,
+      })
+    }
 
     return Promise.reject(new ApiError(message, status, retryAfterSegundos, requestId))
   },

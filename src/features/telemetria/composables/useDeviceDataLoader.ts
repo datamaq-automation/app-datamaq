@@ -18,11 +18,11 @@ export function useDeviceDataLoader() {
     await dispositivos.cargarCatalogo()
   }
 
-  async function cargarHistorico(deviceId: string): Promise<void> {
+  async function cargarHistorico(deviceId: string, forzar = false): Promise<void> {
     idCargadoActualmente.value = deviceId
     await Promise.allSettled([
       telemetria.cargarUltima(deviceId),
-      telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva),
+      telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva, forzar),
       telemetria.cargarInstantaneasHistograma(deviceId),
       telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
       telemetria.cargarDiagnosticoFasorial(deviceId),
@@ -33,7 +33,7 @@ export function useDeviceDataLoader() {
   async function recargarTelemetria(deviceId?: string): Promise<void> {
     const targetId = deviceId ?? dispositivos.seleccionado?.id
     if (targetId) {
-      await cargarHistorico(targetId)
+      await cargarHistorico(targetId, true)
     }
   }
 

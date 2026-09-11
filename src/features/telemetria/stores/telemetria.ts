@@ -28,6 +28,20 @@ import { logError, logInfo } from '@/shared/utils/logger'
 export { podarPorVentana }
 export type { LecturaConOrigen, OrigenLectura }
 
+const TTL_CACHE_INSTANTANEAS_MS = 30_000
+
+interface CacheInstantaneasEntrada {
+  timestamp: number
+  lecturas: LecturaConOrigen[]
+  spanMinutos: number
+}
+
+const cacheInstantaneas = new Map<string, CacheInstantaneasEntrada>()
+
+export function limpiarCacheInstantaneas(): void {
+  cacheInstantaneas.clear()
+}
+
 /**
  * Token de secuencia para `cargarInstantaneas`: si dos solicitudes quedan en vuelo (ej. un
  * cambio de rango rápido, o el poll de fallback superpuesto con un clic del usuario), evita que
@@ -99,11 +113,23 @@ export const useTelemetriaStore = defineStore('telemetria', {
     async cargarInstantaneas(
       deviceId: string,
       hours: number = HORAS_HISTORICO_DEFAULT,
+      forzar: boolean = false,
     ): Promise<void> {
       const solicitudId = ++secuenciaInstantaneas
       this.ventanaHorasActiva = hours
-      this.cargandoInstantaneas = true
       this.errorInstantaneas = null
+
+      const cacheKey = `${deviceId}:${hours}`
+      const ahora = Date.now()
+      const enCache = cacheInstantaneas.get(cacheKey)
+
+      if (!forzar && enCache && ahora - enCache.timestamp < TTL_CACHE_INSTANTANEAS_MS) {
+        this.instantaneas = enCache.lecturas
+        this.cargandoInstantaneas = false
+        return
+      }
+
+      this.cargandoInstantaneas = true
       logInfo('telemetria:peticion_instantaneas', { deviceId, hours })
       try {
         const resultado = await listarInstantaneas(
@@ -113,19 +139,30 @@ export const useTelemetriaStore = defineStore('telemetria', {
         )
         // Ya hay una solicitud más nueva en curso o resuelta: descartar esta respuesta tardía.
         if (solicitudId !== secuenciaInstantaneas) return
-        const lecturasVentana =
-          hours < 1 ? podarPorVentana(resultado as LecturaConOrigen[], hours) : resultado
-        this.instantaneas = lecturasVentana.map((l) => ({ ...l, origen: 'historico' as const }))
-        const primera = resultado[0]?.registrado_en
-        const ultima = resultado[resultado.length - 1]?.registrado_en
+        const lecturasVentana = podarPorVentana(resultado as LecturaConOrigen[], hours)
+        const lecturasConOrigen = lecturasVentana.map((l) => ({
+          ...l,
+          origen: 'historico' as const,
+        }))
+        this.instantaneas = lecturasConOrigen
+
+        const primera = lecturasConOrigen[0]?.registrado_en
+        const ultima = lecturasConOrigen[lecturasConOrigen.length - 1]?.registrado_en
         const spanMinutos =
           primera && ultima
             ? Math.round((new Date(ultima).getTime() - new Date(primera).getTime()) / 60000)
             : 0
+
+        cacheInstantaneas.set(cacheKey, {
+          timestamp: ahora,
+          lecturas: lecturasConOrigen,
+          spanMinutos,
+        })
+
         logInfo('telemetria:respuesta_instantaneas', {
           deviceId,
           hours,
-          cantidad: resultado.length,
+          cantidad: lecturasConOrigen.length,
           primeraLectura: primera,
           ultimaLectura: ultima,
           spanMinutos,

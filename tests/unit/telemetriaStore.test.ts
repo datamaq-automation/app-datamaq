@@ -6,7 +6,11 @@ import {
   listarInstantaneas,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
-import { podarPorVentana, useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+import {
+  limpiarCacheInstantaneas,
+  podarPorVentana,
+  useTelemetriaStore,
+} from '@/features/telemetria/stores/telemetria'
 import {
   analiticaValida,
   energiaAgregadaValida,
@@ -27,6 +31,7 @@ const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 describe('features/telemetria/stores/telemetria', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    limpiarCacheInstantaneas()
     ultimaMock.mockReset()
     instantaneasMock.mockReset()
     energiasAgregadasMock.mockReset()
@@ -73,6 +78,43 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 500, 0.25)
     expect(store.instantaneas).toHaveLength(1)
     expect(store.instantaneas[0]?.registrado_en).toBe('2026-08-17T11:50:00Z')
+  })
+
+  it('cargarInstantaneas con 1h poda lecturas más viejas que 1 hora si el backend devuelve un rango mayor', async () => {
+    const l1h50m = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T10:10:00Z',
+    }
+    const l30m = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T11:30:00Z',
+    }
+    const lReciente = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T12:00:00Z',
+    }
+    instantaneasMock.mockResolvedValue([l1h50m, l30m, lReciente])
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneas('dev-1', 1)
+
+    expect(store.ventanaHorasActiva).toBe(1)
+    expect(store.instantaneas).toHaveLength(2)
+    expect(store.instantaneas.map((i) => i.registrado_en)).toEqual([
+      '2026-08-17T11:30:00Z',
+      '2026-08-17T12:00:00Z',
+    ])
+  })
+
+  it('cargarInstantaneas aprovecha la caché en memoria para llamadas sucesivas al mismo rango dentro de 30s', async () => {
+    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneas('dev-1', 24)
+    expect(instantaneasMock).toHaveBeenCalledTimes(1)
+
+    // Segunda llamada inmediata al mismo rango: no debe ir a red
+    await store.cargarInstantaneas('dev-1', 24)
+    expect(instantaneasMock).toHaveBeenCalledTimes(1)
+    expect(store.instantaneas).toHaveLength(1)
   })
 
   it('una solicitud vieja que resuelve tarde no pisa el resultado de una solicitud más nueva', async () => {

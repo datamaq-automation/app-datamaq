@@ -197,5 +197,20 @@ describe('core/http/client', () => {
       )
       consoleSpy.mockRestore()
     })
+
+    it('no emite http:error si /auth/me responde 401 (probe anónimo esperado)', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const error = {
+        config: { url: '/api/v1/auth/me', method: 'get' },
+        response: { status: 401, data: { detail: 'credenciales_invalidas' } },
+        message: 'Request failed with status code 401',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
+
+      expect(consoleSpy).not.toHaveBeenCalled()
+      consoleSpy.mockRestore()
+    })
   })
 })

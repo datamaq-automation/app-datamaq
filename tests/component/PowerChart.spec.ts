@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import { lecturaInstantanea } from '../fixtures'
@@ -623,6 +623,54 @@ describe('features/telemetria/components/PowerChart', () => {
       await btn24h.trigger('click')
 
       expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(false)
+    })
+  })
+
+  describe('observabilidad y deduplicación de logs', () => {
+    it('no emite logs duplicados de power_chart:puntos_pantalla si los valores no cambian', async () => {
+      const consoleSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+      const wrapper = mount(PowerChart, {
+        props: { lecturas: [lecturaInstantanea], cargando: true },
+      })
+      await wrapper.setProps({ cargando: false })
+      await wrapper.vm.$nextTick()
+
+      const llamadasPuntos = consoleSpy.mock.calls.filter(
+        (c) => c[1] === 'power_chart:puntos_pantalla',
+      )
+      expect(llamadasPuntos).toHaveLength(1)
+      expect(llamadasPuntos[0]?.[2]).toEqual({
+        ventana: '24 horas',
+        puntosVisibles: 1,
+      })
+      consoleSpy.mockRestore()
+    })
+  })
+
+  describe('marcadores visuales en baja densidad', () => {
+    it('renderiza círculos de muestra cuando lecturasVisibles <= 15', () => {
+      const wrapper = mount(PowerChart, {
+        props: {
+          lecturas: [lecturaInstantanea],
+        },
+      })
+      const puntosMuestra = wrapper.findAll('[data-test="punto-muestra"]')
+      expect(puntosMuestra.length).toBeGreaterThan(0)
+    })
+
+    it('no renderiza círculos de muestra cuando lecturasVisibles > 15', () => {
+      const muchasLecturas = Array.from({ length: 20 }, (_, i) => ({
+        ...lecturaInstantanea,
+        id: i + 1,
+        registrado_en: new Date(Date.now() - (20 - i) * 60000).toISOString(),
+      }))
+      const wrapper = mount(PowerChart, {
+        props: {
+          lecturas: muchasLecturas,
+        },
+      })
+      const puntosMuestra = wrapper.findAll('[data-test="punto-muestra"]')
+      expect(puntosMuestra.length).toBe(0)
     })
   })
 })
