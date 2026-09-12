@@ -1,0 +1,241 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+import type { Dispositivo } from '@/core/types/dispositivo'
+import type { AreaPlanta } from '@/core/types/plantaAreas'
+import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
+
+const props = defineProps<{
+  dispositivos: Dispositivo[]
+  seleccionadoId: string | null
+  areas: AreaPlanta[]
+  nodos: NodoUnifilar[]
+}>()
+
+const emit = defineEmits<{ (e: 'seleccionar', id: string): void }>()
+
+const SIN_ASIGNAR = '__sin_asignar__'
+
+interface AreaConDispositivos {
+  id: string
+  nombre: string
+  dispositivos: Dispositivo[]
+}
+
+interface AlimentadorConDispositivos {
+  id: string
+  nombre: string
+  dispositivos: Dispositivo[]
+}
+
+function dispositivosDeArea(areaId: string): Dispositivo[] {
+  if (areaId === SIN_ASIGNAR) {
+    const idsConocidos = new Set(props.areas.map((a) => a.area_id))
+    return props.dispositivos.filter((d) => !d.area_id || !idsConocidos.has(d.area_id))
+  }
+  return props.dispositivos.filter((d) => d.area_id === areaId)
+}
+
+const areasConDispositivos = computed<AreaConDispositivos[]>(() => {
+  const resultado: AreaConDispositivos[] = props.areas.map((a) => ({
+    id: a.area_id,
+    nombre: a.nombre,
+    dispositivos: dispositivosDeArea(a.area_id),
+  }))
+  const sinAsignar = dispositivosDeArea(SIN_ASIGNAR)
+  if (sinAsignar.length > 0) {
+    resultado.push({ id: SIN_ASIGNAR, nombre: 'Sin área asignada', dispositivos: sinAsignar })
+  }
+  return resultado
+})
+
+function nombreNodo(nodoId: string): string {
+  return props.nodos.find((n) => n.id === nodoId)?.nombre ?? nodoId
+}
+
+function alimentadoresDeArea(area: AreaConDispositivos): AlimentadorConDispositivos[] {
+  const grupos = new Map<string, Dispositivo[]>()
+  for (const d of area.dispositivos) {
+    const clave = d.nodo_unifilar_id ?? SIN_ASIGNAR
+    const lista = grupos.get(clave) ?? []
+    lista.push(d)
+    grupos.set(clave, lista)
+  }
+  return Array.from(grupos.entries()).map(([nodoId, dispositivos]) => ({
+    id: nodoId,
+    nombre: nodoId === SIN_ASIGNAR ? 'Sin alimentador asignado' : nombreNodo(nodoId),
+    dispositivos,
+  }))
+}
+
+// --- Drill-down (mobile): un nivel a la vez, con breadcrumb para volver ---
+const areaActual = ref<AreaConDispositivos | null>(null)
+const alimentadorActual = ref<AlimentadorConDispositivos | null>(null)
+
+const alimentadoresDeAreaActual = computed<AlimentadorConDispositivos[]>(() =>
+  areaActual.value ? alimentadoresDeArea(areaActual.value) : [],
+)
+
+const nivelActual = computed<'areas' | 'alimentadores' | 'dispositivos'>(() => {
+  if (alimentadorActual.value) return 'dispositivos'
+  if (areaActual.value) {
+    return alimentadoresDeAreaActual.value.length === 1 ? 'dispositivos' : 'alimentadores'
+  }
+  return 'areas'
+})
+
+const dispositivosNivelActual = computed<Dispositivo[]>(() => {
+  if (alimentadorActual.value) return alimentadorActual.value.dispositivos
+  if (areaActual.value && alimentadoresDeAreaActual.value.length === 1) {
+    return alimentadoresDeAreaActual.value[0]?.dispositivos ?? []
+  }
+  return []
+})
+
+function irAArea(area: AreaConDispositivos): void {
+  areaActual.value = area
+  alimentadorActual.value = null
+}
+
+function irAAlimentador(alimentador: AlimentadorConDispositivos): void {
+  alimentadorActual.value = alimentador
+}
+
+function volver(): void {
+  if (alimentadorActual.value) {
+    alimentadorActual.value = null
+  } else {
+    areaActual.value = null
+  }
+}
+
+function elegirDispositivo(d: Dispositivo): void {
+  emit('seleccionar', d.id)
+}
+
+// --- Árbol (desktop): todo visible, con expand/collapse por área ---
+const areasExpandidas = ref(new Set<string>())
+
+function alternarArea(areaId: string): void {
+  const set = areasExpandidas.value
+  if (set.has(areaId)) set.delete(areaId)
+  else set.add(areaId)
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-3">
+    <span class="text-sm font-semibold text-dm-text-muted">Ubicación</span>
+
+    <!-- Drill-down: mobile y tablet -->
+    <div class="flex flex-col gap-2 lg:hidden">
+      <nav
+        v-if="areaActual"
+        class="flex items-center gap-1 text-xs text-dm-text-muted"
+        aria-label="Miga de pan"
+      >
+        <button type="button" class="touch-manipulation underline" @click="volver">
+          {{ alimentadorActual ? areaActual.nombre : 'Áreas' }}
+        </button>
+        <span aria-hidden="true">›</span>
+        <span class="text-dm-text-0">{{
+          alimentadorActual ? alimentadorActual.nombre : areaActual.nombre
+        }}</span>
+      </nav>
+
+      <div v-if="nivelActual === 'areas'" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <button
+          v-for="area in areasConDispositivos"
+          :key="area.id"
+          type="button"
+          data-test="btn-area"
+          class="touch-manipulation rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 px-3 py-3 text-left text-sm text-dm-text-0 transition hover:border-dm-primary/40 hover:bg-dm-surface-1/60 active:scale-95"
+          @click="irAArea(area)"
+        >
+          <span class="block font-semibold">{{ area.nombre }}</span>
+          <span class="block text-xs text-dm-text-muted">
+            {{ area.dispositivos.length }} dispositivo(s)
+          </span>
+        </button>
+      </div>
+
+      <div v-else-if="nivelActual === 'alimentadores'" class="grid grid-cols-2 gap-2">
+        <button
+          v-for="alimentador in alimentadoresDeAreaActual"
+          :key="alimentador.id"
+          type="button"
+          data-test="btn-alimentador"
+          class="touch-manipulation rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 px-3 py-3 text-left text-sm text-dm-text-0 transition hover:border-dm-primary/40 hover:bg-dm-surface-1/60 active:scale-95"
+          @click="irAAlimentador(alimentador)"
+        >
+          <span class="block font-semibold">{{ alimentador.nombre }}</span>
+          <span class="block text-xs text-dm-text-muted">
+            {{ alimentador.dispositivos.length }} dispositivo(s)
+          </span>
+        </button>
+      </div>
+
+      <div v-else class="flex flex-col gap-1">
+        <p v-if="dispositivosNivelActual.length === 0" class="text-sm text-dm-text-muted">
+          Sin dispositivos asignados.
+        </p>
+        <button
+          v-for="d in dispositivosNivelActual"
+          :key="d.id"
+          type="button"
+          data-test="btn-dispositivo"
+          class="touch-manipulation rounded-xl border px-3 py-2.5 text-left text-sm transition active:scale-95"
+          :class="
+            d.id === seleccionadoId
+              ? 'border-dm-primary bg-dm-primary/10 text-dm-text-0'
+              : 'border-dm-text-0/10 bg-dm-surface-1/40 text-dm-text-0 hover:border-dm-primary/40'
+          "
+          @click="elegirDispositivo(d)"
+        >
+          {{ d.nombre }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Árbol: desktop -->
+    <div class="hidden flex-col gap-1 lg:flex">
+      <div v-for="area in areasConDispositivos" :key="area.id">
+        <button
+          type="button"
+          data-test="btn-arbol-area"
+          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-dm-text-0 hover:bg-dm-surface-2"
+          @click="alternarArea(area.id)"
+        >
+          <span aria-hidden="true">{{ areasExpandidas.has(area.id) ? '▾' : '▸' }}</span>
+          <span>{{ area.nombre }}</span>
+        </button>
+        <div v-if="areasExpandidas.has(area.id)" class="ml-4 flex flex-col gap-0.5">
+          <div
+            v-for="alimentador in alimentadoresDeArea(area)"
+            :key="alimentador.id"
+            class="flex flex-col gap-0.5"
+          >
+            <span class="px-2 py-1 text-xs font-medium text-dm-text-muted">{{
+              alimentador.nombre
+            }}</span>
+            <button
+              v-for="d in alimentador.dispositivos"
+              :key="d.id"
+              type="button"
+              data-test="btn-arbol-dispositivo"
+              class="ml-3 truncate rounded-lg px-2 py-1 text-left text-sm"
+              :class="
+                d.id === seleccionadoId
+                  ? 'bg-dm-primary/10 text-dm-text-0'
+                  : 'text-dm-text-muted hover:bg-dm-surface-2 hover:text-dm-text-0'
+              "
+              @click="elegirDispositivo(d)"
+            >
+              {{ d.nombre }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

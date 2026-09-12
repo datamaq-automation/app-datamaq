@@ -1,0 +1,96 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { obtenerAreasPlanta, obtenerNodosUnifilar } from '@/core/services/telemetry'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
+import { dispositivoValido } from '../fixtures'
+
+vi.mock('@/core/services/telemetry', () => ({
+  obtenerAreasPlanta: vi.fn(),
+  obtenerNodosUnifilar: vi.fn(),
+}))
+
+const obtenerAreasMock = vi.mocked(obtenerAreasPlanta)
+const obtenerNodosMock = vi.mocked(obtenerNodosUnifilar)
+
+describe('features/telemetria/stores/jerarquiaDispositivos', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    obtenerAreasMock.mockReset()
+    obtenerNodosMock.mockReset()
+  })
+
+  it('cargarJerarquia trae áreas y nodos en paralelo', async () => {
+    obtenerAreasMock.mockResolvedValue({
+      planta_id: 'planta-1',
+      superficie_total_m2: 100,
+      areas: [
+        {
+          area_id: 'area-1',
+          nombre: 'Área 1',
+          superficie_m2: 50,
+          lineas_count: 1,
+          dispositivos_activos_count: 1,
+          dispositivos_total_count: 1,
+          carga_promedio_kw: 5,
+          coordenadas_layout: {
+            x_porcentaje: 0,
+            y_porcentaje: 0,
+            ancho_porcentaje: 10,
+            alto_porcentaje: 10,
+          },
+        },
+      ],
+    })
+    obtenerNodosMock.mockResolvedValue({
+      planta_id: 'planta-1',
+      nombre_planta: 'Planta 1',
+      nodos: [
+        {
+          id: 'nodo-1',
+          parent_id: null,
+          nombre: 'Alimentador 1',
+          tipo: 'seccional',
+          device_id: 'dev-1',
+          es_virtual: false,
+          orden: 0,
+        },
+      ],
+    })
+
+    const store = useJerarquiaDispositivosStore()
+    await store.cargarJerarquia('planta-1')
+
+    expect(store.areas).toHaveLength(1)
+    expect(store.nodos).toHaveLength(1)
+    expect(store.error).toBeNull()
+    expect(store.nombreNodo('nodo-1')).toBe('Alimentador 1')
+    expect(store.nombreNodo('nodo-inexistente')).toBe('nodo-inexistente')
+  })
+
+  it('setea error si falla la carga', async () => {
+    obtenerAreasMock.mockRejectedValue(new Error('Fallo de red'))
+    obtenerNodosMock.mockResolvedValue({ planta_id: 'p', nombre_planta: 'P', nodos: [] })
+
+    const store = useJerarquiaDispositivosStore()
+    await store.cargarJerarquia()
+
+    expect(store.error).toBe('Fallo de red')
+  })
+
+  it('dispositivosPorArea y dispositivosPorNodo filtran el catálogo real de dispositivos', () => {
+    const dispositivosStore = useDispositivosStore()
+    dispositivosStore.catalogo = [
+      { ...dispositivoValido, id: 'd1', area_id: 'area-1', nodo_unifilar_id: 'nodo-1' },
+      { ...dispositivoValido, id: 'd2', area_id: 'area-1', nodo_unifilar_id: null },
+      { ...dispositivoValido, id: 'd3', area_id: null, nodo_unifilar_id: null },
+    ]
+
+    const store = useJerarquiaDispositivosStore()
+    expect(store.dispositivosPorArea('area-1').map((d) => d.id)).toEqual(['d1', 'd2'])
+    expect(store.dispositivosPorArea(null).map((d) => d.id)).toEqual(['d3'])
+    expect(store.dispositivosPorNodo('area-1', 'nodo-1').map((d) => d.id)).toEqual(['d1'])
+    expect(store.dispositivosPorNodo('area-1', null).map((d) => d.id)).toEqual(['d2'])
+  })
+})

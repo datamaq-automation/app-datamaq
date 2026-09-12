@@ -65,6 +65,15 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   }),
 }))
 
+const cargarJerarquiaMock = vi.fn()
+vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', () => ({
+  useJerarquiaDispositivosStore: () => ({
+    areas: [],
+    nodos: [],
+    cargarJerarquia: cargarJerarquiaMock,
+  }),
+}))
+
 vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () => {
   const { ref } = await import('vue')
   return {

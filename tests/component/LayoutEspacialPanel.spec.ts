@@ -63,6 +63,35 @@ describe('features/unifilar/components/LayoutEspacialPanel', () => {
     expect(wrapper.text()).toContain('150')
   })
 
+  it('muestra "superficie no cargada" cuando el área no tiene superficie_m2 (null)', async () => {
+    obtenerAreasMock.mockResolvedValue({
+      planta_id: 'planta-1',
+      superficie_total_m2: null,
+      areas: [
+        {
+          area_id: 'area-casa-principal',
+          nombre: 'Tablero Principal Hogar',
+          superficie_m2: null,
+          lineas_count: 1,
+          dispositivos_activos_count: 1,
+          dispositivos_total_count: 1,
+          carga_promedio_kw: 5.5,
+          coordenadas_layout: {
+            x_porcentaje: 10,
+            y_porcentaje: 10,
+            ancho_porcentaje: 80,
+            alto_porcentaje: 80,
+          },
+        },
+      ],
+    })
+
+    const wrapper = mount(LayoutEspacialPanel)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('superficie no cargada')
+  })
+
   it('muestra un mensaje de error si falla la carga de áreas', async () => {
     obtenerAreasMock.mockRejectedValue(new Error('Fallo de red'))
 

@@ -85,8 +85,13 @@ onMounted(() => {
           </span>
         </div>
         <p class="mt-1 text-xs text-dm-text-muted">
-          Área: {{ area.superficie_m2.toLocaleString('es-AR') }} m² · {{ area.lineas_count }}
-          línea(s)
+          Área:
+          {{
+            area.superficie_m2 !== null
+              ? `${area.superficie_m2.toLocaleString('es-AR')} m²`
+              : 'superficie no cargada'
+          }}
+          · {{ area.lineas_count }} línea(s)
         </p>
         <div
           class="mt-3 flex items-center justify-between text-xs text-dm-text-muted border-t border-dm-text-0/5 pt-2"

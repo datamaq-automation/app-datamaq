@@ -8,6 +8,8 @@ export const DispositivoSchema = z.object({
   tipo_instalacion: z.string().nullable().optional(),
   fases_con_ti: z.string().nullable().optional(),
   planta_id: z.string().nullable(),
+  area_id: z.string().nullable().optional(),
+  nodo_unifilar_id: z.string().nullable().optional(),
   numero_serie: z.string().nullable(),
   version_hw: z.string().nullable(),
   version_fw: z.string().nullable(),

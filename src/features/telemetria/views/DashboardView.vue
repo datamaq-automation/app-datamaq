@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import BannerPenalizacionReactiva from '@/features/telemetria/components/BannerPenalizacionReactiva.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
+import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
@@ -14,6 +15,7 @@ import PowerHistogramChart from '@/features/telemetria/components/PowerHistogram
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { usePenalizacionReactiva } from '@/features/telemetria/composables/usePenalizacionReactiva'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
+import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logInfo } from '@/shared/utils/logger'
@@ -26,6 +28,11 @@ const {
   reconectar,
   recargarTelemetria,
 } = useTelemetryDashboard()
+
+const jerarquia = useJerarquiaDispositivosStore()
+onMounted(() => {
+  void jerarquia.cargarJerarquia()
+})
 
 const rangoPotencia = ref(24)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
@@ -263,11 +270,25 @@ async function resolverAlerta(id: number): Promise<void> {
       <!-- 1. Selector de dispositivos -->
       <div data-test="contenedor-device-selector" class="order-1 lg:order-1">
         <BaseCard>
-          <DeviceSelector
+          <SelectorJerarquicoDispositivo
             :dispositivos="dispositivos.catalogo"
             :seleccionado-id="dispositivos.seleccionadoId"
+            :areas="jerarquia.areas"
+            :nodos="jerarquia.nodos"
             @seleccionar="seleccionarDispositivo"
           />
+          <details class="mt-3">
+            <summary class="cursor-pointer text-xs text-dm-text-muted touch-manipulation">
+              Ver lista completa de dispositivos
+            </summary>
+            <div class="mt-2">
+              <DeviceSelector
+                :dispositivos="dispositivos.catalogo"
+                :seleccionado-id="dispositivos.seleccionadoId"
+                @seleccionar="seleccionarDispositivo"
+              />
+            </div>
+          </details>
         </BaseCard>
       </div>
 

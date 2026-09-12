@@ -8,6 +8,7 @@ import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlantaSchema } from '@/core/schemas/planta'
 import { PlantaAreasSchema } from '@/core/schemas/plantaAreas'
+import { PlantaUnifilarSchema } from '@/core/schemas/plantaUnifilar'
 import {
   EnergiaAgregadaSchema,
   LecturaInstantaneaSchema,
@@ -17,6 +18,7 @@ import type { Alerta } from '@/core/types/alerta'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
 import type { PlantaAreas } from '@/core/types/plantaAreas'
+import type { PlantaUnifilar } from '@/core/types/plantaUnifilar'
 import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
 import {
   LIMIT_ALERTAS_DEFAULT,
@@ -52,6 +54,12 @@ export async function obtenerAreasPlanta(plantaId?: string): Promise<PlantaAreas
   const endpoint = plantaId ? `/api/v1/plantas/${plantaId}/areas` : '/api/v1/planta/areas'
   const { data } = await httpClient.get<unknown>(endpoint)
   return parsearSeguro(PlantaAreasSchema, data, 'planta_areas')
+}
+
+export async function obtenerNodosUnifilar(plantaId?: string): Promise<PlantaUnifilar> {
+  const endpoint = plantaId ? `/api/v1/plantas/${plantaId}/unifilar` : '/api/v1/planta/unifilar'
+  const { data } = await httpClient.get<unknown>(endpoint)
+  return parsearSeguro(PlantaUnifilarSchema, data, 'planta_unifilar')
 }
 
 export async function obtenerUltimaTelemetria(deviceId: string): Promise<TelemetriaLatest> {

@@ -10,11 +10,12 @@ export const CoordenadasLayoutSchema = z.object({
 export const AreaPlantaSchema = z.object({
   area_id: z.string(),
   nombre: z.string(),
-  superficie_m2: z.number(),
+  superficie_m2: z.number().nullable(),
   lineas_count: z.number(),
   dispositivos_activos_count: z.number(),
   dispositivos_total_count: z.number(),
   carga_promedio_kw: z.number(),
+  dispositivo_ids: z.array(z.string()).optional(),
   coordenadas_layout: CoordenadasLayoutSchema,
 })
 
