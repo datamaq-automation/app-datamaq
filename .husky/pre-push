@@ -1,2 +1,31 @@
+CACHE_FILE=".git/gauntlet-cache"
+CACHE_TTL_SEGUNDOS=1800
+HEAD_ACTUAL=$(git rev-parse HEAD)
+
+# Si scripts/pre-push.sh ya corrió a mano sobre este mismo commit (sin cambios sin commitear
+# desde entonces) hace menos de 30 minutos, ese resultado sigue siendo válido: no repetir
+# lint/tipos/formato/arquitectura/cobertura, solo falta el build (paso que la corrida manual
+# no cubre).
+if [ -f "$CACHE_FILE" ] && [ -z "$(git status --porcelain)" ]; then
+  SHA_CACHEADO=$(sed -n '1p' "$CACHE_FILE")
+  TS_CACHEADO=$(sed -n '2p' "$CACHE_FILE")
+  AHORA=$(date +%s)
+  EDAD=$((AHORA - ${TS_CACHEADO:-0}))
+
+  if [ "$SHA_CACHEADO" = "$HEAD_ACTUAL" ] && [ "$EDAD" -le "$CACHE_TTL_SEGUNDOS" ]; then
+    echo "==> Gauntlet ya verificado para $HEAD_ACTUAL hace ${EDAD}s (scripts/pre-push.sh) — solo falta el build"
+    npm run build
+    exit $?
+  fi
+fi
+
 echo "==> Gauntlet local pre-push (lint, tipos, formato, arquitectura, cobertura, build)"
 npm run gauntlet
+ESTADO=$?
+
+if [ $ESTADO -eq 0 ] && [ -z "$(git status --porcelain)" ]; then
+  git rev-parse HEAD > "$CACHE_FILE"
+  date +%s >> "$CACHE_FILE"
+fi
+
+exit $ESTADO
