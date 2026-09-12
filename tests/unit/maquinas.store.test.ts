@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useMaquinasStore } from '@/features/disponibilidad/stores/maquinas'
-import * as service from '@/core/services/disponibilidadService'
+import { useMaquinasStore } from '@/features/maquinas/stores/maquinas'
+import * as service from '@/core/services/maquinasService'
 import type { Maquina } from '@/core/types/maquina'
 
-vi.mock('@/core/services/disponibilidadService', () => ({
+vi.mock('@/core/services/maquinasService', () => ({
   listarMaquinas: vi.fn(),
   crearMaquina: vi.fn(),
   actualizarMaquina: vi.fn(),

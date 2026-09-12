@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { HistogramaPotencia, Maquina, MaquinaUpdate } from '@/core/types/maquina'
-import { useMaquinasStore } from '@/features/disponibilidad/stores/maquinas'
+import { useMaquinasStore } from '@/features/maquinas/stores/maquinas'
 import { calcularBarrasPorSlot, redondearMaximoLimpio } from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
 import BaseButton from '@/shared/ui/BaseButton.vue'

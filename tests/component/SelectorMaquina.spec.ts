@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import SelectorMaquina from '@/features/disponibilidad/components/SelectorMaquina.vue'
+import SelectorMaquina from '@/features/maquinas/components/SelectorMaquina.vue'
 import { maquinaValida } from '../fixtures'
 
-describe('features/disponibilidad/components/SelectorMaquina', () => {
+describe('features/maquinas/components/SelectorMaquina', () => {
   it('muestra "Sin máquinas" cuando la lista está vacía', () => {
     const wrapper = mount(SelectorMaquina, {
       props: { maquinas: [], seleccionadoId: null },

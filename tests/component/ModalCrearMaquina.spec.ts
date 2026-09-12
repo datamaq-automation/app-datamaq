@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import ModalCrearMaquina from '@/features/disponibilidad/components/ModalCrearMaquina.vue'
+import ModalCrearMaquina from '@/features/maquinas/components/ModalCrearMaquina.vue'
 import { dispositivoValido } from '../fixtures'
 
-describe('features/disponibilidad/components/ModalCrearMaquina', () => {
+describe('features/maquinas/components/ModalCrearMaquina', () => {
   it('no renderiza nada cuando abierto es false', () => {
     const wrapper = mount(ModalCrearMaquina, {
       props: { abierto: false, dispositivosDisponibles: [dispositivoValido] },

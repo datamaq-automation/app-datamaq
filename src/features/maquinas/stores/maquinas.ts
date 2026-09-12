@@ -4,7 +4,7 @@ import {
   crearMaquina as crearMaquinaService,
   listarMaquinas as listarMaquinasService,
   obtenerHistograma as obtenerHistogramaService,
-} from '@/core/services/disponibilidadService'
+} from '@/core/services/maquinasService'
 import type {
   HistogramaPotencia,
   Maquina,

@@ -2,14 +2,14 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import ModalCalibrarMaquina from '@/features/disponibilidad/components/ModalCalibrarMaquina.vue'
+import ModalCalibrarMaquina from '@/features/maquinas/components/ModalCalibrarMaquina.vue'
 import { maquinaValida } from '../fixtures'
 
-vi.mock('@/core/services/disponibilidadService', () => ({
+vi.mock('@/core/services/maquinasService', () => ({
   obtenerHistograma: vi.fn(),
 }))
 
-describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
+describe('features/maquinas/components/ModalCalibrarMaquina', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })
@@ -22,7 +22,7 @@ describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
   })
 
   it('emite cerrar al hacer click en el botón ✕ o en Cancelar/Calibrar después', async () => {
-    const service = await import('@/core/services/disponibilidadService')
+    const service = await import('@/core/services/maquinasService')
     vi.mocked(service.obtenerHistograma).mockResolvedValueOnce({
       dispositivo_id: 'dev-1',
       dias_analizados: 7,
@@ -43,7 +43,7 @@ describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
   })
 
   it('carga el histograma al abrirse y precarga el umbral sugerido', async () => {
-    const service = await import('@/core/services/disponibilidadService')
+    const service = await import('@/core/services/maquinasService')
     vi.mocked(service.obtenerHistograma).mockResolvedValueOnce({
       dispositivo_id: 'dev-1',
       dias_analizados: 7,
@@ -68,7 +68,7 @@ describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
   })
 
   it('muestra un aviso si falla el histograma pero permite calibrar manualmente', async () => {
-    const service = await import('@/core/services/disponibilidadService')
+    const service = await import('@/core/services/maquinasService')
     vi.mocked(service.obtenerHistograma).mockRejectedValueOnce(new Error('Sin datos suficientes'))
 
     const wrapper = mount(ModalCalibrarMaquina, {
@@ -80,7 +80,7 @@ describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
   })
 
   it('valida que el umbral sea un número no negativo', async () => {
-    const service = await import('@/core/services/disponibilidadService')
+    const service = await import('@/core/services/maquinasService')
     vi.mocked(service.obtenerHistograma).mockResolvedValueOnce({
       dispositivo_id: 'dev-1',
       dias_analizados: 7,
@@ -103,7 +103,7 @@ describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
   })
 
   it('emite guardar con el umbral ingresado', async () => {
-    const service = await import('@/core/services/disponibilidadService')
+    const service = await import('@/core/services/maquinasService')
     vi.mocked(service.obtenerHistograma).mockResolvedValueOnce({
       dispositivo_id: 'dev-1',
       dias_analizados: 7,
@@ -125,7 +125,7 @@ describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
   })
 
   it('emite cerrar al presionar Escape y deja de escuchar tras desmontar', async () => {
-    const service = await import('@/core/services/disponibilidadService')
+    const service = await import('@/core/services/maquinasService')
     vi.mocked(service.obtenerHistograma).mockResolvedValueOnce({
       dispositivo_id: 'dev-1',
       dias_analizados: 7,
@@ -147,7 +147,7 @@ describe('features/disponibilidad/components/ModalCalibrarMaquina', () => {
   })
 
   it('bloquea y libera el scroll del body al abrir y cerrar', async () => {
-    const service = await import('@/core/services/disponibilidadService')
+    const service = await import('@/core/services/maquinasService')
     vi.mocked(service.obtenerHistograma).mockResolvedValueOnce({
       dispositivo_id: 'dev-1',
       dias_analizados: 7,
