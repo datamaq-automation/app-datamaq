@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { useAlertasStore } from '@/features/telemetria/stores/alertas'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
@@ -11,9 +13,16 @@ import BaseButton from '@/shared/ui/BaseButton.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
 
 const auth = useAuthStore()
+const dispositivosStore = useDispositivosStore()
+const alertasStore = useAlertasStore()
 const route = useRoute()
 const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
+
+const plantaActiva = computed(() => {
+  if (dispositivosStore.plantas.length === 0) return null
+  return dispositivosStore.plantas[0] ?? null
+})
 
 const menuMovilAbierto = ref(false)
 const {
@@ -21,6 +30,13 @@ const {
   contenedorRef: menuCuentaRef,
   alternar: alternarMenuCuenta,
   cerrar: cerrarMenuCuenta,
+} = useMenuDesplegable()
+
+const {
+  abierto: menuNotificacionesAbierto,
+  contenedorRef: menuNotificacionesRef,
+  alternar: alternarMenuNotificaciones,
+  cerrar: cerrarMenuNotificaciones,
 } = useMenuDesplegable()
 
 interface EnlaceNav {
@@ -89,22 +105,25 @@ const mostrarCabecera = computed(() => {
 </script>
 
 <template>
-  <div class="app-shell flex h-screen flex-col overflow-hidden bg-dm-bg-0 text-dm-text-0">
+  <div
+    class="app-shell flex h-screen flex-col md:flex-row overflow-hidden bg-dm-bg-0 text-dm-text-0"
+  >
     <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
-    <header
+
+    <!-- Sidebar Lateral Exclusivo para Desktop (md:flex) -->
+    <aside
       v-if="mostrarCabecera"
-      class="app-header sticky top-0 z-40 border-b border-dm-text-0/10 bg-dm-bg-0/80 backdrop-blur-md"
+      class="hidden md:flex md:w-64 flex-col justify-between border-r border-dm-text-0/10 bg-dm-surface-0/60 p-4 backdrop-blur-md shrink-0"
     >
-      <div
-        class="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:min-h-16 sm:gap-4 sm:px-4"
-      >
+      <div class="flex flex-col gap-6">
+        <!-- Logo y Branding -->
         <a
           :href="SITIO_URL"
-          class="inline-flex items-center gap-2 font-extrabold tracking-wide text-dm-text-0 no-underline"
+          class="inline-flex items-center gap-3 font-extrabold tracking-wide text-dm-text-0 no-underline px-2 py-1"
           aria-label="DataMaq, sitio institucional"
         >
           <span
-            class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-dm-accent/15 text-dm-accent"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-dm-accent/15 text-dm-accent"
             aria-hidden="true"
           >
             <svg
@@ -120,91 +139,158 @@ const mostrarCabecera = computed(() => {
               />
             </svg>
           </span>
-          <span>DataMaq</span>
+          <span class="text-lg">DataMaq</span>
         </a>
-        <nav class="hidden md:flex items-center gap-4" aria-label="Navegación principal">
-          <RouterLink
-            v-for="enlace in enlacesNav"
-            :key="enlace.to"
-            :to="enlace.to"
-            class="text-sm font-semibold text-dm-text-muted no-underline hover:text-dm-text-0"
-          >
-            {{ enlace.etiqueta }}
-          </RouterLink>
-        </nav>
-        <div class="flex items-center gap-2">
-          <!-- Contexto de Organización / Multi-Tenancy (Claim org) -->
+
+        <!-- Contexto de Organización y Planta -->
+        <div class="flex flex-col gap-2">
           <span
             v-if="auth.contextoOrganizacion"
             data-test="badge-organizacion"
-            class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary"
+            class="inline-flex items-center gap-2 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-3 py-1.5 text-xs font-semibold text-dm-primary"
             :title="`Organización: ${auth.contextoOrganizacion}`"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
               <path
                 fill-rule="evenodd"
                 d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z"
                 clip-rule="evenodd"
               />
             </svg>
-            <span>{{ auth.contextoOrganizacion }}</span>
+            <span class="truncate">{{ auth.contextoOrganizacion }}</span>
           </span>
 
-          <!-- Switch de Tema Dual (Claro IRAM / Oscuro SCADA) -->
-          <button
-            data-test="boton-tema"
-            type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 cursor-pointer"
-            :aria-label="theme.esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-            :title="theme.esOscuro ? 'Modo claro (Industrial Light)' : 'Modo oscuro (Dark SCADA)'"
-            @click="theme.alternarTema"
+          <span
+            v-if="plantaActiva"
+            data-test="badge-planta-activa"
+            class="inline-flex items-center gap-2 rounded-lg border border-dm-accent/30 bg-dm-accent/10 px-3 py-1.5 text-xs font-semibold text-dm-accent"
+            :title="`Planta activa: ${plantaActiva.nombre}`"
           >
-            <!-- Icono Sol para modo oscuro -->
-            <svg
-              v-if="theme.esOscuro"
-              class="h-4 w-4 text-amber-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
               <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+                fill-rule="evenodd"
+                d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                clip-rule="evenodd"
               />
             </svg>
-            <!-- Icono Luna para modo claro -->
-            <svg
-              v-else
-              class="h-4 w-4 text-sky-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
+            <span class="truncate">{{ plantaActiva.nombre }}</span>
+          </span>
+        </div>
+
+        <!-- Navegación Principal Lateral -->
+        <nav class="flex flex-col gap-1.5" aria-label="Navegación principal desktop">
+          <RouterLink
+            v-for="enlace in enlacesNav"
+            :key="enlace.to"
+            :to="enlace.to"
+            class="flex items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
+            active-class="bg-dm-primary/10 text-dm-primary font-bold"
+          >
+            {{ enlace.etiqueta }}
+          </RouterLink>
+        </nav>
+      </div>
+
+      <!-- Pie de Sidebar: Notificaciones y Cuenta de Usuario -->
+      <div class="flex flex-col gap-3 border-t border-dm-text-0/10 pt-4">
+        <!-- Buzón de Notificaciones en Sidebar -->
+        <div
+          ref="menuNotificacionesRef"
+          class="relative"
+          @keydown.escape="cerrarMenuNotificaciones"
+        >
+          <button
+            data-test="boton-notificaciones"
+            type="button"
+            class="flex w-full items-center justify-between rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 px-3 py-2 text-xs font-semibold text-dm-text-0 transition hover:bg-dm-surface-1 cursor-pointer"
+            aria-label="Buzón de notificaciones"
+            aria-haspopup="menu"
+            :aria-expanded="menuNotificacionesAbierto"
+            @click="alternarMenuNotificaciones"
+          >
+            <div class="flex items-center gap-2">
+              <svg
+                class="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                />
+              </svg>
+              <span>Notificaciones</span>
+            </div>
+            <span
+              v-if="alertasStore.items.length > 0"
+              class="rounded-full bg-dm-danger px-2 py-0.5 text-[10px] font-bold text-white"
             >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-              />
-            </svg>
+              {{ alertasStore.items.length > 9 ? '9+' : alertasStore.items.length }}
+            </span>
           </button>
 
+          <!-- Panel Flotante de Notificaciones en Sidebar -->
           <div
-            ref="menuCuentaRef"
-            class="relative hidden md:block"
-            @keydown.escape="cerrarMenuCuenta"
+            v-if="menuNotificacionesAbierto"
+            data-test="menu-notificaciones-panel"
+            role="menu"
+            class="absolute bottom-full left-0 z-50 mb-2 w-72 overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-2xl backdrop-blur-xl"
           >
-            <button
-              data-test="boton-menu-cuenta"
-              type="button"
-              class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 cursor-pointer"
-              aria-label="Cuenta"
-              aria-haspopup="menu"
-              :aria-expanded="menuCuentaAbierto"
-              @click="alternarMenuCuenta"
+            <div
+              class="flex items-center justify-between border-b border-dm-text-0/10 px-3 py-2.5 bg-dm-surface-1/40"
             >
+              <span class="text-xs font-bold text-dm-text-0">Buzón de Notificaciones</span>
+              <span
+                class="rounded-full bg-dm-accent/15 px-2 py-0.5 text-[10px] font-semibold text-dm-accent"
+              >
+                {{ alertasStore.items.length }} evento(s)
+              </span>
+            </div>
+            <div class="max-h-60 overflow-y-auto divide-y divide-dm-text-0/5">
+              <template v-if="alertasStore.items.length > 0">
+                <div
+                  v-for="alerta in alertasStore.items.slice(0, 5)"
+                  :key="alerta.id"
+                  class="p-3 text-xs transition-colors hover:bg-dm-surface-1/50"
+                >
+                  <div class="flex items-center justify-between font-semibold text-dm-text-0">
+                    <span class="truncate">{{ alerta.mensaje }}</span>
+                    <span class="ml-2 text-[10px] text-dm-text-muted shrink-0">{{
+                      alerta.severidad
+                    }}</span>
+                  </div>
+                  <div class="mt-1 text-[11px] text-dm-text-muted">
+                    {{
+                      new Date(alerta.disparada_en).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    }}
+                  </div>
+                </div>
+              </template>
+              <div v-else class="p-4 text-center text-xs text-dm-text-muted">
+                🔔 No hay notificaciones pendientes.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menú desplegable de Cuenta en Sidebar -->
+        <div ref="menuCuentaRef" class="relative" @keydown.escape="cerrarMenuCuenta">
+          <button
+            data-test="boton-menu-cuenta"
+            type="button"
+            class="flex w-full items-center justify-between rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 px-3 py-2 text-xs font-semibold text-dm-text-0 transition hover:bg-dm-surface-1 cursor-pointer"
+            aria-label="Cuenta"
+            aria-haspopup="menu"
+            :aria-expanded="menuCuentaAbierto"
+            @click="alternarMenuCuenta"
+          >
+            <div class="flex items-center gap-2">
               <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                 <path
                   fill-rule="evenodd"
@@ -212,42 +298,117 @@ const mostrarCabecera = computed(() => {
                   clip-rule="evenodd"
                 />
               </svg>
-            </button>
-
-            <div
-              v-if="menuCuentaAbierto"
-              data-test="menu-cuenta-panel"
-              role="menu"
-              class="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-lg backdrop-blur"
-            >
-              <RouterLink
-                to="/perfil"
-                role="menuitem"
-                class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 no-underline transition-colors hover:bg-dm-surface-2"
-                @click="cerrarMenuCuenta"
-              >
-                Mi cuenta
-              </RouterLink>
-              <button
-                data-test="boton-salir"
-                type="button"
-                role="menuitem"
-                class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer"
-                @click="salirDesdeMenuCuenta"
-              >
-                Salir
-              </button>
+              <span>Mi Cuenta</span>
             </div>
-          </div>
+            <svg class="h-3.5 w-3.5 opacity-60" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </button>
 
-          <!-- Botón Menú Hamburguesa Móvil con Morphing Icon (md:hidden) -->
+          <div
+            v-if="menuCuentaAbierto"
+            data-test="menu-cuenta-panel"
+            role="menu"
+            class="absolute bottom-full left-0 z-50 mb-2 w-full overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-xl backdrop-blur-xl"
+          >
+            <RouterLink
+              to="/perfil"
+              role="menuitem"
+              class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 no-underline transition-colors hover:bg-dm-surface-2"
+              @click="cerrarMenuCuenta"
+            >
+              Mi cuenta
+            </RouterLink>
+            <button
+              data-test="boton-tema"
+              type="button"
+              role="menuitem"
+              class="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer"
+              :title="theme.esOscuro ? 'Modo claro (Industrial Light)' : 'Modo oscuro (Dark SCADA)'"
+              @click="theme.alternarTema"
+            >
+              <span>{{ theme.esOscuro ? 'Modo claro' : 'Modo oscuro' }}</span>
+              <svg
+                v-if="theme.esOscuro"
+                class="h-4 w-4 text-amber-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+                />
+              </svg>
+              <svg
+                v-else
+                class="h-4 w-4 text-sky-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                />
+              </svg>
+            </button>
+            <button
+              data-test="boton-salir"
+              type="button"
+              role="menuitem"
+              class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer border-t border-dm-text-0/10"
+              @click="salirDesdeMenuCuenta"
+            >
+              Salir
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Header Compacto Exclusivo para Móvil (md:hidden) -->
+    <header
+      v-if="mostrarCabecera"
+      class="app-header sticky top-0 z-40 border-b border-dm-text-0/10 bg-dm-bg-0/80 backdrop-blur-md md:hidden"
+    >
+      <div class="flex min-h-14 items-center justify-between px-4">
+        <a
+          :href="SITIO_URL"
+          class="inline-flex items-center gap-2 font-extrabold tracking-wide text-dm-text-0 no-underline"
+        >
+          <span
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-dm-accent/15 text-dm-accent"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="1em"
+              height="1em"
+              fill="currentColor"
+              viewBox="0 0 16 16"
+            >
+              <path
+                d="M0 3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm9.5 5.5h-3a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1m-6.354-.354a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708l-2-2a.5.5 0 1 0-.708.708L4.793 6.5z"
+              />
+            </svg>
+          </span>
+          <span>DataMaq</span>
+        </a>
+
+        <div class="flex items-center gap-2">
           <button
             data-test="boton-menu-movil"
             type="button"
             class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition-all duration-200 ease-out hover:bg-dm-surface-1 active:scale-95 md:hidden cursor-pointer touch-manipulation"
-            :aria-label="
-              menuMovilAbierto ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
-            "
+            :aria-label="menuMovilAbierto ? 'Cerrar menú' : 'Abrir menú'"
             :aria-expanded="menuMovilAbierto ? 'true' : 'false'"
             aria-controls="menu-movil"
             @click="alternarMenuMovil"
@@ -270,7 +431,7 @@ const mostrarCabecera = computed(() => {
         </div>
       </div>
 
-      <!-- Telón Backdrop Semitransparente con Blur (Evita layout shift y cierra al tocar fuera) -->
+      <!-- Backdrop Móvil -->
       <Transition
         enter-active-class="transition-opacity duration-300 ease-out"
         enter-from-class="opacity-0"
@@ -282,13 +443,13 @@ const mostrarCabecera = computed(() => {
         <div
           v-if="menuMovilAbierto"
           data-test="backdrop-menu-movil"
-          class="fixed inset-0 top-14 sm:top-16 z-40 bg-dm-bg-0/60 backdrop-blur-xs md:hidden cursor-pointer"
+          class="fixed inset-0 top-14 z-40 bg-dm-bg-0/60 backdrop-blur-xs md:hidden cursor-pointer"
           aria-hidden="true"
           @click="cerrarMenuMovil"
         />
       </Transition>
 
-      <!-- Panel Overlay Flotante de Navegación Móvil (Sin desplazar el contenido de la app) -->
+      <!-- Menu Desplegable Móvil -->
       <Transition
         enter-active-class="transition duration-350 ease-out"
         enter-from-class="opacity-0 -translate-y-3 scale-[0.98]"
@@ -305,7 +466,6 @@ const mostrarCabecera = computed(() => {
         >
           <div
             v-if="auth.contextoOrganizacion"
-            data-test="badge-organizacion-movil"
             class="mb-3 flex items-center gap-2 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-3 py-2 text-xs font-semibold text-dm-primary"
           >
             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -324,7 +484,7 @@ const mostrarCabecera = computed(() => {
               :key="enlace.to"
               :to="enlace.to"
               :data-test="enlace.dataTestMovil"
-              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
               @click="cerrarMenuMovil"
             >
               {{ enlace.etiqueta }}
@@ -335,7 +495,7 @@ const mostrarCabecera = computed(() => {
             <RouterLink
               to="/perfil"
               data-test="link-movil-perfil"
-              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
               @click="cerrarMenuMovil"
             >
               Mi cuenta
@@ -352,17 +512,21 @@ const mostrarCabecera = computed(() => {
         </div>
       </Transition>
     </header>
-    <main id="contenido-principal" class="flex-1 overflow-y-auto">
-      <RouterView />
-    </main>
-    <footer class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-2">
-      <div class="mx-auto max-w-7xl px-4 text-center">
-        <p class="text-xs text-dm-text-muted">
-          <span class="font-bold text-dm-text-0">DataMaq</span>
-          <span class="opacity-60"> · © 2026</span>
-        </p>
-      </div>
-    </footer>
+
+    <!-- Área Principal de Contenido -->
+    <div class="flex flex-1 flex-col overflow-hidden min-w-0">
+      <main id="contenido-principal" class="flex-1 overflow-y-auto">
+        <RouterView />
+      </main>
+      <footer class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-2">
+        <div class="mx-auto max-w-7xl px-4 text-center">
+          <p class="text-xs text-dm-text-muted">
+            <span class="font-bold text-dm-text-0">DataMaq</span>
+            <span class="opacity-60"> · © 2026</span>
+          </p>
+        </div>
+      </footer>
+    </div>
     <VersionBadge />
   </div>
 </template>

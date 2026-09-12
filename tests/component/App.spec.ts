@@ -100,6 +100,7 @@ describe('App', () => {
   it('alterna tema entre dark y light al pulsar el boton de tema', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
+    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
     const botonTema = wrapper.find('[data-test="boton-tema"]')
     expect(botonTema.exists()).toBe(true)
 
@@ -118,7 +119,7 @@ describe('App', () => {
   it('el logo del header enlaza al sitio institucional con sesión activa', () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
-    const logo = wrapper.find('header a[aria-label="DataMaq, sitio institucional"]')
+    const logo = wrapper.find('a[aria-label="DataMaq, sitio institucional"]')
     expect(logo.exists()).toBe(true)
     expect(logo.attributes('href')).toBe('https://datamaq.com.ar')
     expect(logo.attributes('target')).toBeUndefined()

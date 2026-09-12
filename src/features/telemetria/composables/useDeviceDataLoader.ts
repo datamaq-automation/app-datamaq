@@ -15,7 +15,7 @@ export function useDeviceDataLoader() {
   const idCargadoActualmente = ref<string | null>(null)
 
   async function cargarDispositivos(): Promise<void> {
-    await dispositivos.cargarCatalogo()
+    await Promise.all([dispositivos.cargarCatalogo(), dispositivos.cargarPlantas()])
   }
 
   async function cargarHistorico(deviceId: string, forzar = false): Promise<void> {
