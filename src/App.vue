@@ -237,7 +237,7 @@ const mostrarCabecera = computed(() => {
             v-if="menuNotificacionesAbierto"
             data-test="menu-notificaciones-panel"
             role="menu"
-            class="absolute bottom-full left-0 z-50 mb-2 w-72 overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-2xl backdrop-blur-xl"
+            class="absolute bottom-full left-0 z-50 mb-2 w-full overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-2xl backdrop-blur-xl"
           >
             <div
               class="flex items-center justify-between border-b border-dm-text-0/10 px-3 py-2.5 bg-dm-surface-1/40"
