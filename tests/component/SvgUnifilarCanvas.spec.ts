@@ -72,7 +72,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     expect(nodoAlimentador.exists()).toBe(true)
     await nodoAlimentador.trigger('click')
     expect(wrapper.emitted('select-node')?.at(-1)).toEqual([
-      store.alimentadoresConTelemetria[0].id,
+      store.alimentadoresConTelemetria[0]?.id,
     ])
   })
 

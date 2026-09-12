@@ -70,8 +70,9 @@ function enviarFormulario(): void {
   }
 
   let pot: number | null = null
-  if (potenciaW.value.trim()) {
-    const num = Number(potenciaW.value.trim())
+  const potVal = String(potenciaW.value ?? '').trim()
+  if (potVal) {
+    const num = Number(potVal)
     if (Number.isNaN(num) || num <= 0) {
       errorValidacion.value = 'La potencia nominal debe ser un número positivo.'
       return

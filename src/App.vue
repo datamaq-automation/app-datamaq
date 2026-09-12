@@ -268,8 +268,8 @@ const mostrarCabecera = computed(() => {
               variante="secundario"
               class="w-full justify-center"
               @click="
-                cerrarMenuMovil()
-                cerrarSesion()
+                cerrarMenuMovil();
+                cerrarSesion();
               "
             >
               Salir

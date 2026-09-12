@@ -8,7 +8,7 @@ const alimentadorBase: AlimentadorUnifilar = {
   id: 'alim-1',
   tag: 'F-01',
   nombre: 'Secado Norte',
-  tipo: 'alimentador',
+  tipo: 'interruptor',
   device_uid: 'aa:bb:cc:dd:ee:ff',
   estado_interruptor: 'cerrado',
   calibre_in_A: 100,
