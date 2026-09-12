@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
-import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import BannerPenalizacionReactiva from '@/features/telemetria/components/BannerPenalizacionReactiva.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
@@ -20,14 +19,8 @@ import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logInfo } from '@/shared/utils/logger'
 
-const {
-  dispositivos,
-  telemetria,
-  alertas,
-  seleccionarDispositivo,
-  reconectar,
-  recargarTelemetria,
-} = useTelemetryDashboard()
+const { dispositivos, telemetria, seleccionarDispositivo, reconectar, recargarTelemetria } =
+  useTelemetryDashboard()
 
 const jerarquia = useJerarquiaDispositivosStore()
 onMounted(() => {
@@ -95,10 +88,6 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
     const granularidad = rango === '12m' ? 'month' : 'day'
     await telemetria.cargarEnergiasAgregadas(dispositivos.seleccionadoId, granularidad, dias)
   }
-}
-
-async function resolverAlerta(id: number): Promise<void> {
-  await alertas.resolver(id)
 }
 </script>
 
@@ -292,8 +281,8 @@ async function resolverAlerta(id: number): Promise<void> {
         </BaseCard>
       </div>
 
-      <!-- 2. Última lectura instantánea -->
-      <div data-test="contenedor-latest-reading" class="order-2 lg:order-2">
+      <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
+      <div data-test="contenedor-latest-reading" class="order-2 lg:order-2 lg:col-span-2">
         <LatestReadingCard
           :instantanea="telemetria.ultima?.instantanea ?? null"
           :energia="telemetria.ultima?.energia ?? null"
@@ -301,13 +290,8 @@ async function resolverAlerta(id: number): Promise<void> {
         />
       </div>
 
-      <!-- 3. Panel de alertas (En Mobile orden 4, en Desktop orden 3) -->
-      <div data-test="contenedor-alerts-panel" class="order-4 lg:order-3">
-        <AlertsPanel :alertas="alertas.items" @resolver="resolverAlerta" />
-      </div>
-
-      <!-- 4. Gráfico de potencia activa (En Mobile orden 3, en Desktop orden 4 ocupando las 3 columnas) -->
-      <div data-test="contenedor-power-chart" class="order-3 lg:order-4 lg:col-span-3">
+      <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->
+      <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
         <BaseCard :titulo="tituloPotencia">
           <PowerChart
             :lecturas="telemetria.instantaneasAgrupadas ?? []"

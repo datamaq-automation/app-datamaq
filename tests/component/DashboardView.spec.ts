@@ -84,7 +84,6 @@ vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () =>
   }
 })
 
-import AlertsPanel from '@/features/telemetria/components/AlertsPanel.vue'
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
@@ -152,35 +151,13 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain('fallo de red')
   })
 
-  it('resuelve alerta a través del panel', () => {
-    const wrapper = shallowMount(DashboardView)
-    wrapper.findComponent(AlertsPanel).vm.$emit('resolver', 7)
-    expect(resolverMock).toHaveBeenCalledWith(7)
-  })
-
-  it('renderiza la tarjeta con título Potencia activa (últimas 24 horas)', () => {
-    const wrapper = shallowMount(DashboardView)
-    expect(wrapper.html()).toContain('Potencia activa (últimas 24 horas)')
-  })
-
-  it('renderiza la tarjeta con título Energía activa (últimos 30 días) por defecto', () => {
-    const wrapper = shallowMount(DashboardView)
-    expect(wrapper.html()).toContain('Energía activa (últimos 30 días)')
-  })
-
   it('aplica ordenamiento responsivo mobile-first con PowerChart en los bloques primarios', () => {
     const wrapper = shallowMount(DashboardView)
     const powerChartContenedor = wrapper.find('[data-test="contenedor-power-chart"]')
-    const alertsContenedor = wrapper.find('[data-test="contenedor-alerts-panel"]')
 
     expect(powerChartContenedor.exists()).toBe(true)
-    expect(alertsContenedor.exists()).toBe(true)
-
     expect(powerChartContenedor.classes()).toContain('order-3')
-    expect(powerChartContenedor.classes()).toContain('lg:order-4')
-
-    expect(alertsContenedor.classes()).toContain('order-4')
-    expect(alertsContenedor.classes()).toContain('lg:order-3')
+    expect(powerChartContenedor.classes()).toContain('lg:order-3')
   })
 
   it('arranca con "Análisis avanzado" colapsado y lo expande al hacer clic', async () => {

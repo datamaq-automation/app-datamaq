@@ -25,6 +25,7 @@ const plantaActiva = computed(() => {
 })
 
 const menuMovilAbierto = ref(false)
+const filtroBuzon = ref<'sin_leer' | 'historial'>('sin_leer')
 const {
   abierto: menuCuentaAbierto,
   contenedorRef: menuCuentaRef,
@@ -239,61 +240,122 @@ const mostrarCabecera = computed(() => {
             role="menu"
             class="absolute bottom-full left-0 z-50 mb-2 w-full overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-2xl backdrop-blur-xl"
           >
-            <div
-              class="flex items-center justify-between border-b border-dm-text-0/10 px-3 py-2.5 bg-dm-surface-1/40"
-            >
-              <span class="text-xs font-bold text-dm-text-0">Buzón de Notificaciones</span>
-              <span
-                class="rounded-full bg-dm-accent/15 px-2 py-0.5 text-[10px] font-semibold text-dm-accent"
-              >
-                {{ alertasStore.abiertas.length }} sin leer
-              </span>
-            </div>
-            <div class="max-h-60 overflow-y-auto divide-y divide-dm-text-0/5">
-              <template v-if="alertasStore.abiertas.length > 0">
-                <div
-                  v-for="alerta in alertasStore.abiertas.slice(0, 5)"
-                  :key="alerta.id"
-                  class="flex items-start justify-between p-3 text-xs transition-colors hover:bg-dm-surface-1/50 gap-2"
+            <div class="flex flex-col border-b border-dm-text-0/10 bg-dm-surface-1/40 p-2 gap-1.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-bold text-dm-text-0">Centro de Notificaciones</span>
+                <span
+                  class="rounded-full bg-dm-accent/15 px-2 py-0.5 text-[10px] font-semibold text-dm-accent"
                 >
-                  <div class="flex-1 min-w-0">
+                  {{ alertasStore.abiertas.length }} pendientes
+                </span>
+              </div>
+              <div class="flex rounded-lg bg-dm-surface-0 p-0.5 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  class="flex-1 rounded-md py-1 text-center transition cursor-pointer"
+                  :class="
+                    filtroBuzon === 'sin_leer'
+                      ? 'bg-dm-primary/15 text-dm-primary font-bold'
+                      : 'text-dm-text-muted hover:text-dm-text-0'
+                  "
+                  @click="filtroBuzon = 'sin_leer'"
+                >
+                  Sin leer ({{ alertasStore.abiertas.length }})
+                </button>
+                <button
+                  type="button"
+                  class="flex-1 rounded-md py-1 text-center transition cursor-pointer"
+                  :class="
+                    filtroBuzon === 'historial'
+                      ? 'bg-dm-primary/15 text-dm-primary font-bold'
+                      : 'text-dm-text-muted hover:text-dm-text-0'
+                  "
+                  @click="filtroBuzon = 'historial'"
+                >
+                  Historial ({{ alertasStore.items.filter((a) => a.esta_resuelta).length }})
+                </button>
+              </div>
+            </div>
+
+            <div class="max-h-64 overflow-y-auto divide-y divide-dm-text-0/5">
+              <!-- Vista Pestaña Sin Leer -->
+              <template v-if="filtroBuzon === 'sin_leer'">
+                <template v-if="alertasStore.abiertas.length > 0">
+                  <div
+                    v-for="alerta in alertasStore.abiertas.slice(0, 6)"
+                    :key="alerta.id"
+                    class="flex items-start justify-between p-3 text-xs transition-colors hover:bg-dm-surface-1/50 gap-2"
+                  >
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between font-semibold text-dm-text-0">
+                        <span class="truncate">{{ alerta.mensaje }}</span>
+                        <span class="ml-2 text-[10px] text-dm-text-muted shrink-0">{{
+                          alerta.severidad
+                        }}</span>
+                      </div>
+                      <div class="mt-1 text-[11px] text-dm-text-muted">
+                        {{
+                          new Date(alerta.disparada_en).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        }}
+                      </div>
+                    </div>
+                    <button
+                      data-test="boton-marcar-leida"
+                      type="button"
+                      class="rounded-lg p-1 text-dm-accent transition hover:bg-dm-accent/10 active:scale-95 cursor-pointer shrink-0"
+                      title="Marcar como leída"
+                      @click.stop="alertasStore.resolver(alerta.id)"
+                    >
+                      <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </button>
+                  </div>
+                </template>
+                <div v-else class="p-4 text-center text-xs text-dm-text-muted">
+                  🔔 No hay notificaciones pendientes.
+                </div>
+              </template>
+
+              <!-- Vista Pestaña Historial (Resueltas) -->
+              <template v-else>
+                <template v-if="alertasStore.items.filter((a) => a.esta_resuelta).length > 0">
+                  <div
+                    v-for="alerta in alertasStore.items.filter((a) => a.esta_resuelta).slice(0, 6)"
+                    :key="alerta.id"
+                    class="p-3 text-xs opacity-75 hover:opacity-100 transition-opacity"
+                  >
                     <div class="flex items-center justify-between font-semibold text-dm-text-0">
-                      <span class="truncate">{{ alerta.mensaje }}</span>
-                      <span class="ml-2 text-[10px] text-dm-text-muted shrink-0">{{
-                        alerta.severidad
-                      }}</span>
+                      <span class="truncate line-through">{{ alerta.mensaje }}</span>
+                      <span class="ml-2 text-[10px] text-dm-success font-medium shrink-0"
+                        >Resuelta</span
+                      >
                     </div>
                     <div class="mt-1 text-[11px] text-dm-text-muted">
                       {{
-                        new Date(alerta.disparada_en).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
+                        alerta.resuelta_en
+                          ? new Date(alerta.resuelta_en).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : 'Resuelta'
                       }}
                     </div>
                   </div>
-                  <button
-                    data-test="boton-marcar-leida"
-                    type="button"
-                    class="rounded-lg p-1 text-dm-accent transition hover:bg-dm-accent/10 active:scale-95 cursor-pointer shrink-0"
-                    title="Marcar como leída"
-                    @click.stop="alertasStore.resolver(alerta.id)"
-                  >
-                    <svg
-                      class="h-4 w-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </button>
+                </template>
+                <div v-else class="p-4 text-center text-xs text-dm-text-muted">
+                  📋 Sin historial de notificaciones resueltas.
                 </div>
               </template>
-              <div v-else class="p-4 text-center text-xs text-dm-text-muted">
-                🔔 No hay notificaciones pendientes.
-              </div>
             </div>
           </div>
         </div>
