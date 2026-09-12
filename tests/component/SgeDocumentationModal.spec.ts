@@ -100,7 +100,7 @@ describe('SgeDocumentationModal.vue', () => {
       attachTo: document.body,
     })
 
-    // SgeEmptyStateCard no renderiza cuando el catalogo por defecto tiene datos de Planta Ejemplo
+    // SgeEmptyStateCard no renderiza cuando el catálogo por defecto genérico tiene datos
     expect(wrapper.find('[data-test="modal-sge-contenedor"]').exists()).toBe(true)
     wrapper.unmount()
   })

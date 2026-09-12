@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { httpClient } from '@/core/http/client'
-import { SGE_PLANTA_EJEMPLO_CATALOGO } from '@/core/constants/sgePlanta EjemploCatalogo'
+import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
 import { obtenerDocumentacionSge } from '@/features/telemetria/services/sgeService'
 
 describe('sgeService.ts', () => {
@@ -32,7 +32,7 @@ describe('sgeService.ts', () => {
     const spyGet = vi.spyOn(httpClient, 'get').mockRejectedValueOnce(new Error('Network error'))
     const res = await obtenerDocumentacionSge()
 
-    expect(res).toEqual(SGE_PLANTA_EJEMPLO_CATALOGO)
+    expect(res).toEqual(SGE_DEFAULT_CATALOGO)
     spyGet.mockRestore()
   })
 
@@ -40,7 +40,7 @@ describe('sgeService.ts', () => {
     const spyGet = vi.spyOn(httpClient, 'get').mockResolvedValueOnce({ data: [] })
     const res = await obtenerDocumentacionSge('ingeniero')
 
-    expect(res).toEqual(SGE_PLANTA_EJEMPLO_CATALOGO)
+    expect(res).toEqual(SGE_DEFAULT_CATALOGO)
     spyGet.mockRestore()
   })
 })

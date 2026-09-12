@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { SGE_PLANTA_EJEMPLO_CATALOGO } from '@/core/constants/sgePlanta EjemploCatalogo'
+import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
 import { evaluarEstadoSgen, obtenerGuiasPorRol, type SgeDocArticle } from '@/core/types/sgeDocs'
 import SgeEmptyStateCard from '@/features/telemetria/components/SgeEmptyStateCard.vue'
 import SgeRoleGuideCard from '@/features/telemetria/components/SgeRoleGuideCard.vue'
@@ -23,7 +23,7 @@ const emit = defineEmits<{
 const rolUsuario = computed(() => props.rol || 'operador')
 
 const tabActiva = ref<'mi_rol' | 'diagnostico' | 'normativa' | 'procedimientos'>('mi_rol')
-const articulos = ref<SgeDocArticle[]>(SGE_PLANTA_EJEMPLO_CATALOGO)
+const articulos = ref<SgeDocArticle[]>(SGE_DEFAULT_CATALOGO)
 
 async function cargarArticulos() {
   articulos.value = await obtenerDocumentacionSge(rolUsuario.value)
@@ -112,9 +112,7 @@ onUnmounted(() => {
               Rol: {{ rolUsuario }}
             </span>
           </h2>
-          <p class="text-xs text-dm-text-2 mt-0.5">
-            Sistema de Gestión de la Energía — Planta Cooperativa Planta Ejemplo
-          </p>
+          <p class="text-xs text-dm-text-2 mt-0.5">Sistema de Gestión de la Energía (ISO 50001)</p>
         </div>
         <button
           data-test="btn-cerrar-sge-docs"
@@ -207,7 +205,7 @@ onUnmounted(() => {
         <!-- Tab: Diagnóstico Energético & OMEs (Preludio SGEn) -->
         <div v-else-if="tabActiva === 'diagnostico'" class="space-y-4">
           <p class="text-xs text-dm-text-2">
-            Diagnóstico Energético Preliminar (ISO 50002 / PAC), línea de base de 70 kW y
+            Diagnóstico Energético Preliminar (ISO 50002 / PAC), línea de base de consumo y
             Oportunidades de Mejora (OMEs):
           </p>
           <SgeRoleGuideCard

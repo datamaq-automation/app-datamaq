@@ -1,5 +1,5 @@
 import { httpClient } from '@/core/http/client'
-import { SGE_PLANTA_EJEMPLO_CATALOGO } from '@/core/constants/sgePlanta EjemploCatalogo'
+import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
 import { SgeDocArticleSchema, type SgeDocArticle } from '@/core/types/sgeDocs'
 import { z } from 'zod'
 
@@ -16,5 +16,5 @@ export async function obtenerDocumentacionSge(rol?: string): Promise<SgeDocArtic
     // Fallback silencioso y resiliente al catálogo estático procesado localmente
   }
 
-  return SGE_PLANTA_EJEMPLO_CATALOGO
+  return SGE_DEFAULT_CATALOGO
 }
