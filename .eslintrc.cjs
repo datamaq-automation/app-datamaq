@@ -11,6 +11,7 @@ module.exports = {
     'plugin:vue/vue3-recommended',
     'prettier',
   ],
+  plugins: ['tailwindcss'],
   parser: 'vue-eslint-parser',
   parserOptions: {
     parser: '@typescript-eslint/parser',
@@ -22,6 +23,7 @@ module.exports = {
     '@typescript-eslint/no-explicit-any': 'error',
     '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     'vue/multi-word-component-names': 'off',
+    'tailwindcss/no-contradicting-classname': 'error',
   },
   ignorePatterns: ['node_modules', 'dist', 'coverage', '*.mjs'],
 }
