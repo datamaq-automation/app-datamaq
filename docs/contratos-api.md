@@ -18,7 +18,7 @@
 
 ## 2. Módulo de Autenticación y Sesión
 
-### 2.1 `POST /api/auth/login`
+### 2.1 `POST /api/v1/auth/login`
 
 Inicia sesión emitiendo la cookie `datamaq_token`.
 
@@ -38,11 +38,11 @@ Inicia sesión emitiendo la cookie `datamaq_token`.
   ```
   _(El backend además adjunta el header `Set-Cookie: datamaq_token=<jwt>; HttpOnly; SameSite=Lax; Max-Age=28800`)._
 
-### 2.2 `POST /api/auth/logout`
+### 2.2 `POST /api/v1/auth/logout`
 
 Invalida y elimina la cookie `datamaq_token` en el navegador.
 
-### 2.3 `GET /api/auth/me`
+### 2.3 `GET /api/v1/auth/me`
 
 Permite a la SPA restaurar la identidad del usuario tras una recarga de página (`F5`).
 
@@ -65,7 +65,7 @@ en la SPA.
 
 ## 3. Módulo de Telemetría y Analítica de Potencia
 
-### 3.1 `GET /api/telemetria/latest/{device_id}`
+### 3.1 `GET /api/v1/telemetria/latest/{device_id}`
 
 Retorna la última medición instantánea, acumulados de energía y el bloque analítico de calidad precalculado.
 
@@ -172,7 +172,7 @@ horaria propia; `new Date(iso)` más `toLocaleString('es-AR')` ya rinde el insta
 > El arreglo se percibe como regresión: las lecturas aparecen «tres horas antes» de lo que la
 > gente venía viendo. Lo que se veía antes estaba mal.
 
-### 3.2 `GET /api/telemetria/instantaneous/{device_id}`
+### 3.2 `GET /api/v1/telemetria/instantaneous/{device_id}`
 
 Series temporales para el gráfico de potencias (`PowerChart.vue`).
 
@@ -183,7 +183,7 @@ Series temporales para el gráfico de potencias (`PowerChart.vue`).
 > normaliza a orden cronológico **ascendente** en `listarInstantaneas` y, de forma defensiva, en el
 > propio `PowerChart.vue`, para trazar el tiempo de izquierda a derecha.
 
-### 3.3 `GET /api/telemetria/energy/{device_id}`
+### 3.3 `GET /api/v1/telemetria/energy/{device_id}`
 
 Series temporales para el gráfico de energía acumulada y consumo por periodo (`EnergyChart.vue`).
 
@@ -220,11 +220,11 @@ Retorna `EnergiaAgregadaDTO[]` en orden cronológico ascendente:
 
 ## 4. Módulo de Dispositivos y Metrología
 
-### 4.1 `GET /api/dispositivos`
+### 4.1 `GET /api/v1/dispositivos`
 
 Retorna el catálogo completo de medidores disponibles para la organización / planta activa.
 
-### 4.2 `PATCH /api/dispositivos/{id}`
+### 4.2 `PATCH /api/v1/dispositivos/{id}`
 
 Actualiza metadatos operativos y configuración de transformadores de corriente.
 
@@ -241,7 +241,7 @@ Actualiza metadatos operativos y configuración de transformadores de corriente.
 
 ### 4.3 `Dispositivo.area_id` / `Dispositivo.nodo_unifilar_id`
 
-`GET /api/dispositivos` incluye, además del catálogo base, dos campos nullable por dispositivo:
+`GET /api/v1/dispositivos` incluye, además del catálogo base, dos campos nullable por dispositivo:
 
 ```json
 {
@@ -253,7 +253,7 @@ Actualiza metadatos operativos y configuración de transformadores de corriente.
 - `area_id` referencia una entrada de `GET /api/v1/planta/areas` (§8.1).
 - `nodo_unifilar_id` referencia **el nodo propio del dispositivo** (no el de su padre) en
   `GET /api/v1/planta/unifilar` (§8.2).
-- Ambos son editables solo por backend — no forman parte del body de `PATCH /api/dispositivos/{id}`
+- Ambos son editables solo por backend — no forman parte del body de `PATCH /api/v1/dispositivos/{id}`
   (§4.2).
 - Alimentan el selector jerárquico Planta→Área→Alimentador→Dispositivo de la SPA
   (`SelectorJerarquicoDispositivo.vue`). "Alimentador" es el nombre de dominio correcto para el
@@ -264,11 +264,11 @@ Actualiza metadatos operativos y configuración de transformadores de corriente.
 
 ## 5. Módulo de Alertas Electrotécnicas
 
-### 5.1 `GET /api/alertas`
+### 5.1 `GET /api/v1/alertas`
 
 Retorna el listado de alarmas con soporte para filtrado por dispositivo y estado de resolución.
 
-### 5.2 `PATCH /api/alertas/{id}/resolver`
+### 5.2 `PATCH /api/v1/alertas/{id}/resolver`
 
 Marca una alerta activa como resuelta por el operador.
 
@@ -309,7 +309,7 @@ El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.s
 
 > [!IMPORTANT]
 > **`data` en `inst` es el `LecturaInstantaneaDTO` normalizado** (mismo contrato que
-> `GET /api/telemetria/latest/{id} → instantanea`), no el payload MQTT crudo. La SPA lo valida
+> `GET /api/v1/telemetria/latest/{id} → instantanea`), no el payload MQTT crudo. La SPA lo valida
 > directo con `LecturaInstantaneaSchema` (`parsearMensajeInst` en `src/core/services/websocket.ts`),
 > que es la fuente de verdad única del contrato.
 >
@@ -324,7 +324,7 @@ El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.s
 Detectada en la revisión de v1.8.0 y **sin resolver**. Afecta al consumo desde la SPA; se decide
 en conjunto con el equipo de `datamaq-telemetry`.
 
-1. **`analitica` viene duplicada** en `/api/telemetria/latest/{id}`: en `instantanea.analitica`
+1. **`analitica` viene duplicada** en `/api/v1/telemetria/latest/{id}`: en `instantanea.analitica`
    y en la raíz, con contenido idéntico. Hay que elegir la canónica y deprecar la otra.
    Del lado SPA hay que alinear a la vez: `LatestReadingCard.vue:29` lee **solo** la anidada,
    mientras `DashboardView.vue:28-29` prefiere la de la raíz. Hoy da igual porque coinciden.
