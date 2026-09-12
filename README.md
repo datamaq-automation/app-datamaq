@@ -40,7 +40,7 @@ manual equivalente: `./scripts/pre-push.sh` (sin E2E) o `./scripts/ci.sh` (con E
 
 ## Estructura
 
-Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, telemetria, disponibilidad, cargas, unifilar) → `core/` (lógica pura: schemas Zod, types, HTTP, WS) → `shared/` (UI reutilizable, utils, config).
+Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, telemetria, maquinas, cargas, unifilar) → `core/` (lógica pura: schemas Zod, types, HTTP, WS) → `shared/` (UI reutilizable, utils, config).
 
 ## Documentación y Contratos de Integración
 

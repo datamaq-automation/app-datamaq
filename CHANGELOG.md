@@ -5,6 +5,19 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.8.0] - 2026-09-11
+
+### Eliminado (Breaking Change)
+
+- **Calidad/OEE:** Se elimina por completo el módulo de métricas OEE, KPIs de producción y su tendencia horaria (`MetricasOeePanel`, `OeeGauge`, `KpiCardsOee`, `KpiCardsProduccion`, `DesgloseTiemposBar`, `TendenciaProduccionChart`), junto con sus stores, tipos, schemas y servicio (`disponibilidadService.ts`). El proyecto está centrado en SGEn, no en OEE/producción. La ruta `/disponibilidad` y su link de navbar ("Calidad / OEE") dejan de existir.
+
+### Modificado
+
+- **Gestión de Máquinas:** Se extrae de la carpeta `features/disponibilidad/` (donde convivía con OEE) a su propia feature `features/maquinas/`, con servicio propio `maquinasService.ts`. Nueva ruta `/maquinas` y vista `MaquinasPage.vue`, con link de navbar "Máquinas".
+- La ficha de la máquina seleccionada ahora muestra el medidor de energía asociado y su umbral de marcha, reforzando la asociación máquina ↔ proceso productivo ↔ consumo energético.
+
+---
+
 ## [1.7.0] - 2026-08-23
 
 ### Agregado
