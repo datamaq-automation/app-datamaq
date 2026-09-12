@@ -165,7 +165,12 @@ const mostrarCabecera = computed(() => {
             </svg>
           </button>
 
-          <BaseButton data-test="boton-salir" variante="secundario" @click="cerrarSesion">
+          <BaseButton
+            data-test="boton-salir"
+            variante="secundario"
+            class="hidden md:inline-flex"
+            @click="cerrarSesion"
+          >
             Salir
           </BaseButton>
 
@@ -259,6 +264,20 @@ const mostrarCabecera = computed(() => {
               {{ enlace.etiqueta }}
             </RouterLink>
           </nav>
+
+          <div class="mt-3 border-t border-dm-text-0/10 pt-3">
+            <BaseButton
+              data-test="boton-salir-movil"
+              variante="secundario"
+              class="w-full justify-center"
+              @click="
+                cerrarMenuMovil();
+                cerrarSesion();
+              "
+            >
+              Salir
+            </BaseButton>
+          </div>
         </div>
       </Transition>
     </header>
