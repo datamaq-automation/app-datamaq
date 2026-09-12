@@ -48,7 +48,9 @@ const maquinaSeleccionada = computed<Maquina | null>(() => {
 
 const dispositivoAsociado = computed(() => {
   if (!maquinaSeleccionada.value) return null
-  return dispositivos.catalogo.find((d) => d.id === maquinaSeleccionada.value?.dispositivo_id) ?? null
+  return (
+    dispositivos.catalogo.find((d) => d.id === maquinaSeleccionada.value?.dispositivo_id) ?? null
+  )
 })
 
 function seleccionarMaquina(id: string): void {
