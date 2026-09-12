@@ -165,14 +165,11 @@ const mostrarCabecera = computed(() => {
             </svg>
           </button>
 
-          <BaseButton
-            data-test="boton-salir"
-            variante="secundario"
-            class="hidden md:inline-flex"
-            @click="cerrarSesion"
-          >
-            Salir
-          </BaseButton>
+          <div class="hidden md:block">
+            <BaseButton data-test="boton-salir" variante="secundario" @click="cerrarSesion">
+              Salir
+            </BaseButton>
+          </div>
 
           <!-- Botón Menú Hamburguesa Móvil con Morphing Icon (md:hidden) -->
           <button
