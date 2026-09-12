@@ -14,7 +14,7 @@ describe('features/telemetria/composables/useFallbackPolling', () => {
   })
 
   it('inicia fallback polling con intervalo por defecto y dispara el callback si está desconectado y con dispositivo', () => {
-    let conectado = false
+    const conectado = false
     const tieneDispositivo = true
     const pollMock = vi.fn().mockResolvedValue(undefined)
 

@@ -28,20 +28,18 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
   })
 
   it('cargarHistorico actualiza idCargadoActualmente e invoca en paralelo todas las consultas con forzar=false por defecto', async () => {
-    const spyUltima = vi.spyOn(telemetriaStore, 'cargarUltima').mockResolvedValue(undefined as any)
-    const spyInst = vi
-      .spyOn(telemetriaStore, 'cargarInstantaneas')
-      .mockResolvedValue(undefined as any)
+    const spyUltima = vi.spyOn(telemetriaStore, 'cargarUltima').mockResolvedValue(undefined)
+    const spyInst = vi.spyOn(telemetriaStore, 'cargarInstantaneas').mockResolvedValue(undefined)
     const spyHisto = vi
       .spyOn(telemetriaStore, 'cargarInstantaneasHistograma')
-      .mockResolvedValue(undefined as any)
+      .mockResolvedValue(undefined)
     const spyEnergias = vi
       .spyOn(telemetriaStore, 'cargarEnergiasAgregadas')
-      .mockResolvedValue(undefined as any)
+      .mockResolvedValue(undefined)
     const spyFasorial = vi
       .spyOn(telemetriaStore, 'cargarDiagnosticoFasorial')
-      .mockResolvedValue(undefined as any)
-    const spyAlertas = vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined as any)
+      .mockResolvedValue(undefined)
+    const spyAlertas = vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined)
 
     telemetriaStore.ventanaHorasActiva = 48
 
@@ -61,13 +59,11 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
 
   it('cargarHistorico propaga forzar=true y es tolerante a rechazos individuales (Promise.allSettled)', async () => {
     vi.spyOn(telemetriaStore, 'cargarUltima').mockRejectedValue(new Error('Fallo de red'))
-    const spyInst = vi
-      .spyOn(telemetriaStore, 'cargarInstantaneas')
-      .mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarInstantaneasHistograma').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarEnergiasAgregadas').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarDiagnosticoFasorial').mockResolvedValue(undefined as any)
-    vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined as any)
+    const spyInst = vi.spyOn(telemetriaStore, 'cargarInstantaneas').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarInstantaneasHistograma').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarEnergiasAgregadas').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarDiagnosticoFasorial').mockResolvedValue(undefined)
+    vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined)
 
     const { cargarHistorico, idCargadoActualmente } = useDeviceDataLoader()
 
@@ -77,14 +73,12 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
   })
 
   it('recargarTelemetria usa el deviceId explicito cuando se le proporciona', async () => {
-    const spyInst = vi
-      .spyOn(telemetriaStore, 'cargarInstantaneas')
-      .mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarUltima').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarInstantaneasHistograma').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarEnergiasAgregadas').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarDiagnosticoFasorial').mockResolvedValue(undefined as any)
-    vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined as any)
+    const spyInst = vi.spyOn(telemetriaStore, 'cargarInstantaneas').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarUltima').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarInstantaneasHistograma').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarEnergiasAgregadas').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarDiagnosticoFasorial').mockResolvedValue(undefined)
+    vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined)
 
     const { recargarTelemetria, idCargadoActualmente } = useDeviceDataLoader()
     await recargarTelemetria('dev-explicito')
@@ -97,14 +91,12 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
     dispositivosStore.catalogo = [dispositivoValido]
     dispositivosStore.seleccionadoId = dispositivoValido.id
 
-    const spyInst = vi
-      .spyOn(telemetriaStore, 'cargarInstantaneas')
-      .mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarUltima').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarInstantaneasHistograma').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarEnergiasAgregadas').mockResolvedValue(undefined as any)
-    vi.spyOn(telemetriaStore, 'cargarDiagnosticoFasorial').mockResolvedValue(undefined as any)
-    vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined as any)
+    const spyInst = vi.spyOn(telemetriaStore, 'cargarInstantaneas').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarUltima').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarInstantaneasHistograma').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarEnergiasAgregadas').mockResolvedValue(undefined)
+    vi.spyOn(telemetriaStore, 'cargarDiagnosticoFasorial').mockResolvedValue(undefined)
+    vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined)
 
     const { recargarTelemetria, idCargadoActualmente } = useDeviceDataLoader()
     await recargarTelemetria()

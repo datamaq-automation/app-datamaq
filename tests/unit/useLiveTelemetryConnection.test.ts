@@ -33,7 +33,11 @@ function crearClienteWsFake() {
   }
 }
 
-const mensajeBase: MensajeWS = { topic: 'dev-1/inst', data: {}, received_at: '2024-01-01T00:00:00Z' }
+const mensajeBase: MensajeWS = {
+  topic: 'dev-1/inst',
+  data: {},
+  received_at: '2024-01-01T00:00:00Z',
+}
 
 describe('features/telemetria/composables/useLiveTelemetryConnection', () => {
   it('despacha instantanea, alerta y estado de conexión a los handlers', () => {

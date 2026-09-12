@@ -8,7 +8,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import uPlot from 'uplot'
 import 'uplot/dist/uPlot.min.css'
-import { useScadaStore } from '../stores/scadaStore'
+import { useScadaStore } from '@/features/telemetria/stores/scadaStore'
 
 const scadaStore = useScadaStore()
 const chartContainer = ref<HTMLDivElement | null>(null)

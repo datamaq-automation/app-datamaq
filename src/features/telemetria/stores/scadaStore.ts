@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { markRaw, shallowRef } from 'vue'
-import { TelemetryRingBuffer, type LecturaScadaPunto } from '../dominio/TelemetryRingBuffer'
+import {
+  TelemetryRingBuffer,
+  type LecturaScadaPunto,
+} from '@/features/telemetria/dominio/TelemetryRingBuffer'
 
 export const useScadaStore = defineStore('scada', () => {
   // Buffer desacoplado envuelto en markRaw para evitar proxies de reactividad profunda

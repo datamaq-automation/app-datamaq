@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Konva from 'konva'
-import type { AlimentadorUnifilar } from '../types/unifilar'
+import type { AlimentadorUnifilar } from '@/features/unifilar/types/unifilar'
 
 const props = defineProps<{
   alimentadores: AlimentadorUnifilar[]
