@@ -1,0 +1,171 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
+import { lecturaInstantanea } from '../fixtures'
+
+describe('features/telemetria/components/PhaseReadingsTable', () => {
+  it('renderiza estructura completa con 4 filas (R, S, T, N) y pie de tabla consolidado 3Φ', () => {
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R,S,T',
+      },
+    })
+
+    expect(wrapper.get('[data-test="tension-R"]').text()).toBe('223.4 V')
+    expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('1.20 A')
+    expect(wrapper.get('[data-test="potencia-activa-R"]').text()).toBe('250.0 W')
+    expect(wrapper.get('[data-test="potencia-reactiva-R"]').text()).toBe('30.0 VAR')
+    expect(wrapper.get('[data-test="factor-potencia-R"]').text()).toBe('0.99')
+
+    expect(wrapper.get('[data-test="tension-S"]').text()).toBe('222.1 V')
+    expect(wrapper.get('[data-test="corriente-S"]').text()).toBe('1.10 A')
+
+    expect(wrapper.get('[data-test="tension-T"]').text()).toBe('223.9 V')
+    expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('1.30 A')
+
+    // Conductor Neutro
+    expect(wrapper.get('[data-test="tension-N"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="corriente-N"]').text()).toBe('45.20 A')
+
+    // Totales trifásicos
+    expect(wrapper.get('[data-test="badge-fase-total"]').text()).toBe('3Φ')
+    expect(wrapper.get('[data-test="tension-total"]').text()).toBe('223.1 V')
+    expect(wrapper.get('[data-test="corriente-total"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-activa-total"]').text()).toBe('755.0 W')
+    expect(wrapper.get('[data-test="potencia-reactiva-total"]').text()).toBe('90.0 VAR')
+    expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('0.99')
+  })
+
+  it('muestra placeholders con instantánea nula o sin datos', () => {
+    const wrapper = mount(PhaseReadingsTable, {
+      props: { instantanea: null },
+    })
+
+    expect(wrapper.get('[data-test="tension-R"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-activa-R"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-reactiva-R"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="factor-potencia-R"]').text()).toBe('—')
+
+    expect(wrapper.get('[data-test="tension-total"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-activa-total"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-reactiva-total"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('—')
+  })
+
+  it('muestra badge "Sin TI" y guiones en magnitudes para fases excluidas por fasesConTi', () => {
+    // Configuración monofásica solo R: S y T deben quedar como Sin TI
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R',
+      },
+    })
+
+    // Fase R activa con TI
+    expect(wrapper.find('[data-test="badge-sinti-R"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('1.20 A')
+
+    // Fases S y T marcadas como Sin TI
+    expect(wrapper.find('[data-test="badge-sinti-S"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="corriente-S"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-activa-S"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-reactiva-S"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="factor-potencia-S"]').text()).toBe('—')
+
+    expect(wrapper.find('[data-test="badge-sinti-T"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-activa-T"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-reactiva-T"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="factor-potencia-T"]').text()).toBe('—')
+  })
+
+  it('muestra badge "Sin TI" en fase R cuando la configuración es "S,T"', () => {
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'S,T',
+      },
+    })
+
+    expect(wrapper.find('[data-test="badge-sinti-R"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-activa-R"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="potencia-reactiva-R"]').text()).toBe('—')
+
+    expect(wrapper.find('[data-test="badge-sinti-S"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="badge-sinti-T"]').exists()).toBe(false)
+  })
+
+  it('identifica y muestra badge "Standby" bajo tensión nominal sin carga en fase', () => {
+    const lecturaStandby = {
+      ...lecturaInstantanea,
+      fase_r: {
+        ...lecturaInstantanea.fase_r,
+        voltage_V: 220,
+        current_A: 0.05,
+      },
+      fase_s: {
+        ...lecturaInstantanea.fase_s,
+        voltage_V: 220,
+        current_A: 0.04,
+      },
+      fase_t: {
+        ...lecturaInstantanea.fase_t,
+        voltage_V: 220,
+        current_A: 0.03,
+      },
+    }
+
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaStandby,
+        fasesConTi: 'R,S,T',
+      },
+    })
+
+    expect(wrapper.find('[data-test="badge-standby-R"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-standby-S"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-standby-T"]').exists()).toBe(true)
+  })
+
+  it('formatea tensión y corriente de neutro cuando están disponibles', () => {
+    const lecturaConNeutro = {
+      ...lecturaInstantanea,
+      tension_neutro_estimada_V: 3.8,
+      corriente_neutro_estimada_A: 0.92,
+    }
+
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaConNeutro,
+      },
+    })
+
+    expect(wrapper.get('[data-test="tension-N"]').text()).toBe('3.80 V')
+    expect(wrapper.get('[data-test="corriente-N"]').text()).toBe('0.92 A')
+  })
+
+  it('maneja voltajes individuales ausentes y calcula tensión promedio correctamente', () => {
+    const lecturaConVoltajesParciales = {
+      ...lecturaInstantanea,
+      fase_r: { ...lecturaInstantanea.fase_r, voltage_V: null },
+      fase_s: { ...lecturaInstantanea.fase_s, voltage_V: 220 },
+      fase_t: { ...lecturaInstantanea.fase_t, voltage_V: 230 },
+    }
+
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaConVoltajesParciales,
+      },
+    })
+
+    expect(wrapper.get('[data-test="tension-R"]').text()).toBe('—')
+    expect(wrapper.get('[data-test="tension-S"]').text()).toBe('220.0 V')
+    expect(wrapper.get('[data-test="tension-T"]').text()).toBe('230.0 V')
+    // Promedio de S y T: (220 + 230) / 2 = 225.0 V
+    expect(wrapper.get('[data-test="tension-total"]').text()).toBe('225.0 V')
+  })
+})
