@@ -19,10 +19,19 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 1. Sin `spec.md` aprobado → **prohibido** tocar `src/`.
 2. El builder escribe primero tests RED según la matriz de `spec.md`, luego implementa GREEN.
 3. Prohibido relajar, comentar o borrar tests para ocultar fallos.
-4. Gauntlet: se ejecuta automáticamente en cada `git push` vía el hook `.husky/pre-push` (`npm run gauntlet`). GitHub Actions ya no corre CI — quedó CD-only, disparado directo por push a `main` (`.github/workflows/deploy.yml`); `.github/workflows/ci.yml` fue eliminado. Atajo manual equivalente: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E).
+4. Gauntlet: se ejecuta automáticamente en cada `git push` vía el hook `.husky/pre-push` (`npm run gauntlet`). GitHub Actions ya no corre CI — quedó CD-only, disparado directo por push a `main` (`.github/workflows/deploy.yml`); `.github/workflows/ci.yml` fue eliminado. Atajo manual equivalente: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). `.husky/pre-push` cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado por `scripts/pre-push.sh`: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
 
-## Decisión de arquitectura vigente (Fase 3 — v1.8.0)
+## Decisión de arquitectura vigente (Fase 3 — v1.9.0)
 
+- **Jerarquía Planta→Área→Alimentador:** `Dispositivo.area_id`/`nodo_unifilar_id` (backend real,
+  `GET /api/v1/planta/areas` y `GET /api/v1/planta/unifilar`) alimentan el selector jerárquico del
+  Dashboard/Cargas. "Alimentador" es el nombre correcto (nodo/circuito eléctrico del unifilar) —
+  no confundir con "Línea de producción" (jerarquía ISA-95, todavía sin modelar en backend).
+- **Diagrama Unifilar apagado a propósito:** `topologiaConfigurada=false` en
+  `features/unifilar/stores/unifilar.ts` porque el diagrama completo todavía usa un fixture mock
+  (`semillaPlantaGarin.ts`) que no coincide con el shape real (lista plana de nodos por
+  `parent_id`/`es_virtual`) — no reactivar sin reescribir `SvgUnifilarCanvas` contra la topología
+  real.
 - **Autenticación:** login real contra `datamaq-telemetry` (`POST /api/v1/auth/login`, JWT HS256, vigencia 480 min). La sesión viaja en la cookie HttpOnly `datamaq_token` emitida por el backend (el navegador la adjunta automáticamente); la SPA nunca lee ni almacena el token, nunca firma tokens y solo mantiene `{usuario, expiraEnMs}` en memoria. El cierre de sesión llama `POST /api/v1/auth/logout`. Contrato: `docs/contratos-api.md`. Las guardas de token del backend (`get_usuario_actual`) están activas; las mejoras se coordinan vía `docs/delegaciones-backend.md`.
 - **WS `data`:** el subtópico `inst` publica el `LecturaInstantaneaDTO` normalizado (mismo contrato que REST) y se valida directo con `LecturaInstantaneaSchema` en `parsearMensajeInst` (`core/services/websocket.ts`). El normalizador legacy (`normalizarLecturaInstantanea`, arreglo `f` y raíz `root-n`) queda **solo como fallback** para backends anteriores u otros productores crudos.
 - **Analítica de Calidad y Dimensionamiento (Thin Client / Backend SSOT):** Todo cálculo electrotécnico pesado (bancos de capacitores $Q_c$, penalizaciones en pesos y desbalances normativos) se procesa en el backend (`datamaq-telemetry`) y la SPA consume el bloque `AnaliticaCalidadEnergiaDTO`. Contrato: `docs/contratos-api.md`.

@@ -7,6 +7,13 @@
 > - `src/features/telemetria/views/DashboardView.vue`
 > - `tests/component/DashboardView.spec.ts`
 
+> **Superseded (2026-09-12):** el Dashboard fue reestructurado en v1.9.0 — la grilla plana de
+> `order-*`/`lg:order-*` descrita abajo ya no existe. Hoy hay 4 bloques primarios (Selector
+> jerárquico, Última lectura, Potencia, Alertas) más una sección colapsable "Análisis avanzado"
+> (Voltímetros, Energía, Histograma, Diagnóstico Fasorial). Ver `CHANGELOG.md` [1.9.0] y el
+> `DashboardView.vue` actual para el layout vigente. Cuerpo original conservado por trazabilidad
+> histórica.
+
 ---
 
 ## 1. Requisitos Funcionales y de Layout UI/UX

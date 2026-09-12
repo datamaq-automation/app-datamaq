@@ -54,6 +54,13 @@ Permite a la SPA restaurar la identidad del usuario tras una recarga de página 
   }
   ```
 
+### 2.4 `POST /api/v1/auth/2fa/setup|activar|desactivar` — bloqueado para roles efímeros
+
+Los 3 endpoints de 2FA responden `403 Forbidden` con `detail: "2fa_no_disponible_para_invitado"`
+cuando la sesión autenticada tiene `rol` en `invitado` **o** `invitado_global` — confirmado por
+backend (2026-09-12). El guard existe también del lado servidor (defensa en profundidad), no solo
+en la SPA.
+
 ---
 
 ## 3. Módulo de Telemetría y Analítica de Potencia
@@ -232,6 +239,27 @@ Actualiza metadatos operativos y configuración de transformadores de corriente.
   }
   ```
 
+### 4.3 `Dispositivo.area_id` / `Dispositivo.nodo_unifilar_id`
+
+`GET /api/dispositivos` incluye, además del catálogo base, dos campos nullable por dispositivo:
+
+```json
+{
+  "area_id": "area-casa-principal",
+  "nodo_unifilar_id": "nodo-acometida-hogar"
+}
+```
+
+- `area_id` referencia una entrada de `GET /api/v1/planta/areas` (§8.1).
+- `nodo_unifilar_id` referencia **el nodo propio del dispositivo** (no el de su padre) en
+  `GET /api/v1/planta/unifilar` (§8.2).
+- Ambos son editables solo por backend — no forman parte del body de `PATCH /api/dispositivos/{id}`
+  (§4.2).
+- Alimentan el selector jerárquico Planta→Área→Alimentador→Dispositivo de la SPA
+  (`SelectorJerarquicoDispositivo.vue`). "Alimentador" es el nombre de dominio correcto para el
+  nivel de `nodo_unifilar_id` — es un nodo/circuito eléctrico del unifilar, no una "línea de
+  producción" ISA-95 (jerarquía distinta, todavía sin modelar en backend).
+
 ---
 
 ## 5. Módulo de Alertas Electrotécnicas
@@ -318,3 +346,84 @@ en conjunto con el equipo de `datamaq-telemetry`.
    `f:[...]`, la misma fase se copia en R, S y T, produciendo un trifásico perfectamente
    balanceado ficticio (VUR 0, IUR 0, neutro 0): falso negativo sistemático de las alertas de
    desbalance.
+
+---
+
+## 8. Módulo de Topología Unifilar y Áreas
+
+Resuelto en v1.9.0 — ver `docs/delegaciones-backend.md` §5 para el detalle histórico de la
+delegación. Alimenta el selector jerárquico Planta→Área→Alimentador→Dispositivo (§4.3); **no**
+alimenta el diagrama unifilar interactivo completo, que sigue apagado (`topologiaConfigurada=false`,
+ver `AGENTS.md`).
+
+### 8.1 `GET /api/v1/planta/areas` (y `GET /api/v1/plantas/{planta_id}/areas`)
+
+```json
+{
+  "planta_id": "planta-casa",
+  "nombre_planta": "Casa",
+  "superficie_total_m2": null,
+  "areas": [
+    {
+      "id": "area-casa-principal",
+      "nombre": "Tablero Principal Hogar",
+      "superficie_m2": null,
+      "coordenadas_layout": {
+        "x_porcentaje": 10,
+        "y_porcentaje": 10,
+        "ancho_porcentaje": 40,
+        "alto_porcentaje": 30
+      }
+    }
+  ]
+}
+```
+
+`superficie_m2` (por área) y `superficie_total_m2` (por planta) son ambos `nullable` — una planta
+sin áreas dimensionadas responde `null`, no `0`.
+
+### 8.2 `GET /api/v1/planta/unifilar` (y `GET /api/v1/plantas/{planta_id}/unifilar`)
+
+```json
+{
+  "planta_id": "planta-casa",
+  "nombre_planta": "Casa",
+  "nodos": [
+    {
+      "id": "nodo-acometida-hogar",
+      "parent_id": null,
+      "nombre": "Medidor Principal Hogar",
+      "tipo": "acometida",
+      "device_id": "2812d2af-...",
+      "es_virtual": false,
+      "orden": 0
+    }
+  ]
+}
+```
+
+Lista **plana** de nodos (no anidada) — reconstruir jerarquía recorriendo `parent_id`. Un nodo sin
+`device_id` es virtual (`es_virtual: true`): agrega la telemetría de sus hijos, nunca duplica
+submedición. `Dispositivo.nodo_unifilar_id` (§4.3) referencia el id de **su propio nodo**, no el
+del padre.
+
+Nomenclatura: el campo se llamó `linea_id` originalmente; se renombró a `nodo_unifilar_id` para no
+colisionar con "línea de producción" (jerarquía ISA-95 Planta→Área→Línea→Equipo), que es un
+concepto de dominio distinto y todavía no existe en el backend.
+
+### 8.3 Telemetría agregada por nodo
+
+```
+GET /api/v1/plantas/{planta_id}/unifilar/nodos/{nodo_id}/resumen
+GET /api/v1/plantas/{planta_id}/unifilar/nodos/{nodo_id}/resumen/historico
+```
+
+Suma la telemetría de los dispositivos aguas abajo de un nodo (real o virtual) sin duplicar
+submedición. **`factor_desplazamiento_total` no es `factor_potencia_total`** — es cos φ
+recompuesto de P/Q sumados, sin THD; no usar para "el FP de la planta" ni para penalización
+tarifaria (esa sigue siendo por equipo).
+
+### 8.4 `residual_porcentaje` (NILM / Cargas) — escala confirmada 0-100
+
+Backend normalizó la escala de `residual_porcentaje` a 0-100 (antes inconsistente); la mitigación
+temporal que ocultaba el valor en la UI de Cargas fue revertida en v1.9.0.

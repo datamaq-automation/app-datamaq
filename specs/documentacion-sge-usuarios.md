@@ -1,14 +1,17 @@
 # SPEC: Sistema de Gestión de la Energía (SGE) ISO 50001 por Rol de Usuario
 
 > **Documento:** `specs/documentacion-sge-usuarios.md`  
-> **Estado:** `propuesto`  
+> **Estado:** Implementado (histórico) — catálogo genericizado en v1.9.0, ver
+> `src/core/constants/sgeDefaultCatalogo.ts` y `CHANGELOG.md` [1.9.0]. El cuerpo de este spec
+> conserva referencias a "Planta Ejemplo" y al nombre de archivo anterior por trazabilidad histórica; el
+> contenido real ya no menciona ningún cliente (lenguaje ISO 50001 genérico).
 > **Módulos involucrados:**
 >
 > - `scripts/procesar_sge_docs.py` (Script local $0 tokens para procesar planilla/docs ISO 50001 Planta Ejemplo)
 > - `scripts/consultar_sge.py` (CLI local de consulta y filtrado quirúrgico a $0 tokens)
 > - `docs/delegaciones-backend.md` (Contrato de delegación formal para `GET /api/v1/sge/documentacion`)
 > - `src/core/types/sgeDocs.ts` (Modelado y contratos TypeScript / Zod)
-> - `src/core/constants/sgePlanta EjemploCatalogo.ts` (Catálogo local estructurado y fallback resiliente)
+> - `src/core/constants/sgePlanta EjemploCatalogo.ts` → renombrado a `sgeDefaultCatalogo.ts` (Catálogo local estructurado y fallback resiliente)
 > - `src/features/telemetria/services/sgeService.ts` (Servicio cliente con fallback offline/local)
 > - `src/features/telemetria/components/SgeDocumentationModal.vue` (Modal interactivo por rol con WCAG 2.1 AA)
 > - `src/features/telemetria/components/SgeRoleGuideCard.vue` (Ficha resumida de responsabilidades y acciones)

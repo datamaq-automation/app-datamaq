@@ -5,6 +5,32 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.9.0] - 2026-09-12
+
+### Agregado
+
+- **Selector Jerárquico Planta→Área→Alimentador→Dispositivo:** Nuevo componente `SelectorJerarquicoDispositivo.vue` (drill-down con breadcrumb en mobile, árbol expandible en desktop) en Dashboard y Cargas, respaldado por el store `jerarquiaDispositivos.ts` y los endpoints reales `GET /api/v1/planta/areas` y `GET /api/v1/planta/unifilar`. `Dispositivo` incorpora `area_id`/`nodo_unifilar_id`. El selector plano (`DeviceSelector.vue`) queda como fallback colapsable "Ver lista completa de dispositivos".
+- **Menú de Cuenta:** "Mi cuenta" sale de la navegación principal a un menú desplegable (ícono de usuario en desktop, sección propia en el panel mobile), junto con "Salir".
+- **Composable `useMenuDesplegable`:** Extraído tras el 3er uso del mismo patrón hand-rolled (menú Documentación del Dashboard, leyenda IEC del Unifilar, menú de Cuenta).
+- **Cache de guantelete pre-push:** `.git/gauntlet-cache` evita que `.husky/pre-push` repita lint/tipos/formato/arquitectura/cobertura si `scripts/pre-push.sh` ya verificó el mismo commit hace menos de 30 minutos (solo corre el build en ese caso).
+
+### Cambiado
+
+- **Fusión `/layout` → `/unifilar`:** La vista de Layout Espacial pasa a ser un 4to modo del mismo selector de modos del Unifilar (junto a Flujo de Potencia / Calidad & Armónicos / Esquemático Puro). La ruta `/layout` redirige a `/unifilar`.
+- **Dashboard reorganizado:** sección "Análisis avanzado" colapsable (Voltímetros, Energía, Histograma, Diagnóstico Fasorial) y menú "Documentación" reemplazando los botones sueltos de Guías SGE / Criterios Normativos.
+- **2FA bloqueado también para `invitado_global`** (antes solo `invitado`), alineado con el guard del backend.
+- **Catálogo de Documentación SGE genericizado:** `sgePlanta EjemploCatalogo.ts` renombrado a `sgeDefaultCatalogo.ts`; contenido reescrito a lenguaje ISO 50001 neutro (sin nombre de cliente ni referencias a la industria gráfica).
+- **`DispositivosView.vue` desacoplado de `authStore`:** nueva `DispositivosPage.vue` en la capa `app` orquesta el permiso de escritura (corrige violación de arquitectura FSD).
+
+### Corregido
+
+- **Diagrama Unifilar ya no muestra datos de ejemplo como reales:** se detectó que era 100% mock hardcodeado (`semillaPlantaGarin.ts`) igual para cualquier organización; ahora muestra un estado vacío explícito (`topologiaConfigurada=false`) hasta reconectar el diagrama a la topología real por nodos.
+- **`superficie_m2`/`superficie_total_m2` nullable:** ambos campos de `GET /api/v1/planta/areas` pueden venir `null`; se ajustaron los schemas Zod y `LayoutEspacialPanel.vue` para no romper al renderizar.
+- **`residual_porcentaje` (NILM/Cargas):** backend normalizó la escala a 0–100; se revirtió la mitigación temporal que ocultaba el porcentaje en la UI.
+- Deuda de arquitectura preexistente resuelta: imports relativos en `RealtimePowerChart.vue`/`scadaStore.ts`/`KonvaUnifilarCanvas.vue`, y limpieza de error de Cargas movida a una acción del store (`cargas.limpiarError()`).
+
+---
+
 ## [1.8.0] - 2026-09-11
 
 ### Eliminado (Breaking Change)

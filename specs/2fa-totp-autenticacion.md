@@ -11,6 +11,10 @@
 
 ## 1. Objetivo y Justificación de Seguridad
 
+> **Nota (2026-09-12, histórico):** el bloqueo de 2FA para roles efímeros, extendido en v1.9.0 de
+> `invitado` a también `invitado_global`, no está descrito en este spec original — ver
+> `contratos-api.md` §2.4 y `AGENTS.md` para el contrato vigente.
+
 Con la consolidación de la jerarquía de 4 roles (`superadmin`, `admin`, `operador`, `invitado`), el rol **`superadmin`** y los administradores de organizaciones poseen facultades críticas:
 
 - Purga masiva y descarte de telemetría histórica industrial.

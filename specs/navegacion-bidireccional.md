@@ -74,6 +74,12 @@ siempre se importa desde `@/shared/config/constants`.
 - Mantener los `RouterLink` internos (`/`, `/dispositivos`, `/perfil`) intactos: el nav interno
   sigue siendo el acceso al dashboard; el logo pasa a ser el punto de salida al sitio.
 
+> **Nota (2026-09-12, histórico):** desde v1.9.0 `/layout` deja de existir como ruta/link separado
+> (fusionado dentro de `/unifilar`, ver `CHANGELOG.md` [1.9.0]), y "Mi cuenta"/`/perfil` deja de ser
+> un `RouterLink` fijo en el nav principal para pasar a un menú desplegable de cuenta (ícono de
+> usuario en desktop, sección propia en el panel mobile) junto con "Salir". El punto de salida al
+> sitio institucional descrito en este spec no cambia.
+
 ### 3.3. `src/features/auth/views/LoginView.vue`
 
 - Importar `SITIO_URL` desde `@/shared/config/constants`.
