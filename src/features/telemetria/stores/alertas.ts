@@ -9,6 +9,9 @@ export const useAlertasStore = defineStore('alertas', {
     cargando: false,
     error: null as string | null,
   }),
+  getters: {
+    abiertas: (state): Alerta[] => state.items.filter((a) => !a.esta_resuelta),
+  },
   actions: {
     async cargar(deviceId?: string, soloAbiertas = false): Promise<void> {
       this.cargando = true

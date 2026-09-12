@@ -225,10 +225,10 @@ const mostrarCabecera = computed(() => {
               <span>Notificaciones</span>
             </div>
             <span
-              v-if="alertasStore.items.length > 0"
+              v-if="alertasStore.abiertas.length > 0"
               class="rounded-full bg-dm-danger px-2 py-0.5 text-[10px] font-bold text-white"
             >
-              {{ alertasStore.items.length > 9 ? '9+' : alertasStore.items.length }}
+              {{ alertasStore.abiertas.length > 9 ? '9+' : alertasStore.abiertas.length }}
             </span>
           </button>
 
@@ -246,30 +246,49 @@ const mostrarCabecera = computed(() => {
               <span
                 class="rounded-full bg-dm-accent/15 px-2 py-0.5 text-[10px] font-semibold text-dm-accent"
               >
-                {{ alertasStore.items.length }} evento(s)
+                {{ alertasStore.abiertas.length }} sin leer
               </span>
             </div>
             <div class="max-h-60 overflow-y-auto divide-y divide-dm-text-0/5">
-              <template v-if="alertasStore.items.length > 0">
+              <template v-if="alertasStore.abiertas.length > 0">
                 <div
-                  v-for="alerta in alertasStore.items.slice(0, 5)"
+                  v-for="alerta in alertasStore.abiertas.slice(0, 5)"
                   :key="alerta.id"
-                  class="p-3 text-xs transition-colors hover:bg-dm-surface-1/50"
+                  class="flex items-start justify-between p-3 text-xs transition-colors hover:bg-dm-surface-1/50 gap-2"
                 >
-                  <div class="flex items-center justify-between font-semibold text-dm-text-0">
-                    <span class="truncate">{{ alerta.mensaje }}</span>
-                    <span class="ml-2 text-[10px] text-dm-text-muted shrink-0">{{
-                      alerta.severidad
-                    }}</span>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between font-semibold text-dm-text-0">
+                      <span class="truncate">{{ alerta.mensaje }}</span>
+                      <span class="ml-2 text-[10px] text-dm-text-muted shrink-0">{{
+                        alerta.severidad
+                      }}</span>
+                    </div>
+                    <div class="mt-1 text-[11px] text-dm-text-muted">
+                      {{
+                        new Date(alerta.disparada_en).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      }}
+                    </div>
                   </div>
-                  <div class="mt-1 text-[11px] text-dm-text-muted">
-                    {{
-                      new Date(alerta.disparada_en).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    }}
-                  </div>
+                  <button
+                    data-test="boton-marcar-leida"
+                    type="button"
+                    class="rounded-lg p-1 text-dm-accent transition hover:bg-dm-accent/10 active:scale-95 cursor-pointer shrink-0"
+                    title="Marcar como leída"
+                    @click.stop="alertasStore.resolver(alerta.id)"
+                  >
+                    <svg
+                      class="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </button>
                 </div>
               </template>
               <div v-else class="p-4 text-center text-xs text-dm-text-muted">
