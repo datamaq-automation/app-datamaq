@@ -21,13 +21,21 @@ describe('features/telemetria/views/UnifilarView', () => {
     obtenerAreasMock.mockResolvedValue({ planta_id: 'planta-1', superficie_total_m2: 0, areas: [] })
   })
 
-  it('renderiza la cabecera, toolbar de modos y lienzo vectorial SVG', () => {
+  it('renderiza la cabecera y toolbar de modos; sin topología configurada muestra el estado vacío', () => {
     const wrapper = mount(UnifilarView)
     expect(wrapper.find('[data-test="vista-unifilar"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Diagrama Unifilar Eléctrico')
     expect(wrapper.text()).toContain('IEC 60617 / 61439')
     expect(wrapper.find('[data-test="unifilar-toolbar"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="svg-unifilar-canvas"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="unifilar-sin-topologia"]').exists()).toBe(true)
+  })
+
+  it('con topología configurada renderiza el lienzo vectorial SVG', () => {
+    useUnifilarStore().topologiaConfigurada = true
+    const wrapper = mount(UnifilarView)
     expect(wrapper.find('[data-test="svg-unifilar-canvas"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="unifilar-sin-topologia"]').exists()).toBe(false)
   })
 
   it('muestra el dispositivo activo cuando está seleccionado en el store', () => {
@@ -40,8 +48,9 @@ describe('features/telemetria/views/UnifilarView', () => {
   })
 
   it('permite cambiar modos de visualización desde la toolbar', async () => {
-    const wrapper = mount(UnifilarView)
     const unifilarStore = useUnifilarStore()
+    unifilarStore.topologiaConfigurada = true
+    const wrapper = mount(UnifilarView)
 
     const btnCalidad = wrapper.find('[data-test="btn-modo-calidad"]')
     expect(btnCalidad.exists()).toBe(true)
@@ -55,6 +64,7 @@ describe('features/telemetria/views/UnifilarView', () => {
   })
 
   it('activa controles de zoom y centrado desde la toolbar', async () => {
+    useUnifilarStore().topologiaConfigurada = true
     const wrapper = mount(UnifilarView)
 
     await wrapper.find('[data-test="btn-zoom-in"]').trigger('click')
@@ -63,8 +73,9 @@ describe('features/telemetria/views/UnifilarView', () => {
   })
 
   it('despliega el drawer lateral al seleccionar un nodo y permite cerrarlo', async () => {
-    const wrapper = mount(UnifilarView)
     const unifilarStore = useUnifilarStore()
+    unifilarStore.topologiaConfigurada = true
+    const wrapper = mount(UnifilarView)
 
     expect(wrapper.find('[data-test="unifilar-detalle-drawer"]').exists()).toBe(false)
 

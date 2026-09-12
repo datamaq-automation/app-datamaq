@@ -19,6 +19,7 @@ const canvasRef = ref<InstanceType<typeof SvgUnifilarCanvas> | null>(null)
 
 const dispositivoActual = computed(() => unifilarStore.dispositivoActivo)
 const topologia = computed(() => unifilarStore.topologia)
+const topologiaConfigurada = computed(() => unifilarStore.topologiaConfigurada)
 const modoVisualizacion = computed(() => unifilarStore.modoVisualizacion)
 const nodoSeleccionadoId = computed(() => unifilarStore.nodoSeleccionadoId)
 
@@ -90,6 +91,18 @@ function onResetView() {
       v-if="modoVisualizacion === 'layout'"
       :total-dispositivos="totalDispositivos"
     />
+
+    <!-- Sin topología real configurada: no se muestra un diagrama de ejemplo como si fuera real -->
+    <div
+      v-else-if="!topologiaConfigurada"
+      data-test="unifilar-sin-topologia"
+      class="rounded-2xl border border-dashed border-dm-text-0/15 bg-dm-surface-0/60 p-8 text-center"
+    >
+      <p class="text-sm font-semibold text-dm-text-0">Topología no configurada para esta planta</p>
+      <p class="mt-1 text-xs text-dm-text-muted">
+        Todavía no hay un diagrama unifilar real cargado para esta instalación.
+      </p>
+    </div>
 
     <!-- Contenedor Principal de Diagrama y Panel Lateral -->
     <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-12">

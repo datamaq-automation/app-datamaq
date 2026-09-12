@@ -40,7 +40,17 @@ function obtenerStoreTelemetria(): StoreTelemetriaDuck | null {
 }
 
 export const useUnifilarStore = defineStore('unifilar', () => {
+  /**
+   * El backend todavía no expone la topología real (`GET /api/v1/planta/unifilar` figura como
+   * "futuras fases" en `docs/delegaciones-backend.md`). `TOPOLOGIA_INICIAL` es un fixture de
+   * ejemplo (planta industrial "Garín") que se usa solo como forma de datos válida para que los
+   * cómputos de este store no rompan — `topologiaConfigurada` en `false` es lo que le indica a
+   * la UI que NO debe renderizarla como si fuera real (ver `UnifilarView.vue`). Cuando exista el
+   * endpoint, reemplazar este `ref` fijo por una carga real y setear `topologiaConfigurada` según
+   * la respuesta.
+   */
   const topologia = ref<TopologiaUnifilar>(JSON.parse(JSON.stringify(TOPOLOGIA_INICIAL)))
+  const topologiaConfigurada = ref(false)
   const modoVisualizacion = ref<ModoVisualizacionUnifilar>('potencia')
   const nodoSeleccionadoId = ref<string | null>(null)
 
@@ -129,6 +139,7 @@ export const useUnifilarStore = defineStore('unifilar', () => {
 
   return {
     topologia,
+    topologiaConfigurada,
     modoVisualizacion,
     nodoSeleccionadoId,
     nodoSeleccionado,
