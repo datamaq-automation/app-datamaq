@@ -47,6 +47,12 @@ export function obtenerFase(alerta: Alerta): FaseAlerta | null {
 
 export function obtenerAccionRecomendada(alerta: Alerta): string | null {
   const tipo = alerta.tipo_alerta.toUpperCase()
+  if (tipo.includes('COMMUNICATION_LOST')) {
+    return 'Corte de comunicación: Verificar suministro eléctrico y enlace Wi-Fi local del medidor.'
+  }
+  if (tipo.includes('LINK_DEGRADED')) {
+    return 'Degradación de enlace: Verificar intensidad de señal RSSI y estabilidad del AP Wi-Fi en planta.'
+  }
   if (tipo.includes('CRUCE_TI_FASE')) {
     return 'Verificar orientación física del sensor TI en la fase señalada.'
   }

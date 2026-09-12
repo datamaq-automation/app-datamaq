@@ -30,6 +30,22 @@ describe('features/telemetria/dominio/alerta', () => {
     })
   })
 
+  describe('Alertas de Conectividad (D-09)', () => {
+    it('identifica COMMUNICATION_LOST como alerta crítica de corte de comunicación', () => {
+      const alerta = { ...alertaValida, tipo_alerta: 'COMMUNICATION_LOST', severidad: 'CRITICAL' }
+      expect(esCritica(alerta.severidad)).toBe(true)
+      expect(obtenerAccionRecomendada(alerta)).toContain(
+        'Verificar suministro eléctrico y enlace Wi-Fi',
+      )
+    })
+
+    it('identifica LINK_DEGRADED como advertencia de inestabilidad de enlace', () => {
+      const alerta = { ...alertaValida, tipo_alerta: 'LINK_DEGRADED', severidad: 'WARNING' }
+      expect(esAdvertencia(alerta.severidad)).toBe(true)
+      expect(obtenerAccionRecomendada(alerta)).toContain('Verificar intensidad de señal RSSI')
+    })
+  })
+
   describe('obtenerFase', () => {
     it('usa el campo fase explícito si está presente y normaliza L1/L2/L3 a R/S/T', () => {
       expect(obtenerFase({ ...alertaValida, fase: 'T' })).toBe('T')
