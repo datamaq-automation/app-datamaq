@@ -3,7 +3,7 @@ export type TipoNodoUnifilar =
 
 export type EstadoInterruptor = 'cerrado' | 'abierto' | 'trip' | 'desconocido'
 
-export type ModoVisualizacionUnifilar = 'potencia' | 'calidad' | 'esquematico'
+export type ModoVisualizacionUnifilar = 'potencia' | 'calidad' | 'esquematico' | 'layout'
 
 export interface TrafoInfo {
   tag: string

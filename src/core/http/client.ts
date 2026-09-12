@@ -64,6 +64,10 @@ httpClient.interceptors.response.use(
       message = 'Datos de entrada inválidos'
     } else if (status !== undefined && status >= 500) {
       message = 'Ocurrió un error en el servidor'
+    } else if (error.code === 'ECONNABORTED') {
+      message = 'No pudimos cargar los datos a tiempo. Verificá tu conexión e intentá de nuevo.'
+    } else if (status === undefined) {
+      message = 'No pudimos conectar con el servidor. Verificá tu conexión e intentá de nuevo.'
     } else {
       message = error.message ?? 'Error de red inesperado'
     }

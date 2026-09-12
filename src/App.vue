@@ -6,6 +6,7 @@ import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
+import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
 
@@ -15,6 +16,12 @@ const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
 
 const menuMovilAbierto = ref(false)
+const {
+  abierto: menuCuentaAbierto,
+  contenedorRef: menuCuentaRef,
+  alternar: alternarMenuCuenta,
+  cerrar: cerrarMenuCuenta,
+} = useMenuDesplegable()
 
 interface EnlaceNav {
   to: string
@@ -28,8 +35,6 @@ const enlacesNav: EnlaceNav[] = [
   { to: '/maquinas', etiqueta: 'Máquinas', dataTestMovil: 'link-movil-maquinas' },
   { to: '/cargas', etiqueta: 'Cargas', dataTestMovil: 'link-movil-cargas' },
   { to: '/unifilar', etiqueta: 'Unifilar', dataTestMovil: 'link-movil-unifilar' },
-  { to: '/layout', etiqueta: 'Layout', dataTestMovil: 'link-movil-layout' },
-  { to: '/perfil', etiqueta: 'Mi cuenta', dataTestMovil: 'link-movil-perfil' },
 ]
 
 function alternarMenuMovil(): void {
@@ -38,6 +43,16 @@ function alternarMenuMovil(): void {
 
 function cerrarMenuMovil(): void {
   menuMovilAbierto.value = false
+}
+
+function salirDesdeMenuCuenta(): void {
+  cerrarMenuCuenta()
+  cerrarSesion()
+}
+
+function salirDesdeMenuMovil(): void {
+  cerrarMenuMovil()
+  cerrarSesion()
 }
 
 function manejarKeydown(evento: KeyboardEvent): void {
@@ -92,7 +107,18 @@ const mostrarCabecera = computed(() => {
             class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-dm-accent/15 text-dm-accent"
             aria-hidden="true"
           >
-            ◆
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="1.25em"
+              height="1.25em"
+              fill="currentColor"
+              viewBox="0 0 16 16"
+              focusable="false"
+            >
+              <path
+                d="M0 3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm9.5 5.5h-3a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1m-6.354-.354a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708l-2-2a.5.5 0 1 0-.708.708L4.793 6.5z"
+              />
+            </svg>
           </span>
           <span>DataMaq</span>
         </a>
@@ -165,10 +191,53 @@ const mostrarCabecera = computed(() => {
             </svg>
           </button>
 
-          <div class="hidden md:block">
-            <BaseButton data-test="boton-salir" variante="secundario" @click="cerrarSesion">
-              Salir
-            </BaseButton>
+          <div
+            ref="menuCuentaRef"
+            class="relative hidden md:block"
+            @keydown.escape="cerrarMenuCuenta"
+          >
+            <button
+              data-test="boton-menu-cuenta"
+              type="button"
+              class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition hover:bg-dm-surface-1 cursor-pointer"
+              aria-label="Cuenta"
+              aria-haspopup="menu"
+              :aria-expanded="menuCuentaAbierto"
+              @click="alternarMenuCuenta"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 9a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 1114 0H3z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </button>
+
+            <div
+              v-if="menuCuentaAbierto"
+              data-test="menu-cuenta-panel"
+              role="menu"
+              class="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-lg backdrop-blur"
+            >
+              <RouterLink
+                to="/perfil"
+                role="menuitem"
+                class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 no-underline transition-colors hover:bg-dm-surface-2"
+                @click="cerrarMenuCuenta"
+              >
+                Mi cuenta
+              </RouterLink>
+              <button
+                data-test="boton-salir"
+                type="button"
+                role="menuitem"
+                class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer"
+                @click="salirDesdeMenuCuenta"
+              >
+                Salir
+              </button>
+            </div>
           </div>
 
           <!-- Botón Menú Hamburguesa Móvil con Morphing Icon (md:hidden) -->
@@ -262,15 +331,20 @@ const mostrarCabecera = computed(() => {
             </RouterLink>
           </nav>
 
-          <div class="mt-3 border-t border-dm-text-0/10 pt-3">
+          <div class="mt-3 flex flex-col gap-2 border-t border-dm-text-0/10 pt-3">
+            <RouterLink
+              to="/perfil"
+              data-test="link-movil-perfil"
+              class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0 active:scale-[0.99]"
+              @click="cerrarMenuMovil"
+            >
+              Mi cuenta
+            </RouterLink>
             <BaseButton
               data-test="boton-salir-movil"
               variante="secundario"
               class="w-full justify-center"
-              @click="
-                cerrarMenuMovil();
-                cerrarSesion();
-              "
+              @click="salirDesdeMenuMovil"
             >
               Salir
             </BaseButton>

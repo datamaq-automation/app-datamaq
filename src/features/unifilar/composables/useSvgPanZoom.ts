@@ -5,6 +5,11 @@ export interface SvgPanZoomOptions {
   baseHeight?: number
   minZoom?: number
   maxZoom?: number
+  /**
+   * Escala inicial (>1 acerca, centrado en el contenido) para arrancar más legible en pantallas
+   * angostas, sin cambiar a qué vuelve `resetView()` (siempre zoom 1, el diagrama completo).
+   */
+  initialZoom?: number
 }
 
 export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
@@ -12,12 +17,15 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
   const baseHeight = options.baseHeight ?? 800
   const minZoom = options.minZoom ?? 0.4
   const maxZoom = options.maxZoom ?? 3.5
+  const initialZoom = Math.min(Math.max(options.initialZoom ?? 1, minZoom), maxZoom)
+  const initialWidth = baseWidth / initialZoom
+  const initialHeight = baseHeight / initialZoom
 
   const viewBox = reactive({
-    minX: 0,
-    minY: 0,
-    width: baseWidth,
-    height: baseHeight,
+    minX: (baseWidth - initialWidth) / 2,
+    minY: (baseHeight - initialHeight) / 2,
+    width: initialWidth,
+    height: initialHeight,
   })
 
   const isDragging = ref(false)

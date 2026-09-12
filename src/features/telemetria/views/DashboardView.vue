@@ -14,6 +14,7 @@ import PowerHistogramChart from '@/features/telemetria/components/PowerHistogram
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { usePenalizacionReactiva } from '@/features/telemetria/composables/usePenalizacionReactiva'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
+import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logInfo } from '@/shared/utils/logger'
 
@@ -30,6 +31,23 @@ const rangoPotencia = ref(24)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
+const {
+  abierto: menuDocsAbierto,
+  contenedorRef: menuDocsRef,
+  alternar: alternarMenuDocs,
+  cerrar: cerrarMenuDocs,
+} = useMenuDesplegable()
+const analisisAvanzadoAbierto = ref(false)
+
+function abrirSgeDocs(): void {
+  mostrarSgeDocs.value = true
+  cerrarMenuDocs()
+}
+
+function abrirNormativas(): void {
+  mostrarNormativas.value = true
+  cerrarMenuDocs()
+}
 
 /**
  * El banner de penalización se enciende sólo ante un veredicto sostenido del backend: sin
@@ -136,29 +154,47 @@ async function resolverAlerta(id: number): Promise<void> {
         <span>Reconectar</span>
       </button>
 
-      <!-- Botones de Documentación y Normativas -->
-      <div class="ml-auto flex items-center gap-2">
+      <!-- Menú de Documentación (agrupa Guías SGE y Criterios Normativos) -->
+      <div ref="menuDocsRef" class="relative ml-auto" @keydown.escape="cerrarMenuDocs">
         <button
-          data-test="btn-abrir-sge-docs"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-3 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 hover:border-dm-primary/50 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
-          @click="mostrarSgeDocs = true"
-        >
-          <span>📖</span>
-          <span class="hidden sm:inline">Centro de Guías SGE</span>
-          <span class="sm:hidden">Guías SGE</span>
-        </button>
-
-        <button
-          data-test="btn-abrir-normativas"
+          data-test="btn-abrir-menu-docs"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition-all duration-150 ease-out hover:bg-dm-surface-2 hover:border-dm-text-0/30 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
-          @click="mostrarNormativas = true"
+          :aria-expanded="menuDocsAbierto"
+          aria-haspopup="menu"
+          @click="alternarMenuDocs"
         >
-          <span>📚</span>
-          <span class="hidden sm:inline">Criterios Normativos</span>
-          <span class="sm:hidden">Normativas</span>
+          <span>📖</span>
+          <span>Documentación</span>
         </button>
+
+        <div
+          v-if="menuDocsAbierto"
+          data-test="menu-docs-panel"
+          role="menu"
+          class="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-lg backdrop-blur"
+        >
+          <button
+            data-test="btn-abrir-sge-docs"
+            type="button"
+            role="menuitem"
+            class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer touch-manipulation"
+            @click="abrirSgeDocs"
+          >
+            <span>📖</span>
+            <span>Centro de Guías SGE</span>
+          </button>
+          <button
+            data-test="btn-abrir-normativas"
+            type="button"
+            role="menuitem"
+            class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer touch-manipulation"
+            @click="abrirNormativas"
+          >
+            <span>📚</span>
+            <span>Criterios Normativos</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -222,6 +258,7 @@ async function resolverAlerta(id: number): Promise<void> {
       </button>
     </div>
 
+    <!-- Bloques primarios: lo que se mira a diario -->
     <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
       <!-- 1. Selector de dispositivos -->
       <div data-test="contenedor-device-selector" class="order-1 lg:order-1">
@@ -243,8 +280,13 @@ async function resolverAlerta(id: number): Promise<void> {
         />
       </div>
 
-      <!-- 3. Gráfico de potencia activa (Promovido en Mobile a orden 3, en Desktop orden 4 ocupando 2 columnas) -->
-      <div data-test="contenedor-power-chart" class="order-3 lg:order-4 lg:col-span-2">
+      <!-- 3. Panel de alertas (En Mobile orden 4, en Desktop orden 3) -->
+      <div data-test="contenedor-alerts-panel" class="order-4 lg:order-3">
+        <AlertsPanel :alertas="alertas.items" @resolver="resolverAlerta" />
+      </div>
+
+      <!-- 4. Gráfico de potencia activa (En Mobile orden 3, en Desktop orden 4 ocupando las 3 columnas) -->
+      <div data-test="contenedor-power-chart" class="order-3 lg:order-4 lg:col-span-3">
         <BaseCard :titulo="tituloPotencia">
           <PowerChart
             :lecturas="telemetria.instantaneasAgrupadas ?? []"
@@ -254,45 +296,74 @@ async function resolverAlerta(id: number): Promise<void> {
           />
         </BaseCard>
       </div>
+    </div>
 
-      <!-- 4. Voltímetros trifásicos (En Mobile orden 4, en Desktop orden 3) -->
-      <div data-test="contenedor-voltage-gauges" class="order-4 lg:order-3">
-        <VoltageGaugesCard
-          :instantanea="telemetria.ultima?.instantanea ?? null"
-          :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? undefined"
-        />
-      </div>
-
-      <!-- 5. Panel de alertas (En Mobile orden 5, en Desktop orden 5) -->
-      <div data-test="contenedor-alerts-panel" class="order-5 lg:order-5">
-        <AlertsPanel :alertas="alertas.items" @resolver="resolverAlerta" />
-      </div>
-
-      <!-- 6. Gráfico de energía (En Mobile orden 6, en Desktop orden 6 ocupando 3 columnas) -->
-      <div data-test="contenedor-energy-chart" class="order-6 lg:order-6 lg:col-span-3">
-        <BaseCard :titulo="tituloEnergia">
-          <EnergyChart
-            :energias="telemetria.energiasAgregadas"
-            :rango="rangoEnergia"
-            @cambiar-rango="alCambiarRangoEnergia"
-          />
-        </BaseCard>
-      </div>
-
-      <!-- 7. Histograma de distribución de consumo -->
-      <div data-test="contenedor-power-histogram" class="order-7 lg:order-7 lg:col-span-3">
-        <BaseCard titulo="Distribución de consumo (potencia activa, últimos 7 días)">
-          <PowerHistogramChart :lecturas="telemetria.instantaneasHistograma" />
-        </BaseCard>
-      </div>
-
-      <!-- 8. Diagnóstico Fasorial y Rotación de Fases -->
-      <div
-        v-if="telemetria.diagnosticoFasorial"
-        data-test="contenedor-diagnostico-fasorial"
-        class="order-8 lg:order-8 lg:col-span-3"
+    <!-- Análisis avanzado: colapsado por defecto (voltímetros, energía, histograma, fasorial) -->
+    <div class="mt-3 sm:mt-4">
+      <button
+        data-test="btn-toggle-analisis-avanzado"
+        type="button"
+        class="flex w-full items-center justify-between rounded-xl border border-dm-text-0/10 bg-dm-surface-0/80 px-4 py-3 text-left text-sm font-semibold text-dm-text-0 shadow-sm backdrop-blur transition hover:bg-dm-surface-1 cursor-pointer touch-manipulation"
+        :aria-expanded="analisisAvanzadoAbierto"
+        @click="analisisAvanzadoAbierto = !analisisAvanzadoAbierto"
       >
-        <DiagramaFasorial :diagnostico="telemetria.diagnosticoFasorial" />
+        <span>Análisis avanzado</span>
+        <svg
+          class="h-4 w-4 shrink-0 transition-transform duration-200"
+          :class="analisisAvanzadoAbierto ? 'rotate-180' : ''"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div
+        data-test="slot-analisis-avanzado"
+        class="grid transition-[grid-template-rows,margin] duration-300 ease-out motion-reduce:transition-none"
+        :class="analisisAvanzadoAbierto ? 'grid-rows-[1fr] mt-3 sm:mt-4' : 'grid-rows-[0fr]'"
+      >
+        <div class="overflow-hidden">
+          <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
+            <!-- 5. Voltímetros trifásicos -->
+            <div data-test="contenedor-voltage-gauges" class="order-1">
+              <VoltageGaugesCard
+                :instantanea="telemetria.ultima?.instantanea ?? null"
+                :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? undefined"
+              />
+            </div>
+
+            <!-- 6. Gráfico de energía -->
+            <div data-test="contenedor-energy-chart" class="order-2 lg:col-span-3">
+              <BaseCard :titulo="tituloEnergia">
+                <EnergyChart
+                  :energias="telemetria.energiasAgregadas"
+                  :rango="rangoEnergia"
+                  @cambiar-rango="alCambiarRangoEnergia"
+                />
+              </BaseCard>
+            </div>
+
+            <!-- 7. Histograma de distribución de consumo -->
+            <div data-test="contenedor-power-histogram" class="order-3 lg:col-span-3">
+              <BaseCard titulo="Distribución de consumo (potencia activa, últimos 7 días)">
+                <PowerHistogramChart :lecturas="telemetria.instantaneasHistograma" />
+              </BaseCard>
+            </div>
+
+            <!-- 8. Diagnóstico Fasorial y Rotación de Fases -->
+            <div
+              v-if="telemetria.diagnosticoFasorial"
+              data-test="contenedor-diagnostico-fasorial"
+              class="order-4 lg:col-span-3"
+            >
+              <DiagramaFasorial :diagnostico="telemetria.diagnosticoFasorial" />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

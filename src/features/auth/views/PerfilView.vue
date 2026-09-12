@@ -45,6 +45,10 @@ onMounted(() => {
 })
 
 function abrirModalSetup(): void {
+  if (auth.esSoloLectura) {
+    logWarn('auth:2fa:setup_bloqueado_invitado')
+    return
+  }
   try {
     logDebug('auth:2fa:abrir_modal_setup')
     modalSetupAbierto.value = true
@@ -107,6 +111,11 @@ async function on2FADesactivado(): Promise<void> {
           <dd class="text-lg font-semibold text-dm-text-0">{{ auth.rol ?? '—' }}</dd>
         </div>
       </dl>
+      <div class="mt-5 border-t border-dm-text-0/10 pt-4">
+        <BaseButton variante="secundario" class="w-full sm:w-auto" @click="cerrarSesion">
+          Salir
+        </BaseButton>
+      </div>
     </BaseCard>
 
     <!-- Seguridad y 2FA -->
@@ -130,8 +139,15 @@ async function on2FADesactivado(): Promise<void> {
           </div>
 
           <div>
+            <span
+              v-if="auth.esSoloLectura"
+              data-test="2fa-no-disponible-invitado"
+              class="text-xs text-dm-text-muted"
+            >
+              No disponible para cuentas de invitado
+            </span>
             <BaseButton
-              v-if="!totpHabilitado"
+              v-else-if="!totpHabilitado"
               data-test="btn-configurar-2fa"
               variante="primario"
               class="text-xs"
@@ -152,12 +168,6 @@ async function on2FADesactivado(): Promise<void> {
         </div>
       </div>
     </BaseCard>
-
-    <div>
-      <BaseButton variante="secundario" class="w-full sm:w-auto" @click="cerrarSesion">
-        Salir
-      </BaseButton>
-    </div>
 
     <!-- Modales de 2FA -->
     <ModalSetup2FA

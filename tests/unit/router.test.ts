@@ -72,7 +72,7 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('perfil')
   })
 
-  it('permite /unifilar, /layout y /maquinas con sesión vigente (cualquier rol)', async () => {
+  it('permite /unifilar y /maquinas con sesión vigente (cualquier rol); /layout redirige a /unifilar', async () => {
     useAuthStore().restaurarSesion({ usuario: 'operador', rol: 'operador' })
     await router.push('/cargas')
     expect(router.currentRoute.value.name).toBe('cargas')
@@ -84,7 +84,8 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('unifilar')
 
     await router.push('/layout')
-    expect(router.currentRoute.value.name).toBe('layout')
+    expect(router.currentRoute.value.name).toBe('unifilar')
+    expect(router.currentRoute.value.path).toBe('/unifilar')
   })
 
   it('redirige login a dashboard con sesión vigente', async () => {

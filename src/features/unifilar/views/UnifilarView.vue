@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import LayoutEspacialPanel from '@/features/unifilar/components/LayoutEspacialPanel.vue'
 import SvgUnifilarCanvas from '@/features/unifilar/components/SvgUnifilarCanvas.vue'
 import UnifilarDetalleDrawer from '@/features/unifilar/components/UnifilarDetalleDrawer.vue'
 import UnifilarToolbar from '@/features/unifilar/components/UnifilarToolbar.vue'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
+
+withDefaults(
+  defineProps<{
+    totalDispositivos?: number
+  }>(),
+  { totalDispositivos: 0 },
+)
 
 const unifilarStore = useUnifilarStore()
 
@@ -77,8 +85,14 @@ function onResetView() {
       />
     </div>
 
+    <!-- Modo Layout Espacial: reemplaza el diagrama SVG por el plano de áreas de planta -->
+    <LayoutEspacialPanel
+      v-if="modoVisualizacion === 'layout'"
+      :total-dispositivos="totalDispositivos"
+    />
+
     <!-- Contenedor Principal de Diagrama y Panel Lateral -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <!-- Lienzo SVG del Diagrama Unifilar -->
       <div
         :class="nodoSeleccionadoId ? 'lg:col-span-8' : 'lg:col-span-12'"

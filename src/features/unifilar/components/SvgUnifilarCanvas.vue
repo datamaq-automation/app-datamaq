@@ -41,6 +41,10 @@ const {
   baseHeight: 680,
   minZoom: 0.5,
   maxZoom: 3.0,
+  // En pantallas angostas el ancho real limita la escala visual a ~0.3x (viewBox panorámico
+  // 1100x680 dentro de un contenedor angosto) volviendo el texto ilegible; arrancar más cerca
+  // compensa eso. El usuario panea con los controles existentes para ver el resto.
+  initialZoom: typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 1,
 })
 
 defineExpose({
@@ -52,7 +56,7 @@ defineExpose({
 
 <template>
   <div
-    class="relative h-[650px] w-full overflow-hidden rounded-2xl border border-dm-text-0/15 bg-dm-surface-0 shadow-inner"
+    class="relative h-[380px] w-full overflow-hidden rounded-2xl border border-dm-text-0/15 bg-dm-surface-0 shadow-inner sm:h-[500px] lg:h-[650px]"
   >
     <!-- SVG Canvas -->
     <svg

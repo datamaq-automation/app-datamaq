@@ -83,7 +83,7 @@ describe('features/telemetria/views/DispositivosView', () => {
   it('abre modal de configuracion al hacer clic en Configurar y guarda los cambios', async () => {
     plantasMock.mockResolvedValue([plantaValida])
     listarMock.mockResolvedValue([dispositivoValido])
-    const wrapper = mount(DispositivosView)
+    const wrapper = mount(DispositivosView, { props: { puedeEscribir: true } })
     await flushPromises()
 
     const botonConfig = wrapper.find('[data-test="btn-configurar-dispositivo"]')
@@ -100,5 +100,14 @@ describe('features/telemetria/views/DispositivosView', () => {
       'Medidor Renombrado',
     )
     expect(wrapper.find('[data-test="modal-configuracion-dispositivo"]').exists()).toBe(false)
+  })
+
+  it('no muestra el botón Configurar para un usuario invitado (solo lectura)', async () => {
+    plantasMock.mockResolvedValue([plantaValida])
+    listarMock.mockResolvedValue([dispositivoValido])
+    const wrapper = mount(DispositivosView, { props: { puedeEscribir: false } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="btn-configurar-dispositivo"]').exists()).toBe(false)
   })
 })

@@ -16,5 +16,5 @@ watchEffect(() => {
 </script>
 
 <template>
-  <UnifilarView />
+  <UnifilarView :total-dispositivos="dispositivos.catalogo.length" />
 </template>

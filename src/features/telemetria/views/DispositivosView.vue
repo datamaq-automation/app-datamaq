@@ -7,6 +7,13 @@ import DeviceSettingsModal from '@/features/telemetria/components/DeviceSettings
 import TablaDispositivos from '@/features/telemetria/components/TablaDispositivos.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 
+const props = withDefaults(
+  defineProps<{
+    puedeEscribir?: boolean
+  }>(),
+  { puedeEscribir: true },
+)
+
 const dispositivos = useDispositivosStore()
 const router = useRouter()
 const plantaSeleccionadaId = ref('')
@@ -32,6 +39,7 @@ function abrirCargas(id: string): void {
 }
 
 function abrirConfiguracion(dispositivo: Dispositivo): void {
+  if (!props.puedeEscribir) return
   dispositivoAEditar.value = dispositivo
   modalAbierto.value = true
   mensajeExito.value = null
@@ -49,7 +57,7 @@ async function alGuardarConfiguracion(cambios: {
   tipo_instalacion: string
   fases_con_ti: string
 }): Promise<void> {
-  if (!dispositivoAEditar.value) return
+  if (!dispositivoAEditar.value || !props.puedeEscribir) return
   guardando.value = true
   try {
     await dispositivos.actualizarConfiguracion(dispositivoAEditar.value.id, cambios)
@@ -107,6 +115,7 @@ onMounted(() => {
     <TablaDispositivos
       :dispositivos="dispositivos.catalogo"
       :seleccionado-id="dispositivos.seleccionadoId"
+      :puede-escribir="puedeEscribir"
       @seleccionar="abrirDispositivo"
       @configurar="abrirConfiguracion"
       @cargas="abrirCargas"

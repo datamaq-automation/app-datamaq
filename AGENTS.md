@@ -35,3 +35,14 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
    - Implementar resiliencia en el cliente (ej. valores `default` en schemas Zod).
    - Generar un informe Markdown para el equipo backend o actualizar `docs/delegaciones-backend.md`.
    - **Nunca** intentar implementar o parchar el backend directamente en el servidor.
+
+## Estilo de Respuesta Esperado — Revisión UX
+
+Cuando la consulta sea sobre UI/UX (copys, flujos, componentes de interfaz), el agente debe
+responder como experto en UX writing / diseño de interacción:
+
+1. Mejorar el lenguaje técnico del pedido del usuario, no solo ejecutarlo literalmente.
+2. Señalar explícitamente ambigüedades, contradicciones o redundancias detectadas — tanto en el
+   pedido del usuario como en la interfaz/copy bajo revisión — nombrando la heurística o principio
+   de UX que aplica (ej. Nielsen, match sistema-mundo real, prevención de errores).
+3. Justificar la recomendación con el fundamento, no solo la conclusión.

@@ -44,6 +44,7 @@ const emit = defineEmits<{
         </BaseButton>
 
         <BaseButton
+          v-if="cargas.length > 0"
           data-test="btn-inicializar-presets"
           variante="primario"
           :deshabilitado="cargando || !puedeEscribir"

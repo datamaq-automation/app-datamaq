@@ -43,11 +43,20 @@ describe('core/http/client', () => {
     })
   })
 
-  it('el interceptor deja status undefined sin response', async () => {
+  it('el interceptor traduce a mensaje amigable cuando no hay response (sin red)', async () => {
     const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
     const error = { message: 'sin red' }
     await expect(manejador?.(error)).rejects.toMatchObject({
-      message: 'sin red',
+      message: 'No pudimos conectar con el servidor. Verificá tu conexión e intentá de nuevo.',
+      status: undefined,
+    })
+  })
+
+  it('el interceptor traduce timeouts de Axios a mensaje amigable', async () => {
+    const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+    const error = { message: 'timeout of 10000ms exceeded', code: 'ECONNABORTED' }
+    await expect(manejador?.(error)).rejects.toMatchObject({
+      message: 'No pudimos cargar los datos a tiempo. Verificá tu conexión e intentá de nuevo.',
       status: undefined,
     })
   })

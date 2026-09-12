@@ -81,15 +81,18 @@ describe('App', () => {
     expect(wrapperLayout.find('[data-test="boton-menu-movil"]').exists()).toBe(true)
   })
 
-  it('muestra enlace Mi cuenta en la cabecera', () => {
+  it('muestra enlace Mi cuenta al abrir el menu de cuenta', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
-    expect(wrapper.find('header').text()).toContain('Mi cuenta')
+    expect(wrapper.find('[data-test="menu-cuenta-panel"]').exists()).toBe(false)
+    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
+    expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).toContain('Mi cuenta')
   })
 
-  it('llama cerrarSesion al pulsar Salir', async () => {
+  it('llama cerrarSesion al pulsar Salir dentro del menu de cuenta', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
+    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
     await wrapper.find('[data-test="boton-salir"]').trigger('click')
     expect(cerrarSesionMock).toHaveBeenCalled()
   })
@@ -145,7 +148,6 @@ describe('App', () => {
     expect(panel.text()).toContain('Dispositivos')
     expect(panel.text()).toContain('Cargas')
     expect(panel.text()).toContain('Unifilar')
-    expect(panel.text()).toContain('Layout')
     expect(panel.text()).toContain('Mi cuenta')
 
     // Cerrar menú con el botón

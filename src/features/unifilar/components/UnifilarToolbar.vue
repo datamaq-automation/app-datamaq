@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ModoVisualizacionUnifilar } from '@/features/unifilar/types/unifilar'
+import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
 defineProps<{
   modo: ModoVisualizacionUnifilar
@@ -11,6 +12,13 @@ const emit = defineEmits<{
   (e: 'zoom-out'): void
   (e: 'reset-view'): void
 }>()
+
+const {
+  abierto: leyendaAbierta,
+  contenedorRef: leyendaRef,
+  alternar: alternarLeyenda,
+  cerrar: cerrarLeyenda,
+} = useMenuDesplegable()
 </script>
 
 <template>
@@ -19,10 +27,12 @@ const emit = defineEmits<{
     data-test="unifilar-toolbar"
   >
     <!-- Selector de Capas / Modo de Visualización -->
-    <div class="flex items-center gap-1.5 rounded-lg bg-dm-surface-1/60 p-1">
+    <div
+      class="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-lg bg-dm-surface-1/60 p-1"
+    >
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
         :class="
           modo === 'potencia'
             ? 'bg-dm-primary text-white shadow-sm'
@@ -37,7 +47,7 @@ const emit = defineEmits<{
 
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
         :class="
           modo === 'calidad'
             ? 'bg-dm-primary text-white shadow-sm'
@@ -52,7 +62,7 @@ const emit = defineEmits<{
 
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
         :class="
           modo === 'esquematico'
             ? 'bg-dm-primary text-white shadow-sm'
@@ -64,27 +74,64 @@ const emit = defineEmits<{
         <span>📐</span>
         <span>Esquemático Puro</span>
       </button>
+
+      <button
+        type="button"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        :class="
+          modo === 'layout'
+            ? 'bg-dm-primary text-white shadow-sm'
+            : 'text-dm-text-muted hover:text-dm-text-0'
+        "
+        data-test="btn-modo-layout"
+        @click="emit('update:modo', 'layout')"
+      >
+        <span>🗺️</span>
+        <span>Layout Espacial</span>
+      </button>
     </div>
 
-    <!-- Leyenda Normalizada IEC -->
-    <div class="hidden items-center gap-3 text-xs text-dm-text-muted lg:flex">
-      <span class="font-medium text-dm-text-0">Norma IEC:</span>
-      <span class="inline-flex items-center gap-1">
-        <span class="h-2 w-2 rounded-full bg-red-500" />
-        <span>Cerrado (En Servicio)</span>
-      </span>
-      <span class="inline-flex items-center gap-1">
-        <span class="h-2 w-2 rounded-full bg-emerald-500" />
-        <span>Abierto (Seguro)</span>
-      </span>
-      <span class="inline-flex items-center gap-1">
-        <span class="h-2 w-2 rounded-full bg-amber-500" />
-        <span>Falla / Trip</span>
-      </span>
+    <!-- Leyenda Normalizada IEC (popover) -->
+    <div v-if="modo !== 'layout'" ref="leyendaRef" class="relative" @keydown.escape="cerrarLeyenda">
+      <button
+        type="button"
+        title="Norma IEC"
+        aria-label="Norma IEC"
+        aria-haspopup="dialog"
+        :aria-expanded="leyendaAbierta"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 text-sm font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
+        data-test="btn-leyenda-iec"
+        @click="alternarLeyenda"
+      >
+        ⓘ
+      </button>
+
+      <div
+        v-if="leyendaAbierta"
+        data-test="popover-leyenda-iec"
+        role="dialog"
+        class="absolute left-0 z-20 mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-dm-text-0/10 bg-dm-surface-0 p-3 shadow-lg backdrop-blur"
+      >
+        <span class="mb-2 block text-xs font-semibold text-dm-text-0">Norma IEC</span>
+        <div class="flex flex-col gap-2 text-xs text-dm-text-muted">
+          <span class="inline-flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-red-500" />
+            <span>Cerrado (En Servicio)</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-500" />
+            <span>Abierto (Seguro)</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-amber-500" />
+            <span>Falla / Trip</span>
+          </span>
+        </div>
+      </div>
     </div>
 
     <!-- Controles de Navegación y Zoom -->
-    <div class="flex items-center gap-1">
+    <div v-if="modo !== 'layout'" class="flex items-center gap-1">
       <button
         type="button"
         title="Acercar (+)"

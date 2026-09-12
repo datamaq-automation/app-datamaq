@@ -93,20 +93,15 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
 <template>
   <div class="maquinas-page flex-1 overflow-y-auto">
     <div class="mx-auto max-w-7xl px-4 pt-4 pb-8 sm:px-6">
-      <div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="max-w-xs">
-          <SelectorMaquina
-            :maquinas="maquinas.maquinas"
-            :seleccionado-id="maquinaSeleccionadaId"
-            :puede-escribir="auth.puedeEscribir"
-            @seleccionar="seleccionarMaquina"
-            @crear="abrirModalCrear"
-            @calibrar="abrirCalibracion"
-          />
-        </div>
-        <div class="text-xs text-dm-text-muted">
-          Máquinas — Proceso productivo y consumo energético asociado
-        </div>
+      <div class="mb-4 max-w-xs">
+        <SelectorMaquina
+          :maquinas="maquinas.maquinas"
+          :seleccionado-id="maquinaSeleccionadaId"
+          :puede-escribir="auth.puedeEscribir"
+          @seleccionar="seleccionarMaquina"
+          @crear="abrirModalCrear"
+          @calibrar="abrirCalibracion"
+        />
       </div>
 
       <div class="flex flex-col gap-5">

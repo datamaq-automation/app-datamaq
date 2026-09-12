@@ -81,6 +81,33 @@ describe('features/unifilar/composables/useSvgPanZoom', () => {
     panZoom.onWheel({ deltaY: 100, preventDefault } as unknown as WheelEvent)
   })
 
+  it('acepta un initialZoom que arranca más cerca, centrado, sin afectar resetView', () => {
+    const { viewBox, zoomLevel, resetView } = useSvgPanZoom({
+      baseWidth: 1000,
+      baseHeight: 600,
+      initialZoom: 2,
+    })
+
+    expect(zoomLevel.value).toBeCloseTo(2, 5)
+    expect(viewBox.width).toBe(500)
+    expect(viewBox.height).toBe(300)
+    // Centrado respecto al contenido completo (1000x600)
+    expect(viewBox.minX).toBe(250)
+    expect(viewBox.minY).toBe(150)
+
+    resetView()
+    expect(viewBox.width).toBe(1000)
+    expect(viewBox.height).toBe(600)
+    expect(zoomLevel.value).toBe(1)
+  })
+
+  it('sin initialZoom, arranca en zoom 1 (comportamiento por defecto sin cambios)', () => {
+    const { zoomLevel, viewBox } = useSvgPanZoom({ baseWidth: 900, baseHeight: 500 })
+    expect(zoomLevel.value).toBe(1)
+    expect(viewBox.minX).toBe(0)
+    expect(viewBox.minY).toBe(0)
+  })
+
   it('zoomAtPoint con coordenadas relativas a elemento SVG', () => {
     const panZoom = useSvgPanZoom({ baseWidth: 1000, baseHeight: 600 })
     const mockSvgEl = {

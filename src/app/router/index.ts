@@ -27,7 +27,7 @@ const router = createRouter({
     {
       path: '/dispositivos',
       name: 'dispositivos',
-      component: () => import('@/features/telemetria/views/DispositivosView.vue'),
+      component: () => import('@/app/views/DispositivosPage.vue'),
       meta: { requiresAuth: true },
     },
     {
@@ -48,12 +48,7 @@ const router = createRouter({
       component: () => import('@/app/views/UnifilarPage.vue'),
       meta: { requiresAuth: true },
     },
-    {
-      path: '/layout',
-      name: 'layout',
-      component: () => import('@/features/telemetria/views/LayoutView.vue'),
-      meta: { requiresAuth: true },
-    },
+    { path: '/layout', redirect: '/unifilar' },
     {
       path: '/perfil',
       name: 'perfil',

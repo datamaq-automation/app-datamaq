@@ -126,7 +126,7 @@ async function manejarConfirmarIntervalo(
       <button
         type="button"
         class="text-dm-danger font-semibold hover:underline"
-        @click="store.error = null"
+        @click="store.limpiarError()"
       >
         Descartar
       </button>

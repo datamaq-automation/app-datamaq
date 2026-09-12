@@ -1,14 +1,24 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { obtenerAreasPlanta } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import UnifilarView from '@/features/unifilar/views/UnifilarView.vue'
 import { dispositivoValido } from '../fixtures'
 
+vi.mock('@/core/services/telemetry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/core/services/telemetry')>()),
+  obtenerAreasPlanta: vi.fn(),
+}))
+
+const obtenerAreasMock = vi.mocked(obtenerAreasPlanta)
+
 describe('features/telemetria/views/UnifilarView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    obtenerAreasMock.mockReset()
+    obtenerAreasMock.mockResolvedValue({ planta_id: 'planta-1', superficie_total_m2: 0, areas: [] })
   })
 
   it('renderiza la cabecera, toolbar de modos y lienzo vectorial SVG', () => {
@@ -70,5 +80,17 @@ describe('features/telemetria/views/UnifilarView', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('[data-test="unifilar-detalle-drawer"]').exists()).toBe(false)
+  })
+
+  it('en modo layout muestra el panel espacial en vez del canvas SVG', async () => {
+    const wrapper = mount(UnifilarView)
+    const unifilarStore = useUnifilarStore()
+
+    await wrapper.find('[data-test="btn-modo-layout"]').trigger('click')
+    expect(unifilarStore.modoVisualizacion).toBe('layout')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="svg-unifilar-canvas"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="panel-layout-espacial"]').exists()).toBe(true)
   })
 })

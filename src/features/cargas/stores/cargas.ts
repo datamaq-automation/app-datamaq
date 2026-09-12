@@ -205,5 +205,8 @@ export const useCargasStore = defineStore('cargas', {
         this.guardando = false
       }
     },
+    limpiarError(): void {
+      this.error = null
+    },
   },
 })

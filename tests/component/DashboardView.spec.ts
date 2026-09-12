@@ -159,23 +159,55 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.html()).toContain('Energía activa (últimos 30 días)')
   })
 
-  it('aplica ordenamiento responsivo mobile-first con PowerChart promovido sobre VoltageGaugesCard', () => {
+  it('aplica ordenamiento responsivo mobile-first con PowerChart en los bloques primarios', () => {
     const wrapper = shallowMount(DashboardView)
     const powerChartContenedor = wrapper.find('[data-test="contenedor-power-chart"]')
-    const voltageGaugesContenedor = wrapper.find('[data-test="contenedor-voltage-gauges"]')
+    const alertsContenedor = wrapper.find('[data-test="contenedor-alerts-panel"]')
 
     expect(powerChartContenedor.exists()).toBe(true)
-    expect(voltageGaugesContenedor.exists()).toBe(true)
+    expect(alertsContenedor.exists()).toBe(true)
 
     expect(powerChartContenedor.classes()).toContain('order-3')
     expect(powerChartContenedor.classes()).toContain('lg:order-4')
 
-    expect(voltageGaugesContenedor.classes()).toContain('order-4')
-    expect(voltageGaugesContenedor.classes()).toContain('lg:order-3')
+    expect(alertsContenedor.classes()).toContain('order-4')
+    expect(alertsContenedor.classes()).toContain('lg:order-3')
+  })
+
+  it('arranca con "Análisis avanzado" colapsado y lo expande al hacer clic', async () => {
+    const wrapper = shallowMount(DashboardView)
+    const slot = wrapper.find('[data-test="slot-analisis-avanzado"]')
+    const toggle = wrapper.find('[data-test="btn-toggle-analisis-avanzado"]')
+
+    expect(slot.classes()).toContain('grid-rows-[0fr]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('[data-test="contenedor-voltage-gauges"]').exists()).toBe(true)
+
+    await toggle.trigger('click')
+
+    expect(slot.classes()).toContain('grid-rows-[1fr]')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('el menú Documentación arranca cerrado y abre los modales de Guías SGE y Normativas', async () => {
+    const wrapper = shallowMount(DashboardView)
+
+    expect(wrapper.find('[data-test="menu-docs-panel"]').exists()).toBe(false)
+
+    await wrapper.find('[data-test="btn-abrir-menu-docs"]').trigger('click')
+    expect(wrapper.find('[data-test="menu-docs-panel"]').exists()).toBe(true)
+
+    const btnSgeDocs = wrapper.find('[data-test="btn-abrir-sge-docs"]')
+    expect(btnSgeDocs.exists()).toBe(true)
+    await btnSgeDocs.trigger('click')
+    expect(wrapper.findComponent({ name: 'SgeDocumentationModal' }).props('abierto')).toBe(true)
+    // El menú se cierra al elegir una opción
+    expect(wrapper.find('[data-test="menu-docs-panel"]').exists()).toBe(false)
   })
 
   it('abre y cierra el modal de criterios normativos al hacer clic en btn-abrir-normativas', async () => {
     const wrapper = shallowMount(DashboardView)
+    await wrapper.find('[data-test="btn-abrir-menu-docs"]').trigger('click')
     const btn = wrapper.find('[data-test="btn-abrir-normativas"]')
     expect(btn.exists()).toBe(true)
 

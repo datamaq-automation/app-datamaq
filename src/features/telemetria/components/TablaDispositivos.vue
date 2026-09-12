@@ -2,10 +2,14 @@
 import type { Dispositivo } from '@/core/types/dispositivo'
 import { formatearFecha } from '@/shared/utils/format'
 
-defineProps<{
-  dispositivos: Dispositivo[]
-  seleccionadoId: string | null
-}>()
+withDefaults(
+  defineProps<{
+    dispositivos: Dispositivo[]
+    seleccionadoId: string | null
+    puedeEscribir?: boolean
+  }>(),
+  { puedeEscribir: true },
+)
 
 const emit = defineEmits<{
   (e: 'seleccionar', id: string): void
@@ -78,6 +82,7 @@ function ubicacionTexto(tag: string | null): string {
                 <span>Cargas</span>
               </button>
               <button
+                v-if="puedeEscribir"
                 type="button"
                 data-test="btn-configurar-dispositivo"
                 class="inline-flex items-center gap-1 rounded-lg border border-dm-text-0/15 bg-dm-surface-1 px-2.5 py-1 text-xs font-semibold text-dm-text-0 transition hover:border-dm-primary hover:bg-dm-primary/15 hover:text-dm-primary cursor-pointer"

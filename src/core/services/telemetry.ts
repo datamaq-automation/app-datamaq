@@ -7,6 +7,7 @@ import {
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlantaSchema } from '@/core/schemas/planta'
+import { PlantaAreasSchema } from '@/core/schemas/plantaAreas'
 import {
   EnergiaAgregadaSchema,
   LecturaInstantaneaSchema,
@@ -15,6 +16,7 @@ import {
 import type { Alerta } from '@/core/types/alerta'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
+import type { PlantaAreas } from '@/core/types/plantaAreas'
 import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
 import {
   LIMIT_ALERTAS_DEFAULT,
@@ -44,6 +46,12 @@ export async function listarPlantas(organizacionId?: string): Promise<Planta[]> 
   const params = organizacionId ? { organizacion_id: organizacionId } : undefined
   const { data } = await httpClient.get<unknown>('/api/v1/plantas', { params })
   return parsearLista(PlantaSchema, data, 'plantas')
+}
+
+export async function obtenerAreasPlanta(plantaId?: string): Promise<PlantaAreas> {
+  const endpoint = plantaId ? `/api/v1/plantas/${plantaId}/areas` : '/api/v1/planta/areas'
+  const { data } = await httpClient.get<unknown>(endpoint)
+  return parsearSeguro(PlantaAreasSchema, data, 'planta_areas')
 }
 
 export async function obtenerUltimaTelemetria(deviceId: string): Promise<TelemetriaLatest> {

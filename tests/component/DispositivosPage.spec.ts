@@ -1,0 +1,35 @@
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { listarDispositivos, listarPlantas } from '@/core/services/telemetry'
+import DispositivosPage from '@/app/views/DispositivosPage.vue'
+import { useAuthStore } from '@/features/auth/stores/authStore'
+
+vi.mock('@/core/services/telemetry', () => ({
+  listarDispositivos: vi.fn().mockResolvedValue([]),
+  listarPlantas: vi.fn().mockResolvedValue([]),
+}))
+
+describe('app/views/DispositivosPage.vue', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.mocked(listarDispositivos).mockClear()
+    vi.mocked(listarPlantas).mockClear()
+  })
+
+  it('pasa puedeEscribir=true desde el store de auth a DispositivosView', () => {
+    useAuthStore().iniciarSesion('operador-1', {})
+    useAuthStore().sesion!.rol = 'operador'
+
+    const wrapper = mount(DispositivosPage)
+    expect(wrapper.findComponent({ name: 'DispositivosView' }).props('puedeEscribir')).toBe(true)
+  })
+
+  it('pasa puedeEscribir=false para un usuario invitado', () => {
+    useAuthStore().iniciarSesionInvitado({})
+
+    const wrapper = mount(DispositivosPage)
+    expect(wrapper.findComponent({ name: 'DispositivosView' }).props('puedeEscribir')).toBe(false)
+  })
+})
