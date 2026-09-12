@@ -1,13 +1,15 @@
 # SRS-SPECS: app-datamaq — Telemetría Industrial WebApp (SSOT & Especificación del Sistema — Frontend SPA)
 
 > **Documento:** `spec.md`
-> **Versión:** `1.7.0`
+> **Versión:** `1.7.1`
 > **Estado:** `aprobado`
-> **Fecha:** `2026-08-23`
+> **Fecha:** `2026-08-23` (última anotación: `2026-09-12`)
 > **Nota de vigencia:** este documento es el SSOT **estratégico/de producto** (BMC, roles,
-> arquitectura, guantelete). El contrato de API vigente (endpoints, DTOs, versión `1.8.0`)
+> arquitectura, guantelete). El contrato de API vigente (endpoints, DTOs, versión `1.9.0`)
 > vive en `docs/contratos-api.md` — ese documento manda si hay discrepancia de detalle
 > técnico con la §6 de aquí abajo.
+> **Historial:** `1.7.1` (2026-09-12) — anotaciones históricas en FR-11/FR-13 (fusión
+> `/layout`→`/unifilar`, diagrama unifilar apagado a propósito); sin cambios de contrato.
 > **Autor(es):** `DataMaq — Agustín Bustos (CEO)`
 > **Repositorio / Módulo:** `proyectos_software/app-datamaq`
 > **Tipo de Aplicación:** Frontend puro (SPA) — consume `datamaq-telemetry` mediante HTTP + WebSocket; sin SSR ni backend embebido.
