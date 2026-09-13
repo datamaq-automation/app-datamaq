@@ -57,3 +57,49 @@ export function sumarDemandaPlanta(
   const sTotalVA = potenciaAparente(pTotalW, qTotalVAR)
   return { pTotalW, qTotalVAR, sTotalVA }
 }
+
+export interface LecturaPotenciaTrifasica {
+  potencia_activa_total_W?: number | null
+  fase_r?: { net_active_power_W?: number | null } | null
+  fase_s?: { net_active_power_W?: number | null } | null
+  fase_t?: { net_active_power_W?: number | null } | null
+}
+
+export interface ResultadoCoherenciaPotencia {
+  esCoherente: boolean
+  pTotalW: number
+  pSumaFasesW: number
+  diferenciaRelativa: number
+}
+
+/**
+ * Evalúa la consistencia electrotécnica entre la potencia activa total y la suma de fases.
+ * Si la discrepancia supera el 5%, retorna esCoherente = false.
+ */
+export function verificarCoherenciaPotenciaTrifasica(
+  lectura: LecturaPotenciaTrifasica,
+  tolerancia: number = 0.05,
+): ResultadoCoherenciaPotencia {
+  const pTotal = lectura.potencia_activa_total_W ?? 0
+  const pR = lectura.fase_r?.net_active_power_W ?? 0
+  const pS = lectura.fase_s?.net_active_power_W ?? 0
+  const pT = lectura.fase_t?.net_active_power_W ?? 0
+
+  const pSumaFases = pR + pS + pT
+
+  if (pTotal === 0 && pSumaFases === 0) {
+    return { esCoherente: true, pTotalW: 0, pSumaFasesW: 0, diferenciaRelativa: 0 }
+  }
+
+  const baseComparacion = Math.max(Math.abs(pTotal), Math.abs(pSumaFases), 1)
+  const diferenciaAbsoluta = Math.abs(pTotal - pSumaFases)
+  const diferenciaRelativa = diferenciaAbsoluta / baseComparacion
+  const esCoherente = diferenciaRelativa <= tolerancia
+
+  return {
+    esCoherente,
+    pTotalW: pTotal,
+    pSumaFasesW: pSumaFases,
+    diferenciaRelativa,
+  }
+}

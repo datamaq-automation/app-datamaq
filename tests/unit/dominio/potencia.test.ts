@@ -6,6 +6,7 @@ import {
   dimensionarBancoCapacitores,
   potenciaAparente,
   sumarDemandaPlanta,
+  verificarCoherenciaPotenciaTrifasica,
 } from '@/features/telemetria/dominio/potencia'
 
 describe('features/telemetria/dominio/potencia', () => {
@@ -106,6 +107,34 @@ describe('features/telemetria/dominio/potencia', () => {
         potenciaVAR: 18500,
         potenciaKvar: 18.5,
       })
+    })
+  })
+
+  describe('verificarCoherenciaPotenciaTrifasica', () => {
+    it('retorna esCoherente = true cuando P_total es la suma exacta de las tres fases', () => {
+      const resultado = verificarCoherenciaPotenciaTrifasica({
+        potencia_activa_total_W: 3000,
+        fase_r: { net_active_power_W: 1000 },
+        fase_s: { net_active_power_W: 1000 },
+        fase_t: { net_active_power_W: 1000 },
+      })
+      expect(resultado.esCoherente).toBe(true)
+      expect(resultado.pTotalW).toBe(3000)
+      expect(resultado.pSumaFasesW).toBe(3000)
+      expect(resultado.diferenciaRelativa).toBe(0)
+    })
+
+    it('retorna esCoherente = false cuando la suma de fases difiere más del 5% respecto a P_total', () => {
+      const resultado = verificarCoherenciaPotenciaTrifasica({
+        potencia_activa_total_W: 3000,
+        fase_r: { net_active_power_W: 1000 },
+        fase_s: { net_active_power_W: 1000 },
+        fase_t: { net_active_power_W: 500 }, // Suma = 2500, Desfasaje = 500 (16.6%)
+      })
+      expect(resultado.esCoherente).toBe(false)
+      expect(resultado.pTotalW).toBe(3000)
+      expect(resultado.pSumaFasesW).toBe(2500)
+      expect(resultado.diferenciaRelativa).toBeGreaterThan(0.05)
     })
   })
 })
