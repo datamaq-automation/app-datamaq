@@ -265,16 +265,17 @@ function formatearEjeX(entrada?: string | number, conSegundos: boolean = false):
       return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
     }
     if (spanHoras > 24) {
-      return `${d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+      return `${d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })}`
     }
     if (conSegundos) {
       return d.toLocaleTimeString('es-AR', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
+        hour12: false,
       })
     }
-    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
   } catch {
     return ''
   }
@@ -287,10 +288,14 @@ function formatearTooltipFecha(isoString?: string): string {
     if (Number.isNaN(d.getTime())) return ''
     if (rangoActivo.value > 24) {
       const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
-      const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+      const hora = d.toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
       return `${fecha} ${hora}`
     }
-    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
   } catch {
     return ''
   }
@@ -522,7 +527,7 @@ const posicionVivoX = computed(() =>
     <!-- Contenedor del Gráfico de Líneas -->
     <div
       data-test="area-grafico"
-      class="relative h-64 w-full transition-opacity duration-200"
+      class="relative h-64 sm:h-72 md:h-80 lg:h-96 xl:max-w-6xl xl:mx-auto w-full transition-opacity duration-200"
       :class="{ 'opacity-50 pointer-events-none': props.cargando }"
     >
       <svg

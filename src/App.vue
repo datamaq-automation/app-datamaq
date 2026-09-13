@@ -298,6 +298,7 @@ const mostrarCabecera = computed(() => {
                           new Date(alerta.disparada_en).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
+                            hour12: false,
                           })
                         }}
                       </div>
@@ -346,6 +347,7 @@ const mostrarCabecera = computed(() => {
                           ? new Date(alerta.resuelta_en).toLocaleTimeString([], {
                               hour: '2-digit',
                               minute: '2-digit',
+                              hour12: false,
                             })
                           : 'Resuelta'
                       }}

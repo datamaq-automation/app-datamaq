@@ -79,7 +79,7 @@ export function formatearHoraAlerta(iso: string): string {
   try {
     const d = new Date(iso)
     if (Number.isNaN(d.getTime())) return iso
-    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
   } catch {
     return iso
   }
