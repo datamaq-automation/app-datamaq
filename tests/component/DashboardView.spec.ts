@@ -104,7 +104,6 @@ import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
-import { acumuladoEnergia, analiticaValida, lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/views/DashboardView', () => {
   beforeEach(() => {
