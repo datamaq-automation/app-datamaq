@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 
+import { configurarPWA } from './vite.pwa'
 import { resolverProxyConfig } from './vite.proxy'
 
 function obtenerCommitGit(): string {
@@ -19,7 +20,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
-    plugins: [vue(), tailwindcss()],
+    plugins: [vue(), tailwindcss(), ...configurarPWA()],
     define: {
       __APP_VERSION__: JSON.stringify(obtenerCommitGit()),
       __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString()),
