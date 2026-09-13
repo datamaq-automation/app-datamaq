@@ -23,15 +23,22 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(polylines.length).toBeGreaterThanOrEqual(1)
   })
 
-  it('oculta los selectores de Fase S y Fase T cuando fasesConTi="R" (medidor monofásico D-16)', () => {
+  it('en medidor monofásico (fasesConTi="R") muestra un único botón "Potencia Total" sin duplicar Fase R (D-16)', () => {
     const wrapper = mount(PowerChart, {
       props: { lecturas: [lecturaInstantanea], fasesConTi: 'R' },
     })
 
-    expect(wrapper.text()).toContain('Total Trifásico')
-    expect(wrapper.text()).toContain('Fase R')
+    expect(wrapper.text()).toContain('Potencia Total')
+    expect(wrapper.text()).not.toContain('Total Trifásico')
+    expect(wrapper.text()).not.toContain('Fase R')
     expect(wrapper.text()).not.toContain('Fase S')
     expect(wrapper.text()).not.toContain('Fase T')
+
+    // Un único botón de serie en la leyenda
+    const botones = wrapper
+      .findAll('button')
+      .filter((b) => /Potencia Total|Fase [RST]/.test(b.text()))
+    expect(botones.length).toBe(1)
   })
 
   it('muestra las tres fases cuando fasesConTi incluye R, S y T (medidor trifásico)', () => {

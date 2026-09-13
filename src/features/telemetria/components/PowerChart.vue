@@ -210,6 +210,11 @@ const tieneFaseT = computed(() => {
   return props.fasesConTi.toUpperCase().includes('T')
 })
 
+// Medidor monofásico (domiciliario): un único conductor con TI instalado. La potencia total
+// y la de Fase R son la misma magnitud, así que se muestra un único botón ("Potencia Total")
+// en lugar de duplicar "Total Trifásico" y "Fase R" en la leyenda.
+const esMonofasico = computed(() => tieneFaseR.value && !tieneFaseS.value && !tieneFaseT.value)
+
 const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
 
 // Primer índice (sobre la lista visible ya ordenada por tiempo) cuyo origen es 'vivo' (WebSocket).
@@ -482,12 +487,14 @@ const posicionVivoX = computed(() =>
       >
         <span class="h-2.5 w-2.5 rounded-full bg-dm-primary"></span>
         <span class="sm:hidden">Total</span>
-        <span class="hidden sm:inline">Total Trifásico</span>
+        <span class="hidden sm:inline">{{
+          esMonofasico ? 'Potencia Total' : 'Total Trifásico'
+        }}</span>
       </button>
 
-      <!-- Fase R: Marrón -->
+      <!-- Fase R: Marrón (oculta en monofásico: coincide con "Potencia Total") -->
       <button
-        v-if="tieneFaseR"
+        v-if="tieneFaseR && !esMonofasico"
         type="button"
         class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
