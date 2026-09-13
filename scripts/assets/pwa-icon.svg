@@ -1,0 +1,20 @@
+<svg width="512" height="512" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <!--
+    Icono maskable de la PWA (Fase 0 del plan Android).
+
+    Base: el isotipo real de DataMaq (circulo + rayo), tomado de
+    ../../../www-datamaq/static/favicon.svg, recoloreado a la paleta propia
+    de app-datamaq (color dm-primary / color dm-surface-0 en
+    src/app/styles/main.css) para consistencia dentro de esta app.
+
+    El fondo es full-bleed (dm-surface-0) y el badge esta escalado al 80% y
+    centrado, dejando el margen de "zona segura" que exige un icono maskable
+    (Android/Chrome puede recortar el resto segun la forma de mascara del
+    dispositivo) sin perder el circulo ni el rayo.
+  -->
+  <rect width="32" height="32" fill="#0f1b3a" />
+  <g transform="translate(16,16) scale(0.8) translate(-16,-16)">
+    <circle cx="16" cy="16" r="16" fill="#ff6a00" />
+    <path d="M16 6L8 18H14L10 26L24 14H18L22 6H16Z" fill="white" />
+  </g>
+</svg>

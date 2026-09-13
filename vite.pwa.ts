@@ -27,20 +27,27 @@ export function configurarPWA(): Plugin[] {
       background_color: '#0f1b3a',
       theme_color: '#ff6a00',
       icons: [
+        // PNG maskable generados con `npm run icons:generate` a partir de
+        // scripts/assets/pwa-icon.svg (isotipo DataMaq, zona segura al 80%).
+        // "any maskable" cubre tanto el ícono adaptativo de Android/Play
+        // Store como el uso normal en escritorio/otros navegadores.
         {
-          // TODO(Android D-0): reemplazar por PNG maskable 192x192 y 512x512
-          // (Play Store / Lighthouse exigen raster para el ícono adaptativo).
-          // El SVG cubre instalación PWA en navegadores modernos mientras tanto.
-          src: '/favicon.svg',
-          sizes: 'any',
-          type: 'image/svg+xml',
-          purpose: 'any',
+          src: '/icons/pwa-192.png',
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'any maskable',
+        },
+        {
+          src: '/icons/pwa-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any maskable',
         },
       ],
     },
     workbox: {
       // Sólo el app shell del build (JS/CSS/HTML/fuentes/íconos) entra al precache.
-      globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+      globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       navigateFallbackDenylist: [/^\/api\//, /^\/ws\//],
       runtimeCaching: [
         {

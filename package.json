@@ -25,6 +25,7 @@
     "test:e2e": "playwright test",
     "test:architecture": "node test_architecture.mjs",
     "check:responsive": "node scripts/check_responsive.mjs",
+    "icons:generate": "node scripts/generate_pwa_icons.mjs",
     "gauntlet": "npm run lint && npm run type-check && npm run format:check && npm run test:architecture && npm run test:coverage && npm run build",
     "prepare": "husky"
   },
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.48.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.8.6",
     "@typescript-eslint/eslint-plugin": "^7.18.0",
