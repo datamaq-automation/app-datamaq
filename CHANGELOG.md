@@ -5,6 +5,50 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.10.0] - 2026-09-13
+
+> [!NOTE]
+> `package.json` quedó en `1.8.0` mientras este archivo ya documentaba `1.9.0` (2026-09-12);
+> este release sincroniza ambos.
+
+### Agregado
+
+- **PWA instalable (Fase 0 del plan Android):** manifest (`manifest.webmanifest`) y service worker
+  vía `vite-plugin-pwa` (`registerType: autoUpdate`). El precache sólo cubre el app shell
+  (JS/CSS/HTML/fuentes/íconos); `/api/` y `/ws/` quedan explícitamente `NetworkOnly` — la
+  telemetría en vivo y la sesión nunca se sirven desde caché.
+- **Íconos maskable reales (192/512 PNG):** generados con `npm run icons:generate`
+  (`@resvg/resvg-js`, sin dependencias de sistema) a partir de `scripts/assets/pwa-icon.svg` — el
+  isotipo real de DataMaq recoloreado a la paleta de esta app, con zona segura al 80% para
+  Android/Play Store.
+- **Build empaquetado (`npm run build:android`):** modo Vite con `VITE_API_URL`/`VITE_WS_URL`
+  absolutos (`.env.android`), necesario porque un WebView empaquetado (TWA/Capacitor) no comparte
+  el origen que hoy permite URLs relativas en el deploy web (proxy nginx same-origin).
+- **`dominio/configuracionFases.ts`:** fuente única para derivar "instalación monofásica"
+  (`esInstalacionMonofasica`, `fasesInstaladas`, `tieneTiInstalado`) a partir de `fases_con_ti` —
+  reemplaza la lógica duplicada que tenían `PhaseReadingsTable`, `PowerChart` y `VoltageGaugesCard`.
+
+### Cambiado
+
+- **Medidor monofásico (D-16), leyenda de `PowerChart.vue`:** un único botón "Potencia Total" en
+  vez de duplicar "Total Trifásico" + "Fase R" (ambos mostraban la misma magnitud).
+- **`PhaseReadingsTable.vue` en monofásico:** las filas S, T y N, el consolidado 3Φ y la columna
+  "Fase" se ocultan por completo (antes se mostraban con guiones y badge "Sin TI").
+- **`DashboardView.vue` en monofásico:** el Diagnóstico Fasorial se colapsa y se reemplaza por la
+  nota "Instalación monofásica: la rotación de fases y el desbalance trifásico no aplican con un
+  único conductor instalado".
+
+### Corregido
+
+- **Badge de Factor de Potencia no penaliza en monofásico (D-11):** `LatestReadingCard.vue`
+  rotulaba "PENALIZA" con el mismo umbral de FP para cualquier medidor. La Res. ENRE 184/2000 sólo
+  alcanza a categorías T2/T3 (>10 kW); un T1-R residencial/monofásico está exento. Ahora muestra
+  "FP BAJO" en esos casos, conservando el color de alerta técnica sin insinuar un cargo tarifario
+  inexistente. Paliativo de presentación (D-11 sigue pendiente en backend: `categoria_tarifaria` /
+  `penalizacion_reactiva_aplica`).
+
+---
+
 ## [1.9.0] - 2026-09-12
 
 ### Agregado
