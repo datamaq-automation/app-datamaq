@@ -15,6 +15,7 @@ const {
     dispositivos: {
       catalogo: [] as unknown[],
       seleccionadoId: null as string | null,
+      seleccionado: null as { fases_con_ti?: string | null } | null,
       error: null as string | null,
     },
     telemetria: {
@@ -94,6 +95,7 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.dispositivos.error = null
     estado.dispositivos.catalogo = []
     estado.dispositivos.seleccionadoId = null
+    estado.dispositivos.seleccionado = null
     estado.telemetria.conectado = false
     estado.telemetria.conectando = false
     estado.telemetria.desconectado = true
@@ -360,5 +362,99 @@ describe('features/telemetria/views/DashboardView', () => {
     const contenedor = wrapper.find('[data-test="contenedor-diagnostico-fasorial"]')
     expect(contenedor.exists()).toBe(true)
     expect(contenedor.classes()).toContain('lg:col-span-3')
+  })
+
+  it('colapsa el diagnostico fasorial y muestra la nota de instalación monofásica (D-16)', () => {
+    // Powermeter domiciliario de la cuenta invitado: fases_con_ti="R" (D-16, resuelto en backend)
+    estado.dispositivos.seleccionado = { fases_con_ti: 'R' }
+    estado.telemetria.diagnosticoFasorial = {
+      dispositivo_id: 'dev-1',
+      secuencia_fases: 'DIRECTA',
+      rotacion_correcta: true,
+      fases: {
+        R: {
+          tension_v: 220,
+          corriente_a: 5,
+          potencia_activa_w: 1000,
+          potencia_reactiva_var: 0,
+          factor_potencia: 1,
+          angulo_fasorial_grados: 0,
+          tc_invertido_180: false,
+        },
+        S: {
+          tension_v: 0,
+          corriente_a: 0,
+          potencia_activa_w: 0,
+          potencia_reactiva_var: 0,
+          factor_potencia: 0,
+          angulo_fasorial_grados: -120,
+          tc_invertido_180: false,
+        },
+        T: {
+          tension_v: 0,
+          corriente_a: 0,
+          potencia_activa_w: 0,
+          potencia_reactiva_var: 0,
+          factor_potencia: 0,
+          angulo_fasorial_grados: 120,
+          tc_invertido_180: false,
+        },
+      },
+      alertas_fasoriales: [],
+    }
+
+    const wrapper = shallowMount(DashboardView)
+
+    // El diagrama fasorial se colapsa aunque el backend haya emitido un diagnóstico
+    expect(wrapper.find('[data-test="contenedor-diagnostico-fasorial"]').exists()).toBe(false)
+
+    // En su lugar, se muestra la nota de instalación monofásica
+    const nota = wrapper.find('[data-test="nota-instalacion-monofasica"]')
+    expect(nota.exists()).toBe(true)
+    expect(nota.text()).toContain('Instalación monofásica')
+  })
+
+  it('muestra el diagnostico fasorial normalmente cuando el dispositivo es trifásico', () => {
+    estado.dispositivos.seleccionado = { fases_con_ti: 'R,S,T' }
+    estado.telemetria.diagnosticoFasorial = {
+      dispositivo_id: 'dev-1',
+      secuencia_fases: 'DIRECTA',
+      rotacion_correcta: true,
+      fases: {
+        R: {
+          tension_v: 220,
+          corriente_a: 5,
+          potencia_activa_w: 1000,
+          potencia_reactiva_var: 0,
+          factor_potencia: 1,
+          angulo_fasorial_grados: 0,
+          tc_invertido_180: false,
+        },
+        S: {
+          tension_v: 220,
+          corriente_a: 5,
+          potencia_activa_w: 1000,
+          potencia_reactiva_var: 0,
+          factor_potencia: 1,
+          angulo_fasorial_grados: -120,
+          tc_invertido_180: false,
+        },
+        T: {
+          tension_v: 220,
+          corriente_a: 5,
+          potencia_activa_w: 1000,
+          potencia_reactiva_var: 0,
+          factor_potencia: 1,
+          angulo_fasorial_grados: 120,
+          tc_invertido_180: false,
+        },
+      },
+      alertas_fasoriales: [],
+    }
+
+    const wrapper = shallowMount(DashboardView)
+
+    expect(wrapper.find('[data-test="contenedor-diagnostico-fasorial"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="nota-instalacion-monofasica"]').exists()).toBe(false)
   })
 })

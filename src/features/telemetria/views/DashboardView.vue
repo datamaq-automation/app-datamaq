@@ -14,6 +14,7 @@ import PowerHistogramChart from '@/features/telemetria/components/PowerHistogram
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { usePenalizacionReactiva } from '@/features/telemetria/composables/usePenalizacionReactiva'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
+import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
@@ -69,6 +70,12 @@ const tituloEnergia = computed(() => {
   if (rangoEnergia.value === '12m') return 'Energía activa (últimos 12 meses)'
   return 'Energía activa (últimos 30 días)'
 })
+
+// Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance
+// trifásico no aplican con un único conductor con TI instalado.
+const esMonofasico = computed(() =>
+  esInstalacionMonofasica(dispositivos.seleccionado?.fases_con_ti),
+)
 
 async function alCambiarRangoPotencia(horas: number): Promise<void> {
   logInfo('dashboard:cambio_rango_potencia', {
@@ -360,9 +367,20 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               </BaseCard>
             </div>
 
-            <!-- 8. Diagnóstico Fasorial y Rotación de Fases -->
+            <!-- 8. Diagnóstico Fasorial y Rotación de Fases: no aplica en medidor monofásico (D-16) -->
             <div
-              v-if="telemetria.diagnosticoFasorial"
+              v-if="esMonofasico"
+              data-test="nota-instalacion-monofasica"
+              class="order-4 flex items-center justify-center gap-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 px-4 py-3 text-sm text-dm-text-muted lg:col-span-3"
+            >
+              <span aria-hidden="true">🏠</span>
+              <span
+                >Instalación monofásica: la rotación de fases y el desbalance trifásico no aplican
+                con un único conductor instalado.</span
+              >
+            </div>
+            <div
+              v-else-if="telemetria.diagnosticoFasorial"
               data-test="contenedor-diagnostico-fasorial"
               class="order-4 lg:col-span-3"
             >

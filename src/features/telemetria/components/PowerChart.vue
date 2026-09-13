@@ -2,6 +2,10 @@
 import { computed, ref, watch } from 'vue'
 
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
+import {
+  esInstalacionMonofasica,
+  tieneTiInstalado,
+} from '@/features/telemetria/dominio/configuracionFases'
 import { nivelesLinealesY, redondearMaximoLimpio } from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
 import { useBrushZoom } from '@/shared/charts/useBrushZoom'
@@ -197,23 +201,14 @@ watch(
   },
 )
 
-const tieneFaseR = computed(() => {
-  if (!props.fasesConTi) return true
-  return props.fasesConTi.toUpperCase().includes('R')
-})
-const tieneFaseS = computed(() => {
-  if (!props.fasesConTi) return true
-  return props.fasesConTi.toUpperCase().includes('S')
-})
-const tieneFaseT = computed(() => {
-  if (!props.fasesConTi) return true
-  return props.fasesConTi.toUpperCase().includes('T')
-})
+const tieneFaseR = computed(() => tieneTiInstalado(props.fasesConTi, 'R'))
+const tieneFaseS = computed(() => tieneTiInstalado(props.fasesConTi, 'S'))
+const tieneFaseT = computed(() => tieneTiInstalado(props.fasesConTi, 'T'))
 
 // Medidor monofásico (domiciliario): un único conductor con TI instalado. La potencia total
 // y la de Fase R son la misma magnitud, así que se muestra un único botón ("Potencia Total")
 // en lugar de duplicar "Total Trifásico" y "Fase R" en la leyenda.
-const esMonofasico = computed(() => tieneFaseR.value && !tieneFaseS.value && !tieneFaseT.value)
+const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 
 const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
 

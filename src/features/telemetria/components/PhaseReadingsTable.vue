@@ -4,6 +4,10 @@ import { computed } from 'vue'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { esCargaStandby } from '@/features/telemetria/dominio/calidadEnergia'
 import {
+  esInstalacionMonofasica,
+  tieneTiInstalado as tieneTiInstaladoEnFases,
+} from '@/features/telemetria/dominio/configuracionFases'
+import {
   formatearAmperaje,
   formatearFactorPotencia,
   formatearPotencia,
@@ -18,17 +22,13 @@ const props = defineProps<{
 }>()
 
 function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
-  if (!props.fasesConTi) return true
-  return props.fasesConTi.toUpperCase().includes(faseLetra)
+  return tieneTiInstaladoEnFases(props.fasesConTi, faseLetra)
 }
 
 // Medidor monofásico (domiciliario): un único conductor con TI instalado (p.ej. fasesConTi='R').
 // En ese caso las filas S, T y N, la columna "Fase" y el consolidado 3Φ no aportan información
 // y se ocultan por completo en lugar de mostrarse con el badge "Sin TI".
-const esMonofasico = computed(() => {
-  const activas = (['R', 'S', 'T'] as const).filter((f) => tieneTiInstalado(f))
-  return activas.length === 1
-})
+const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 
 const filas = computed(() => {
   const r = props.instantanea?.fase_r

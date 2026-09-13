@@ -6,6 +6,11 @@ import {
   clasificarDesbalanceTension,
   clasificarTension,
 } from '@/features/telemetria/dominio/calidadEnergia'
+import {
+  esInstalacionMonofasica,
+  fasesInstaladas as fasesConTiInstaladas,
+  type FaseLetra,
+} from '@/features/telemetria/dominio/configuracionFases'
 import { UMBRAL_ENRE_MAX, UMBRAL_ENRE_MIN } from '@/features/telemetria/dominio/umbrales'
 import GaugeFase from '@/features/telemetria/components/GaugeFase.vue'
 import { formatearTension } from '@/shared/utils/format'
@@ -88,16 +93,9 @@ const gradSobretensionCoords = {
   y2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V)).y.toFixed(2),
 }
 
-const fasesInstaladas = computed(() => {
-  if (!props.fasesConTi) return ['R', 'S', 'T']
-  const lista = props.fasesConTi
-    .toUpperCase()
-    .split(',')
-    .map((f) => f.trim())
-  return lista.length > 0 ? lista : ['R', 'S', 'T']
-})
+const fasesInstaladas = computed(() => fasesConTiInstaladas(props.fasesConTi))
 
-const esMonofasico = computed(() => fasesInstaladas.value.length === 1)
+const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 
 // Marcas de escala principales simétricas (cada 20 V)
 const marcasPrincipales = [180, 200, 220, 240, 260].map((v) => {
@@ -124,7 +122,7 @@ const fases = computed(() => {
   const todas = [
     {
       id: 'r',
-      faseKey: 'R',
+      faseKey: 'R' as FaseLetra,
       nombre: 'Fase R',
       voltaje: r,
       formateado: formatearTension(r),
@@ -133,7 +131,7 @@ const fases = computed(() => {
     },
     {
       id: 's',
-      faseKey: 'S',
+      faseKey: 'S' as FaseLetra,
       nombre: 'Fase S',
       voltaje: s,
       formateado: formatearTension(s),
@@ -142,7 +140,7 @@ const fases = computed(() => {
     },
     {
       id: 't',
-      faseKey: 'T',
+      faseKey: 'T' as FaseLetra,
       nombre: 'Fase T',
       voltaje: t,
       formateado: formatearTension(t),
