@@ -40,10 +40,10 @@ export const CRITERIOS_NORMATIVOS: readonly CriterioNormativo[] = [
     id: 'factor-potencia',
     numero: 1,
     titulo: 'Factor de Potencia (FP / cos \u03C6)',
-    norma: 'Regulación ENRE (Res. 184/2000)',
+    norma: 'Res. ENRE 184/2000 y Programa de Mejora del FP (Res. 85/2024)',
     limiteBadge: `Límite \u2265 ${UMBRAL_FP_OPTIMO}`,
     colorClase: 'primary',
-    descripcion: `Según la reglamentación de suministro eléctrico (Resolución ENRE 184/2000 y actualizaciones), las instalaciones comerciales e industriales deben mantener un factor de potencia medio igual o superior a ${UMBRAL_FP_OPTIMO}. Valores inferiores generan recargos tarifarios automáticos por exceso de energía reactiva inductiva en la facturación de las distribuidoras (Edenor, Edesur, EPE, EPEC).`,
+    descripcion: `La Resolución ENRE 184/2000 estableció el recargo tarifario por bajo factor de potencia (límite original 0.85). El Programa para la Mejora del Factor de Potencia (Resolución ENRE 85/2024) elevó ese límite a ${UMBRAL_FP_OPTIMO}. En ambos casos, el recargo alcanza a instalaciones comerciales e industriales con medición de energía reactiva — quedan exentas las categorías residenciales monofásicas (T1-R). Valores inferiores generan recargos tarifarios automáticos por exceso de energía reactiva inductiva en la facturación de las distribuidoras (Edenor, Edesur, EPE, EPEC).`,
   },
   {
     id: 'tension-suministro',

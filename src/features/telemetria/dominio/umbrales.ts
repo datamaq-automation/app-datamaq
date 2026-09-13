@@ -7,7 +7,11 @@ import { UMBRAL_FP_OPTIMO } from '@/shared/electrotecnia/umbrales'
 
 export { UMBRAL_FP_OPTIMO }
 
-/** Umbral de advertencia de Factor de Potencia por debajo del cual se considera crítico. */
+/**
+ * Umbral de advertencia de Factor de Potencia por debajo del cual se considera crítico. Coincide
+ * con el límite original de la Res. ENRE 184/2000, superado por el Programa 2024 (Res. 85/2024,
+ * ver `UMBRAL_FP_OPTIMO`) que lo llevó a 0.95 — se conserva como banda intermedia (advertencia).
+ */
 export const UMBRAL_FP_ADVERTENCIA = 0.85
 
 /** Tensión nominal monofásica de fase a neutro (V_LN) en Argentina. */
