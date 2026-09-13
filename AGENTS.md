@@ -42,7 +42,7 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 2. **VPS de Solo Lectura (Diagnóstico):** El VPS remoto es entorno de ejecución y producción. Queda **estrictamente prohibido modificar código en el VPS** (prohibido usar `vps-patch`, `sed`, scripts de escritura o hacer `git commit` directamente en el servidor). El acceso al VPS es exclusivamente para inspección de solo lectura (`journalctl`, `systemctl status`, `SELECT` en base de datos o verificación de red).
 3. **Protocolo de Delegación Backend:** Si se detecta un faltante en la API o en la base de datos, el agente debe:
    - Implementar resiliencia en el cliente (ej. valores `default` en schemas Zod).
-   - Generar un informe Markdown para el equipo backend o actualizar `docs/delegaciones-backend.md`.
+   - Generar un informe Markdown de delegación para el equipo backend.
    - **Nunca** intentar implementar o parchar el backend directamente en el servidor.
 
 ## Estilo de Respuesta Esperado — Revisión UX
