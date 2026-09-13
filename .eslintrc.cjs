@@ -25,5 +25,16 @@ module.exports = {
     'vue/multi-word-component-names': 'off',
     'tailwindcss/no-contradicting-classname': 'error',
   },
+  overrides: [
+    {
+      // En tests de composables es idiomático montar varios componentes anfitriones
+      // ad-hoc (defineComponent) dentro de un mismo archivo .test.ts — no son SFC de
+      // producción, así que la regla de "un componente por archivo" no aplica aquí.
+      files: ['tests/**/*.test.ts'],
+      rules: {
+        'vue/one-component-per-file': 'off',
+      },
+    },
+  ],
   ignorePatterns: ['node_modules', 'dist', 'coverage', '*.mjs'],
 }
