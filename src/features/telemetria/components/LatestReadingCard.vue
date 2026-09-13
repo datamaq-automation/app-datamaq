@@ -4,8 +4,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
-import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
+import { esVeredictoPenalizacion } from '@/features/telemetria/dominio/penalizacionReactiva'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import {
   esObsoleto,
@@ -62,14 +62,12 @@ const estadoFp = computed(() =>
   clasificarFactorPotencia(props.instantanea?.factor_potencia_total, analitica.value?.estado_fp),
 )
 
-// La Res. ENRE 184/2000 (cargo por bajo FP) sólo alcanza a categorías T2/T3 (> 10 kW); un
-// medidor monofásico (T1-R residencial, D-16) está exento. Hasta que el backend exponga la
-// categoría tarifaria real (D-11: `categoria_tarifaria` / `penalizacion_reactiva_aplica`), se usa
-// esInstalacionMonofasica como señal: nunca se rotula "PENALIZA" en un medidor monofásico, aunque
-// el FP esté por debajo del umbral crítico.
-const penalizaReactiva = computed(
-  () => estadoFp.value === 'critico' && !esInstalacionMonofasica(props.fasesConTi),
-)
+// D-11 resuelto en backend (2026-09-13): el motor de analítica ya evalúa la categoría tarifaria
+// real (T1-R exenta, T1-G/T2/T3 alcanzadas) y emite requiere_compensacion/penalizacion_estimada_ars
+// en consecuencia. "Monofásico" no es sinónimo de "exento" (T1-G con medición de reactiva también
+// es monofásica y sí paga), así que el badge ya NO infiere la exención a partir de fasesConTi:
+// usa el mismo veredicto de backend que enciende el banner de penalización.
+const penalizaReactiva = computed(() => esVeredictoPenalizacion(analitica.value))
 
 /**
  * Dimensionamiento de compensación: se muestra únicamente lo que dimensionó el backend.
@@ -177,7 +175,7 @@ const compensacionTexto = computed(() => {
             }"
             :title="
               estadoFp === 'critico' && !penalizaReactiva
-                ? 'FP bajo: recargo ENRE 184/2000 no aplicable a instalación monofásica residencial (T1-R)'
+                ? 'FP crítico: el backend no confirmó un cargo tarifario para esta lectura (categoría exenta o sin veredicto de compensación aún)'
                 : undefined
             "
           >
@@ -188,7 +186,7 @@ const compensacionTexto = computed(() => {
                   ? 'ALERTA'
                   : penalizaReactiva
                     ? 'PENALIZA'
-                    : 'FP BAJO'
+                    : 'FP CRÍTICO'
             }}
           </span>
         </div>

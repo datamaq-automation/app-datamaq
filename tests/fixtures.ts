@@ -25,6 +25,23 @@ export const analiticaValida: AnaliticaCalidadEnergia = {
   estado_fp: 'PENALIZADO',
   estado_tension: 'NORMAL',
 }
+/**
+ * Analítica del backend para una instalación con FP técnicamente crítico pero exenta del cargo
+ * ENRE (p. ej. categoría T1-R residencial, D-11 resuelto en backend 2026-09-13): el motor evalúa
+ * la categoría tarifaria y emite requiere_compensacion:false / penalizacion_estimada_ars:null,
+ * aunque estado_fp siga marcando el valor medido como crítico.
+ */
+export const analiticaExenta: AnaliticaCalidadEnergia = {
+  requiere_compensacion: false,
+  potencia_reactiva_a_compensar_kvar: null,
+  banco_sugerido_kvar: 12.5,
+  penalizacion_estimada_ars: null,
+  desbalance_tension_porcentaje: 0.3,
+  desbalance_corriente_porcentaje: null,
+  estado_fp: 'PENALIZADO',
+  estado_tension: 'NORMAL',
+}
+
 /** Analítica del backend cuando se abstiene: carga por debajo de los umbrales de medición. */
 export const analiticaSinDatos: AnaliticaCalidadEnergia = {
   requiere_compensacion: false,

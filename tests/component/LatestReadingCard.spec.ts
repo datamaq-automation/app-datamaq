@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import {
   acumuladoEnergia,
+  analiticaExenta,
   analiticaSinDatos,
   analiticaValida,
   lecturaInstantanea,
@@ -186,26 +187,47 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(badgeQc.text()).toContain('50.00 kVAR')
   })
 
-  it('en medidor monofásico nunca muestra "PENALIZA": la Res. ENRE 184/2000 no alcanza a T1-R (D-11)', () => {
-    const lecturaBajoFp = {
+  it('muestra "FP CRÍTICO" (no "PENALIZA") cuando el backend confirma que la categoría tarifaria está exenta (D-11)', () => {
+    // D-11 resuelto en backend: requiere_compensacion:false / penalizacion_estimada_ars:null es el
+    // veredicto real (p. ej. T1-R residencial), no algo que la SPA deba inferir de fasesConTi.
+    const lecturaExenta = {
       ...lecturaInstantanea,
       factor_potencia_total: 0.8,
-      analitica: analiticaValida,
+      analitica: analiticaExenta,
     }
     const wrapper = mount(LatestReadingCard, {
       props: {
-        instantanea: lecturaBajoFp,
+        instantanea: lecturaExenta,
         energia: acumuladoEnergia,
         fasesConTi: 'R',
       },
     })
     expect(wrapper.text()).not.toContain('PENALIZA')
     expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('0.80')
-    // El técnico sigue viendo que el FP es bajo, sólo sin la palabra que implica cargo tarifario.
-    expect(wrapper.text()).toContain('FP BAJO')
+    expect(wrapper.text()).toContain('FP CRÍTICO')
+    expect(wrapper.text()).not.toContain('FP BAJO')
   })
 
-  it('conserva "PENALIZA" en trifásico aunque el veredicto del backend sea PENALIZADO (no regresión)', () => {
+  it('muestra "PENALIZA" cuando el backend confirma el cargo, incluso en un medidor monofásico (D-11)', () => {
+    // "Monofásico" no es sinónimo de "exento": una T1-G con medición de reactiva también es
+    // monofásica y sí está alcanzada. El gate ya no depende de fasesConTi, solo del veredicto real.
+    const lecturaConCargo = {
+      ...lecturaInstantanea,
+      factor_potencia_total: 0.8,
+      analitica: analiticaValida,
+    }
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        instantanea: lecturaConCargo,
+        energia: acumuladoEnergia,
+        fasesConTi: 'R',
+      },
+    })
+    expect(wrapper.text()).toContain('PENALIZA')
+    expect(wrapper.text()).not.toContain('FP CRÍTICO')
+  })
+
+  it('conserva "PENALIZA" en trifásico cuando el backend confirma el cargo (no regresión)', () => {
     const lecturaConAnalitica = {
       ...lecturaInstantanea,
       factor_potencia_total: 0.82,
@@ -219,7 +241,7 @@ describe('features/telemetria/components/LatestReadingCard', () => {
       },
     })
     expect(wrapper.text()).toContain('PENALIZA')
-    expect(wrapper.text()).not.toContain('FP BAJO')
+    expect(wrapper.text()).not.toContain('FP CRÍTICO')
   })
 })
 
