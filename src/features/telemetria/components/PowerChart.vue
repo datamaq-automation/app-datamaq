@@ -17,7 +17,7 @@ import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotencia.vue'
 import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { formatearPotencia } from '@/shared/utils/format'
-import { logInfo } from '@/shared/utils/logger'
+import { logDebug } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -61,7 +61,7 @@ watch(
 
 function seleccionarRango(horas: number): void {
   restablecerZoom()
-  logInfo('power_chart:seleccion_rango', {
+  logDebug('power_chart:seleccion_rango', {
     rangoAnterior: rangoActivo.value,
     nuevoRango: horas,
   })
@@ -184,7 +184,7 @@ function reportarPuntosPantalla(puntos: number): void {
     }
 
     ultimoReportePuntos = { ventana, puntos }
-    logInfo('power_chart:puntos_pantalla', {
+    logDebug('power_chart:puntos_pantalla', {
       ventana,
       puntosVisibles: puntos,
     })
