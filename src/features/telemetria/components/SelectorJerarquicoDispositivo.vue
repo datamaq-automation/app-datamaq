@@ -26,6 +26,7 @@ interface AreaConDispositivos {
   id: string
   nombre: string
   dispositivos: Dispositivo[]
+  lineasCount?: number
 }
 
 interface AlimentadorConDispositivos {
@@ -47,10 +48,16 @@ const areasConDispositivos = computed<AreaConDispositivos[]>(() => {
     id: a.area_id,
     nombre: a.nombre,
     dispositivos: dispositivosDeArea(a.area_id),
+    lineasCount: a.lineas_count || a.lineas?.length || 0,
   }))
   const sinAsignar = dispositivosDeArea(SIN_ASIGNAR)
   if (sinAsignar.length > 0) {
-    resultado.push({ id: SIN_ASIGNAR, nombre: 'Sin área asignada', dispositivos: sinAsignar })
+    resultado.push({
+      id: SIN_ASIGNAR,
+      nombre: 'Sin área asignada',
+      dispositivos: sinAsignar,
+      lineasCount: 0,
+    })
   }
   return resultado
 })

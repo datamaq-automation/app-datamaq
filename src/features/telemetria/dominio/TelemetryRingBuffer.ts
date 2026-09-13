@@ -49,6 +49,13 @@ export class TelemetryRingBuffer {
     this.fp[idx] = punto.fp
   }
 
+  public pushBatch(puntos: LecturaScadaPunto[]): void {
+    for (let i = 0; i < puntos.length; i++) {
+      const p = puntos[i]
+      if (p) this.push(p)
+    }
+  }
+
   public getUPlotData(): [Float64Array, Float64Array, Float64Array, Float64Array] {
     const tsOut = new Float64Array(this.size)
     const pOut = new Float64Array(this.size)
