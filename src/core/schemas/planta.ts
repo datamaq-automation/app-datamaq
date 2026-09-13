@@ -7,6 +7,7 @@ export const PlantaSchema = z.object({
   direccion: z.string().nullable(),
   latitud: z.number().nullable(),
   longitud: z.number().nullable(),
+  categoria_tarifaria: z.enum(['T1-R', 'T1-G', 'T2', 'T3']).nullable().optional(),
   creado_en: z.string(),
   actualizado_en: z.string(),
 })

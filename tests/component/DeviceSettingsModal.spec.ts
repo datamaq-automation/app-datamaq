@@ -59,6 +59,7 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
         numero_serie: dispositivoValido.numero_serie,
         tipo_instalacion: '3P3W',
         fases_con_ti: 'S,T',
+        categoria_tarifaria: 'T3',
       },
     ])
   })

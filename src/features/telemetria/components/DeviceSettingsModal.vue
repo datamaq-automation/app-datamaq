@@ -21,6 +21,7 @@ const emit = defineEmits<{
       numero_serie: string | null
       tipo_instalacion: string
       fases_con_ti: string
+      categoria_tarifaria?: string | null
     },
   ): void
 }>()
@@ -30,6 +31,7 @@ const ubicacionTag = ref('')
 const numeroSerie = ref('')
 const tipoInstalacion = ref('3P4W')
 const fasesConTi = ref('R,S,T')
+const categoriaTarifaria = ref<'T1-R' | 'T1-G' | 'T2' | 'T3'>('T3')
 const errorValidacion = ref<string | null>(null)
 
 watch(
@@ -41,6 +43,7 @@ watch(
       numeroSerie.value = disp.numero_serie || ''
       tipoInstalacion.value = disp.tipo_instalacion || '3P4W'
       fasesConTi.value = disp.fases_con_ti || 'R,S,T'
+      categoriaTarifaria.value = (disp.categoria_tarifaria as 'T1-R' | 'T1-G' | 'T2' | 'T3') || 'T3'
       errorValidacion.value = null
     }
   },
@@ -92,6 +95,7 @@ function alGuardar(): void {
     numero_serie: numeroSerie.value.trim() || null,
     tipo_instalacion: tipoInstalacion.value,
     fases_con_ti: fasesConTi.value,
+    categoria_tarifaria: categoriaTarifaria.value,
   })
 }
 </script>
@@ -242,6 +246,30 @@ function alGuardar(): void {
                 <option value="T">T (Monofásico - Fase T)</option>
                 <option value="S,T">S, T (2-TI Método Aron)</option>
                 <option value="R,T">R, T (2-TI Reducción)</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label
+                for="select-categoria-tarifaria"
+                class="block text-xs font-semibold text-dm-text-muted mb-1"
+              >
+                Categoría Tarifaria Contractual (Res. ENRE)
+              </label>
+              <select
+                id="select-categoria-tarifaria"
+                v-model="categoriaTarifaria"
+                data-test="select-categoria-tarifaria"
+                class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+              >
+                <option value="T3">
+                  T3 - Grandes Usuarios (Media/Baja Tensión, Medición Reactiva Total)
+                </option>
+                <option value="T2">T2 - Medianas Demandas (Medición de Reactiva Activa)</option>
+                <option value="T1-G">T1-G - General / Comercial Monofásico o Trifásico</option>
+                <option value="T1-R">
+                  T1-R - Residencial Monofásico (Exento de recargo de reactiva)
+                </option>
               </select>
             </div>
           </div>
