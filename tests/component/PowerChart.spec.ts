@@ -260,7 +260,11 @@ describe('features/telemetria/components/PowerChart', () => {
 
     const etiquetas = wrapper.findAll('.eje-x text').map((n) => n.text())
     const formatear = (iso: string) =>
-      new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+      new Date(iso).toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
 
     expect(etiquetas[0]).toBe(formatear('2026-08-17T08:00:00Z'))
     expect(etiquetas[etiquetas.length - 1]).toBe(formatear('2026-08-17T12:00:00Z'))
@@ -299,10 +303,12 @@ describe('features/telemetria/components/PowerChart', () => {
     const hora1 = new Date(lectura1.registrado_en).toLocaleTimeString('es-AR', {
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
     })
     const hora3 = new Date(lectura3.registrado_en).toLocaleTimeString('es-AR', {
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
     })
 
     // Hover a la izquierda (10% del ancho = 100px -> mouseX = 60 -> idx 0)
@@ -380,6 +386,7 @@ describe('features/telemetria/components/PowerChart', () => {
     const horaHistorico = new Date(historico.registrado_en).toLocaleTimeString('es-AR', {
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
     })
     expect(wrapper.text()).toContain(horaHistorico)
   })
