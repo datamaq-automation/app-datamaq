@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
-import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
@@ -271,18 +270,6 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             @seleccionar="seleccionarDispositivoDesdeSelector"
             @seleccionar-nodo="seleccionarNodo"
           />
-          <details class="mt-3">
-            <summary class="cursor-pointer text-xs text-dm-text-muted touch-manipulation">
-              Ver lista completa de dispositivos
-            </summary>
-            <div class="mt-2">
-              <DeviceSelector
-                :dispositivos="dispositivos.catalogo"
-                :seleccionado-id="nodoSeleccionadoId ? null : dispositivos.seleccionadoId"
-                @seleccionar="seleccionarDispositivoDesdeSelector"
-              />
-            </div>
-          </details>
         </BaseCard>
       </div>
 

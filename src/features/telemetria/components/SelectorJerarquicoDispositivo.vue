@@ -166,7 +166,7 @@ function alternarArea(areaId: string): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <span class="text-sm font-semibold text-dm-text-muted">Ubicación</span>
+    <span class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</span>
 
     <!-- Drill-down: mobile y tablet -->
     <div class="flex flex-col gap-2 lg:hidden">
