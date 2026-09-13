@@ -236,52 +236,6 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(recargarTelemetriaMock).toHaveBeenCalledTimes(1)
   })
 
-  it('mantiene el carril de penalización colapsado y sin banner mientras el veredicto no está sostenido', () => {
-    estado.telemetria.ultima = {
-      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
-      energia: acumuladoEnergia,
-    }
-    const wrapper = shallowMount(DashboardView)
-
-    expect(wrapper.find('[data-test="banner-penalizacion-reactiva"]').exists()).toBe(false)
-    const slot = wrapper.find('[data-test="slot-penalizacion"]')
-    expect(slot.exists()).toBe(true)
-    expect(slot.classes()).toContain('grid-rows-[0fr]')
-    // Colapsado no aporta margen: no desplaza el grid.
-    expect(slot.classes()).not.toContain('mb-4')
-  })
-
-  it('expande el carril y muestra el banner de auditoría financiera con el veredicto sostenido', () => {
-    penalizacion.visible = true
-    penalizacion.datos = analiticaValida
-    estado.telemetria.ultima = {
-      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
-      energia: acumuladoEnergia,
-    }
-    const wrapper = shallowMount(DashboardView, {
-      global: { stubs: { BannerPenalizacionReactiva: false } },
-    })
-
-    const banner = wrapper.find('[data-test="banner-penalizacion-reactiva"]')
-    expect(banner.exists()).toBe(true)
-    expect(banner.text()).toContain('Alerta de Penalización por Energía Reactiva')
-    expect(banner.text()).toContain('1.098.487,80')
-    expect(wrapper.find('[data-test="slot-penalizacion"]').classes()).toContain('grid-rows-[1fr]')
-  })
-
-  it('alimenta la histéresis con la última telemetría y el dispositivo seleccionado', () => {
-    estado.dispositivos.seleccionadoId = 'dev-1'
-    estado.telemetria.ultima = {
-      instantanea: { ...lecturaInstantanea, analitica: analiticaValida },
-      energia: acumuladoEnergia,
-    }
-    shallowMount(DashboardView)
-
-    const [obtenerUltima, obtenerDispositivoId] = penalizacion.argumentos
-    expect(obtenerUltima?.()).toBe(estado.telemetria.ultima)
-    expect(obtenerDispositivoId?.()).toBe('dev-1')
-  })
-
   it('cambia el rango de energía a 12m, adapta el título y llama a cargarEnergiasAgregadas', async () => {
     estado.dispositivos.seleccionadoId = 'dev-1'
     const wrapper = shallowMount(DashboardView, {

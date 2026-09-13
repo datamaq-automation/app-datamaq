@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
-import BannerPenalizacionReactiva from '@/features/telemetria/components/BannerPenalizacionReactiva.vue'
 import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
@@ -13,7 +12,6 @@ import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumenta
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
-import { usePenalizacionReactiva } from '@/features/telemetria/composables/usePenalizacionReactiva'
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
@@ -73,15 +71,6 @@ function abrirNormativas(): void {
   mostrarNormativas.value = true
   cerrarMenuDocs()
 }
-
-/**
- * El banner de penalización se enciende sólo ante un veredicto sostenido del backend: sin
- * histéresis parpadeaba con cada lectura (ver `dominio/penalizacionReactiva`).
- */
-const { visible: penalizacionVisible, datos: penalizacionDatos } = usePenalizacionReactiva(
-  () => telemetria.ultima,
-  () => dispositivos.seleccionadoId,
-)
 
 const tituloPotencia = computed(() => {
   if (rangoPotencia.value <= 1) return 'Potencia activa (última hora)'
@@ -222,23 +211,6 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             <span>Criterios Normativos</span>
           </button>
         </div>
-      </div>
-    </div>
-
-    <!--
-      Zona de la alerta de penalización: expande y colapsa en su propio carril en vez de
-      empujar el grid de golpe cuando el veredicto del backend cambia.
-    -->
-    <div
-      data-test="slot-penalizacion"
-      class="grid transition-[grid-template-rows,margin] duration-300 ease-out motion-reduce:transition-none"
-      :class="penalizacionVisible ? 'grid-rows-[1fr] mb-4' : 'grid-rows-[0fr]'"
-    >
-      <div class="overflow-hidden">
-        <BannerPenalizacionReactiva
-          v-if="penalizacionVisible && penalizacionDatos"
-          :analitica="penalizacionDatos"
-        />
       </div>
     </div>
 
