@@ -22,12 +22,14 @@ const props = withDefaults(
     cargando?: boolean
     estadoConexion?: 'conectado' | 'conectando' | 'desconectado'
     obsoleto?: boolean
+    fasesConTi?: string | null
   }>(),
   {
     rangoHoras: 24,
     cargando: false,
     estadoConexion: 'conectado',
     obsoleto: false,
+    fasesConTi: 'R,S,T',
   },
 )
 
@@ -194,6 +196,19 @@ watch(
     }
   },
 )
+
+const tieneFaseR = computed(() => {
+  if (!props.fasesConTi) return true
+  return props.fasesConTi.toUpperCase().includes('R')
+})
+const tieneFaseS = computed(() => {
+  if (!props.fasesConTi) return true
+  return props.fasesConTi.toUpperCase().includes('S')
+})
+const tieneFaseT = computed(() => {
+  if (!props.fasesConTi) return true
+  return props.fasesConTi.toUpperCase().includes('T')
+})
 
 const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
 
@@ -472,6 +487,7 @@ const posicionVivoX = computed(() =>
 
       <!-- Fase R: Marrón -->
       <button
+        v-if="tieneFaseR"
         type="button"
         class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
@@ -491,6 +507,7 @@ const posicionVivoX = computed(() =>
 
       <!-- Fase S: Negro -->
       <button
+        v-if="tieneFaseS"
         type="button"
         class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
@@ -510,6 +527,7 @@ const posicionVivoX = computed(() =>
 
       <!-- Fase T: Rojo -->
       <button
+        v-if="tieneFaseT"
         type="button"
         class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="

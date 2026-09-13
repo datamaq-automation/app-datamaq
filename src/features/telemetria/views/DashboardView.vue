@@ -297,6 +297,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             :lecturas="telemetria.instantaneasAgrupadas ?? []"
             :rango-horas="rangoPotencia"
             :cargando="telemetria.cargandoInstantaneas"
+            :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
             @cambiar-rango="alCambiarRangoPotencia"
           />
         </BaseCard>
