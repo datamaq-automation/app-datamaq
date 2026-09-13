@@ -675,7 +675,7 @@ describe('features/telemetria/components/PowerChart', () => {
 
   describe('observabilidad y deduplicación de logs', () => {
     it('no emite logs duplicados de power_chart:puntos_pantalla si los valores no cambian', async () => {
-      const consoleSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
+      const consoleSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
       const wrapper = mount(PowerChart, {
         props: { lecturas: [lecturaInstantanea], cargando: true },
       })
@@ -683,7 +683,7 @@ describe('features/telemetria/components/PowerChart', () => {
       await wrapper.vm.$nextTick()
 
       const llamadasPuntos = consoleSpy.mock.calls.filter(
-        (c) => c[1] === 'power_chart:puntos_pantalla',
+        (c) => c[1] === 'power_chart:diagnostico_potencia',
       )
       expect(llamadasPuntos).toHaveLength(1)
       expect(llamadasPuntos[0]?.[2]).toEqual(

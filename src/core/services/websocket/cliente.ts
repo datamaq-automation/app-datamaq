@@ -6,7 +6,7 @@ import {
   WS_CLOSE_TOKEN_INVALIDO,
   WS_URL,
 } from '@/shared/config/constants'
-import { logError, logInfo, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logWarn } from '@/shared/utils/logger'
 
 export function resolverUrlWebSocket(url: string = WS_URL): string {
   if (url.startsWith('ws://') || url.startsWith('wss://')) {
@@ -46,7 +46,7 @@ export class WebSocketClient {
 
   private abrir(): void {
     this.escuchadorEstado?.('conectando')
-    logInfo('ws:conectando', { url: this.url })
+    logDebug('ws:conectando', { url: this.url })
     try {
       this.socket = new WebSocket(this.url)
     } catch (err) {
@@ -57,7 +57,7 @@ export class WebSocketClient {
     }
     this.socket.onopen = () => {
       this.reintentos = 0
-      logInfo('ws:conectado', { url: this.url })
+      logDebug('ws:conectado', { url: this.url })
       this.escuchadorEstado?.('conectado')
     }
     this.socket.onerror = (evento: Event) => {
@@ -112,7 +112,7 @@ export class WebSocketClient {
     if (this.temporizadorReconexion !== null) return
     const demora = Math.min(RECONNECT_BASE_MS * 2 ** this.reintentos, RECONNECT_MAX_MS)
     this.reintentos += 1
-    logInfo('ws:programando_reconexion', { intento: this.reintentos, demoraMs: demora })
+    logDebug('ws:programando_reconexion', { intento: this.reintentos, demoraMs: demora })
     this.temporizadorReconexion = setTimeout(() => {
       this.temporizadorReconexion = null
       if (!this.cerradoManualmente) this.abrir()

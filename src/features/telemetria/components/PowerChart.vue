@@ -17,7 +17,7 @@ import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotencia.vue'
 import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { formatearPotencia } from '@/shared/utils/format'
-import { logDebug } from '@/shared/utils/logger'
+import { logDebug, logInfo } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -184,13 +184,16 @@ function reportarPuntosPantalla(puntos: number): void {
     }
 
     ultimoReportePuntos = { ventana, puntos }
-    logDebug('power_chart:puntos_pantalla', {
+    logInfo('power_chart:diagnostico_potencia', {
       ventana,
       puntosVisibles: puntos,
       muestraLecturas: lecturasVisibles.value.slice(0, 3).map((l) => ({
-        id: l.dispositivo_id,
-        registrado_en: l.registrado_en,
-        potencia_W: l.potencia_activa_total_W,
+        dispositivoId: l.dispositivo_id,
+        registradoEn: l.registrado_en,
+        potenciaTotal_W: l.potencia_activa_total_W,
+        faseR_W: l.fase_r?.net_active_power_W ?? null,
+        faseS_W: l.fase_s?.net_active_power_W ?? null,
+        faseT_W: l.fase_t?.net_active_power_W ?? null,
       })),
     })
   }

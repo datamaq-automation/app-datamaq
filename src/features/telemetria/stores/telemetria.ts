@@ -23,7 +23,7 @@ import {
   HORAS_HISTORICO_DEFAULT,
   LIMIT_TELEMETRIA_MAX,
 } from '@/shared/config/constants'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 export { podarPorVentana }
 export type { LecturaConOrigen, OrigenLectura }
@@ -130,7 +130,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
       }
 
       this.cargandoInstantaneas = true
-      logInfo('telemetria:peticion_instantaneas', { deviceId, hours })
+      logDebug('telemetria:peticion_instantaneas', { deviceId, hours })
       try {
         const resultado = await listarInstantaneas(
           deviceId,
@@ -159,7 +159,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
           spanMinutos,
         })
 
-        logInfo('telemetria:respuesta_instantaneas', {
+        logDebug('telemetria:respuesta_instantaneas', {
           deviceId,
           hours,
           cantidad: lecturasConOrigen.length,

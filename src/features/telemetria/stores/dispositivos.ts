@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 export const useDispositivosStore = defineStore('dispositivos', {
   state: () => ({
@@ -26,7 +26,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
         if (this.seleccionadoId === null && this.catalogo.length > 0) {
           this.seleccionadoId = this.catalogo[0]?.id ?? null
         }
-        logInfo('dispositivos:catalogo_cargado', {
+        logDebug('dispositivos:catalogo_cargado', {
           total: this.catalogo.length,
           dispositivos: this.catalogo.map((d) => ({
             id: d.id,
