@@ -187,6 +187,11 @@ function reportarPuntosPantalla(puntos: number): void {
     logDebug('power_chart:puntos_pantalla', {
       ventana,
       puntosVisibles: puntos,
+      muestraLecturas: lecturasVisibles.value.slice(0, 3).map((l) => ({
+        id: l.dispositivo_id,
+        registrado_en: l.registrado_en,
+        potencia_W: l.potencia_activa_total_W,
+      })),
     })
   }
 }

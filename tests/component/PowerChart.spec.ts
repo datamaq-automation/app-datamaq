@@ -686,10 +686,12 @@ describe('features/telemetria/components/PowerChart', () => {
         (c) => c[1] === 'power_chart:puntos_pantalla',
       )
       expect(llamadasPuntos).toHaveLength(1)
-      expect(llamadasPuntos[0]?.[2]).toEqual({
-        ventana: '24 horas',
-        puntosVisibles: 1,
-      })
+      expect(llamadasPuntos[0]?.[2]).toEqual(
+        expect.objectContaining({
+          ventana: '24 horas',
+          puntosVisibles: 1,
+        }),
+      )
       consoleSpy.mockRestore()
     })
   })
