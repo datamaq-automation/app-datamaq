@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import type { RolUsuario } from '@/core/types/auth'
+import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const router = createRouter({
@@ -76,9 +77,22 @@ function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean 
   return rol !== null && roles.includes(rol)
 }
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const auth = useAuthStore()
   const requiereAuth = to.meta.requiresAuth === true
+
+  const esModoInvitado =
+    to.query.guest === 'true' ||
+    to.query.guest === '1' ||
+    to.query.demo === 'true' ||
+    to.query.invitado === 'true' ||
+    to.path === '/demo'
+
+  if (esModoInvitado && !auth.estaAutenticado) {
+    const { entrarComoInvitado } = useLogin()
+    const exito = await entrarComoInvitado()
+    if (exito) return { name: 'dashboard' }
+  }
 
   if (requiereAuth && !auth.estaAutenticado) return { name: 'login' }
   if (requiereAuth && !tieneRolRequerido(to.meta.requiereRol, auth.rol))
