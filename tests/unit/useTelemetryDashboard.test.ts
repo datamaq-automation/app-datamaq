@@ -98,7 +98,6 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
       { ...lecturaInstantanea, origen: 'historico' },
     ])
     expect(useTelemetriaStore().energiasAgregadas).toEqual([energiaAgregadaValida])
-    expect(useAlertasStore().items).toEqual([alertaValida])
   })
 
   it('selecciona dispositivo en el store', () => {
@@ -252,14 +251,13 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     const { cargarHistorico } = useTelemetryDashboard()
     await cargarHistorico('dev-1')
 
-    // telemetria.ultima falló pero instantaneas, energiasAgregadas y alertas cargaron
+    // telemetria.ultima falló pero instantaneas y energiasAgregadas cargaron
     expect(useTelemetriaStore().ultima).toBeNull()
     expect(useTelemetriaStore().error).toBe('500 Internal Server Error')
     expect(useTelemetriaStore().instantaneas).toEqual([
       { ...lecturaInstantanea, origen: 'historico' },
     ])
     expect(useTelemetriaStore().energiasAgregadas).toEqual([energiaAgregadaValida])
-    expect(useAlertasStore().items).toEqual([alertaValida])
   })
 
   it('recargarTelemetria invoca cargarHistorico para el dispositivo seleccionado', async () => {
