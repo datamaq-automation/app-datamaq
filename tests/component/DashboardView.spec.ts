@@ -71,9 +71,24 @@ vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', () => ({
   useJerarquiaDispositivosStore: () => ({
     areas: [],
     nodos: [],
+    plantaId: 'planta-1',
+    nombreNodo: (id: string) => (id === 'nodo-total-planta' ? 'Total Planta' : id),
     cargarJerarquia: cargarJerarquiaMock,
   }),
 }))
+
+vi.mock('@/features/telemetria/composables/useTelemetriaNodo', async () => {
+  const { ref } = await import('vue')
+  return {
+    useTelemetriaNodo: () => ({
+      resumen: ref(null),
+      lecturas: ref([]),
+      cargando: ref(false),
+      error: ref(null),
+      recargar: vi.fn(),
+    }),
+  }
+})
 
 vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () => {
   const { ref } = await import('vue')
@@ -88,6 +103,7 @@ vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () =>
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
+import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import { acumuladoEnergia, analiticaValida, lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/views/DashboardView', () => {
@@ -456,5 +472,31 @@ describe('features/telemetria/views/DashboardView', () => {
 
     expect(wrapper.find('[data-test="contenedor-diagnostico-fasorial"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="nota-instalacion-monofasica"]').exists()).toBe(false)
+  })
+
+  it('al elegir "seleccionar-nodo" muestra la telemetría agregada del nodo en vez del dispositivo', async () => {
+    const wrapper = shallowMount(DashboardView, {
+      global: { stubs: { BaseCard: false } },
+    })
+
+    // Por defecto: modo dispositivo (comportamiento histórico)
+    expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(false)
+
+    await wrapper
+      .findComponent(SelectorJerarquicoDispositivo)
+      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+
+    expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(false)
+    // El análisis avanzado (voltímetros, energía, fasorial) no aplica a un nodo agregado.
+    expect(wrapper.find('[data-test="btn-toggle-analisis-avanzado"]').exists()).toBe(false)
+
+    // Volver a elegir un dispositivo normal restaura el modo dispositivo.
+    await wrapper.findComponent(SelectorJerarquicoDispositivo).vm.$emit('seleccionar', 'dev-1')
+
+    expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(false)
+    expect(seleccionarDispositivoMock).toHaveBeenCalledWith('dev-1')
   })
 })

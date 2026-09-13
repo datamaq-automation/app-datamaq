@@ -64,6 +64,7 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
 
     expect(store.areas).toHaveLength(1)
     expect(store.nodos).toHaveLength(1)
+    expect(store.plantaId).toBe('planta-1')
     expect(store.error).toBeNull()
     expect(store.nombreNodo('nodo-1')).toBe('Alimentador 1')
     expect(store.nombreNodo('nodo-inexistente')).toBe('nodo-inexistente')

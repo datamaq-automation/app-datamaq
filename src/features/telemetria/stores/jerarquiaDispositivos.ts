@@ -11,6 +11,8 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
   state: () => ({
     areas: [] as AreaPlanta[],
     nodos: [] as NodoUnifilar[],
+    /** `planta_id` real devuelto por `GET /unifilar` — lo exige la ruta de telemetría por nodo. */
+    plantaId: null as string | null,
     cargando: false,
     error: null as string | null,
   }),
@@ -50,6 +52,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
         ])
         this.areas = areasResp.areas
         this.nodos = unifilarResp.nodos
+        this.plantaId = unifilarResp.planta_id
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar la jerarquía de planta'
         logError('jerarquia_dispositivos:error_cargar', { error: this.error })

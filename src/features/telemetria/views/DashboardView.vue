@@ -7,12 +7,14 @@ import SelectorJerarquicoDispositivo from '@/features/telemetria/components/Sele
 import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
+import NodoResumenCard from '@/features/telemetria/components/NodoResumenCard.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { usePenalizacionReactiva } from '@/features/telemetria/composables/usePenalizacionReactiva'
+import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
@@ -30,6 +32,28 @@ onMounted(() => {
 
 const rangoPotencia = ref(24)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
+
+// Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo
+// al dispositivo puntual, elegido desde el mismo SelectorJerarquicoDispositivo ("Σ Total").
+const nodoSeleccionadoId = ref<string | null>(null)
+const plantaIdActual = computed(() => jerarquia.plantaId)
+const nombreNodoSeleccionado = computed(() =>
+  nodoSeleccionadoId.value ? jerarquia.nombreNodo(nodoSeleccionadoId.value) : '',
+)
+const { resumen: resumenNodo, lecturas: lecturasNodo } = useTelemetriaNodo(
+  plantaIdActual,
+  nodoSeleccionadoId,
+  rangoPotencia,
+)
+
+function seleccionarNodo(nodoId: string): void {
+  nodoSeleccionadoId.value = nodoId
+}
+
+function seleccionarDispositivoDesdeSelector(id: string): void {
+  nodoSeleccionadoId.value = null
+  seleccionarDispositivo(id)
+}
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
 const {
@@ -268,10 +292,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
         <BaseCard>
           <SelectorJerarquicoDispositivo
             :dispositivos="dispositivos.catalogo"
-            :seleccionado-id="dispositivos.seleccionadoId"
+            :seleccionado-id="nodoSeleccionadoId ? null : dispositivos.seleccionadoId"
+            :nodo-seleccionado-id="nodoSeleccionadoId"
             :areas="jerarquia.areas"
             :nodos="jerarquia.nodos"
-            @seleccionar="seleccionarDispositivo"
+            @seleccionar="seleccionarDispositivoDesdeSelector"
+            @seleccionar-nodo="seleccionarNodo"
           />
           <details class="mt-3">
             <summary class="cursor-pointer text-xs text-dm-text-muted touch-manipulation">
@@ -280,39 +306,63 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             <div class="mt-2">
               <DeviceSelector
                 :dispositivos="dispositivos.catalogo"
-                :seleccionado-id="dispositivos.seleccionadoId"
-                @seleccionar="seleccionarDispositivo"
+                :seleccionado-id="nodoSeleccionadoId ? null : dispositivos.seleccionadoId"
+                @seleccionar="seleccionarDispositivoDesdeSelector"
               />
             </div>
           </details>
         </BaseCard>
       </div>
 
-      <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
-      <div data-test="contenedor-latest-reading" class="order-2 lg:order-2 lg:col-span-2">
-        <LatestReadingCard
-          :instantanea="telemetria.ultima?.instantanea ?? null"
-          :energia="telemetria.ultima?.energia ?? null"
-          :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
-        />
-      </div>
+      <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
+      <template v-if="nodoSeleccionadoId">
+        <div data-test="contenedor-nodo-resumen" class="order-2 lg:order-2 lg:col-span-2">
+          <NodoResumenCard :resumen="resumenNodo" :nombre-nodo="nombreNodoSeleccionado" />
+        </div>
+        <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
+          <BaseCard :titulo="tituloPotencia">
+            <PowerChart
+              :lecturas="lecturasNodo"
+              :rango-horas="rangoPotencia"
+              sin-fases
+              @cambiar-rango="alCambiarRangoPotencia"
+            />
+          </BaseCard>
+        </div>
+      </template>
 
-      <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->
-      <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
-        <BaseCard :titulo="tituloPotencia">
-          <PowerChart
-            :lecturas="telemetria.instantaneasAgrupadas ?? []"
-            :rango-horas="rangoPotencia"
-            :cargando="telemetria.cargandoInstantaneas"
+      <!-- Modo dispositivo: telemetría de un único medidor (comportamiento histórico) -->
+      <template v-else>
+        <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
+        <div data-test="contenedor-latest-reading" class="order-2 lg:order-2 lg:col-span-2">
+          <LatestReadingCard
+            :instantanea="telemetria.ultima?.instantanea ?? null"
+            :energia="telemetria.ultima?.energia ?? null"
             :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
-            @cambiar-rango="alCambiarRangoPotencia"
           />
-        </BaseCard>
-      </div>
+        </div>
+
+        <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->
+        <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
+          <BaseCard :titulo="tituloPotencia">
+            <PowerChart
+              :lecturas="telemetria.instantaneasAgrupadas ?? []"
+              :rango-horas="rangoPotencia"
+              :cargando="telemetria.cargandoInstantaneas"
+              :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
+              @cambiar-rango="alCambiarRangoPotencia"
+            />
+          </BaseCard>
+        </div>
+      </template>
     </div>
 
-    <!-- Análisis avanzado: colapsado por defecto (voltímetros, energía, histograma, fasorial) -->
-    <div class="mt-3 sm:mt-4 pb-8 sm:pb-2">
+    <!--
+      Análisis avanzado: colapsado por defecto (voltímetros, energía, histograma, fasorial).
+      No aplica en modo nodo: voltímetros/fasorial son por dispositivo trifásico individual,
+      y energía/histograma todavía no tienen endpoint agregado por nodo.
+    -->
+    <div v-if="!nodoSeleccionadoId" class="mt-3 sm:mt-4 pb-8 sm:pb-2">
       <button
         data-test="btn-toggle-analisis-avanzado"
         type="button"

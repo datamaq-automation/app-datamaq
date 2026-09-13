@@ -10,9 +10,15 @@ const props = defineProps<{
   seleccionadoId: string | null
   areas: AreaPlanta[]
   nodos: NodoUnifilar[]
+  /** Nodo agregado seleccionado (telemetría por nodo), si el usuario eligió uno en vez de un dispositivo. */
+  nodoSeleccionadoId?: string | null
 }>()
 
-const emit = defineEmits<{ (e: 'seleccionar', id: string): void }>()
+const emit = defineEmits<{
+  (e: 'seleccionar', id: string): void
+  /** El usuario eligió ver la telemetría agregada de un nodo (suma de sus dispositivos), no un dispositivo puntual. */
+  (e: 'seleccionar-nodo', nodoId: string): void
+}>()
 
 const SIN_ASIGNAR = '__sin_asignar__'
 
@@ -113,6 +119,10 @@ function elegirDispositivo(d: Dispositivo): void {
   emit('seleccionar', d.id)
 }
 
+function elegirNodo(nodoId: string): void {
+  emit('seleccionar-nodo', nodoId)
+}
+
 // --- Árbol (desktop): todo visible, con expand/collapse por área ---
 const areasExpandidas = ref(new Set<string>())
 
@@ -160,19 +170,38 @@ function alternarArea(areaId: string): void {
       </div>
 
       <div v-else-if="nivelActual === 'alimentadores'" class="grid grid-cols-2 gap-2">
-        <button
+        <div
           v-for="alimentador in alimentadoresDeAreaActual"
           :key="alimentador.id"
-          type="button"
-          data-test="btn-alimentador"
-          class="touch-manipulation rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 px-3 py-3 text-left text-sm text-dm-text-0 transition hover:border-dm-primary/40 hover:bg-dm-surface-1/60 active:scale-95"
-          @click="irAAlimentador(alimentador)"
+          class="flex flex-col overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40"
         >
-          <span class="block font-semibold">{{ alimentador.nombre }}</span>
-          <span class="block text-xs text-dm-text-muted">
-            {{ alimentador.dispositivos.length }} dispositivo(s)
-          </span>
-        </button>
+          <button
+            type="button"
+            data-test="btn-alimentador"
+            class="touch-manipulation px-3 py-3 text-left text-sm text-dm-text-0 transition hover:bg-dm-surface-1/60 active:scale-95"
+            @click="irAAlimentador(alimentador)"
+          >
+            <span class="block font-semibold">{{ alimentador.nombre }}</span>
+            <span class="block text-xs text-dm-text-muted">
+              {{ alimentador.dispositivos.length }} dispositivo(s)
+            </span>
+          </button>
+          <button
+            v-if="alimentador.id !== SIN_ASIGNAR"
+            type="button"
+            data-test="btn-drilldown-nodo-total"
+            title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
+            class="touch-manipulation border-t px-3 py-1.5 text-left text-[11px] font-semibold transition active:scale-95"
+            :class="
+              alimentador.id === nodoSeleccionadoId
+                ? 'border-dm-primary/30 bg-dm-primary/15 text-dm-primary'
+                : 'border-dm-text-0/10 text-dm-text-muted hover:bg-dm-surface-1/60 hover:text-dm-primary'
+            "
+            @click="elegirNodo(alimentador.id)"
+          >
+            Σ Ver total agregado
+          </button>
+        </div>
       </div>
 
       <div v-else class="flex flex-col gap-1">
@@ -215,9 +244,26 @@ function alternarArea(areaId: string): void {
             :key="alimentador.id"
             class="flex flex-col gap-0.5"
           >
-            <span class="px-2 py-1 text-xs font-medium text-dm-text-muted">{{
-              alimentador.nombre
-            }}</span>
+            <div class="flex items-center gap-1.5 px-2 py-1">
+              <span class="truncate text-xs font-medium text-dm-text-muted">{{
+                alimentador.nombre
+              }}</span>
+              <button
+                v-if="alimentador.id !== SIN_ASIGNAR"
+                type="button"
+                data-test="btn-arbol-nodo-total"
+                title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
+                class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition"
+                :class="
+                  alimentador.id === nodoSeleccionadoId
+                    ? 'bg-dm-primary/15 text-dm-primary'
+                    : 'text-dm-text-muted hover:bg-dm-surface-2 hover:text-dm-primary'
+                "
+                @click="elegirNodo(alimentador.id)"
+              >
+                Σ Total
+              </button>
+            </div>
             <button
               v-for="d in alimentador.dispositivos"
               :key="d.id"

@@ -21,3 +21,55 @@ export const PlantaUnifilarSchema = z.object({
   nombre_planta: z.string(),
   nodos: z.array(NodoUnifilarSchema),
 })
+
+const numeroNullable = z.number().nullable()
+
+/**
+ * Punto de energía diaria agregada tal como viene embebido en `NodoResumenSchema`
+ * (no es un endpoint separado).
+ */
+export const EnergiaAgregadaNodoSchema = z.object({
+  periodo: z.string(),
+  energia_activa_neta_kwh: numeroNullable,
+})
+
+/**
+ * Telemetría agregada de un nodo del unifilar (real o virtual) — suma de los dispositivos aguas
+ * abajo, sin duplicar submedición. Confirmado contra el backend real
+ * (`GET /api/v1/plantas/{planta_id}/unifilar/nodos/{nodo_id}/resumen`).
+ *
+ * OJO: los nombres de campo son `snake_case` en minúsculas (`potencia_activa_total_w`), a
+ * diferencia del contrato por dispositivo (`potencia_activa_total_W`, con sufijo en mayúscula) —
+ * no es un typo, es el contrato real tal como lo devuelve el backend para este endpoint.
+ *
+ * `factor_desplazamiento_total` NO es `factor_potencia_total`: es un cos φ recompuesto de P y Q
+ * sumados (sin distorsión armónica) y no aplica a la penalización tarifaria de D-11, que sigue
+ * siendo por dispositivo. No renderizar como si fuera el FP de un equipo.
+ */
+export const NodoResumenSchema = z.object({
+  planta_id: z.string(),
+  nodo_id: z.string(),
+  es_virtual: z.boolean(),
+  dispositivos_ids: z.array(z.string()),
+  potencia_activa_total_w: numeroNullable,
+  potencia_reactiva_total_var: numeroNullable,
+  potencia_aparente_total_va: numeroNullable,
+  factor_desplazamiento_total: numeroNullable,
+  dispositivos_sin_dato: z.array(z.string()),
+  energia_agregada: z.array(EnergiaAgregadaNodoSchema).optional(),
+})
+
+/**
+ * Un punto de la serie histórica agregada del nodo
+ * (`GET /api/v1/plantas/{planta_id}/unifilar/nodos/{nodo_id}/resumen/historico`).
+ * Mismas magnitudes que `NodoResumenSchema` menos `dispositivos_ids`/`energia_agregada`, más
+ * `momento` (ISO-8601) en lugar de `registrado_en` (nombre distinto al de `LecturaInstantanea`).
+ */
+export const NodoResumenHistoricoItemSchema = z.object({
+  momento: z.string(),
+  potencia_activa_total_w: numeroNullable,
+  potencia_reactiva_total_var: numeroNullable,
+  potencia_aparente_total_va: numeroNullable,
+  factor_desplazamiento_total: numeroNullable,
+  dispositivos_sin_dato: z.array(z.string()),
+})

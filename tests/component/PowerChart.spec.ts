@@ -41,6 +41,18 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(botones.length).toBe(1)
   })
 
+  it('con sinFases oculta las tres fases aunque fasesConTi diga trifásico (telemetría agregada de nodo)', () => {
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [lecturaInstantanea], fasesConTi: 'R,S,T', sinFases: true },
+    })
+
+    expect(wrapper.text()).toContain('Potencia Total')
+    expect(wrapper.text()).not.toContain('Total Trifásico')
+    expect(wrapper.text()).not.toContain('Fase R')
+    expect(wrapper.text()).not.toContain('Fase S')
+    expect(wrapper.text()).not.toContain('Fase T')
+  })
+
   it('muestra las tres fases cuando fasesConTi incluye R, S y T (medidor trifásico)', () => {
     const wrapper = mount(PowerChart, {
       props: { lecturas: [lecturaInstantanea], fasesConTi: 'R,S,T' },

@@ -86,9 +86,9 @@ const devSinArea: Dispositivo = {
 
 const dispositivos: Dispositivo[] = [devComposicion, devHorno1, devHorno2, devSinArea]
 
-function montar(seleccionadoId: string | null = null) {
+function montar(seleccionadoId: string | null = null, nodoSeleccionadoId: string | null = null) {
   return mount(SelectorJerarquicoDispositivo, {
-    props: { dispositivos, seleccionadoId, areas, nodos },
+    props: { dispositivos, seleccionadoId, areas, nodos, nodoSeleccionadoId },
   })
 }
 
@@ -171,5 +171,46 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
 
     await dispositivosArbol[0]?.trigger('click')
     expect(wrapper.emitted('seleccionar')).toBeTruthy()
+  })
+
+  it('en desktop el árbol emite "seleccionar-nodo" al elegir "Σ Total" de un alimentador', async () => {
+    const wrapper = montar()
+    const botonArbolHorno = wrapper
+      .findAll('[data-test="btn-arbol-area"]')
+      .find((b) => b.text().includes('Horno'))
+    await botonArbolHorno?.trigger('click')
+
+    const botonesNodo = wrapper.findAll('[data-test="btn-arbol-nodo-total"]')
+    expect(botonesNodo.length).toBe(2)
+    await botonesNodo[0]?.trigger('click')
+
+    expect(wrapper.emitted('seleccionar-nodo')?.[0]).toEqual(['nodo-horno-1'])
+  })
+
+  it('en mobile el drill-down permite ver el total agregado sin bajar a la lista de dispositivos', async () => {
+    const wrapper = montar()
+    const botonHorno = wrapper
+      .findAll('[data-test="btn-area"]')
+      .find((b) => b.text().includes('Horno'))
+    await botonHorno?.trigger('click')
+
+    const botonesNodo = wrapper.findAll('[data-test="btn-drilldown-nodo-total"]')
+    expect(botonesNodo.length).toBe(2)
+    await botonesNodo[0]?.trigger('click')
+
+    expect(wrapper.emitted('seleccionar-nodo')?.[0]).toEqual(['nodo-horno-1'])
+    // No navegó al nivel de dispositivos: el drill-down normal sigue intacto.
+    expect(wrapper.find('[data-test="btn-dispositivo"]').exists()).toBe(false)
+  })
+
+  it('resalta el nodo agregado seleccionado en el árbol desktop', async () => {
+    const wrapper = montar(null, 'nodo-horno-1')
+    const botonArbolHorno = wrapper
+      .findAll('[data-test="btn-arbol-area"]')
+      .find((b) => b.text().includes('Horno'))
+    await botonArbolHorno?.trigger('click')
+
+    const botonesNodo = wrapper.findAll('[data-test="btn-arbol-nodo-total"]')
+    expect(botonesNodo[0]?.classes()).toContain('text-dm-primary')
   })
 })

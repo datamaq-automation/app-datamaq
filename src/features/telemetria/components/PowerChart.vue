@@ -27,6 +27,12 @@ const props = withDefaults(
     estadoConexion?: 'conectado' | 'conectando' | 'desconectado'
     obsoleto?: boolean
     fasesConTi?: string | null
+    /**
+     * Telemetría agregada de un nodo unifilar (suma de varios dispositivos): no tiene desglose
+     * por fase R/S/T con el mismo sentido que un medidor trifásico individual, así que se ocultan
+     * los selectores de fase por completo, sin importar `fasesConTi`.
+     */
+    sinFases?: boolean
   }>(),
   {
     rangoHoras: 24,
@@ -34,6 +40,7 @@ const props = withDefaults(
     estadoConexion: 'conectado',
     obsoleto: false,
     fasesConTi: 'R,S,T',
+    sinFases: false,
   },
 )
 
@@ -201,14 +208,15 @@ watch(
   },
 )
 
-const tieneFaseR = computed(() => tieneTiInstalado(props.fasesConTi, 'R'))
-const tieneFaseS = computed(() => tieneTiInstalado(props.fasesConTi, 'S'))
-const tieneFaseT = computed(() => tieneTiInstalado(props.fasesConTi, 'T'))
+const tieneFaseR = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'R'))
+const tieneFaseS = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'S'))
+const tieneFaseT = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'T'))
 
 // Medidor monofásico (domiciliario): un único conductor con TI instalado. La potencia total
 // y la de Fase R son la misma magnitud, así que se muestra un único botón ("Potencia Total")
-// en lugar de duplicar "Total Trifásico" y "Fase R" en la leyenda.
-const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
+// en lugar de duplicar "Total Trifásico" y "Fase R" en la leyenda. Un nodo agregado (sinFases)
+// tampoco tiene fases propias: mismo tratamiento visual, aunque el motivo sea otro.
+const esMonofasico = computed(() => props.sinFases || esInstalacionMonofasica(props.fasesConTi))
 
 const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
 

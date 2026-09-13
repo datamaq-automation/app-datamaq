@@ -8,7 +8,11 @@ import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlantaSchema } from '@/core/schemas/planta'
 import { PlantaAreasSchema } from '@/core/schemas/plantaAreas'
-import { PlantaUnifilarSchema } from '@/core/schemas/plantaUnifilar'
+import {
+  NodoResumenHistoricoItemSchema,
+  NodoResumenSchema,
+  PlantaUnifilarSchema,
+} from '@/core/schemas/plantaUnifilar'
 import {
   EnergiaAgregadaSchema,
   LecturaInstantaneaSchema,
@@ -18,7 +22,11 @@ import type { Alerta } from '@/core/types/alerta'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
 import type { PlantaAreas } from '@/core/types/plantaAreas'
-import type { PlantaUnifilar } from '@/core/types/plantaUnifilar'
+import type {
+  NodoResumen,
+  NodoResumenHistoricoItem,
+  PlantaUnifilar,
+} from '@/core/types/plantaUnifilar'
 import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
 import {
   LIMIT_ALERTAS_DEFAULT,
@@ -60,6 +68,36 @@ export async function obtenerNodosUnifilar(plantaId?: string): Promise<PlantaUni
   const endpoint = plantaId ? `/api/v1/plantas/${plantaId}/unifilar` : '/api/v1/planta/unifilar'
   const { data } = await httpClient.get<unknown>(endpoint)
   return parsearSeguro(PlantaUnifilarSchema, data, 'planta_unifilar')
+}
+
+/**
+ * Telemetría agregada de un nodo del unifilar (real o virtual) — suma de los dispositivos aguas
+ * abajo, sin duplicar submedición. Ver `NodoResumenSchema` para el detalle del contrato y la
+ * advertencia sobre `factor_desplazamiento_total`.
+ */
+export async function obtenerResumenNodo(plantaId: string, nodoId: string): Promise<NodoResumen> {
+  const { data } = await httpClient.get<unknown>(
+    `/api/v1/plantas/${plantaId}/unifilar/nodos/${nodoId}/resumen`,
+  )
+  return parsearSeguro(NodoResumenSchema, data, 'nodo_resumen')
+}
+
+/** Serie histórica agregada de un nodo, para el gráfico de potencia en modo nodo. */
+export async function listarResumenHistoricoNodo(
+  plantaId: string,
+  nodoId: string,
+  hours?: number,
+): Promise<NodoResumenHistoricoItem[]> {
+  const params: Record<string, number> = {}
+  if (hours !== undefined) {
+    params['hours'] = Math.max(1, Math.ceil(hours))
+  }
+  const { data } = await httpClient.get<unknown>(
+    `/api/v1/plantas/${plantaId}/unifilar/nodos/${nodoId}/resumen/historico`,
+    { params },
+  )
+  const items = parsearLista(NodoResumenHistoricoItemSchema, data, 'nodo_resumen_historico')
+  return [...items].sort((a, b) => a.momento.localeCompare(b.momento))
 }
 
 export async function obtenerUltimaTelemetria(deviceId: string): Promise<TelemetriaLatest> {

@@ -1,0 +1,129 @@
+import { defineComponent, h, ref, type Ref } from 'vue'
+import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { listarResumenHistoricoNodo, obtenerResumenNodo } from '@/core/services/telemetry'
+import type { NodoResumen, NodoResumenHistoricoItem } from '@/core/types/plantaUnifilar'
+import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
+import { FALLBACK_POLL_INTERVAL_MS } from '@/shared/config/constants'
+
+vi.mock('@/core/services/telemetry', () => ({
+  obtenerResumenNodo: vi.fn(),
+  listarResumenHistoricoNodo: vi.fn(),
+}))
+
+const obtenerResumenMock = vi.mocked(obtenerResumenNodo)
+const listarHistoricoMock = vi.mocked(listarResumenHistoricoNodo)
+
+const resumenValido: NodoResumen = {
+  planta_id: 'planta-1',
+  nodo_id: 'nodo-total-planta',
+  es_virtual: true,
+  dispositivos_ids: ['dev-101', 'dev-102'],
+  potencia_activa_total_w: 1739,
+  potencia_reactiva_total_var: -13,
+  potencia_aparente_total_va: 1739.05,
+  factor_desplazamiento_total: 1.0,
+  dispositivos_sin_dato: [],
+}
+
+const historicoValido: NodoResumenHistoricoItem[] = [
+  {
+    momento: '2026-09-06T21:05:00Z',
+    potencia_activa_total_w: 1739,
+    potencia_reactiva_total_var: -13,
+    potencia_aparente_total_va: 1739.05,
+    factor_desplazamiento_total: 1.0,
+    dispositivos_sin_dato: [],
+  },
+]
+
+function montarComposable(plantaId: Ref<string | null>, nodoId: Ref<string | null>) {
+  let resultado: ReturnType<typeof useTelemetriaNodo>
+  const TestComponent = defineComponent({
+    setup() {
+      resultado = useTelemetriaNodo(plantaId, nodoId)
+      return () => h('div')
+    },
+  })
+  const wrapper = mount(TestComponent)
+  return { wrapper, obtener: () => resultado }
+}
+
+describe('features/telemetria/composables/useTelemetriaNodo', () => {
+  beforeEach(() => {
+    obtenerResumenMock.mockReset()
+    listarHistoricoMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('carga resumen e histórico al montar cuando plantaId y nodoId ya están definidos', async () => {
+    obtenerResumenMock.mockResolvedValue(resumenValido)
+    listarHistoricoMock.mockResolvedValue(historicoValido)
+
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-total-planta'))
+    await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
+
+    expect(obtenerResumenMock).toHaveBeenCalledWith('planta-1', 'nodo-total-planta')
+    expect(listarHistoricoMock).toHaveBeenCalledWith('planta-1', 'nodo-total-planta', 24)
+    expect(obtener().resumen.value).toEqual(resumenValido)
+    expect(obtener().lecturas.value).toHaveLength(1)
+    expect(obtener().lecturas.value[0]?.dispositivo_id).toBe('nodo-total-planta')
+    wrapper.unmount()
+  })
+
+  it('no llama a los servicios si falta plantaId o nodoId', async () => {
+    const { wrapper } = montarComposable(ref(null), ref(null))
+    await vi.waitFor(() => expect(obtenerResumenMock).not.toHaveBeenCalled())
+
+    expect(listarHistoricoMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('recarga cuando cambia el nodoId seleccionado', async () => {
+    obtenerResumenMock.mockResolvedValue(resumenValido)
+    listarHistoricoMock.mockResolvedValue(historicoValido)
+
+    const nodoId = ref('nodo-total-planta')
+    const { wrapper } = montarComposable(ref('planta-1'), nodoId)
+    await vi.waitFor(() => expect(obtenerResumenMock).toHaveBeenCalledTimes(1))
+
+    nodoId.value = 'nodo-trafo-1'
+    await vi.waitFor(() => expect(obtenerResumenMock).toHaveBeenCalledTimes(2))
+
+    expect(obtenerResumenMock).toHaveBeenLastCalledWith('planta-1', 'nodo-trafo-1')
+    wrapper.unmount()
+  })
+
+  it('captura el error y no rompe el estado', async () => {
+    obtenerResumenMock.mockRejectedValue(new Error('nodo inexistente'))
+    listarHistoricoMock.mockResolvedValue([])
+
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-x'))
+    await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
+
+    expect(obtener().error.value).toBe('nodo inexistente')
+    expect(obtener().resumen.value).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('reintenta por polling cuando no hay WS en vivo para un nodo agregado', async () => {
+    vi.useFakeTimers()
+    obtenerResumenMock.mockResolvedValue(resumenValido)
+    listarHistoricoMock.mockResolvedValue(historicoValido)
+
+    const { wrapper } = montarComposable(ref('planta-1'), ref('nodo-total-planta'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(obtenerResumenMock).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(FALLBACK_POLL_INTERVAL_MS)
+    expect(obtenerResumenMock).toHaveBeenCalledTimes(2)
+
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(FALLBACK_POLL_INTERVAL_MS)
+    expect(obtenerResumenMock).toHaveBeenCalledTimes(2)
+  })
+})
