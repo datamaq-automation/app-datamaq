@@ -81,12 +81,36 @@ function alimentadoresDeArea(area: AreaConDispositivos): AlimentadorConDispositi
   }))
 }
 
+/** True si el dispositivo o el nodo agregado seleccionados actualmente caen dentro de esta área. */
+function areaContieneSeleccion(area: AreaConDispositivos): boolean {
+  if (area.dispositivos.some((d) => d.id === props.seleccionadoId)) return true
+  if (!props.nodoSeleccionadoId) return false
+  return alimentadoresDeArea(area).some((al) => al.id === props.nodoSeleccionadoId)
+}
+
+/** True si el dispositivo o el nodo agregado seleccionados actualmente caen dentro de este alimentador. */
+function alimentadorContieneSeleccion(alimentador: AlimentadorConDispositivos): boolean {
+  if (alimentador.id === props.nodoSeleccionadoId) return true
+  return alimentador.dispositivos.some((d) => d.id === props.seleccionadoId)
+}
+
 // --- Drill-down (mobile): un nivel a la vez, con breadcrumb para volver ---
 const areaActual = ref<AreaConDispositivos | null>(null)
 const alimentadorActual = ref<AlimentadorConDispositivos | null>(null)
 
 const alimentadoresDeAreaActual = computed<AlimentadorConDispositivos[]>(() =>
   areaActual.value ? alimentadoresDeArea(areaActual.value) : [],
+)
+
+/**
+ * Alimentador que la miga de pan debe mostrar: el elegido explícitamente, o —cuando el área
+ * tiene un solo alimentador y `nivelActual` se lo salteó (ver más abajo)— ese único alimentador,
+ * para no ocultar un paso de la jerarquía que en los hechos sí se recorrió.
+ */
+const alimentadorEfectivo = computed<AlimentadorConDispositivos | null>(
+  () =>
+    alimentadorActual.value ??
+    (alimentadoresDeAreaActual.value.length === 1 ? alimentadoresDeAreaActual.value[0]! : null),
 )
 
 const nivelActual = computed<'areas' | 'alimentadores' | 'dispositivos'>(() => {
@@ -152,11 +176,11 @@ function alternarArea(areaId: string): void {
         aria-label="Miga de pan"
       >
         <button type="button" class="touch-manipulation underline" @click="volver">
-          {{ alimentadorActual ? areaActual.nombre : 'Áreas' }}
+          {{ alimentadorEfectivo ? areaActual.nombre : 'Áreas' }}
         </button>
         <span aria-hidden="true">›</span>
         <span class="text-dm-text-0">{{
-          alimentadorActual ? alimentadorActual.nombre : areaActual.nombre
+          alimentadorEfectivo ? alimentadorEfectivo.nombre : areaActual.nombre
         }}</span>
       </nav>
 
@@ -166,7 +190,12 @@ function alternarArea(areaId: string): void {
           :key="area.id"
           type="button"
           data-test="btn-area"
-          class="touch-manipulation rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 px-3 py-3 text-left text-sm text-dm-text-0 transition hover:border-dm-primary/40 hover:bg-dm-surface-1/60 active:scale-95"
+          class="touch-manipulation rounded-xl border px-3 py-3 text-left text-sm transition active:scale-95"
+          :class="
+            areaContieneSeleccion(area)
+              ? 'border-dm-primary bg-dm-primary/10 text-dm-text-0'
+              : 'border-dm-text-0/10 bg-dm-surface-1/40 text-dm-text-0 hover:border-dm-primary/40 hover:bg-dm-surface-1/60'
+          "
           @click="irAArea(area)"
         >
           <span class="block font-semibold">{{ area.nombre }}</span>
@@ -180,7 +209,12 @@ function alternarArea(areaId: string): void {
         <div
           v-for="alimentador in alimentadoresDeAreaActual"
           :key="alimentador.id"
-          class="flex flex-col overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40"
+          class="flex flex-col overflow-hidden rounded-xl border"
+          :class="
+            alimentadorContieneSeleccion(alimentador)
+              ? 'border-dm-primary bg-dm-primary/10'
+              : 'border-dm-text-0/10 bg-dm-surface-1/40'
+          "
         >
           <button
             type="button"
@@ -268,7 +302,7 @@ function alternarArea(areaId: string): void {
                 "
                 @click="elegirNodo(alimentador.id)"
               >
-                Σ Total
+                Σ Ver total agregado
               </button>
             </div>
             <button

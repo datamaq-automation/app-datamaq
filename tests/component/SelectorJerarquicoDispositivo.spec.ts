@@ -173,7 +173,7 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
     expect(wrapper.emitted('seleccionar')).toBeTruthy()
   })
 
-  it('en desktop el árbol emite "seleccionar-nodo" al elegir "Σ Total" de un alimentador', async () => {
+  it('en desktop el árbol emite "seleccionar-nodo" al elegir "Σ Ver total agregado" de un alimentador', async () => {
     const wrapper = montar()
     const botonArbolHorno = wrapper
       .findAll('[data-test="btn-arbol-area"]')
@@ -212,5 +212,68 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
 
     const botonesNodo = wrapper.findAll('[data-test="btn-arbol-nodo-total"]')
     expect(botonesNodo[0]?.classes()).toContain('text-dm-primary')
+  })
+
+  it('el botón desktop de total agregado usa el mismo copy que el de mobile', async () => {
+    const wrapper = montar()
+    const botonArbolHorno = wrapper
+      .findAll('[data-test="btn-arbol-area"]')
+      .find((b) => b.text().includes('Horno'))
+    await botonArbolHorno?.trigger('click')
+    const botonMobileHorno = wrapper
+      .findAll('[data-test="btn-area"]')
+      .find((b) => b.text().includes('Horno'))
+    await botonMobileHorno?.trigger('click')
+
+    const botonDesktop = wrapper.find('[data-test="btn-arbol-nodo-total"]')
+    const botonMobile = wrapper.find('[data-test="btn-drilldown-nodo-total"]')
+    expect(botonDesktop.text()).toBe('Σ Ver total agregado')
+    expect(botonMobile.text()).toBe(botonDesktop.text())
+  })
+
+  it('al saltar el nivel de alimentador, la miga de pan muestra su nombre en vez de repetir el área', async () => {
+    const wrapper = montar()
+    const botonComposicion = wrapper
+      .findAll('[data-test="btn-area"]')
+      .find((b) => b.text().includes('Composición'))
+    await botonComposicion?.trigger('click')
+
+    // Composición tiene 1 solo alimentador implícito ("Sin alimentador asignado") -> se saltea
+    // el nivel de selección, pero la miga de pan debe seguir contando la verdad.
+    expect(wrapper.find('[data-test="btn-dispositivo"]').exists()).toBe(true)
+    const miga = wrapper.find('nav[aria-label="Miga de pan"]')
+    expect(miga.text()).toContain('Composición')
+    expect(miga.text()).toContain('Sin alimentador asignado')
+  })
+
+  it('resalta el área y el alimentador que contienen al dispositivo seleccionado (mobile)', () => {
+    const wrapper = montar('dev-horno-1')
+
+    const botonHorno = wrapper
+      .findAll('[data-test="btn-area"]')
+      .find((b) => b.text().includes('Horno'))
+    const botonComposicion = wrapper
+      .findAll('[data-test="btn-area"]')
+      .find((b) => b.text().includes('Composición'))
+    expect(botonHorno?.classes()).toContain('border-dm-primary')
+    expect(botonComposicion?.classes()).not.toContain('border-dm-primary')
+  })
+
+  it('resalta el alimentador que contiene al nodo agregado seleccionado (mobile)', async () => {
+    const wrapper = montar(null, 'nodo-horno-2')
+    const botonHorno = wrapper
+      .findAll('[data-test="btn-area"]')
+      .find((b) => b.text().includes('Horno'))
+    await botonHorno?.trigger('click')
+
+    const alimentadores = wrapper.findAll('[data-test="btn-alimentador"]')
+    const contenedorHorno2 = alimentadores
+      .find((a) => a.text().includes('Alimentador Horno 2'))
+      ?.element.closest('div')
+    const contenedorHorno1 = alimentadores
+      .find((a) => a.text().includes('Alimentador Horno 1'))
+      ?.element.closest('div')
+    expect(contenedorHorno2?.className).toContain('border-dm-primary')
+    expect(contenedorHorno1?.className).not.toContain('border-dm-primary')
   })
 })
