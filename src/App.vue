@@ -601,7 +601,9 @@ const mostrarCabecera = computed(() => {
       <main id="contenido-principal" class="flex-1 overflow-y-auto">
         <RouterView />
       </main>
-      <footer class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-2">
+      <footer
+        class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-3"
+      >
         <div class="mx-auto max-w-7xl px-4 text-center">
           <p class="text-xs text-dm-text-muted">
             <span class="font-bold text-dm-text-0">DataMaq</span>

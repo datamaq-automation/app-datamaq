@@ -20,10 +20,14 @@ const props = withDefaults(
     lecturas: LecturaConOrigen[]
     rangoHoras?: number
     cargando?: boolean
+    estadoConexion?: 'conectado' | 'conectando' | 'desconectado'
+    obsoleto?: boolean
   }>(),
   {
     rangoHoras: 24,
     cargando: false,
+    estadoConexion: 'conectado',
+    obsoleto: false,
   },
 )
 

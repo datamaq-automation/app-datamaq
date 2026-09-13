@@ -304,7 +304,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
     </div>
 
     <!-- Análisis avanzado: colapsado por defecto (voltímetros, energía, histograma, fasorial) -->
-    <div class="mt-3 sm:mt-4">
+    <div class="mt-3 sm:mt-4 pb-8 sm:pb-2">
       <button
         data-test="btn-toggle-analisis-avanzado"
         type="button"
