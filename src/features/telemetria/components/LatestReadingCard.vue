@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
+import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import {
@@ -59,6 +60,15 @@ const analitica = computed(() => props.instantanea?.analitica ?? null)
 
 const estadoFp = computed(() =>
   clasificarFactorPotencia(props.instantanea?.factor_potencia_total, analitica.value?.estado_fp),
+)
+
+// La Res. ENRE 184/2000 (cargo por bajo FP) sólo alcanza a categorías T2/T3 (> 10 kW); un
+// medidor monofásico (T1-R residencial, D-16) está exento. Hasta que el backend exponga la
+// categoría tarifaria real (D-11: `categoria_tarifaria` / `penalizacion_reactiva_aplica`), se usa
+// esInstalacionMonofasica como señal: nunca se rotula "PENALIZA" en un medidor monofásico, aunque
+// el FP esté por debajo del umbral crítico.
+const penalizaReactiva = computed(
+  () => estadoFp.value === 'critico' && !esInstalacionMonofasica(props.fasesConTi),
 )
 
 /**
@@ -162,11 +172,23 @@ const compensacionTexto = computed(() => {
             :class="{
               'bg-dm-success/15 text-dm-success': estadoFp === 'optimo',
               'bg-dm-warning/15 text-dm-warning': estadoFp === 'advertencia',
-              'bg-dm-danger/15 text-dm-danger': estadoFp === 'critico',
+              'bg-dm-danger/15 text-dm-danger': penalizaReactiva,
+              'bg-dm-fase-r/20 text-[#d97706]': estadoFp === 'critico' && !penalizaReactiva,
             }"
+            :title="
+              estadoFp === 'critico' && !penalizaReactiva
+                ? 'FP bajo: recargo ENRE 184/2000 no aplicable a instalación monofásica residencial (T1-R)'
+                : undefined
+            "
           >
             {{
-              estadoFp === 'optimo' ? 'ÓPTIMO' : estadoFp === 'advertencia' ? 'ALERTA' : 'PENALIZA'
+              estadoFp === 'optimo'
+                ? 'ÓPTIMO'
+                : estadoFp === 'advertencia'
+                  ? 'ALERTA'
+                  : penalizaReactiva
+                    ? 'PENALIZA'
+                    : 'FP BAJO'
             }}
           </span>
         </div>

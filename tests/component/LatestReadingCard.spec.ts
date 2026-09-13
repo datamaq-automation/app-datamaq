@@ -185,6 +185,42 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(badgeQc.exists()).toBe(true)
     expect(badgeQc.text()).toContain('50.00 kVAR')
   })
+
+  it('en medidor monofásico nunca muestra "PENALIZA": la Res. ENRE 184/2000 no alcanza a T1-R (D-11)', () => {
+    const lecturaBajoFp = {
+      ...lecturaInstantanea,
+      factor_potencia_total: 0.8,
+      analitica: analiticaValida,
+    }
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        instantanea: lecturaBajoFp,
+        energia: acumuladoEnergia,
+        fasesConTi: 'R',
+      },
+    })
+    expect(wrapper.text()).not.toContain('PENALIZA')
+    expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('0.80')
+    // El técnico sigue viendo que el FP es bajo, sólo sin la palabra que implica cargo tarifario.
+    expect(wrapper.text()).toContain('FP BAJO')
+  })
+
+  it('conserva "PENALIZA" en trifásico aunque el veredicto del backend sea PENALIZADO (no regresión)', () => {
+    const lecturaConAnalitica = {
+      ...lecturaInstantanea,
+      factor_potencia_total: 0.82,
+      analitica: analiticaValida,
+    }
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        instantanea: lecturaConAnalitica,
+        energia: acumuladoEnergia,
+        fasesConTi: 'R,S,T',
+      },
+    })
+    expect(wrapper.text()).toContain('PENALIZA')
+    expect(wrapper.text()).not.toContain('FP BAJO')
+  })
 })
 
 describe('features/telemetria/components/LatestReadingCard: edad de lectura', () => {
