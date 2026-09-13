@@ -54,7 +54,7 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
     expect(spyHisto).toHaveBeenCalledWith('dev-42')
     expect(spyEnergias).toHaveBeenCalledWith('dev-42', 'day', 30)
     expect(spyFasorial).toHaveBeenCalledWith('dev-42')
-    expect(spyAlertas).toHaveBeenCalledWith('dev-42')
+    expect(spyAlertas).not.toHaveBeenCalled()
   })
 
   it('cargarHistorico propaga forzar=true y es tolerante a rechazos individuales (Promise.allSettled)', async () => {

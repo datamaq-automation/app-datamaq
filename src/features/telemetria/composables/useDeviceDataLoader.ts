@@ -1,6 +1,5 @@
 import { ref } from 'vue'
 
-import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 
@@ -10,7 +9,6 @@ import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 export function useDeviceDataLoader() {
   const dispositivos = useDispositivosStore()
   const telemetria = useTelemetriaStore()
-  const alertas = useAlertasStore()
 
   const idCargadoActualmente = ref<string | null>(null)
 
@@ -26,7 +24,6 @@ export function useDeviceDataLoader() {
       telemetria.cargarInstantaneasHistograma(deviceId),
       telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
       telemetria.cargarDiagnosticoFasorial(deviceId),
-      alertas.cargar(deviceId),
     ])
   }
 
