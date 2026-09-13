@@ -6,6 +6,7 @@ import {
   podarPorVentana,
   obtenerGranularidadMinutos,
   agruparTelemetriaPorBuckets,
+  diagnosticarAgrupacion,
   type LecturaConOrigen,
 } from '@/features/telemetria/dominio/ventanaTelemetria'
 import { lecturaInstantanea } from '../../fixtures'
@@ -206,6 +207,43 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       const agrupados = agruparTelemetriaPorBuckets([unica], 8)
       expect(agrupados).toHaveLength(1)
       expect(agrupados[0]).toEqual(unica)
+    })
+  })
+})
+
+describe('diagnosticarAgrupacion', () => {
+  const base = Date.UTC(2026, 8, 12, 21, 0, 0)
+  const cadaMin = (minutos: number[]): LecturaConOrigen[] =>
+    minutos.map((m) => ({
+      ...lecturaInstantanea,
+      registrado_en: new Date(base + m * 60000).toISOString(),
+    }))
+
+  it('con cadencia uniforme de 10 min en 24 h reparte 2 lecturas por bucket de 30 min', () => {
+    const d = diagnosticarAgrupacion(cadaMin([0, 10, 20, 30, 40, 50, 60]), 24)
+    expect(d.granularidadMin).toBe(30)
+    expect(d.entrada).toBe(7)
+    expect(d.buckets).toBe(3)
+    expect(d.cadenciaMedianaMin).toBe(10)
+    expect(d.huecoMaximoMin).toBe(10)
+  })
+
+  it('detecta ráfagas: 6 lecturas por hora concentradas en 5 min colapsan a 1 bucket por hora', () => {
+    const d = diagnosticarAgrupacion(cadaMin([0, 1, 2, 3, 4, 5, 60, 61, 62, 63, 64, 65]), 24)
+    expect(d.entrada).toBe(12)
+    expect(d.buckets).toBe(2)
+    expect(d.maxPorBucket).toBe(6)
+    expect(d.bucketsConVarias).toBe(2)
+    expect(d.huecoMaximoMin).toBe(55)
+  })
+
+  it('sin lecturas devuelve contadores en cero y cadencias nulas', () => {
+    const d = diagnosticarAgrupacion([], 1)
+    expect(d).toMatchObject({
+      entrada: 0,
+      buckets: 0,
+      cadenciaMedianaMin: null,
+      primeraLectura: null,
     })
   })
 })

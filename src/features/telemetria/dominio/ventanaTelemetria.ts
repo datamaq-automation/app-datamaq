@@ -131,3 +131,58 @@ export function agruparTelemetriaPorBuckets(
 
   return resultado
 }
+
+export interface DiagnosticoAgrupacion {
+  ventanaHoras: number
+  granularidadMin: number
+  entrada: number
+  buckets: number
+  bucketsConVarias: number
+  maxPorBucket: number
+  cadenciaMedianaMin: number | null
+  huecoMaximoMin: number | null
+  primeraLectura: string | null
+  ultimaLectura: string | null
+}
+
+/**
+ * Describe cómo se reparten las lecturas en los buckets de la ventana: sirve para explicar por
+ * qué N lecturas terminan en M puntos en el gráfico (cadencia real, ráfagas, huecos).
+ */
+export function diagnosticarAgrupacion(
+  lecturas: LecturaConOrigen[],
+  ventanaHoras: number,
+): DiagnosticoAgrupacion {
+  const granularidadMin = obtenerGranularidadMinutos(ventanaHoras)
+  const bucketMs = granularidadMin * 60 * 1000
+  const instantes = lecturas
+    .map((l) => new Date(l.registrado_en).getTime())
+    .filter((ts) => !Number.isNaN(ts))
+    .sort((a, b) => a - b)
+  const conteoPorBucket = new Map<number, number>()
+  for (const ts of instantes) {
+    const clave = Math.floor(ts / bucketMs) * bucketMs
+    conteoPorBucket.set(clave, (conteoPorBucket.get(clave) ?? 0) + 1)
+  }
+  const conteos = Array.from(conteoPorBucket.values())
+  const deltasMin = instantes.slice(1).map((ts, i) => (ts - instantes[i]!) / 60000)
+  const ordenados = [...deltasMin].sort((a, b) => a - b)
+  return {
+    ventanaHoras,
+    granularidadMin,
+    entrada: instantes.length,
+    buckets: conteoPorBucket.size,
+    bucketsConVarias: conteos.filter((n) => n > 1).length,
+    maxPorBucket: conteos.length ? Math.max(...conteos) : 0,
+    cadenciaMedianaMin: ordenados.length
+      ? Math.round(ordenados[Math.floor(ordenados.length / 2)]! * 10) / 10
+      : null,
+    huecoMaximoMin: ordenados.length
+      ? Math.round(ordenados[ordenados.length - 1]! * 10) / 10
+      : null,
+    primeraLectura: instantes.length ? new Date(instantes[0]!).toISOString() : null,
+    ultimaLectura: instantes.length
+      ? new Date(instantes[instantes.length - 1]!).toISOString()
+      : null,
+  }
+}

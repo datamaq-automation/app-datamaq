@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
-import { logDebug, logError } from '@/shared/utils/logger'
+import { logDebug, logError, logInfo } from '@/shared/utils/logger'
 
 export const useDispositivosStore = defineStore('dispositivos', {
   state: () => ({
