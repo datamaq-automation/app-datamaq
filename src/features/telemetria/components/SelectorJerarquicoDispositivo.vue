@@ -54,7 +54,7 @@ const areasConDispositivos = computed<AreaConDispositivos[]>(() => {
   if (sinAsignar.length > 0) {
     resultado.push({
       id: SIN_ASIGNAR,
-      nombre: 'Sin área asignada',
+      nombre: 'Sin zona asignada',
       dispositivos: sinAsignar,
       lineasCount: 0,
     })
@@ -176,7 +176,7 @@ function alternarArea(areaId: string): void {
         aria-label="Miga de pan"
       >
         <button type="button" class="touch-manipulation underline" @click="volver">
-          {{ alimentadorEfectivo ? areaActual.nombre : 'Áreas' }}
+          {{ alimentadorEfectivo ? areaActual.nombre : 'Zonas' }}
         </button>
         <span aria-hidden="true">›</span>
         <span class="text-dm-text-0">{{

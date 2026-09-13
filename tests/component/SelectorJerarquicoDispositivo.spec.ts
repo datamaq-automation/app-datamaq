@@ -93,13 +93,13 @@ function montar(seleccionadoId: string | null = null, nodoSeleccionadoId: string
 }
 
 describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
-  it('en mobile arranca listando las áreas, incluyendo "Sin área asignada"', () => {
+  it('en mobile arranca listando las zonas, incluyendo "Sin zona asignada"', () => {
     const wrapper = montar()
     const botones = wrapper.findAll('[data-test="btn-area"]')
     const textos = botones.map((b) => b.text())
     expect(textos.some((t) => t.includes('Composición'))).toBe(true)
     expect(textos.some((t) => t.includes('Horno'))).toBe(true)
-    expect(textos.some((t) => t.includes('Sin área asignada'))).toBe(true)
+    expect(textos.some((t) => t.includes('Sin zona asignada'))).toBe(true)
   })
 
   it('un área con un solo dispositivo y sin alimentador salta directo a la lista de dispositivos', async () => {
