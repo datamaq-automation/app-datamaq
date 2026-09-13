@@ -22,6 +22,14 @@ function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
   return props.fasesConTi.toUpperCase().includes(faseLetra)
 }
 
+// Medidor monofásico (domiciliario): un único conductor con TI instalado (p.ej. fasesConTi='R').
+// En ese caso las filas S, T y N, la columna "Fase" y el consolidado 3Φ no aportan información
+// y se ocultan por completo en lugar de mostrarse con el badge "Sin TI".
+const esMonofasico = computed(() => {
+  const activas = (['R', 'S', 'T'] as const).filter((f) => tieneTiInstalado(f))
+  return activas.length === 1
+})
+
 const filas = computed(() => {
   const r = props.instantanea?.fase_r
   const s = props.instantanea?.fase_s
@@ -89,6 +97,11 @@ const filas = computed(() => {
   ]
 })
 
+// En monofásico solo se conserva la fila de la fase instalada: S, T y N no aportan información.
+const filasVisibles = computed(() =>
+  esMonofasico.value ? filas.value.filter((f) => !f.sinTi && f.nombre !== 'N') : filas.value,
+)
+
 const tensionPromedio = computed(() => {
   const r = props.instantanea?.fase_r?.voltage_V
   const s = props.instantanea?.fase_s?.voltage_V
@@ -118,7 +131,7 @@ const factorPotenciaTotal = computed(() =>
     <table class="w-full min-w-105 text-center text-sm">
       <thead>
         <tr class="text-xs uppercase text-dm-text-muted">
-          <th scope="col" class="px-2 py-1 whitespace-nowrap">Fase</th>
+          <th v-if="!esMonofasico" scope="col" class="px-2 py-1 whitespace-nowrap">Fase</th>
           <th scope="col" class="px-2 py-1 whitespace-nowrap">Tensión</th>
           <th scope="col" class="px-2 py-1 whitespace-nowrap">Amperaje</th>
           <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Activa</th>
@@ -127,8 +140,8 @@ const factorPotenciaTotal = computed(() =>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="fila in filas" :key="fila.nombre" class="border-t border-dm-text-0/10">
-          <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
+        <tr v-for="fila in filasVisibles" :key="fila.nombre" class="border-t border-dm-text-0/10">
+          <td v-if="!esMonofasico" class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
             <div class="flex items-center justify-center">
               <span
                 class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
@@ -186,7 +199,7 @@ const factorPotenciaTotal = computed(() =>
           </td>
         </tr>
       </tbody>
-      <tfoot>
+      <tfoot v-if="!esMonofasico">
         <tr class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
           <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
             <div class="flex items-center justify-center">

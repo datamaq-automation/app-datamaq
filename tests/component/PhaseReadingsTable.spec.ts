@@ -55,8 +55,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('—')
   })
 
-  it('muestra badge "Sin TI" y guiones en magnitudes para fases excluidas por fasesConTi', () => {
-    // Configuración monofásica solo R: S y T deben quedar como Sin TI
+  it('en medidor monofásico (fasesConTi="R") oculta filas S, T, N, el consolidado 3Φ y la columna Fase (D-16)', () => {
     const wrapper = mount(PhaseReadingsTable, {
       props: {
         instantanea: lecturaInstantanea,
@@ -64,22 +63,46 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
       },
     })
 
+    // Fase R activa con TI, sin badge "Sin TI"
+    expect(wrapper.find('[data-test="badge-sinti-R"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('1.20 A')
+
+    // Filas S, T y N ocultas por completo (no solo con guiones)
+    expect(wrapper.find('[data-test="tension-S"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="tension-T"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="tension-N"]').exists()).toBe(false)
+
+    // Consolidado 3Φ oculto
+    expect(wrapper.find('[data-test="badge-fase-total"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="tension-total"]').exists()).toBe(false)
+
+    // Columna "Fase" oculta (encabezado y celdas de badge de conductor)
+    expect(wrapper.text()).not.toContain('Fase')
+    expect(wrapper.find('th').text()).not.toBe('Fase')
+  })
+
+  it('muestra badge "Sin TI" y guiones en magnitudes para fases excluidas por fasesConTi con más de una fase instalada', () => {
+    // Configuración parcial (2 de 3 fases con TI): sigue mostrando la fila con badge "Sin TI"
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R,S',
+      },
+    })
+
     // Fase R activa con TI
     expect(wrapper.find('[data-test="badge-sinti-R"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="corriente-R"]').text()).toBe('1.20 A')
 
-    // Fases S y T marcadas como Sin TI
-    expect(wrapper.find('[data-test="badge-sinti-S"]').exists()).toBe(true)
-    expect(wrapper.get('[data-test="corriente-S"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="potencia-activa-S"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="potencia-reactiva-S"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="factor-potencia-S"]').text()).toBe('—')
-
+    // Fase T marcada como Sin TI, pero visible
     expect(wrapper.find('[data-test="badge-sinti-T"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="corriente-T"]').text()).toBe('—')
     expect(wrapper.get('[data-test="potencia-activa-T"]').text()).toBe('—')
     expect(wrapper.get('[data-test="potencia-reactiva-T"]').text()).toBe('—')
     expect(wrapper.get('[data-test="factor-potencia-T"]').text()).toBe('—')
+
+    // Con más de una fase instalada, se conserva el consolidado 3Φ y la columna Fase
+    expect(wrapper.find('[data-test="badge-fase-total"]').exists()).toBe(true)
   })
 
   it('muestra badge "Sin TI" en fase R cuando la configuración es "S,T"', () => {
