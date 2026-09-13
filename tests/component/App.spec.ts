@@ -215,4 +215,14 @@ describe('App', () => {
     expect(badge.exists()).toBe(true)
     expect(badge.text()).toContain('Vajillas Durax S.A.')
   })
+
+  it('renderiza el enlace de navegacion a /soporte', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
+
+    await botonMenu.trigger('click')
+    const linkSoporte = wrapper.find('[data-test="link-movil-soporte"]')
+    expect(linkSoporte.exists()).toBe(true)
+  })
 })

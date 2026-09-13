@@ -52,6 +52,7 @@ const enlacesNav: EnlaceNav[] = [
   { to: '/maquinas', etiqueta: 'Máquinas', dataTestMovil: 'link-movil-maquinas' },
   { to: '/cargas', etiqueta: 'Cargas', dataTestMovil: 'link-movil-cargas' },
   { to: '/unifilar', etiqueta: 'Unifilar', dataTestMovil: 'link-movil-unifilar' },
+  { to: '/soporte', etiqueta: 'Soporte', dataTestMovil: 'link-movil-soporte' },
 ]
 
 function alternarMenuMovil(): void {

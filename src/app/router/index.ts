@@ -56,6 +56,12 @@ const router = createRouter({
       component: () => import('@/features/auth/views/PerfilView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/soporte',
+      name: 'soporte',
+      component: () => import('@/features/copilot/views/CopilotView.vue'),
+      meta: { requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
