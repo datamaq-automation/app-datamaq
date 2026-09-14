@@ -59,6 +59,10 @@ export const MeResponseSchema = z.preprocess(
     apellido: z.string().nullable().optional(),
     organization_id: z.union([z.number(), z.string()]).nullable().optional(),
     organizacion_nombre: z.string().nullable().optional(),
+    plan_nombre: z.string().nullable().optional(),
+    modo_free: z.boolean().optional(),
+    retention_days: z.number().optional(),
+    notificaciones_habilitadas: z.boolean().optional(),
   }),
 )
 

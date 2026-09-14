@@ -32,6 +32,11 @@ export interface SesionUsuario {
   totpHabilitado?: boolean
   organizationId?: number | string | null
   organizacionNombre?: string | null
+  /** Estado comercial (Fase 5 del plan de billing) — ausente si el backend todavía no lo manda. */
+  planNombre?: string | null
+  modoFree?: boolean
+  retentionDays?: number
+  notificacionesHabilitadas?: boolean
 }
 
 /** Respuesta de `GET /api/auth/me` (D-01). */
@@ -44,6 +49,11 @@ export interface MeResponse {
   apellido?: string | null
   organization_id?: number | string | null
   organizacion_nombre?: string | null
+  /** Estado comercial resuelto en vivo por el backend (no embebido en el JWT). */
+  plan_nombre?: string | null
+  modo_free?: boolean
+  retention_days?: number
+  notificaciones_habilitadas?: boolean
 }
 
 /** Indica si la sesión ya venció. `expiraEnMs: null` representa sesión restaurada sin marca local. */

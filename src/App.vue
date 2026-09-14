@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import PlanEstadoBadge from '@/features/auth/components/PlanEstadoBadge.vue'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useThemeStore } from '@/app/stores/theme'
@@ -362,6 +363,8 @@ const mostrarCabecera = computed(() => {
             </div>
           </div>
         </div>
+
+        <PlanEstadoBadge class="mb-2" />
 
         <!-- Menú desplegable de Cuenta en Sidebar -->
         <div ref="menuCuentaRef" class="relative" @keydown.escape="cerrarMenuCuenta">

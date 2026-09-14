@@ -149,4 +149,47 @@ describe('features/auth/stores/authStore', () => {
     store.setTotpHabilitado(true)
     expect(store.totpHabilitado).toBe(true)
   })
+
+  it('sin sesión, el estado de plan cae a los defaults de free', () => {
+    const store = useAuthStore()
+    expect(store.modoFree).toBe(true)
+    expect(store.planNombre).toBeNull()
+    expect(store.retentionDays).toBe(7)
+    expect(store.notificacionesHabilitadas).toBe(false)
+  })
+
+  it('restaura el estado de plan PRO desde /me', () => {
+    const store = useAuthStore()
+    store.restaurarSesion({
+      usuario: 'contacto@datamaq.com.ar',
+      rol: 'admin',
+      plan_nombre: 'PRO',
+      modo_free: false,
+      retention_days: 365,
+      notificaciones_habilitadas: true,
+    })
+
+    expect(store.modoFree).toBe(false)
+    expect(store.planNombre).toBe('PRO')
+    expect(store.retentionDays).toBe(365)
+    expect(store.notificacionesHabilitadas).toBe(true)
+  })
+
+  it('restaura el estado de plan free cuando /me no manda campos de plan (backend viejo)', () => {
+    const store = useAuthStore()
+    store.restaurarSesion({ usuario: 'op', rol: 'operador' })
+
+    expect(store.modoFree).toBe(true)
+    expect(store.planNombre).toBeNull()
+    expect(store.retentionDays).toBe(7)
+    expect(store.notificacionesHabilitadas).toBe(false)
+  })
+
+  it('un invitado (que no llama a /me) se trata como free', () => {
+    const store = useAuthStore()
+    store.iniciarSesionInvitado(respuesta('jwt-invitado', '2099-01-01T00:00:00Z'))
+
+    expect(store.modoFree).toBe(true)
+    expect(store.notificacionesHabilitadas).toBe(false)
+  })
 })

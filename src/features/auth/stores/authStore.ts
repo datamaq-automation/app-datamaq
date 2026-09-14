@@ -29,6 +29,12 @@ export const useAuthStore = defineStore('auth', {
     totpHabilitado: (state): boolean => Boolean(state.sesion?.totpHabilitado),
     organizationId: (state): number | string | null => state.sesion?.organizationId ?? null,
     organizacionNombre: (state): string | null => state.sesion?.organizacionNombre ?? null,
+    /** Free por defecto: un invitado (que no llama a /me) o una sesión sin dato aún se tratan
+     * como free, nunca como PRO — el enforcement real vive en el backend, esto es solo UX. */
+    modoFree: (state): boolean => state.sesion?.modoFree ?? true,
+    planNombre: (state): string | null => state.sesion?.planNombre ?? null,
+    retentionDays: (state): number => state.sesion?.retentionDays ?? 7,
+    notificacionesHabilitadas: (state): boolean => state.sesion?.notificacionesHabilitadas ?? false,
     contextoOrganizacion: (state): string | null => {
       if (state.sesion?.organizacionNombre) return state.sesion.organizacionNombre
       if (state.sesion?.organizationId !== undefined && state.sesion?.organizationId !== null) {
@@ -81,6 +87,10 @@ export const useAuthStore = defineStore('auth', {
         totpHabilitado: me.totp_enabled ?? false,
         organizationId: me.organization_id ?? null,
         organizacionNombre: me.organizacion_nombre ?? null,
+        planNombre: me.plan_nombre ?? null,
+        modoFree: me.modo_free ?? true,
+        retentionDays: me.retention_days ?? 7,
+        notificacionesHabilitadas: me.notificaciones_habilitadas ?? false,
       }
     },
   },
