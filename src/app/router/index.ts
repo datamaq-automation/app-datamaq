@@ -57,6 +57,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/suscripcion',
+      name: 'suscripcion',
+      component: () => import('@/app/views/SuscripcionPage.vue'),
+      meta: { requiresAuth: true, requiereRol: ['superadmin', 'admin'] },
+    },
+    {
       path: '/soporte',
       name: 'soporte',
       component: () => import('@/features/copilot/views/CopilotView.vue'),
