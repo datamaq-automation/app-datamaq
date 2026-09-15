@@ -427,3 +427,12 @@ tarifaria (esa sigue siendo por equipo).
 
 Backend normalizó la escala de `residual_porcentaje` a 0-100 (antes inconsistente); la mitigación
 temporal que ocultaba el valor en la UI de Cargas fue revertida en v1.9.0.
+
+### 8.5 Declaratividad Topológica GitOps (v4 — Saneamiento YAML ↔ MySQL)
+
+- **Fuente de verdad:** La topología unifilar y layout espacial son declarativos (`data/organizaciones.yml`).
+- **Edición vía HTTP deshabilitada (`405 Method Not Allowed`):**
+  - `PUT /api/v1/plantas/{planta_id}/unifilar` → `405 Method Not Allowed`.
+  - `PUT /api/v1/plantas/{planta_id}/layout` → `405 Method Not Allowed`.
+- **Categoría Tarifaria (E4):** El nodo de tipo `acometida` en `GET /api/v1/plantas/{planta_id}/unifilar` incluye el atributo opcional `categoria_tarifaria` (ej. `"T3-MT"`, `"T2"`, `"T1-R"`), correspondiente al contrato de suministro.
+- **Deprecación de Grupos:** La tabla `device_groups` en MySQL fue removida; las agrupaciones se leen del árbol unifilar y zonas del layout.

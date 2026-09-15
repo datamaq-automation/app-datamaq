@@ -67,11 +67,18 @@ vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
 }))
 
 const cargarJerarquiaMock = vi.fn()
+/** Estado mutable de la jerarquía para verificar el cableado de carga/error (FR-C2, FR-E1/E2). */
+const jerarquiaEstado = vi.hoisted(() => ({
+  cargando: false,
+  error: null as string | null,
+}))
 vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', () => ({
   useJerarquiaDispositivosStore: () => ({
     areas: [],
     nodos: [],
     plantaId: 'planta-1',
+    cargando: jerarquiaEstado.cargando,
+    error: jerarquiaEstado.error,
     nombreNodo: (id: string) => (id === 'nodo-total-planta' ? 'Total Planta' : id),
     cargarJerarquia: cargarJerarquiaMock,
   }),
@@ -121,6 +128,9 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.telemetria.energiasAgregadas = []
     estado.alertas.items = []
     estado.alertas.resolver = resolverMock
+    jerarquiaEstado.cargando = false
+    jerarquiaEstado.error = null
+    cargarJerarquiaMock.mockReset()
     penalizacion.visible = false
     penalizacion.datos = null
     penalizacion.argumentos = []
@@ -451,5 +461,21 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(false)
     expect(seleccionarDispositivoMock).toHaveBeenCalledWith('dev-1')
+  })
+
+  it('cablea el estado y la capacidad del selector jerárquico y reintenta su carga', async () => {
+    jerarquiaEstado.cargando = false
+    jerarquiaEstado.error = 'Sin conexión con la jerarquía'
+    // `BaseCard` no debe quedar stubeado: el slot por defecto es donde vive el selector.
+    const wrapper = shallowMount(DashboardView, { global: { stubs: { BaseCard: false } } })
+    const selector = wrapper.findComponent(SelectorJerarquicoDispositivo)
+
+    // El Dashboard es el host que sí atiende `seleccionar-nodo`: declara la capacidad.
+    expect(selector.props('permiteNodoAgregado')).toBe(true)
+    expect(selector.props('error')).toBe('Sin conexión con la jerarquía')
+    expect(selector.props('cargando')).toBe(false)
+
+    await selector.vm.$emit('reintentar')
+    expect(cargarJerarquiaMock).toHaveBeenCalled()
   })
 })

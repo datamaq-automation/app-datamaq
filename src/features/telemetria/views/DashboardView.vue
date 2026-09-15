@@ -27,6 +27,11 @@ onMounted(() => {
   void jerarquia.cargarJerarquia()
 })
 
+/** Reintento manual del error de jerarquía que la tarjeta de selección muestra inline (H-3). */
+function recargarJerarquia(): void {
+  void jerarquia.cargarJerarquia()
+}
+
 const rangoPotencia = ref(24)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
 
@@ -267,8 +272,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             :nodo-seleccionado-id="nodoSeleccionadoId"
             :areas="jerarquia.areas"
             :nodos="jerarquia.nodos"
+            :cargando="jerarquia.cargando"
+            :error="jerarquia.error"
+            permite-nodo-agregado
             @seleccionar="seleccionarDispositivoDesdeSelector"
             @seleccionar-nodo="seleccionarNodo"
+            @reintentar="recargarJerarquia"
           />
         </BaseCard>
       </div>

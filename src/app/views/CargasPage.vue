@@ -36,18 +36,28 @@ watch(
 function seleccionarDispositivo(id: string): void {
   dispositivos.seleccionar(id)
 }
+
+/** Reintento manual del error de jerarquía que la tarjeta de selección muestra inline (H-3). */
+function recargarJerarquia(): void {
+  void jerarquia.cargarJerarquia()
+}
 </script>
 
 <template>
   <div class="cargas-page flex-1 overflow-y-auto">
     <div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
       <div class="max-w-md">
+        <!-- Sin `permite-nodo-agregado`: esta vista no atiende `seleccionar-nodo`, así que el chip
+             de total agregado no debe renderizarse (H-9). -->
         <SelectorJerarquicoDispositivo
           :dispositivos="dispositivos.catalogo"
           :seleccionado-id="dispositivos.seleccionadoId"
           :areas="jerarquia.areas"
           :nodos="jerarquia.nodos"
+          :cargando="jerarquia.cargando"
+          :error="jerarquia.error"
           @seleccionar="seleccionarDispositivo"
+          @reintentar="recargarJerarquia"
         />
         <details class="mt-3">
           <summary class="cursor-pointer text-xs text-dm-text-muted touch-manipulation">

@@ -5,19 +5,38 @@ import type { Dispositivo } from '@/core/types/dispositivo'
 import type { AreaPlanta } from '@/core/types/plantaAreas'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 
-const props = defineProps<{
-  dispositivos: Dispositivo[]
-  seleccionadoId: string | null
-  areas: AreaPlanta[]
-  nodos: NodoUnifilar[]
-  /** Nodo agregado seleccionado (telemetría por nodo), si el usuario eligió uno en vez de un dispositivo. */
-  nodoSeleccionadoId?: string | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    dispositivos: Dispositivo[]
+    seleccionadoId: string | null
+    areas: AreaPlanta[]
+    nodos: NodoUnifilar[]
+    /** Nodo agregado seleccionado (telemetría por nodo), si el usuario eligió uno en vez de un dispositivo. */
+    nodoSeleccionadoId?: string | null
+    /** La jerarquía (zonas + alimentadores) está resolviéndose. */
+    cargando?: boolean
+    /** Error de carga de la jerarquía; tiene prioridad sobre `cargando`. */
+    error?: string | null
+    /**
+     * El host atiende `seleccionar-nodo`. Sin esta declaración los chips de total agregado no se
+     * renderizan: un control que el host no puede atender no debe existir (H-9 de la auditoría).
+     */
+    permiteNodoAgregado?: boolean
+  }>(),
+  {
+    nodoSeleccionadoId: null,
+    cargando: false,
+    error: null,
+    permiteNodoAgregado: false,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'seleccionar', id: string): void
   /** El usuario eligió ver la telemetría agregada de un nodo (suma de sus dispositivos), no un dispositivo puntual. */
   (e: 'seleccionar-nodo', nodoId: string): void
+  /** El usuario pidió reintentar la carga de la jerarquía tras un error. */
+  (e: 'reintentar'): void
 }>()
 
 const SIN_ASIGNAR = '__sin_asignar__'
@@ -64,6 +83,16 @@ const areasConDispositivos = computed<AreaConDispositivos[]>(() => {
 
 function nombreNodo(nodoId: string): string {
   return props.nodos.find((n) => n.id === nodoId)?.nombre ?? nodoId
+}
+
+/** Pluralización del conteo de equipos: "1 dispositivo" / "N dispositivos". */
+function etiquetaDispositivos(cantidad: number): string {
+  return `${cantidad} ${cantidad === 1 ? 'dispositivo' : 'dispositivos'}`
+}
+
+/** Id estable del subárbol de una zona, para el `aria-controls` del botón que lo expande. */
+function idSubarbolArea(areaId: string): string {
+  return `arbol-area-${areaId}`
 }
 
 function alimentadoresDeArea(area: AreaConDispositivos): AlimentadorConDispositivos[] {
@@ -166,163 +195,235 @@ function alternarArea(areaId: string): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <span class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</span>
+    <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>
 
-    <!-- Drill-down: mobile y tablet -->
-    <div class="flex flex-col gap-2 lg:hidden">
-      <nav
-        v-if="areaActual"
-        class="flex items-center gap-1 text-xs text-dm-text-muted"
-        aria-label="Miga de pan"
+    <!-- Error de carga: tiene prioridad sobre el estado de carga (el error explica por qué no hay datos) -->
+    <div
+      v-if="error"
+      data-test="error-jerarquia"
+      role="alert"
+      class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-3 py-2 text-xs text-dm-danger"
+    >
+      <span class="flex items-center gap-1.5">
+        <span aria-hidden="true">⚠️</span>
+        <span>{{ error }}</span>
+      </span>
+      <button
+        type="button"
+        data-test="btn-reintentar-jerarquia"
+        class="touch-manipulation cursor-pointer rounded-lg border border-dm-danger/40 bg-dm-danger/20 px-2.5 py-1 text-xs font-semibold text-dm-danger transition hover:bg-dm-danger/30 active:scale-95"
+        @click="emit('reintentar')"
       >
-        <button type="button" class="touch-manipulation underline" @click="volver">
-          {{ alimentadorEfectivo ? areaActual.nombre : 'Zonas' }}
-        </button>
-        <span aria-hidden="true">›</span>
-        <span class="text-dm-text-0">{{
-          alimentadorEfectivo ? alimentadorEfectivo.nombre : areaActual.nombre
-        }}</span>
-      </nav>
-
-      <div v-if="nivelActual === 'areas'" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <button
-          v-for="area in areasConDispositivos"
-          :key="area.id"
-          type="button"
-          data-test="btn-area"
-          class="touch-manipulation rounded-xl border px-3 py-3 text-left text-sm transition active:scale-95"
-          :class="
-            areaContieneSeleccion(area)
-              ? 'border-dm-primary bg-dm-primary/10 text-dm-text-0'
-              : 'border-dm-text-0/10 bg-dm-surface-1/40 text-dm-text-0 hover:border-dm-primary/40 hover:bg-dm-surface-1/60'
-          "
-          @click="irAArea(area)"
-        >
-          <span class="block font-semibold">{{ area.nombre }}</span>
-          <span class="block text-xs text-dm-text-muted">
-            {{ area.dispositivos.length }} dispositivo(s)
-          </span>
-        </button>
-      </div>
-
-      <div v-else-if="nivelActual === 'alimentadores'" class="grid grid-cols-2 gap-2">
-        <div
-          v-for="alimentador in alimentadoresDeAreaActual"
-          :key="alimentador.id"
-          class="flex flex-col overflow-hidden rounded-xl border"
-          :class="
-            alimentadorContieneSeleccion(alimentador)
-              ? 'border-dm-primary bg-dm-primary/10'
-              : 'border-dm-text-0/10 bg-dm-surface-1/40'
-          "
-        >
-          <button
-            type="button"
-            data-test="btn-alimentador"
-            class="touch-manipulation px-3 py-3 text-left text-sm text-dm-text-0 transition hover:bg-dm-surface-1/60 active:scale-95"
-            @click="irAAlimentador(alimentador)"
-          >
-            <span class="block font-semibold">{{ alimentador.nombre }}</span>
-            <span class="block text-xs text-dm-text-muted">
-              {{ alimentador.dispositivos.length }} dispositivo(s)
-            </span>
-          </button>
-          <button
-            v-if="alimentador.id !== SIN_ASIGNAR"
-            type="button"
-            data-test="btn-drilldown-nodo-total"
-            title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
-            class="touch-manipulation border-t px-3 py-1.5 text-left text-[11px] font-semibold transition active:scale-95"
-            :class="
-              alimentador.id === nodoSeleccionadoId
-                ? 'border-dm-primary/30 bg-dm-primary/15 text-dm-primary'
-                : 'border-dm-text-0/10 text-dm-text-muted hover:bg-dm-surface-1/60 hover:text-dm-primary'
-            "
-            @click="elegirNodo(alimentador.id)"
-          >
-            Σ Ver total agregado
-          </button>
-        </div>
-      </div>
-
-      <div v-else class="flex flex-col gap-1">
-        <p v-if="dispositivosNivelActual.length === 0" class="text-sm text-dm-text-muted">
-          Sin dispositivos asignados.
-        </p>
-        <button
-          v-for="d in dispositivosNivelActual"
-          :key="d.id"
-          type="button"
-          data-test="btn-dispositivo"
-          class="touch-manipulation rounded-xl border px-3 py-2.5 text-left text-sm transition active:scale-95"
-          :class="
-            d.id === seleccionadoId
-              ? 'border-dm-primary bg-dm-primary/10 text-dm-text-0'
-              : 'border-dm-text-0/10 bg-dm-surface-1/40 text-dm-text-0 hover:border-dm-primary/40'
-          "
-          @click="elegirDispositivo(d)"
-        >
-          {{ d.nombre }}
-        </button>
-      </div>
+        Reintentar
+      </button>
     </div>
 
-    <!-- Árbol: desktop -->
-    <div class="hidden flex-col gap-1 lg:flex">
-      <div v-for="area in areasConDispositivos" :key="area.id">
-        <button
-          type="button"
-          data-test="btn-arbol-area"
-          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-dm-text-0 hover:bg-dm-surface-2"
-          @click="alternarArea(area.id)"
+    <!-- Carga de la jerarquía: la tarjeta ya no se ve vacía mientras se resuelven las zonas -->
+    <div
+      v-else-if="cargando"
+      data-test="cargando-jerarquia"
+      role="status"
+      class="flex flex-col gap-2"
+    >
+      <span class="sr-only">Cargando zonas y alimentadores…</span>
+      <div
+        v-for="fila in 3"
+        :key="fila"
+        aria-hidden="true"
+        class="h-9 animate-pulse rounded-xl bg-dm-surface-1/60"
+      />
+    </div>
+
+    <!-- Sin equipos en el catálogo -->
+    <p
+      v-else-if="dispositivos.length === 0"
+      data-test="sin-dispositivos"
+      class="text-sm text-dm-text-muted"
+    >
+      No hay equipos disponibles para esta planta.
+    </p>
+
+    <template v-else>
+      <!-- Drill-down: mobile y tablet -->
+      <div class="flex flex-col gap-2 lg:hidden">
+        <nav
+          v-if="areaActual"
+          class="flex items-center gap-1 text-xs text-dm-text-muted"
+          aria-label="Miga de pan"
         >
-          <span aria-hidden="true">{{ areasExpandidas.has(area.id) ? '▾' : '▸' }}</span>
-          <span>{{ area.nombre }}</span>
-        </button>
-        <div v-if="areasExpandidas.has(area.id)" class="ml-4 flex flex-col gap-0.5">
-          <div
-            v-for="alimentador in alimentadoresDeArea(area)"
-            :key="alimentador.id"
-            class="flex flex-col gap-0.5"
+          <button type="button" class="touch-manipulation underline" @click="volver">
+            {{ alimentadorEfectivo ? areaActual.nombre : 'Zonas' }}
+          </button>
+          <span aria-hidden="true">›</span>
+          <span class="text-dm-text-0">{{
+            alimentadorEfectivo ? alimentadorEfectivo.nombre : areaActual.nombre
+          }}</span>
+        </nav>
+
+        <div v-if="nivelActual === 'areas'" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            v-for="area in areasConDispositivos"
+            :key="area.id"
+            type="button"
+            data-test="btn-area"
+            class="touch-manipulation rounded-xl border px-3 py-3 text-left text-sm transition active:scale-95"
+            :class="
+              areaContieneSeleccion(area)
+                ? 'border-dm-primary bg-dm-primary/10 text-dm-text-0'
+                : 'border-dm-text-0/10 bg-dm-surface-1/40 text-dm-text-0 hover:border-dm-primary/40 hover:bg-dm-surface-1/60'
+            "
+            :aria-current="areaContieneSeleccion(area) ? 'true' : undefined"
+            @click="irAArea(area)"
           >
-            <div class="flex items-center gap-1.5 px-2 py-1">
-              <span class="truncate text-xs font-medium text-dm-text-muted">{{
-                alimentador.nombre
-              }}</span>
-              <button
-                v-if="alimentador.id !== SIN_ASIGNAR"
-                type="button"
-                data-test="btn-arbol-nodo-total"
-                title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
-                class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition"
-                :class="
-                  alimentador.id === nodoSeleccionadoId
-                    ? 'bg-dm-primary/15 text-dm-primary'
-                    : 'text-dm-text-muted hover:bg-dm-surface-2 hover:text-dm-primary'
-                "
-                @click="elegirNodo(alimentador.id)"
-              >
-                Σ Ver total agregado
-              </button>
-            </div>
+            <span class="flex items-center gap-1 font-semibold">
+              <span v-if="areaContieneSeleccion(area)" aria-hidden="true">✓</span>
+              <span>{{ area.nombre }}</span>
+            </span>
+            <span class="block text-xs text-dm-text-muted">
+              {{ etiquetaDispositivos(area.dispositivos.length) }}
+            </span>
+          </button>
+        </div>
+
+        <div v-else-if="nivelActual === 'alimentadores'" class="grid grid-cols-2 gap-2">
+          <div
+            v-for="alimentador in alimentadoresDeAreaActual"
+            :key="alimentador.id"
+            class="flex flex-col overflow-hidden rounded-xl border"
+            :class="
+              alimentadorContieneSeleccion(alimentador)
+                ? 'border-dm-primary bg-dm-primary/10'
+                : 'border-dm-text-0/10 bg-dm-surface-1/40'
+            "
+          >
             <button
-              v-for="d in alimentador.dispositivos"
-              :key="d.id"
               type="button"
-              data-test="btn-arbol-dispositivo"
-              class="ml-3 truncate rounded-lg px-2 py-1 text-left text-sm"
-              :class="
-                d.id === seleccionadoId
-                  ? 'bg-dm-primary/10 text-dm-text-0'
-                  : 'text-dm-text-muted hover:bg-dm-surface-2 hover:text-dm-text-0'
-              "
-              @click="elegirDispositivo(d)"
+              data-test="btn-alimentador"
+              class="touch-manipulation px-3 py-3 text-left text-sm text-dm-text-0 transition hover:bg-dm-surface-1/60 active:scale-95"
+              :aria-current="alimentadorContieneSeleccion(alimentador) ? 'true' : undefined"
+              @click="irAAlimentador(alimentador)"
             >
-              {{ d.nombre }}
+              <span class="flex items-center gap-1 font-semibold">
+                <span v-if="alimentadorContieneSeleccion(alimentador)" aria-hidden="true">✓</span>
+                <span>{{ alimentador.nombre }}</span>
+              </span>
+              <span class="block text-xs text-dm-text-muted">
+                {{ etiquetaDispositivos(alimentador.dispositivos.length) }}
+              </span>
+            </button>
+            <button
+              v-if="permiteNodoAgregado && alimentador.id !== SIN_ASIGNAR"
+              type="button"
+              data-test="btn-drilldown-nodo-total"
+              title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
+              class="touch-manipulation border-t px-3 py-1.5 text-left text-[11px] font-semibold transition active:scale-95"
+              :class="
+                alimentador.id === nodoSeleccionadoId
+                  ? 'border-dm-primary/40 bg-dm-primary/20 text-dm-text-0'
+                  : 'border-dm-text-0/10 text-dm-text-muted hover:bg-dm-surface-1/60 hover:text-dm-text-0'
+              "
+              :aria-current="alimentador.id === nodoSeleccionadoId ? 'true' : undefined"
+              @click="elegirNodo(alimentador.id)"
+            >
+              Σ Ver total agregado
             </button>
           </div>
         </div>
+
+        <div v-else class="flex flex-col gap-1">
+          <p v-if="dispositivosNivelActual.length === 0" class="text-sm text-dm-text-muted">
+            Sin dispositivos asignados.
+          </p>
+          <button
+            v-for="d in dispositivosNivelActual"
+            :key="d.id"
+            type="button"
+            data-test="btn-dispositivo"
+            class="touch-manipulation rounded-xl border px-3 py-2.5 text-left text-sm transition active:scale-95"
+            :class="
+              d.id === seleccionadoId
+                ? 'border-dm-primary bg-dm-primary/10 text-dm-text-0'
+                : 'border-dm-text-0/10 bg-dm-surface-1/40 text-dm-text-0 hover:border-dm-primary/40'
+            "
+            :aria-current="d.id === seleccionadoId ? 'true' : undefined"
+            @click="elegirDispositivo(d)"
+          >
+            <span class="flex items-center gap-1">
+              <span v-if="d.id === seleccionadoId" aria-hidden="true">✓</span>
+              <span>{{ d.nombre }}</span>
+            </span>
+          </button>
+        </div>
       </div>
-    </div>
+
+      <!-- Árbol: desktop -->
+      <div class="hidden flex-col gap-1 lg:flex">
+        <div v-for="area in areasConDispositivos" :key="area.id">
+          <button
+            type="button"
+            data-test="btn-arbol-area"
+            class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-dm-text-0 hover:bg-dm-surface-2"
+            :aria-expanded="areasExpandidas.has(area.id) ? 'true' : 'false'"
+            :aria-controls="idSubarbolArea(area.id)"
+            @click="alternarArea(area.id)"
+          >
+            <span aria-hidden="true">{{ areasExpandidas.has(area.id) ? '▾' : '▸' }}</span>
+            <span>{{ area.nombre }}</span>
+          </button>
+          <div
+            v-if="areasExpandidas.has(area.id)"
+            :id="idSubarbolArea(area.id)"
+            class="ml-4 flex flex-col gap-0.5"
+          >
+            <div
+              v-for="alimentador in alimentadoresDeArea(area)"
+              :key="alimentador.id"
+              class="flex flex-col gap-0.5"
+            >
+              <div class="flex items-center gap-1.5 px-2 py-1">
+                <span class="truncate text-xs font-medium text-dm-text-muted">{{
+                  alimentador.nombre
+                }}</span>
+                <button
+                  v-if="permiteNodoAgregado && alimentador.id !== SIN_ASIGNAR"
+                  type="button"
+                  data-test="btn-arbol-nodo-total"
+                  title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
+                  class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition"
+                  :class="
+                    alimentador.id === nodoSeleccionadoId
+                      ? 'bg-dm-primary/20 text-dm-text-0'
+                      : 'text-dm-text-muted hover:bg-dm-surface-2 hover:text-dm-text-0'
+                  "
+                  :aria-current="alimentador.id === nodoSeleccionadoId ? 'true' : undefined"
+                  @click="elegirNodo(alimentador.id)"
+                >
+                  Σ Ver total agregado
+                </button>
+              </div>
+              <button
+                v-for="d in alimentador.dispositivos"
+                :key="d.id"
+                type="button"
+                data-test="btn-arbol-dispositivo"
+                class="ml-3 truncate rounded-lg px-2 py-1 text-left text-sm"
+                :class="
+                  d.id === seleccionadoId
+                    ? 'bg-dm-primary/10 text-dm-text-0'
+                    : 'text-dm-text-muted hover:bg-dm-surface-2 hover:text-dm-text-0'
+                "
+                :aria-current="d.id === seleccionadoId ? 'true' : undefined"
+                @click="elegirDispositivo(d)"
+              >
+                <span class="flex items-center gap-1">
+                  <span v-if="d.id === seleccionadoId" aria-hidden="true">✓</span>
+                  <span>{{ d.nombre }}</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
   </div>
 </template>

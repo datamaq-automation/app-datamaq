@@ -5,6 +5,52 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.10.1] - 2026-09-13
+
+> [!NOTE]
+> Fase 2 de la auditoría UI/UX de la tarjeta de selección de equipo del Dashboard
+> (`tmp/auditoria-ux-tarjeta-ubicacion.md`, antes rotulada "Ubicación"). Solo entran los
+> hallazgos sin decisión de producto pendiente; H-1 (encabezado con la identidad del equipo),
+> H-2 (aplanar la jerarquía cuando todo cae en `SIN_ASIGNAR`), H-7, H-8 y H-10 quedan abiertos.
+
+### Corregido
+
+- **Fallo silencioso de la jerarquía de planta (H-3):** `jerarquiaDispositivos` exponía
+  `cargando` y `error` y **ninguna vista los leía**, así que un fallo de
+  `GET /api/v1/planta/areas` dejaba la tarjeta igual que "todavía cargando": sin mensaje y sin
+  reintento. Ahora muestra un skeleton (`role="status"`) mientras carga y un bloque
+  `role="alert"` con botón "Reintentar" cuando falla, con el error por encima de la carga.
+  Cableado en `/` (con `cargarJerarquia()` como reintento) y en `/cargas`.
+- **Control muerto en `/cargas` (H-9):** el componente dibujaba los chips "Σ Ver total agregado"
+  aunque el host no atendiera `seleccionar-nodo` (CargasPage no lo escuchaba ni resaltaba el
+  nodo): el usuario toca y no pasa nada, sin feedback. Nueva prop `permiteNodoAgregado`
+  (`default: false`, fail-safe) que el Dashboard declara y `/cargas` no — el control que el host
+  no puede atender ya no se renderiza.
+- **Contraste insuficiente en tema claro (H-6):** el chip de total agregado activo usaba
+  `text-dm-primary` sobre `bg-dm-primary/15`, que mide **2.96:1** (WCAG AA exige 4.5:1) sobre
+  texto de 10-11 px. Pasa a `text-dm-text-0` sobre `bg-dm-primary/20`, conservando la identidad
+  primaria en bordes y fondos (≥3:1) y sin tocar los tokens del design system.
+- **Estado de selección solo por color (H-4):** los ítems activos (zona, alimentador, equipo y
+  chip de total agregado) ahora exponen `aria-current="true"` y, en los tres primeros, una marca
+  ✓ visible no cromática.
+- **`aria-expanded` faltante (H-5):** el botón de zona del árbol desktop expandía/colapsaba
+  contenido sin publicar su estado; ahora expone `aria-expanded` y `aria-controls` hacia el
+  subárbol (`#arbol-area-{area_id}`), igual que ya hacía "Análisis avanzado" en la misma pantalla.
+- **Encabezado sin semántica:** el rótulo "Qué estás viendo" era un `<span>`; ahora es un `<h2>`,
+  coherente con las tarjetas hermanas del Dashboard y navegable por encabezados.
+- **Estado vacío explícito:** sin equipos en el catálogo la tarjeta quedaba en blanco; ahora
+  muestra "No hay equipos disponibles para esta planta."
+- **Pluralización del conteo:** "1 dispositivo(s)" → "1 dispositivo" / "N dispositivos".
+
+### Documentación
+
+- **`specs/selector-equipo-accesibilidad-y-estados.md`:** spec de la tanda (requisitos
+  FR-A1…FR-V2, matriz de trazabilidad y no-objetivos explícitos).
+- **`tmp/auditoria-ux-tarjeta-ubicacion.md`:** auditoría de origen (hallazgos, evidencia
+  `archivo:línea`, contrastes medidos y los pendientes que requieren decisión de producto).
+
+---
+
 ## [1.10.0] - 2026-09-13
 
 > [!NOTE]
