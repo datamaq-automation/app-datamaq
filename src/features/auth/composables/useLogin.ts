@@ -148,6 +148,7 @@ export function useLogin() {
       logInfo('auth:logout:fallo', metadatosDeError(e))
     }
     auth.cerrarSesion()
+    window.dispatchEvent(new CustomEvent('auth:logout'))
     await router.push('/login')
   }
 

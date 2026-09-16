@@ -25,6 +25,9 @@ export function useDeviceDataLoader() {
       telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
       telemetria.cargarDiagnosticoFasorial(deviceId),
     ])
+    if (telemetria.error?.toLowerCase().includes('dispositivo_no_encontrado')) {
+      dispositivos.deseleccionarSiInvalido(deviceId)
+    }
   }
 
   async function recargarTelemetria(deviceId?: string): Promise<void> {

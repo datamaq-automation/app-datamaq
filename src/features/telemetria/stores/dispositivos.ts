@@ -23,7 +23,8 @@ export const useDispositivosStore = defineStore('dispositivos', {
       this.error = null
       try {
         this.catalogo = await listarDispositivos(plantaId)
-        if (this.seleccionadoId === null && this.catalogo.length > 0) {
+        const seleccionadoValido = this.catalogo.some((d) => d.id === this.seleccionadoId)
+        if (!seleccionadoValido) {
           this.seleccionadoId = this.catalogo[0]?.id ?? null
         }
         logDebug('dispositivos:catalogo_cargado', {
@@ -44,6 +45,12 @@ export const useDispositivosStore = defineStore('dispositivos', {
     seleccionar(id: string): void {
       this.seleccionadoId = id
       logInfo('dispositivos:seleccionado', { id })
+    },
+    deseleccionarSiInvalido(deviceId: string): void {
+      if (this.seleccionadoId === deviceId) {
+        this.seleccionadoId = null
+        logInfo('dispositivos:deseleccionado_invalido', { id: deviceId })
+      }
     },
     async cargarPlantas(organizacionId?: string): Promise<void> {
       this.cargando = true

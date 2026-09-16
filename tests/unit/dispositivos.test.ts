@@ -62,6 +62,39 @@ describe('features/telemetria/stores/dispositivos', () => {
     expect(store.seleccionadoId).toBeNull()
   })
 
+  it('resetea seleccionadoId a null si el nuevo catálogo viene vacío aunque hubiera una selección previa', async () => {
+    listarMock.mockResolvedValue([])
+    const store = useDispositivosStore()
+    store.seleccionar('dev-anterior')
+    await store.cargarCatalogo()
+    expect(store.seleccionadoId).toBeNull()
+  })
+
+  it('actualiza seleccionadoId al primer dispositivo si el previo no existe en el nuevo catálogo', async () => {
+    listarMock.mockResolvedValue([
+      { ...dispositivoValido, id: 'dev-nuevo-1' },
+      { ...dispositivoValido, id: 'dev-nuevo-2' },
+    ])
+    const store = useDispositivosStore()
+    store.seleccionar('dev-viejo-inexistente')
+    await store.cargarCatalogo()
+    expect(store.seleccionadoId).toBe('dev-nuevo-1')
+  })
+
+  it('deselecciona el dispositivo si coincide con el id inválido reportado', () => {
+    const store = useDispositivosStore()
+    store.seleccionar('dev-invalido')
+    store.deseleccionarSiInvalido('dev-invalido')
+    expect(store.seleccionadoId).toBeNull()
+  })
+
+  it('no deselecciona si el id inválido reportado no coincide con el seleccionado', () => {
+    const store = useDispositivosStore()
+    store.seleccionar('dev-valido')
+    store.deseleccionarSiInvalido('otro-dev')
+    expect(store.seleccionadoId).toBe('dev-valido')
+  })
+
   it('captura rechazo no-Error', async () => {
     listarMock.mockRejectedValue('fallo plano')
     const store = useDispositivosStore()

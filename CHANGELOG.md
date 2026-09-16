@@ -5,6 +5,18 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.10.3] - 2026-09-16
+
+### Corregido
+
+- **Aislamiento multitenant de sesión y validación de catálogo:** se corrigió la fuga de medidores
+  entre cuentas al cambiar de usuario o cerrar sesión. Ahora `dispositivosStore.cargarCatalogo()`
+  valida que `seleccionadoId` pertenezca al catálogo del usuario actual (asignando `null` o el primer
+  dispositivo legítimo); `useLogin.ts` emite el evento global `auth:logout` y `main.ts` orquesta el
+  `$reset()` de los stores de telemetría y catálogo. Además, `useDeviceDataLoader.ts` deselecciona
+  de inmediato cualquier medidor reportado como 404 (`"dispositivo_no_encontrado"`), eliminando los
+  bucles de reintento.
+
 ## [1.10.2] - 2026-09-16
 
 ### Corregido

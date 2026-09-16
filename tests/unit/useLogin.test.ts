@@ -140,12 +140,14 @@ describe('features/auth/composables/useLogin', () => {
   it('cierra sesión llamando al backend, limpia y navega a login', async () => {
     logoutMock.mockResolvedValue(undefined)
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
     const { cerrarSesion } = useLogin()
 
     await cerrarSesion()
 
     expect(logoutMock).toHaveBeenCalled()
     expect(useAuthStore().estaAutenticado).toBe(false)
+    expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
     expect(pushMock).toHaveBeenCalledWith('/login')
   })
 

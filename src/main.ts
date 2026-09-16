@@ -3,6 +3,10 @@ import { createApp } from 'vue'
 
 import { router } from '@/app/router'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { useAlertasStore } from '@/features/telemetria/stores/alertas'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
+import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
 import { restaurarSesion } from '@/features/auth/services/restaurarSesion'
 import { logInfo } from '@/shared/utils/logger'
 import App from '@/App.vue'
@@ -17,9 +21,21 @@ async function arrancar(): Promise<void> {
 
   app.use(router)
 
+  function resetearStoresSesion(): void {
+    useDispositivosStore(pinia).$reset()
+    useTelemetriaStore(pinia).$reset()
+    useJerarquiaDispositivosStore(pinia).$reset()
+    useAlertasStore(pinia).$reset()
+  }
+
+  window.addEventListener('auth:logout', () => {
+    resetearStoresSesion()
+  })
+
   window.addEventListener('auth:unauthorized', () => {
     logInfo('auth:unauthorized', { ruta: router.currentRoute.value.name })
     useAuthStore(pinia).cerrarSesion()
+    resetearStoresSesion()
     void router.push('/login')
   })
 
