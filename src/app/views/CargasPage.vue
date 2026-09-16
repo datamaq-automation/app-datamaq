@@ -56,6 +56,7 @@ function recargarJerarquia(): void {
           :nodos="jerarquia.nodos"
           :cargando="jerarquia.cargando"
           :error="jerarquia.error"
+          :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
           @seleccionar="seleccionarDispositivo"
           @reintentar="recargarJerarquia"
         />

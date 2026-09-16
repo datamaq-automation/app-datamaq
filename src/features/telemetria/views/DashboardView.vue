@@ -274,6 +274,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             :nodos="jerarquia.nodos"
             :cargando="jerarquia.cargando"
             :error="jerarquia.error"
+            :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
             permite-nodo-agregado
             @seleccionar="seleccionarDispositivoDesdeSelector"
             @seleccionar-nodo="seleccionarNodo"

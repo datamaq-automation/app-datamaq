@@ -91,6 +91,7 @@ interface OpcionesMontaje {
   cargando?: boolean
   error?: string | null
   dispositivos?: Dispositivo[]
+  sinPlantasConfiguradas?: boolean
 }
 
 /**
@@ -112,6 +113,7 @@ function montar(
       permiteNodoAgregado: opciones.permiteNodoAgregado ?? true,
       cargando: opciones.cargando ?? false,
       error: opciones.error ?? null,
+      sinPlantasConfiguradas: opciones.sinPlantasConfiguradas ?? false,
     },
   })
 }
@@ -406,6 +408,16 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
 
     await wrapper.find('[data-test="btn-reintentar-jerarquia"]').trigger('click')
     expect(wrapper.emitted('reintentar')).toHaveLength(1)
+  })
+
+  it('muestra el estado vacío asistido de sin plantas y oculta alerta y reintento', () => {
+    const wrapper = montar(null, null, { sinPlantasConfiguradas: true })
+    const sinPlantas = wrapper.find('[data-test="sin-plantas-configuradas"]')
+
+    expect(sinPlantas.exists()).toBe(true)
+    expect(sinPlantas.text()).toContain('Tu organización aún no tiene plantas configuradas')
+    expect(wrapper.find('[data-test="error-jerarquia"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="btn-reintentar-jerarquia"]').exists()).toBe(false)
   })
 
   it('muestra un estado vacío explícito cuando no hay equipos', () => {

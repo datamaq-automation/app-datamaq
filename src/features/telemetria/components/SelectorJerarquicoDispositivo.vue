@@ -17,6 +17,8 @@ const props = withDefaults(
     cargando?: boolean
     /** Error de carga de la jerarquía; tiene prioridad sobre `cargando`. */
     error?: string | null
+    /** La organización del usuario aún no tiene ninguna planta configurada en backend. */
+    sinPlantasConfiguradas?: boolean
     /**
      * El host atiende `seleccionar-nodo`. Sin esta declaración los chips de total agregado no se
      * renderizan: un control que el host no puede atender no debe existir (H-9 de la auditoría).
@@ -27,6 +29,7 @@ const props = withDefaults(
     nodoSeleccionadoId: null,
     cargando: false,
     error: null,
+    sinPlantasConfiguradas: false,
     permiteNodoAgregado: false,
   },
 )
@@ -197,9 +200,25 @@ function alternarArea(areaId: string): void {
   <div class="flex flex-col gap-3">
     <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>
 
+    <!-- Estado vacío asistido: la organización aún no tiene plantas dadas de alta -->
+    <div
+      v-if="sinPlantasConfiguradas"
+      data-test="sin-plantas-configuradas"
+      class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dm-border bg-dm-surface-1/40 px-4 py-6 text-center"
+    >
+      <span class="text-2xl" aria-hidden="true">🏭</span>
+      <p class="text-xs font-semibold text-dm-text-0">
+        Tu organización aún no tiene plantas configuradas
+      </p>
+      <p class="max-w-xs text-xs text-dm-text-muted">
+        Aún no se ha dado de alta ninguna planta de telemetría para tu cuenta. Comunicate con el
+        administrador de DataMaq para vincular tus medidores y comenzar el monitoreo.
+      </p>
+    </div>
+
     <!-- Error de carga: tiene prioridad sobre el estado de carga (el error explica por qué no hay datos) -->
     <div
-      v-if="error"
+      v-else-if="error"
       data-test="error-jerarquia"
       role="alert"
       class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-3 py-2 text-xs text-dm-danger"

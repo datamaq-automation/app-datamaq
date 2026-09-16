@@ -5,6 +5,19 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.10.2] - 2026-09-16
+
+### Corregido
+
+- **Empty State asistido ante ausencia de plantas (404):** cuando el backend devuelve HTTP 404
+  (`"No se encontraron plantas configuradas."`) en `GET /api/v1/planta/areas` y
+  `GET /api/v1/planta/unifilar` debido a que el tenant u organización aún no posee plantas
+  registradas en base de datos, el frontend ya no trata la respuesta como un fallo no controlado
+  con banner de alerta roja y botón "Reintentar" en bucle (violación de Nielsen #9). Ahora el store
+  `jerarquiaDispositivos` activa `sinPlantasConfiguradas = true` y el componente
+  `SelectorJerarquicoDispositivo.vue` renderiza un Empty State asistido y neutral con icono industrial
+  🏭 orientando al usuario para contactar al administrador.
+
 ## [1.10.1] - 2026-09-13
 
 > [!NOTE]

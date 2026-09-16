@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ApiError } from '@/core/http/client'
 import { obtenerAreasPlanta, obtenerNodosUnifilar } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
@@ -70,7 +71,7 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
     expect(store.nombreNodo('nodo-inexistente')).toBe('nodo-inexistente')
   })
 
-  it('setea error si falla la carga', async () => {
+  it('setea error si falla la carga por falla de red y sinPlantasConfiguradas es false', async () => {
     obtenerAreasMock.mockRejectedValue(new Error('Fallo de red'))
     obtenerNodosMock.mockResolvedValue({ planta_id: 'p', nombre_planta: 'P', nodos: [] })
 
@@ -78,6 +79,29 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
     await store.cargarJerarquia()
 
     expect(store.error).toBe('Fallo de red')
+    expect(store.sinPlantasConfiguradas).toBe(false)
+  })
+
+  it('marca sinPlantasConfiguradas en true y error en null cuando la API responde 404', async () => {
+    obtenerAreasMock.mockRejectedValue(new ApiError('Not Found', 404))
+    obtenerNodosMock.mockResolvedValue({ planta_id: 'p', nombre_planta: 'P', nodos: [] })
+
+    const store = useJerarquiaDispositivosStore()
+    await store.cargarJerarquia()
+
+    expect(store.sinPlantasConfiguradas).toBe(true)
+    expect(store.error).toBeNull()
+  })
+
+  it('marca sinPlantasConfiguradas en true cuando el error contiene "No se encontraron plantas"', async () => {
+    obtenerAreasMock.mockRejectedValue(new Error('No se encontraron plantas configuradas.'))
+    obtenerNodosMock.mockResolvedValue({ planta_id: 'p', nombre_planta: 'P', nodos: [] })
+
+    const store = useJerarquiaDispositivosStore()
+    await store.cargarJerarquia()
+
+    expect(store.sinPlantasConfiguradas).toBe(true)
+    expect(store.error).toBeNull()
   })
 
   it('dispositivosPorArea y dispositivosPorNodo filtran el catálogo real de dispositivos', () => {

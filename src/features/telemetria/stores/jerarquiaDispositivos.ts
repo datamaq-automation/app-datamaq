@@ -1,11 +1,12 @@
 import { defineStore } from 'pinia'
 
+import { ApiError } from '@/core/http/client'
 import { obtenerAreasPlanta, obtenerNodosUnifilar } from '@/core/services/telemetry'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { AreaPlanta } from '@/core/types/plantaAreas'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { logError } from '@/shared/utils/logger'
+import { logError, logWarn } from '@/shared/utils/logger'
 
 export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos', {
   state: () => ({
@@ -15,6 +16,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
     plantaId: null as string | null,
     cargando: false,
     error: null as string | null,
+    sinPlantasConfiguradas: false,
   }),
   getters: {
     /** Dispositivos de un área (o sin asignar, si `areaId` es `null`/`undefined`). */
@@ -45,6 +47,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
     async cargarJerarquia(plantaId?: string): Promise<void> {
       this.cargando = true
       this.error = null
+      this.sinPlantasConfiguradas = false
       try {
         const [areasResp, unifilarResp] = await Promise.all([
           obtenerAreasPlanta(plantaId),
@@ -54,8 +57,18 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
         this.nodos = unifilarResp.nodos
         this.plantaId = unifilarResp.planta_id
       } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Error al cargar la jerarquía de planta'
-        logError('jerarquia_dispositivos:error_cargar', { error: this.error })
+        const mensaje = e instanceof Error ? e.message : 'Error al cargar la jerarquía de planta'
+        const es404 = e instanceof ApiError && e.status === 404
+        const esSinPlantas = es404 || mensaje.toLowerCase().includes('no se encontraron plantas')
+
+        if (esSinPlantas) {
+          this.sinPlantasConfiguradas = true
+          this.error = null
+          logWarn('jerarquia_dispositivos:sin_plantas', { detalle: mensaje })
+        } else {
+          this.error = mensaje
+          logError('jerarquia_dispositivos:error_cargar', { error: this.error })
+        }
       } finally {
         this.cargando = false
       }
