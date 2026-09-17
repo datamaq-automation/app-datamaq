@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
+import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/components/PhaseReadingsTable', () => {
@@ -237,5 +238,40 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(banner.text()).toContain('DEGRADADO')
     expect(banner.text()).toContain('177 kW')
     expect(banner.text()).toContain('Reubicar sensor toroidal')
+  })
+
+  it('muestra ángulo de desfasaje phi junto al factor de potencia cuando está presente', () => {
+    const instConPhi = {
+      ...lecturaInstantanea,
+      phi_total_grados: -15.4,
+      fase_r: {
+        ...lecturaInstantanea.fase_r,
+        power_factor: 0.37,
+        phi_grados: -68.3,
+      },
+      fase_s: {
+        ...lecturaInstantanea.fase_s,
+        power_factor: 0.5,
+        phi_grados: 59.9,
+      },
+    }
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: instConPhi as unknown as LecturaInstantanea,
+        fasesConTi: 'R,S,T',
+      },
+    })
+
+    const phiR = wrapper.find('[data-test="phi-R"]')
+    expect(phiR.exists()).toBe(true)
+    expect(phiR.text()).toBe('(-68.3°)')
+
+    const phiS = wrapper.find('[data-test="phi-S"]')
+    expect(phiS.exists()).toBe(true)
+    expect(phiS.text()).toBe('(+59.9°)')
+
+    const phiTotal = wrapper.find('[data-test="phi-total"]')
+    expect(phiTotal.exists()).toBe(true)
+    expect(phiTotal.text()).toBe('(-15.4°)')
   })
 })

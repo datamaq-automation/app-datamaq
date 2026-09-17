@@ -52,6 +52,8 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(r?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiR ? '—' : formatearFactorPotencia(r?.power_factor ?? null),
+      phiGrados:
+        !tieneTiR || r?.phi_grados === null || r?.phi_grados === undefined ? null : r.phi_grados,
       esStandby: tieneTiR && esCargaStandby(r?.voltage_V, r?.current_A),
       sinTi: !tieneTiR,
       duplicadoConFase: r?.duplicado_con_fase ?? null,
@@ -67,6 +69,8 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(s?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiS ? '—' : formatearFactorPotencia(s?.power_factor ?? null),
+      phiGrados:
+        !tieneTiS || s?.phi_grados === null || s?.phi_grados === undefined ? null : s.phi_grados,
       esStandby: tieneTiS && esCargaStandby(s?.voltage_V, s?.current_A),
       sinTi: !tieneTiS,
       duplicadoConFase: s?.duplicado_con_fase ?? null,
@@ -82,6 +86,8 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(t?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiT ? '—' : formatearFactorPotencia(t?.power_factor ?? null),
+      phiGrados:
+        !tieneTiT || t?.phi_grados === null || t?.phi_grados === undefined ? null : t.phi_grados,
       esStandby: tieneTiT && esCargaStandby(t?.voltage_V, t?.current_A),
       sinTi: !tieneTiT,
       duplicadoConFase: t?.duplicado_con_fase ?? null,
@@ -95,6 +101,7 @@ const filas = computed(() => {
       potenciaActiva: '—',
       potenciaReactiva: '—',
       factorPotencia: '—',
+      phiGrados: null,
       esStandby: false,
       sinTi: false,
     },
@@ -128,6 +135,8 @@ const potenciaReactivaTotal = computed(() =>
 const factorPotenciaTotal = computed(() =>
   formatearFactorPotencia(props.instantanea?.factor_potencia_total ?? null),
 )
+
+const phiTotalGrados = computed(() => props.instantanea?.phi_total_grados ?? null)
 </script>
 
 <template>
@@ -246,7 +255,17 @@ const factorPotenciaTotal = computed(() =>
               :data-test="`factor-potencia-${fila.nombre}`"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
             >
-              {{ fila.factorPotencia }}
+              <div class="flex items-center justify-center gap-1">
+                <span>{{ fila.factorPotencia }}</span>
+                <span
+                  v-if="fila.phiGrados !== null"
+                  :data-test="`phi-${fila.nombre}`"
+                  class="text-[11px] font-normal text-dm-text-muted"
+                  :title="`Ángulo de desfasaje tensión-corriente (ϕ): ${fila.phiGrados > 0 ? '+' : ''}${fila.phiGrados}°`"
+                >
+                  ({{ fila.phiGrados > 0 ? '+' : '' }}{{ fila.phiGrados }}°)
+                </span>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -291,7 +310,17 @@ const factorPotenciaTotal = computed(() =>
               data-test="factor-potencia-total"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
             >
-              {{ factorPotenciaTotal }}
+              <div class="flex items-center justify-center gap-1">
+                <span>{{ factorPotenciaTotal }}</span>
+                <span
+                  v-if="phiTotalGrados !== null"
+                  data-test="phi-total"
+                  class="text-[11px] font-normal text-dm-text-muted"
+                  :title="`Ángulo de desfasaje total (ϕ): ${phiTotalGrados > 0 ? '+' : ''}${phiTotalGrados}°`"
+                >
+                  ({{ phiTotalGrados > 0 ? '+' : '' }}{{ phiTotalGrados }}°)
+                </span>
+              </div>
             </td>
           </tr>
         </tfoot>

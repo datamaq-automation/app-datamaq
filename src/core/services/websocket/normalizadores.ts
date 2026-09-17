@@ -28,15 +28,34 @@ const CLAVES_ACTIVA = ['net_active_power_W', 'active_power', 'p', 'P']
 const CLAVES_REACTIVA = ['net_reactive_power_VAR', 'reactive_power', 'q', 'Q']
 const CLAVES_APARENTE = ['net_apparent_power_VA', 'apparent_power', 's', 'S']
 const CLAVES_FACTOR = ['power_factor', 'pf', 'fp']
+const CLAVES_PHI = ['phi_grados', 'phi', 'phase_angle']
+
+function calcularPhiGrados(
+  p: number | null,
+  q: number | null,
+  phiExistente: number | null,
+): number | null {
+  if (phiExistente !== null && !Number.isNaN(phiExistente)) {
+    return phiExistente
+  }
+  if (p !== null && q !== null && (p !== 0 || q !== 0)) {
+    return Math.round(((Math.atan2(q, p) * 180) / Math.PI) * 10) / 10
+  }
+  return null
+}
 
 function normalizarFase(obj: Record<string, unknown>): MedicionFase {
+  const p = aNumero(obtener(obj, CLAVES_ACTIVA))
+  const q = aNumero(obtener(obj, CLAVES_REACTIVA))
+  const phi = aNumero(obtener(obj, CLAVES_PHI))
   return {
     voltage_V: aNumero(obtener(obj, CLAVES_TENSION)),
     current_A: aNumero(obtener(obj, CLAVES_CORRIENTE)),
-    net_active_power_W: aNumero(obtener(obj, CLAVES_ACTIVA)),
-    net_reactive_power_VAR: aNumero(obtener(obj, CLAVES_REACTIVA)),
+    net_active_power_W: p,
+    net_reactive_power_VAR: q,
     net_apparent_power_VA: aNumero(obtener(obj, CLAVES_APARENTE)),
     power_factor: aNumero(obtener(obj, CLAVES_FACTOR)),
+    phi_grados: calcularPhiGrados(p, q, phi),
   }
 }
 
@@ -54,6 +73,7 @@ function faseVacia(): MedicionFase {
     net_reactive_power_VAR: null,
     net_apparent_power_VA: null,
     power_factor: null,
+    phi_grados: null,
   }
 }
 
@@ -151,6 +171,7 @@ export function normalizarLecturaInstantanea(
     fpTot = pTot / sTot
   }
 
+  const phiTot = aNumero(obtener(total, ['phi_total_grados', 'phi_tot', 'total_phase_angle']))
   const iNeutro = aNumero(
     obtener(data, ['corriente_neutro_estimada_A', 'i_n', 'in_est', 'neutral_current_A']),
   )
@@ -169,6 +190,7 @@ export function normalizarLecturaInstantanea(
     potencia_reactiva_total_VAR: qTot,
     potencia_aparente_total_VA: sTot,
     factor_potencia_total: fpTot,
+    phi_total_grados: calcularPhiGrados(pTot, qTot, phiTot),
     desbalance_tension_porcentaje: desbalanceV,
     corriente_neutro_estimada_A: iNeutro,
   }
