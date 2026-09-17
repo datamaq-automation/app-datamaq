@@ -59,6 +59,7 @@ export const MedicionFaseSchema = z.object({
   net_apparent_power_VA: numeroNullable,
   power_factor: numeroNullable,
   phi_grados: numeroNullable.optional(),
+  angulo_correccion: numeroNullable.optional(),
   thd_v_pct: numeroNullable.optional(),
   thd_i_pct: numeroNullable.optional(),
   estado_ti: z.string().optional(),

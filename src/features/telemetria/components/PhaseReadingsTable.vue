@@ -54,6 +54,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiR ? '—' : formatearFactorPotencia(r?.power_factor ?? null),
       phiGrados:
         !tieneTiR || r?.phi_grados === null || r?.phi_grados === undefined ? null : r.phi_grados,
+      anguloCorreccion: r?.angulo_correccion ?? null,
       esStandby: tieneTiR && esCargaStandby(r?.voltage_V, r?.current_A),
       sinTi: !tieneTiR,
       duplicadoConFase: r?.duplicado_con_fase ?? null,
@@ -71,6 +72,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiS ? '—' : formatearFactorPotencia(s?.power_factor ?? null),
       phiGrados:
         !tieneTiS || s?.phi_grados === null || s?.phi_grados === undefined ? null : s.phi_grados,
+      anguloCorreccion: s?.angulo_correccion ?? null,
       esStandby: tieneTiS && esCargaStandby(s?.voltage_V, s?.current_A),
       sinTi: !tieneTiS,
       duplicadoConFase: s?.duplicado_con_fase ?? null,
@@ -88,6 +90,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiT ? '—' : formatearFactorPotencia(t?.power_factor ?? null),
       phiGrados:
         !tieneTiT || t?.phi_grados === null || t?.phi_grados === undefined ? null : t.phi_grados,
+      anguloCorreccion: t?.angulo_correccion ?? null,
       esStandby: tieneTiT && esCargaStandby(t?.voltage_V, t?.current_A),
       sinTi: !tieneTiT,
       duplicadoConFase: t?.duplicado_con_fase ?? null,
@@ -102,6 +105,7 @@ const filas = computed(() => {
       potenciaReactiva: '—',
       factorPotencia: '—',
       phiGrados: null,
+      anguloCorreccion: null,
       esStandby: false,
       sinTi: false,
     },
@@ -264,6 +268,14 @@ const phiTotalGrados = computed(() => props.instantanea?.phi_total_grados ?? nul
                   :title="`Ángulo de desfasaje tensión-corriente (ϕ): ${fila.phiGrados > 0 ? '+' : ''}${fila.phiGrados}°`"
                 >
                   ({{ fila.phiGrados > 0 ? '+' : '' }}{{ fila.phiGrados }}°)
+                </span>
+                <span
+                  v-if="fila.anguloCorreccion !== null && fila.anguloCorreccion !== undefined"
+                  :data-test="`badge-calibracion-sw-${fila.nombre}`"
+                  class="ml-0.5 inline-flex items-center rounded border border-cyan-500/40 bg-cyan-500/15 px-1 py-0.5 text-[9px] font-semibold text-cyan-300"
+                  :title="`Fase calibrada por software: ajuste fasorial de ${fila.anguloCorreccion > 0 ? '+' : ''}${fila.anguloCorreccion}°`"
+                >
+                  SW {{ fila.anguloCorreccion > 0 ? '+' : '' }}{{ fila.anguloCorreccion }}°
                 </span>
               </div>
             </td>

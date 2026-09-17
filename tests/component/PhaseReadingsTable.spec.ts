@@ -274,4 +274,35 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(phiTotal.exists()).toBe(true)
     expect(phiTotal.text()).toBe('(-15.4°)')
   })
+
+  it('muestra badge de calibracion angular por software cuando angulo_correccion esta presente', () => {
+    const instConAnguloCorreccion = {
+      ...lecturaInstantanea,
+      fase_r: {
+        ...lecturaInstantanea.fase_r,
+        angulo_correccion: -60,
+      },
+      fase_s: {
+        ...lecturaInstantanea.fase_s,
+        angulo_correccion: 60,
+      },
+    }
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: instConAnguloCorreccion as unknown as LecturaInstantanea,
+        fasesConTi: 'R,S,T',
+      },
+    })
+
+    const badgeR = wrapper.find('[data-test="badge-calibracion-sw-R"]')
+    expect(badgeR.exists()).toBe(true)
+    expect(badgeR.text()).toBe('SW -60°')
+
+    const badgeS = wrapper.find('[data-test="badge-calibracion-sw-S"]')
+    expect(badgeS.exists()).toBe(true)
+    expect(badgeS.text()).toBe('SW 60°')
+
+    const badgeT = wrapper.find('[data-test="badge-calibracion-sw-T"]')
+    expect(badgeT.exists()).toBe(false)
+  })
 })
