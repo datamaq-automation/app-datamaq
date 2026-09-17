@@ -36,6 +36,19 @@ export const AnaliticaCalidadEnergiaSchema = z.object({
   estado_tension: EstadoTensionSchema,
 })
 
+export const EstadoMetrologicoLecturaSchema = z
+  .enum(['CONFIABLE', 'DEGRADADO', 'NO_CONFIABLE'])
+  .catch('CONFIABLE')
+
+export const DiagnosticoInstalacionSchema = z.object({
+  estado_metrologico: EstadoMetrologicoLecturaSchema,
+  fases_validas: z.array(z.string()).default(['R', 'S', 'T']),
+  fases_comprometidas: z.array(z.string()).default([]),
+  anomalias_detectadas: z.array(z.string()).default([]),
+  potencia_estimada_simetrica_w: numeroNullable.optional(),
+  accion_correctiva_sugerida: z.string().nullable().optional(),
+})
+
 export const MedicionFaseSchema = z.object({
   voltage_V: numeroNullable,
   current_A: numeroNullable,
@@ -45,6 +58,9 @@ export const MedicionFaseSchema = z.object({
   power_factor: numeroNullable,
   thd_v_pct: numeroNullable.optional(),
   thd_i_pct: numeroNullable.optional(),
+  estado_ti: z.string().optional(),
+  duplicado_con_fase: z.string().nullable().optional(),
+  validez_metrologica: z.boolean().optional(),
 })
 
 export const LecturaInstantaneaSchema = z.object({
@@ -65,6 +81,7 @@ export const LecturaInstantaneaSchema = z.object({
   thd_v_promedio_pct: numeroNullable.optional(),
   thd_i_total_pct: numeroNullable.optional(),
   analitica: AnaliticaCalidadEnergiaSchema.nullable().optional(),
+  diagnostico_instalacion: DiagnosticoInstalacionSchema.nullable().optional(),
 })
 
 export const AcumuladoEnergiaSchema = z.object({
