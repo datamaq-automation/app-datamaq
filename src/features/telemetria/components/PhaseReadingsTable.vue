@@ -31,7 +31,7 @@ function obtenerTipoReactiva(
 ): 'Ind.' | 'Cap.' | null {
   if (phiGrados !== null && phiGrados !== undefined && !Number.isNaN(phiGrados)) {
     if (Math.abs(phiGrados) < 0.1) return null
-    return phiGrados > 0 ? 'Ind.' : 'Cap.'
+    return phiGrados < 0 ? 'Ind.' : 'Cap.'
   }
   if (qVar !== null && qVar !== undefined && !Number.isNaN(qVar)) {
     if (Math.abs(qVar) < 10) return null

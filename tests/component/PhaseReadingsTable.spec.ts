@@ -264,27 +264,27 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
 
     const phiR = wrapper.find('[data-test="phi-R"]')
     expect(phiR.exists()).toBe(true)
-    expect(phiR.text()).toBe('(-68.3° Cap.)')
+    expect(phiR.text()).toBe('(-68.3° Ind.)')
 
     const tipoR = wrapper.find('[data-test="tipo-reactiva-R"]')
     expect(tipoR.exists()).toBe(true)
-    expect(tipoR.text()).toBe('Cap.')
+    expect(tipoR.text()).toBe('Ind.')
 
     const phiS = wrapper.find('[data-test="phi-S"]')
     expect(phiS.exists()).toBe(true)
-    expect(phiS.text()).toBe('(+59.9° Ind.)')
+    expect(phiS.text()).toBe('(+59.9° Cap.)')
 
     const tipoS = wrapper.find('[data-test="tipo-reactiva-S"]')
     expect(tipoS.exists()).toBe(true)
-    expect(tipoS.text()).toBe('Ind.')
+    expect(tipoS.text()).toBe('Cap.')
 
     const phiTotal = wrapper.find('[data-test="phi-total"]')
     expect(phiTotal.exists()).toBe(true)
-    expect(phiTotal.text()).toBe('(-15.4° Cap.)')
+    expect(phiTotal.text()).toBe('(-15.4° Ind.)')
 
     const tipoTot = wrapper.find('[data-test="tipo-reactiva-total"]')
     expect(tipoTot.exists()).toBe(true)
-    expect(tipoTot.text()).toBe('Cap.')
+    expect(tipoTot.text()).toBe('Ind.')
   })
 
   it('muestra badge de calibracion angular por software cuando angulo_correccion esta presente', () => {
@@ -331,7 +331,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
       fase_r: {
         ...lecturaInstantanea.fase_r,
         power_factor: 0.85,
-        phi_grados: 25.7,
+        phi_grados: -25.7,
       },
     }
 
@@ -353,7 +353,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(textoCopiado).toContain('Fase')
     expect(textoCopiado).toContain('Tensión')
     expect(textoCopiado).toContain('Pot. Activa')
-    expect(textoCopiado).toContain('0.85 (+25.7° Ind.)')
+    expect(textoCopiado).toContain('0.85 (-25.7° Ind.)')
     // Verifica que las columnas estén formateadas con barras delimitadoras alineadas
     const lineas = textoCopiado.split('\n')
     expect(lineas.length).toBeGreaterThan(4)
