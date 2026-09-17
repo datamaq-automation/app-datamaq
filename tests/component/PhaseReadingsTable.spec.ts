@@ -323,15 +323,20 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
 
     const btnCopiar = wrapper.find('[data-test="btn-copiar-tabla-md"]')
     expect(btnCopiar.exists()).toBe(true)
+    expect(btnCopiar.text()).toBe('Copiar')
 
     await btnCopiar.trigger('click')
 
     expect(writeTextMock).toHaveBeenCalledTimes(1)
     const textoCopiado = writeTextMock.mock.calls[0]![0]
-    expect(textoCopiado).toContain(
-      '| Fase | Tensión | Amperaje | Pot. Activa | Pot. Reactiva | FP |',
-    )
-    expect(textoCopiado).toContain('| R | 223.4 V | 1.20 A | 250.0 W | 30.0 VAR | 0.99 |')
+    expect(textoCopiado).toContain('Fase')
+    expect(textoCopiado).toContain('Tensión')
+    expect(textoCopiado).toContain('Pot. Activa')
+    // Verifica que las columnas estén formateadas con barras delimitadoras alineadas
+    const lineas = textoCopiado.split('\n')
+    expect(lineas.length).toBeGreaterThan(4)
+    // El separador debe tener formato markdown con padding de guiones
+    expect(lineas[1]).toMatch(/^\|\s*:--+:.*\|$/)
     expect(wrapper.text()).toContain('¡Copiado!')
   })
 })

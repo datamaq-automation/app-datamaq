@@ -145,14 +145,11 @@ const phiTotalGrados = computed(() => props.instantanea?.phi_total_grados ?? nul
 const copiado = ref(false)
 
 function generarMarkdownTabla(): string {
-  const lineas: string[] = []
-  if (esMonofasico.value) {
-    lineas.push('| Tensión | Amperaje | Pot. Activa | Pot. Reactiva | FP |')
-    lineas.push('| :---: | :---: | :---: | :---: | :---: |')
-  } else {
-    lineas.push('| Fase | Tensión | Amperaje | Pot. Activa | Pot. Reactiva | FP |')
-    lineas.push('| :---: | :---: | :---: | :---: | :---: | :---: |')
-  }
+  const encabezado: string[] = esMonofasico.value
+    ? ['Tensión', 'Amperaje', 'Pot. Activa', 'Pot. Reactiva', 'FP']
+    : ['Fase', 'Tensión', 'Amperaje', 'Pot. Activa', 'Pot. Reactiva', 'FP']
+
+  const filas: string[][] = []
 
   for (const fila of filasVisibles.value) {
     let fpTexto = fila.factorPotencia
@@ -166,13 +163,22 @@ function generarMarkdownTabla(): string {
     }
 
     if (esMonofasico.value) {
-      lineas.push(
-        `| ${fila.tension} | ${fila.corriente} | ${fila.potenciaActiva} | ${fila.potenciaReactiva} | ${fpTexto} |`,
-      )
+      filas.push([
+        fila.tension,
+        fila.corriente,
+        fila.potenciaActiva,
+        fila.potenciaReactiva,
+        fpTexto,
+      ])
     } else {
-      lineas.push(
-        `| ${fila.nombre} | ${fila.tension} | ${fila.corriente} | ${fila.potenciaActiva} | ${fila.potenciaReactiva} | ${fpTexto} |`,
-      )
+      filas.push([
+        fila.nombre,
+        fila.tension,
+        fila.corriente,
+        fila.potenciaActiva,
+        fila.potenciaReactiva,
+        fpTexto,
+      ])
     }
   }
 
@@ -183,10 +189,33 @@ function generarMarkdownTabla(): string {
       fpTotalTexto += ` (${signo}${phiTotalGrados.value}°)`
     }
     const tensionTot = formatearTension(tensionPromedio.value)
-    lineas.push(
-      `| 3Φ | ${tensionTot} | — | ${potenciaActivaTotal.value} | ${potenciaReactivaTotal.value} | ${fpTotalTexto} |`,
-    )
+    filas.push([
+      '3Φ',
+      tensionTot,
+      '—',
+      potenciaActivaTotal.value,
+      potenciaReactivaTotal.value,
+      fpTotalTexto,
+    ])
   }
+
+  const todasLasFilas = [encabezado, ...filas]
+  const numCols = encabezado.length
+  const anchos = Array.from({ length: numCols }, (_, colIdx) =>
+    Math.max(...todasLasFilas.map((f) => f[colIdx]?.length ?? 0), 3),
+  )
+
+  const formatearFila = (celdas: string[]) =>
+    `| ${celdas.map((c, i) => c.padEnd(anchos[i] ?? 0)).join(' | ')} |`
+
+  const filaSeparador = `| ${anchos
+    .map((w) => {
+      if (w <= 2) return ':--:'
+      return `:${'-'.repeat(w - 2)}:`
+    })
+    .join(' | ')} |`
+
+  const lineas = [formatearFila(encabezado), filaSeparador, ...filas.map((f) => formatearFila(f))]
 
   return lineas.join('\n')
 }
@@ -247,7 +276,7 @@ async function copiarTablaMarkdown(): Promise<void> {
         type="button"
         data-test="btn-copiar-tabla-md"
         class="inline-flex items-center gap-1.5 rounded border border-dm-text-0/20 bg-dm-surface-1/60 px-2 py-1 text-xs font-medium text-dm-text-muted hover:border-dm-primary/50 hover:bg-dm-surface-1 hover:text-dm-text-0 focus:outline-none transition-colors"
-        title="Copiar tabla de lecturas en formato Markdown"
+        title="Copiar tabla al portapapeles"
         @click="copiarTablaMarkdown"
       >
         <svg
@@ -278,7 +307,7 @@ async function copiarTablaMarkdown(): Promise<void> {
             d="M5 13l4 4L19 7"
           />
         </svg>
-        <span>{{ copiado ? '¡Copiado!' : 'Copiar Markdown' }}</span>
+        <span>{{ copiado ? '¡Copiado!' : 'Copiar' }}</span>
       </button>
     </div>
 
