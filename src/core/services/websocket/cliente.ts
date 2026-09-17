@@ -90,31 +90,21 @@ export class WebSocketClient {
         try {
           crudo = JSON.parse(datos)
         } catch (err) {
-          console.error('[DATAMAQ-DEBUG] WS JSON inválido:', err, datos)
           logError('ws:json_invalido', { error: err, datos })
           return
         }
       }
 
-      // Log de diagnóstico crudo
-      console.log('[DATAMAQ-DEBUG] WS Mensaje recibido:', crudo)
-
       const resultado = MensajeWSSchema.safeParse(crudo)
       if (resultado.success) {
-        console.log('[DATAMAQ-DEBUG] WS Mensaje parseado OK:', resultado.data)
         this.escuchadorMensaje?.(resultado.data)
       } else {
-        console.warn('[DATAMAQ-DEBUG] WS Fallo de Schema Zod:', {
-          issues: resultado.error.issues,
-          crudo,
-        })
         logWarn('ws:mensaje_schema_invalido', {
           issues: resultado.error.issues,
           crudo,
         })
       }
     } catch (err) {
-      console.error('[DATAMAQ-DEBUG] WS Excepción en procesar:', err)
       logError('ws:procesar_excepcion', { error: err })
     }
   }
