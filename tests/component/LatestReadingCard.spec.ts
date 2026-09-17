@@ -330,4 +330,59 @@ describe('features/telemetria/components/LatestReadingCard: diagnóstico y poten
     expect(wrapper.find('[data-test="badge-potencia-estimada"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="kpi-potencia-bruta-subtitulo"]').exists()).toBe(false)
   })
+
+  it('muestra factor de potencia estimado simétrico, badge de estimación, subtítulo de medición bruta y oculta compensación reactiva cuando la instalación está DEGRADADA', () => {
+    const lecturaDegradada: LecturaInstantanea = {
+      ...lecturaInstantanea,
+      factor_potencia_total: 0.57,
+      diagnostico_instalacion: {
+        estado_metrologico: 'DEGRADADO',
+        fases_validas: ['S'],
+        fases_comprometidas: ['R', 'T'],
+        anomalias_detectadas: ['TI_CANAL_R_EN_FASE_S'],
+        potencia_estimada_simetrica_w: 177000,
+        factor_potencia_estimado_simetrico: 0.99,
+        accion_correctiva_sugerida: 'Reubicar TI canal R',
+      },
+    }
+
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaDegradada, fasesConTi: 'R,S,T' },
+    })
+
+    // El KPI principal de FP debe exhibir el valor real estimado (0.99)
+    expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('0.99')
+    // Badge de estimación presente
+    expect(wrapper.find('[data-test="badge-fp-estimado"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="badge-fp-estimado"]').text()).toContain('⚡ Estimado')
+    // Subtítulo con lectura física bruta de hardware presente
+    expect(wrapper.find('[data-test="kpi-fp-bruto-subtitulo"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="kpi-fp-bruto-subtitulo"]').text()).toContain('0.57')
+    // No debe sugerir banco de capacitores espurio por falso positivo
+    expect(wrapper.find('[data-test="badge-compensacion-reactiva"]').exists()).toBe(false)
+  })
+
+  it('mantiene el factor de potencia bruto directo sin badge estimado en modo CONFIABLE', () => {
+    const lecturaConfiable: LecturaInstantanea = {
+      ...lecturaInstantanea,
+      factor_potencia_total: 0.95,
+      diagnostico_instalacion: {
+        estado_metrologico: 'CONFIABLE',
+        fases_validas: ['R', 'S', 'T'],
+        fases_comprometidas: [],
+        anomalias_detectadas: [],
+        potencia_estimada_simetrica_w: null,
+        factor_potencia_estimado_simetrico: null,
+        accion_correctiva_sugerida: null,
+      },
+    }
+
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaConfiable, fasesConTi: 'R,S,T' },
+    })
+
+    expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('0.95')
+    expect(wrapper.find('[data-test="badge-fp-estimado"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="kpi-fp-bruto-subtitulo"]').exists()).toBe(false)
+  })
 })

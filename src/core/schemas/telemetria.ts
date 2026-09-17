@@ -34,6 +34,7 @@ export const AnaliticaCalidadEnergiaSchema = z.object({
   desbalance_corriente_porcentaje: numeroNullable,
   estado_fp: EstadoFactorPotenciaSchema,
   estado_tension: EstadoTensionSchema,
+  motivo_abstencion: z.string().nullable().optional(),
 })
 
 export const EstadoMetrologicoLecturaSchema = z
@@ -46,6 +47,7 @@ export const DiagnosticoInstalacionSchema = z.object({
   fases_comprometidas: z.array(z.string()).default([]),
   anomalias_detectadas: z.array(z.string()).default([]),
   potencia_estimada_simetrica_w: numeroNullable.optional(),
+  factor_potencia_estimado_simetrico: numeroNullable.optional(),
   accion_correctiva_sugerida: z.string().nullable().optional(),
 })
 

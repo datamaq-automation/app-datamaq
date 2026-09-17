@@ -67,15 +67,34 @@ const potenciaBrutaTotal = computed(() =>
   formatearPotencia(props.instantanea?.potencia_activa_total_W ?? null),
 )
 
-const factorPotencia = computed(() =>
+const esEstimacionSimetricaFp = computed(
+  () =>
+    esEstimacionSimetrica.value &&
+    typeof diagnostico.value?.factor_potencia_estimado_simetrico === 'number',
+)
+
+const factorPotencia = computed(() => {
+  if (
+    esEstimacionSimetricaFp.value &&
+    diagnostico.value?.factor_potencia_estimado_simetrico != null
+  ) {
+    return formatearFactorPotencia(diagnostico.value.factor_potencia_estimado_simetrico)
+  }
+  return formatearFactorPotencia(props.instantanea?.factor_potencia_total ?? null)
+})
+
+const factorPotenciaBruto = computed(() =>
   formatearFactorPotencia(props.instantanea?.factor_potencia_total ?? null),
 )
 
 const analitica = computed(() => props.instantanea?.analitica ?? null)
 
-const estadoFp = computed(() =>
-  clasificarFactorPotencia(props.instantanea?.factor_potencia_total, analitica.value?.estado_fp),
-)
+const estadoFp = computed(() => {
+  const fpParaClasificar = esEstimacionSimetricaFp.value
+    ? diagnostico.value?.factor_potencia_estimado_simetrico
+    : props.instantanea?.factor_potencia_total
+  return clasificarFactorPotencia(fpParaClasificar, analitica.value?.estado_fp)
+})
 
 // D-11 resuelto en backend (2026-09-13): el motor de analítica ya evalúa la categoría tarifaria
 // real (T1-R exenta, T1-G/T2/T3 alcanzadas) y emite requiere_compensacion/penalizacion_estimada_ars
@@ -86,12 +105,18 @@ const penalizaReactiva = computed(() => esVeredictoPenalizacion(analitica.value)
 
 /**
  * Dimensionamiento de compensación: se muestra únicamente lo que dimensionó el backend.
- * Si el backend se abstiene (potencia activa por debajo de su umbral), no se estima nada acá:
- * recomendar un banco de capacitores sobre una carga en standby es peor que no decir nada.
+ * Si el backend se abstiene (potencia activa por debajo de su umbral o metrología degradada),
+ * no se estima nada acá: recomendar un banco de capacitores sobre fasores adulterados es un riesgo grave.
  */
 const compensacion = computed(() => dimensionarBancoCapacitores(analitica.value))
 
 const compensacionTexto = computed(() => {
+  if (
+    esEstimacionSimetrica.value ||
+    analitica.value?.motivo_abstencion === 'METROLOGIA_DEGRADADA'
+  ) {
+    return null
+  }
   if (!compensacion.value) return null
   return compensacion.value.tipo === 'banco'
     ? `Banco: ${formatearPotenciaReactiva(compensacion.value.potenciaVAR)}`
@@ -197,7 +222,7 @@ const compensacionTexto = computed(() => {
             {{ factorPotencia }}
           </span>
           <span
-            v-if="estadoFp !== 'vacio'"
+            v-if="!esEstimacionSimetricaFp && estadoFp !== 'vacio'"
             class="rounded px-1.5 py-0.5 text-[10px] font-bold"
             :class="{
               'bg-dm-success/15 text-dm-success': estadoFp === 'optimo',
@@ -221,6 +246,22 @@ const compensacionTexto = computed(() => {
                     : 'FP CRÍTICO'
             }}
           </span>
+          <span
+            v-else-if="esEstimacionSimetricaFp"
+            data-test="badge-fp-estimado"
+            class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400"
+            title="Estimación simétrica a partir de la fase sana ante anomalía metrológica de TI en canal R"
+          >
+            ⚡ Estimado
+          </span>
+        </div>
+        <div
+          v-if="esEstimacionSimetricaFp"
+          data-test="kpi-fp-bruto-subtitulo"
+          class="mt-1.5 flex items-center justify-between border-t border-dm-text-0/10 pt-1 text-[10px] text-dm-text-muted"
+        >
+          <span>Medición bruta:</span>
+          <span class="font-mono font-medium text-dm-text-0/75">{{ factorPotenciaBruto }}</span>
         </div>
 
         <!-- Indicador de Potencia Reactiva a Compensar (Qc / Banco Sugerido por Backend) -->
