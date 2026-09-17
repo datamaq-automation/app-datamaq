@@ -11,6 +11,7 @@ export const FaseDiagnosticoSchema = z.object({
   factor_potencia: z.number().nullable().optional().default(1),
   angulo_fasorial_grados: z.number().nullable().optional().default(0),
   tc_invertido_180: z.boolean().nullable().optional().default(false),
+  estado_ti: z.string().nullable().optional().default('CORRECTO'),
 })
 export type FaseDiagnostico = z.infer<typeof FaseDiagnosticoSchema>
 
