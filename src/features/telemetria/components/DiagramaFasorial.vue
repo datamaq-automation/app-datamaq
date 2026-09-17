@@ -53,6 +53,37 @@ const fasesArray = computed(() => [
   { clave: 'S', nombre: 'Fase S (Negro)', datos: props.diagnostico.fases.S, color: '#6B7280' },
   { clave: 'T', nombre: 'Fase T (Rojo)', datos: props.diagnostico.fases.T, color: '#DC2626' },
 ])
+
+const fallaInstalacionTIs = computed(() => {
+  const { R, S, T } = props.diagnostico.fases
+  return [R, S, T].some(
+    (f) => (f.estado_ti && f.estado_ti.includes('DUPLICADO')) || f.estado_ti === 'DESCONECTADO',
+  )
+})
+
+const detallesFallasTIs = computed(() => {
+  const detalles: string[] = []
+  const { R, S, T } = props.diagnostico.fases
+  if (R.estado_ti && R.estado_ti.includes('DUPLICADO'))
+    detalles.push(
+      'Canal R: TI montado sobre conductor físico de otra fase. FP y potencia de Fase R no son representativos.',
+    )
+  if (S.estado_ti && S.estado_ti.includes('DUPLICADO'))
+    detalles.push(
+      'Canal S: TI montado sobre conductor físico de otra fase. FP y potencia de Fase S no son representativos.',
+    )
+  if (T.estado_ti && T.estado_ti.includes('DUPLICADO'))
+    detalles.push(
+      'Canal T: TI montado sobre conductor físico de otra fase. FP y potencia de Fase T no son representativos.',
+    )
+  if (R.estado_ti === 'DESCONECTADO')
+    detalles.push('Canal R: Sin corriente medida. Verificar conexión del secundario del TI.')
+  if (S.estado_ti === 'DESCONECTADO')
+    detalles.push('Canal S: Sin corriente medida. Verificar conexión del secundario del TI.')
+  if (T.estado_ti === 'DESCONECTADO')
+    detalles.push('Canal T: Sin corriente medida. Verificar conexión del secundario del TI.')
+  return detalles
+})
 </script>
 
 <template>
@@ -106,6 +137,43 @@ const fasesArray = computed(() => [
           </svg>
           <span>TC Invertido (180°): {{ fasesConTcInvertido.join(', ') }}</span>
         </span>
+      </div>
+    </div>
+
+    <!-- Banner de falla de TIs -->
+    <div
+      v-if="fallaInstalacionTIs"
+      data-test="banner-falla-tis"
+      class="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"
+    >
+      <div class="flex items-start gap-2.5">
+        <svg
+          class="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <div>
+          <p class="text-xs font-bold text-amber-300">
+            ⚠️ Instalación con falla de TIs — Datos parcialmente válidos
+          </p>
+          <ul class="mt-1 space-y-0.5">
+            <li
+              v-for="(detalle, i) in detallesFallasTIs"
+              :key="i"
+              data-test="detalle-falla-ti"
+              class="text-[11px] text-amber-200/80"
+            >
+              {{ detalle }}
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
 
@@ -328,12 +396,24 @@ const fasesArray = computed(() => [
                   <span
                     class="rounded px-1.5 py-0.5 text-[10px] font-bold"
                     :class="
-                      fase.datos.tc_invertido_180
-                        ? 'bg-red-500/20 text-red-400'
-                        : 'bg-emerald-500/20 text-emerald-400'
+                      fase.datos.estado_ti && fase.datos.estado_ti.includes('DUPLICADO')
+                        ? 'bg-amber-500/20 text-amber-400'
+                        : fase.datos.estado_ti === 'DESCONECTADO'
+                          ? 'bg-red-500/20 text-red-400'
+                          : fase.datos.tc_invertido_180 || fase.datos.estado_ti === 'INVERTIDO'
+                            ? 'bg-rose-500/20 text-rose-400'
+                            : 'bg-emerald-500/20 text-emerald-400'
                     "
                   >
-                    {{ fase.datos.tc_invertido_180 ? '180° INV' : 'NORMAL' }}
+                    {{
+                      fase.datos.estado_ti && fase.datos.estado_ti.includes('DUPLICADO')
+                        ? 'DUPLICADO'
+                        : fase.datos.estado_ti === 'DESCONECTADO'
+                          ? 'DESCONECTADO'
+                          : fase.datos.tc_invertido_180 || fase.datos.estado_ti === 'INVERTIDO'
+                            ? '180° INV'
+                            : 'NORMAL'
+                    }}
                   </span>
                 </td>
               </tr>
@@ -354,9 +434,12 @@ const fasesArray = computed(() => [
               v-for="(alerta, idx) in diagnostico.alertas_fasoriales"
               :key="idx"
               data-test="item-alerta-fasorial"
-              class="flex items-center gap-2 text-xs text-dm-text-0"
+              class="flex items-start gap-2 text-xs text-dm-text-0"
             >
-              <span class="h-1.5 w-1.5 rounded-full bg-dm-primary"></span>
+              <span
+                class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
+                :class="alerta.includes('CRÍTICO') ? 'bg-red-500' : 'bg-amber-400'"
+              ></span>
               <span>{{ alerta }}</span>
             </li>
           </ul>

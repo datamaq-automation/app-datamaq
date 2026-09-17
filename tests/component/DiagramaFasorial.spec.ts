@@ -18,6 +18,7 @@ describe('DiagramaFasorial.vue', () => {
         factor_potencia: 0.99,
         angulo_fasorial_grados: 7.8,
         tc_invertido_180: false,
+        estado_ti: 'CORRECTO',
       },
       S: {
         tension_v: 219.8,
@@ -27,6 +28,7 @@ describe('DiagramaFasorial.vue', () => {
         factor_potencia: 0.98,
         angulo_fasorial_grados: -129.5,
         tc_invertido_180: false,
+        estado_ti: 'CORRECTO',
       },
       T: {
         tension_v: 221.0,
@@ -36,6 +38,7 @@ describe('DiagramaFasorial.vue', () => {
         factor_potencia: 0.98,
         angulo_fasorial_grados: 122.1,
         tc_invertido_180: false,
+        estado_ti: 'CORRECTO',
       },
     },
     alertas_fasoriales: ['Secuencia de fases correcta (R-S-T)', 'Fase T: Polaridad de TC correcta'],
@@ -105,5 +108,48 @@ describe('DiagramaFasorial.vue', () => {
     const alertas = wrapper.findAll('[data-test="item-alerta-fasorial"]')
     expect(alertas.length).toBe(2)
     expect(alertas[0]!.text()).toContain('Secuencia de fases correcta')
+  })
+
+  it('muestra banner de falla cuando una fase tiene estado_ti DUPLICADO', () => {
+    const wrapper = mount(DiagramaFasorial, {
+      props: {
+        diagnostico: {
+          ...mockDiagnosticoDirecto,
+          fases: {
+            ...mockDiagnosticoDirecto.fases,
+            R: { ...mockDiagnosticoDirecto.fases.R, estado_ti: 'DUPLICADO' },
+          },
+        },
+      },
+    })
+    const banner = wrapper.find('[data-test="banner-falla-tis"]')
+    expect(banner.exists()).toBe(true)
+    const detalles = wrapper.findAll('[data-test="detalle-falla-ti"]')
+    expect(detalles.length).toBeGreaterThan(0)
+    expect(detalles[0]!.text()).toContain('Canal R')
+  })
+
+  it('muestra banner de falla cuando una fase tiene estado_ti DESCONECTADO', () => {
+    const wrapper = mount(DiagramaFasorial, {
+      props: {
+        diagnostico: {
+          ...mockDiagnosticoDirecto,
+          fases: {
+            ...mockDiagnosticoDirecto.fases,
+            T: { ...mockDiagnosticoDirecto.fases.T, estado_ti: 'DESCONECTADO' },
+          },
+        },
+      },
+    })
+    const banner = wrapper.find('[data-test="banner-falla-tis"]')
+    expect(banner.exists()).toBe(true)
+    expect(banner.text()).toContain('Canal T')
+  })
+
+  it('NO muestra banner cuando todos los TIs tienen estado_ti CORRECTO', () => {
+    const wrapper = mount(DiagramaFasorial, {
+      props: { diagnostico: mockDiagnosticoDirecto },
+    })
+    expect(wrapper.find('[data-test="banner-falla-tis"]').exists()).toBe(false)
   })
 })
