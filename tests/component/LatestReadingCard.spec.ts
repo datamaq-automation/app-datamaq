@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { LecturaInstantanea } from '@/core/types/telemetria'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import {
   acumuladoEnergia,
@@ -275,5 +276,58 @@ describe('features/telemetria/components/LatestReadingCard: edad de lectura', ()
     const wrapper = mount(LatestReadingCard, { props: { instantanea: null } })
     expect(wrapper.get('[data-test="edad-lectura"]').text()).toBe('—')
     expect(wrapper.find('[data-test="badge-obsoleto"]').exists()).toBe(false)
+  })
+})
+
+describe('features/telemetria/components/LatestReadingCard: diagnóstico y potencia estimada', () => {
+  it('muestra potencia estimada simétrica, badge de contingencia y subtítulo de medición bruta cuando la instalación está DEGRADADA', () => {
+    const lecturaDegradada: LecturaInstantanea = {
+      ...lecturaInstantanea,
+      potencia_activa_total_W: 56800,
+      diagnostico_instalacion: {
+        estado_metrologico: 'DEGRADADO',
+        fases_validas: ['S'],
+        fases_comprometidas: ['R', 'T'],
+        anomalias_detectadas: ['TI_CANAL_R_EN_FASE_S', 'TI_FASE_T_DESCONECTADO'],
+        potencia_estimada_simetrica_w: 177000,
+        accion_correctiva_sugerida: 'Reubicar TI canal R en fase R y conectar fase T',
+      },
+    }
+
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaDegradada, fasesConTi: 'R,S,T' },
+    })
+
+    // El KPI principal debe reflejar la potencia simétrica estimada (177 kW)
+    expect(wrapper.get('[data-test="kpi-potencia-trifasica"]').text()).toBe('177.00 kW')
+    // Debe mostrar el badge de estimación
+    expect(wrapper.find('[data-test="badge-potencia-estimada"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="badge-potencia-estimada"]').text()).toContain('⚡ Estimado 3Φ')
+    // Debe mostrar la medición bruta de hardware en el subtítulo
+    expect(wrapper.find('[data-test="kpi-potencia-bruta-subtitulo"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="kpi-potencia-bruta-subtitulo"]').text()).toContain('56.80 kW')
+  })
+
+  it('mantiene la potencia bruta directa y badge estándar 3Φ cuando la instalación es CONFIABLE', () => {
+    const lecturaConfiable: LecturaInstantanea = {
+      ...lecturaInstantanea,
+      potencia_activa_total_W: 56800,
+      diagnostico_instalacion: {
+        estado_metrologico: 'CONFIABLE',
+        fases_validas: ['R', 'S', 'T'],
+        fases_comprometidas: [],
+        anomalias_detectadas: [],
+        potencia_estimada_simetrica_w: null,
+        accion_correctiva_sugerida: null,
+      },
+    }
+
+    const wrapper = mount(LatestReadingCard, {
+      props: { instantanea: lecturaConfiable, fasesConTi: 'R,S,T' },
+    })
+
+    expect(wrapper.get('[data-test="kpi-potencia-trifasica"]').text()).toBe('56.80 kW')
+    expect(wrapper.find('[data-test="badge-potencia-estimada"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="kpi-potencia-bruta-subtitulo"]').exists()).toBe(false)
   })
 })

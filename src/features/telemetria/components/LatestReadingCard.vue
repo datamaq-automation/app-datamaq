@@ -48,7 +48,22 @@ const obsoleto = computed(() =>
 
 const fechaLectura = computed(() => formatearFecha(props.instantanea?.registrado_en ?? null))
 
-const potenciaTotal = computed(() =>
+const diagnostico = computed(() => props.instantanea?.diagnostico_instalacion ?? null)
+
+const esEstimacionSimetrica = computed(
+  () =>
+    diagnostico.value?.estado_metrologico === 'DEGRADADO' &&
+    typeof diagnostico.value?.potencia_estimada_simetrica_w === 'number',
+)
+
+const potenciaTotal = computed(() => {
+  if (esEstimacionSimetrica.value && diagnostico.value?.potencia_estimada_simetrica_w != null) {
+    return formatearPotencia(diagnostico.value.potencia_estimada_simetrica_w)
+  }
+  return formatearPotencia(props.instantanea?.potencia_activa_total_W ?? null)
+})
+
+const potenciaBrutaTotal = computed(() =>
   formatearPotencia(props.instantanea?.potencia_activa_total_W ?? null),
 )
 
@@ -146,10 +161,27 @@ const compensacionTexto = computed(() => {
             {{ potenciaTotal }}
           </span>
           <span
+            v-if="!esEstimacionSimetrica"
             class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
           >
             3Φ
           </span>
+          <span
+            v-else
+            data-test="badge-potencia-estimada"
+            class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"
+            title="Estimación simétrica (3 × P_S) ante anomalía metrológica de TI en canal R"
+          >
+            ⚡ Estimado 3Φ
+          </span>
+        </div>
+        <div
+          v-if="esEstimacionSimetrica"
+          data-test="kpi-potencia-bruta-subtitulo"
+          class="mt-1.5 flex items-center justify-between border-t border-dm-text-0/10 pt-1 text-[10px] text-dm-text-muted"
+        >
+          <span>Medición bruta:</span>
+          <span class="font-mono font-medium text-dm-text-0/75">{{ potenciaBrutaTotal }}</span>
         </div>
       </div>
 
