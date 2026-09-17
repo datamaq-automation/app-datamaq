@@ -29,6 +29,7 @@ function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
 // En ese caso las filas S, T y N, la columna "Fase" y el consolidado 3Φ no aportan información
 // y se ocultan por completo en lugar de mostrarse con el badge "Sin TI".
 const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
+const diagnostico = computed(() => props.instantanea?.diagnostico_instalacion ?? null)
 
 const filas = computed(() => {
   const r = props.instantanea?.fase_r
@@ -53,6 +54,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiR ? '—' : formatearFactorPotencia(r?.power_factor ?? null),
       esStandby: tieneTiR && esCargaStandby(r?.voltage_V, r?.current_A),
       sinTi: !tieneTiR,
+      duplicadoConFase: r?.duplicado_con_fase ?? null,
     },
     {
       nombre: 'S',
@@ -67,6 +69,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiS ? '—' : formatearFactorPotencia(s?.power_factor ?? null),
       esStandby: tieneTiS && esCargaStandby(s?.voltage_V, s?.current_A),
       sinTi: !tieneTiS,
+      duplicadoConFase: s?.duplicado_con_fase ?? null,
     },
     {
       nombre: 'T',
@@ -81,6 +84,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiT ? '—' : formatearFactorPotencia(t?.power_factor ?? null),
       esStandby: tieneTiT && esCargaStandby(t?.voltage_V, t?.current_A),
       sinTi: !tieneTiT,
+      duplicadoConFase: t?.duplicado_con_fase ?? null,
     },
     {
       nombre: 'N',
@@ -127,123 +131,171 @@ const factorPotenciaTotal = computed(() =>
 </script>
 
 <template>
-  <div class="overflow-x-auto">
-    <table class="w-full min-w-105 text-center text-sm">
-      <thead>
-        <tr class="text-xs uppercase text-dm-text-muted">
-          <th v-if="!esMonofasico" scope="col" class="px-2 py-1 whitespace-nowrap">Fase</th>
-          <th scope="col" class="px-2 py-1 whitespace-nowrap">Tensión</th>
-          <th scope="col" class="px-2 py-1 whitespace-nowrap">Amperaje</th>
-          <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Activa</th>
-          <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Reactiva</th>
-          <th scope="col" class="px-2 py-1 whitespace-nowrap">FP</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="fila in filasVisibles" :key="fila.nombre" class="border-t border-dm-text-0/10">
-          <td v-if="!esMonofasico" class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
-            <div class="flex items-center justify-center">
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
-                :class="fila.badgeColor"
-                :title="`Conductor ${fila.nombre} (${fila.colorNombre})`"
-              >
-                {{ fila.nombre }}
-              </span>
-            </div>
-          </td>
-          <td
-            :data-test="`tension-${fila.nombre}`"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
-          >
-            {{ fila.tension }}
-          </td>
-          <td class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0">
-            <div class="flex items-center justify-center gap-1.5">
-              <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
-              <span
-                v-if="fila.sinTi"
-                :data-test="`badge-sinti-${fila.nombre}`"
-                class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
-                title="Transformador de corriente no instalado en esta fase"
-              >
-                Sin TI
-              </span>
-              <span
-                v-else-if="fila.esStandby"
-                :data-test="`badge-standby-${fila.nombre}`"
-                class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
-                title="Tensión nominal sin carga o TI en standby"
-              >
-                Standby
-              </span>
-            </div>
-          </td>
-          <td
-            :data-test="`potencia-activa-${fila.nombre}`"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
-          >
-            {{ fila.potenciaActiva }}
-          </td>
-          <td
-            :data-test="`potencia-reactiva-${fila.nombre}`"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
-          >
-            {{ fila.potenciaReactiva }}
-          </td>
-          <td
-            :data-test="`factor-potencia-${fila.nombre}`"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
-          >
-            {{ fila.factorPotencia }}
-          </td>
-        </tr>
-      </tbody>
-      <tfoot v-if="!esMonofasico">
-        <tr class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
-          <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
-            <div class="flex items-center justify-center">
-              <span
-                data-test="badge-fase-total"
-                class="inline-flex h-5 w-6 items-center justify-center rounded border border-dm-primary/40 bg-dm-primary/15 text-[10px] font-extrabold text-dm-primary"
-                title="Consolidado Trifásico Total (3Φ)"
-              >
-                3Φ
-              </span>
-            </div>
-          </td>
-          <td
-            data-test="tension-total"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
-          >
-            {{ formatearTension(tensionPromedio) }}
-          </td>
-          <td
-            data-test="corriente-total"
-            class="px-2 py-2 whitespace-nowrap font-normal text-dm-text-muted"
-          >
-            —
-          </td>
-          <td
-            data-test="potencia-activa-total"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary"
-          >
-            {{ potenciaActivaTotal }}
-          </td>
-          <td
-            data-test="potencia-reactiva-total"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
-          >
-            {{ potenciaReactivaTotal }}
-          </td>
-          <td
-            data-test="factor-potencia-total"
-            class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
-          >
-            {{ factorPotenciaTotal }}
-          </td>
-        </tr>
-      </tfoot>
-    </table>
+  <div>
+    <div
+      v-if="diagnostico && diagnostico.estado_metrologico !== 'CONFIABLE'"
+      data-test="banner-diagnostico-instalacion"
+      class="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-200"
+    >
+      <div class="flex items-center gap-1.5 font-bold text-amber-300">
+        <svg
+          class="h-4 w-4 shrink-0 text-amber-400"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+          />
+        </svg>
+        <span>Estado de Instalación: {{ diagnostico.estado_metrologico }}</span>
+      </div>
+      <p v-if="diagnostico.potencia_estimada_simetrica_w" class="mt-1 text-dm-text-muted">
+        Potencia simétrica estimada:
+        <strong class="text-dm-text-0"
+          >{{ Math.round(diagnostico.potencia_estimada_simetrica_w / 1000) }} kW</strong
+        >
+      </p>
+      <p
+        v-if="diagnostico.accion_correctiva_sugerida"
+        class="mt-1 font-mono text-[11px] text-amber-300/90"
+      >
+        {{ diagnostico.accion_correctiva_sugerida }}
+      </p>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-105 text-center text-sm">
+        <thead>
+          <tr class="text-xs uppercase text-dm-text-muted">
+            <th v-if="!esMonofasico" scope="col" class="px-2 py-1 whitespace-nowrap">Fase</th>
+            <th scope="col" class="px-2 py-1 whitespace-nowrap">Tensión</th>
+            <th scope="col" class="px-2 py-1 whitespace-nowrap">Amperaje</th>
+            <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Activa</th>
+            <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Reactiva</th>
+            <th scope="col" class="px-2 py-1 whitespace-nowrap">FP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="fila in filasVisibles" :key="fila.nombre" class="border-t border-dm-text-0/10">
+            <td
+              v-if="!esMonofasico"
+              class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0"
+            >
+              <div class="flex items-center justify-center">
+                <span
+                  class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
+                  :class="fila.badgeColor"
+                  :title="`Conductor ${fila.nombre} (${fila.colorNombre})`"
+                >
+                  {{ fila.nombre }}
+                </span>
+              </div>
+            </td>
+            <td
+              :data-test="`tension-${fila.nombre}`"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+            >
+              {{ fila.tension }}
+            </td>
+            <td class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0">
+              <div class="flex items-center justify-center gap-1.5">
+                <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
+                <span
+                  v-if="fila.sinTi"
+                  :data-test="`badge-sinti-${fila.nombre}`"
+                  class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
+                  title="Transformador de corriente no instalado en esta fase"
+                >
+                  Sin TI
+                </span>
+                <span
+                  v-else-if="fila.duplicadoConFase"
+                  :data-test="`badge-duplicado-${fila.nombre}`"
+                  class="rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400"
+                  :title="`Sensor toroidal del canal ${fila.nombre} está abrazando el conductor de Fase ${fila.duplicadoConFase}. El FP aparente no es confiable.`"
+                >
+                  ⚠️ TI en Fase {{ fila.duplicadoConFase }}
+                </span>
+                <span
+                  v-else-if="fila.esStandby"
+                  :data-test="`badge-standby-${fila.nombre}`"
+                  class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
+                  title="Tensión nominal sin carga o TI en standby"
+                >
+                  Standby
+                </span>
+              </div>
+            </td>
+            <td
+              :data-test="`potencia-activa-${fila.nombre}`"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+            >
+              {{ fila.potenciaActiva }}
+            </td>
+            <td
+              :data-test="`potencia-reactiva-${fila.nombre}`"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+            >
+              {{ fila.potenciaReactiva }}
+            </td>
+            <td
+              :data-test="`factor-potencia-${fila.nombre}`"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+            >
+              {{ fila.factorPotencia }}
+            </td>
+          </tr>
+        </tbody>
+        <tfoot v-if="!esMonofasico">
+          <tr class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
+            <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
+              <div class="flex items-center justify-center">
+                <span
+                  data-test="badge-fase-total"
+                  class="inline-flex h-5 w-6 items-center justify-center rounded border border-dm-primary/40 bg-dm-primary/15 text-[10px] font-extrabold text-dm-primary"
+                  title="Consolidado Trifásico Total (3Φ)"
+                >
+                  3Φ
+                </span>
+              </div>
+            </td>
+            <td
+              data-test="tension-total"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+            >
+              {{ formatearTension(tensionPromedio) }}
+            </td>
+            <td
+              data-test="corriente-total"
+              class="px-2 py-2 whitespace-nowrap font-normal text-dm-text-muted"
+            >
+              —
+            </td>
+            <td
+              data-test="potencia-activa-total"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary"
+            >
+              {{ potenciaActivaTotal }}
+            </td>
+            <td
+              data-test="potencia-reactiva-total"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+            >
+              {{ potenciaReactivaTotal }}
+            </td>
+            <td
+              data-test="factor-potencia-total"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+            >
+              {{ factorPotenciaTotal }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   </div>
 </template>

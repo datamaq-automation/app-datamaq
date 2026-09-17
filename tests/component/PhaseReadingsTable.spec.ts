@@ -191,4 +191,51 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     // Promedio de S y T: (220 + 230) / 2 = 225.0 V
     expect(wrapper.get('[data-test="tension-total"]').text()).toBe('225.0 V')
   })
+
+  it('muestra badge de TI duplicado y tooltip explicativo cuando duplicado_con_fase esta presente', () => {
+    const lecturaDuplicado = {
+      ...lecturaInstantanea,
+      fase_r: {
+        ...lecturaInstantanea.fase_r,
+        power_factor: 0.02,
+        duplicado_con_fase: 'S',
+        validez_metrologica: false,
+      },
+    }
+
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaDuplicado,
+      },
+    })
+
+    const badgeDuplicado = wrapper.get('[data-test="badge-duplicado-R"]')
+    expect(badgeDuplicado.text()).toContain('TI en Fase S')
+    expect(badgeDuplicado.attributes('title')).toContain('Fase S')
+  })
+
+  it('muestra banner de diagnostico de instalacion cuando estado_metrologico es DEGRADADO', () => {
+    const lecturaDegradada = {
+      ...lecturaInstantanea,
+      diagnostico_instalacion: {
+        estado_metrologico: 'DEGRADADO' as const,
+        fases_validas: ['S'],
+        fases_comprometidas: ['R', 'T'],
+        anomalias_detectadas: ['TIS_EN_MISMA_FASE: Canal R en Fase S'],
+        potencia_estimada_simetrica_w: 177000,
+        accion_correctiva_sugerida: 'Reubicar sensor toroidal del canal R',
+      },
+    }
+
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaDegradada,
+      },
+    })
+
+    const banner = wrapper.get('[data-test="banner-diagnostico-instalacion"]')
+    expect(banner.text()).toContain('DEGRADADO')
+    expect(banner.text()).toContain('177 kW')
+    expect(banner.text()).toContain('Reubicar sensor toroidal')
+  })
 })
