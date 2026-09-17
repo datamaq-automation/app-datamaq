@@ -264,15 +264,27 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
 
     const phiR = wrapper.find('[data-test="phi-R"]')
     expect(phiR.exists()).toBe(true)
-    expect(phiR.text()).toBe('(-68.3°)')
+    expect(phiR.text()).toBe('(-68.3° Cap.)')
+
+    const tipoR = wrapper.find('[data-test="tipo-reactiva-R"]')
+    expect(tipoR.exists()).toBe(true)
+    expect(tipoR.text()).toBe('Cap.')
 
     const phiS = wrapper.find('[data-test="phi-S"]')
     expect(phiS.exists()).toBe(true)
-    expect(phiS.text()).toBe('(+59.9°)')
+    expect(phiS.text()).toBe('(+59.9° Ind.)')
+
+    const tipoS = wrapper.find('[data-test="tipo-reactiva-S"]')
+    expect(tipoS.exists()).toBe(true)
+    expect(tipoS.text()).toBe('Ind.')
 
     const phiTotal = wrapper.find('[data-test="phi-total"]')
     expect(phiTotal.exists()).toBe(true)
-    expect(phiTotal.text()).toBe('(-15.4°)')
+    expect(phiTotal.text()).toBe('(-15.4° Cap.)')
+
+    const tipoTot = wrapper.find('[data-test="tipo-reactiva-total"]')
+    expect(tipoTot.exists()).toBe(true)
+    expect(tipoTot.text()).toBe('Cap.')
   })
 
   it('muestra badge de calibracion angular por software cuando angulo_correccion esta presente', () => {
@@ -314,9 +326,18 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
       },
     })
 
+    const instConPhi = {
+      ...lecturaInstantanea,
+      fase_r: {
+        ...lecturaInstantanea.fase_r,
+        power_factor: 0.85,
+        phi_grados: 25.7,
+      },
+    }
+
     const wrapper = mount(PhaseReadingsTable, {
       props: {
-        instantanea: lecturaInstantanea,
+        instantanea: instConPhi as unknown as LecturaInstantanea,
         fasesConTi: 'R,S,T',
       },
     })
@@ -332,6 +353,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(textoCopiado).toContain('Fase')
     expect(textoCopiado).toContain('Tensión')
     expect(textoCopiado).toContain('Pot. Activa')
+    expect(textoCopiado).toContain('0.85 (+25.7° Ind.)')
     // Verifica que las columnas estén formateadas con barras delimitadoras alineadas
     const lineas = textoCopiado.split('\n')
     expect(lineas.length).toBeGreaterThan(4)

@@ -25,6 +25,21 @@ function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
   return tieneTiInstaladoEnFases(props.fasesConTi, faseLetra)
 }
 
+function obtenerTipoReactiva(
+  phiGrados: number | null | undefined,
+  qVar: number | null | undefined,
+): 'Ind.' | 'Cap.' | null {
+  if (phiGrados !== null && phiGrados !== undefined && !Number.isNaN(phiGrados)) {
+    if (Math.abs(phiGrados) < 0.1) return null
+    return phiGrados > 0 ? 'Ind.' : 'Cap.'
+  }
+  if (qVar !== null && qVar !== undefined && !Number.isNaN(qVar)) {
+    if (Math.abs(qVar) < 10) return null
+    return qVar > 0 ? 'Ind.' : 'Cap.'
+  }
+  return null
+}
+
 // Medidor monofásico (domiciliario): un único conductor con TI instalado (p.ej. fasesConTi='R').
 // En ese caso las filas S, T y N, la columna "Fase" y el consolidado 3Φ no aportan información
 // y se ocultan por completo en lugar de mostrarse con el badge "Sin TI".
@@ -54,6 +69,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiR ? '—' : formatearFactorPotencia(r?.power_factor ?? null),
       phiGrados:
         !tieneTiR || r?.phi_grados === null || r?.phi_grados === undefined ? null : r.phi_grados,
+      tipoReactiva: tieneTiR ? obtenerTipoReactiva(r?.phi_grados, r?.net_reactive_power_VAR) : null,
       anguloCorreccion: r?.angulo_correccion ?? null,
       esStandby: tieneTiR && esCargaStandby(r?.voltage_V, r?.current_A),
       sinTi: !tieneTiR,
@@ -72,6 +88,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiS ? '—' : formatearFactorPotencia(s?.power_factor ?? null),
       phiGrados:
         !tieneTiS || s?.phi_grados === null || s?.phi_grados === undefined ? null : s.phi_grados,
+      tipoReactiva: tieneTiS ? obtenerTipoReactiva(s?.phi_grados, s?.net_reactive_power_VAR) : null,
       anguloCorreccion: s?.angulo_correccion ?? null,
       esStandby: tieneTiS && esCargaStandby(s?.voltage_V, s?.current_A),
       sinTi: !tieneTiS,
@@ -90,6 +107,7 @@ const filas = computed(() => {
       factorPotencia: !tieneTiT ? '—' : formatearFactorPotencia(t?.power_factor ?? null),
       phiGrados:
         !tieneTiT || t?.phi_grados === null || t?.phi_grados === undefined ? null : t.phi_grados,
+      tipoReactiva: tieneTiT ? obtenerTipoReactiva(t?.phi_grados, t?.net_reactive_power_VAR) : null,
       anguloCorreccion: t?.angulo_correccion ?? null,
       esStandby: tieneTiT && esCargaStandby(t?.voltage_V, t?.current_A),
       sinTi: !tieneTiT,
@@ -105,6 +123,7 @@ const filas = computed(() => {
       potenciaReactiva: '—',
       factorPotencia: '—',
       phiGrados: null,
+      tipoReactiva: null,
       anguloCorreccion: null,
       esStandby: false,
       sinTi: false,
@@ -142,6 +161,10 @@ const factorPotenciaTotal = computed(() =>
 
 const phiTotalGrados = computed(() => props.instantanea?.phi_total_grados ?? null)
 
+const tipoReactivaTotal = computed(() =>
+  obtenerTipoReactiva(phiTotalGrados.value, props.instantanea?.potencia_reactiva_total_VAR),
+)
+
 const copiado = ref(false)
 
 function generarMarkdownTabla(): string {
@@ -155,7 +178,8 @@ function generarMarkdownTabla(): string {
     let fpTexto = fila.factorPotencia
     if (fila.phiGrados !== null && fila.phiGrados !== undefined) {
       const signo = fila.phiGrados > 0 ? '+' : ''
-      fpTexto += ` (${signo}${fila.phiGrados}°)`
+      const sufijo = fila.tipoReactiva ? ` ${fila.tipoReactiva}` : ''
+      fpTexto += ` (${signo}${fila.phiGrados}°${sufijo})`
     }
     if (fila.anguloCorreccion !== null && fila.anguloCorreccion !== undefined) {
       const signo = fila.anguloCorreccion > 0 ? '+' : ''
@@ -186,7 +210,8 @@ function generarMarkdownTabla(): string {
     let fpTotalTexto = factorPotenciaTotal.value
     if (phiTotalGrados.value !== null && phiTotalGrados.value !== undefined) {
       const signo = phiTotalGrados.value > 0 ? '+' : ''
-      fpTotalTexto += ` (${signo}${phiTotalGrados.value}°)`
+      const sufijo = tipoReactivaTotal.value ? ` ${tipoReactivaTotal.value}` : ''
+      fpTotalTexto += ` (${signo}${phiTotalGrados.value}°${sufijo})`
     }
     const tensionTot = formatearTension(tensionPromedio.value)
     filas.push([
@@ -396,9 +421,16 @@ async function copiarTablaMarkdown(): Promise<void> {
                   v-if="fila.phiGrados !== null"
                   :data-test="`phi-${fila.nombre}`"
                   class="text-[11px] font-normal text-dm-text-muted"
-                  :title="`Ángulo de desfasaje tensión-corriente (ϕ): ${fila.phiGrados > 0 ? '+' : ''}${fila.phiGrados}°`"
+                  :title="`Ángulo de desfasaje tensión-corriente (ϕ): ${fila.phiGrados > 0 ? '+' : ''}${fila.phiGrados}°${fila.tipoReactiva ? ' ' + fila.tipoReactiva : ''}`"
                 >
-                  ({{ fila.phiGrados > 0 ? '+' : '' }}{{ fila.phiGrados }}°)
+                  ({{ fila.phiGrados > 0 ? '+' : '' }}{{ fila.phiGrados }}°{{
+                    fila.tipoReactiva ? ' ' : ''
+                  }}<span
+                    v-if="fila.tipoReactiva"
+                    :data-test="`tipo-reactiva-${fila.nombre}`"
+                    class="ml-0.5"
+                    >{{ fila.tipoReactiva }}</span
+                  >)
                 </span>
                 <span
                   v-if="fila.anguloCorreccion !== null && fila.anguloCorreccion !== undefined"
@@ -459,9 +491,14 @@ async function copiarTablaMarkdown(): Promise<void> {
                   v-if="phiTotalGrados !== null"
                   data-test="phi-total"
                   class="text-[11px] font-normal text-dm-text-muted"
-                  :title="`Ángulo de desfasaje total (ϕ): ${phiTotalGrados > 0 ? '+' : ''}${phiTotalGrados}°`"
+                  :title="`Ángulo de desfasaje total (ϕ): ${phiTotalGrados > 0 ? '+' : ''}${phiTotalGrados}°${tipoReactivaTotal ? ' ' + tipoReactivaTotal : ''}`"
                 >
-                  ({{ phiTotalGrados > 0 ? '+' : '' }}{{ phiTotalGrados }}°)
+                  ({{ phiTotalGrados > 0 ? '+' : '' }}{{ phiTotalGrados }}°{{
+                    tipoReactivaTotal ? ' ' : ''
+                  }}<span v-if="tipoReactivaTotal" data-test="tipo-reactiva-total" class="ml-0.5">{{
+                    tipoReactivaTotal
+                  }}</span
+                  >)
                 </span>
               </div>
             </td>
