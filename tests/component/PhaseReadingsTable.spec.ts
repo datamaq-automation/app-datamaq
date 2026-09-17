@@ -300,7 +300,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
 
     const badgeS = wrapper.find('[data-test="badge-calibracion-sw-S"]')
     expect(badgeS.exists()).toBe(true)
-    expect(badgeS.text()).toBe('SW 60°')
+    expect(badgeS.text()).toBe('SW +60°')
 
     const badgeT = wrapper.find('[data-test="badge-calibracion-sw-T"]')
     expect(badgeT.exists()).toBe(false)

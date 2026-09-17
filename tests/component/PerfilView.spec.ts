@@ -9,6 +9,11 @@ const { cerrarSesionMock, obtenerUsuarioActualMock } = vi.hoisted(() => ({
 
 vi.mock('@/core/services/auth', () => ({
   obtenerUsuarioActual: obtenerUsuarioActualMock,
+  setup2FA: vi
+    .fn()
+    .mockResolvedValue({ qr_svg: '<svg></svg>', otpauth_uri: 'otpauth://', secret: 'ABC' }),
+  activar2FA: vi.fn().mockResolvedValue({ ok: true, mensaje: 'Activado' }),
+  desactivar2FA: vi.fn().mockResolvedValue({ ok: true, mensaje: 'Desactivado' }),
 }))
 
 vi.mock('@/features/auth/composables/useLogin', () => ({

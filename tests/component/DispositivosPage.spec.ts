@@ -11,6 +11,10 @@ vi.mock('@/core/services/telemetry', () => ({
   listarPlantas: vi.fn().mockResolvedValue([]),
 }))
 
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}))
+
 describe('app/views/DispositivosPage.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
