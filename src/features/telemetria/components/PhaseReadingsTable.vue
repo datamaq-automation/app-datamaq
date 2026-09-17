@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { esCargaStandby } from '@/features/telemetria/dominio/calidadEnergia'
@@ -141,6 +141,68 @@ const factorPotenciaTotal = computed(() =>
 )
 
 const phiTotalGrados = computed(() => props.instantanea?.phi_total_grados ?? null)
+
+const copiado = ref(false)
+
+function generarMarkdownTabla(): string {
+  const lineas: string[] = []
+  if (esMonofasico.value) {
+    lineas.push('| Tensión | Amperaje | Pot. Activa | Pot. Reactiva | FP |')
+    lineas.push('| :---: | :---: | :---: | :---: | :---: |')
+  } else {
+    lineas.push('| Fase | Tensión | Amperaje | Pot. Activa | Pot. Reactiva | FP |')
+    lineas.push('| :---: | :---: | :---: | :---: | :---: | :---: |')
+  }
+
+  for (const fila of filasVisibles.value) {
+    let fpTexto = fila.factorPotencia
+    if (fila.phiGrados !== null && fila.phiGrados !== undefined) {
+      const signo = fila.phiGrados > 0 ? '+' : ''
+      fpTexto += ` (${signo}${fila.phiGrados}°)`
+    }
+    if (fila.anguloCorreccion !== null && fila.anguloCorreccion !== undefined) {
+      const signo = fila.anguloCorreccion > 0 ? '+' : ''
+      fpTexto += ` SW ${signo}${fila.anguloCorreccion}°`
+    }
+
+    if (esMonofasico.value) {
+      lineas.push(
+        `| ${fila.tension} | ${fila.corriente} | ${fila.potenciaActiva} | ${fila.potenciaReactiva} | ${fpTexto} |`,
+      )
+    } else {
+      lineas.push(
+        `| ${fila.nombre} | ${fila.tension} | ${fila.corriente} | ${fila.potenciaActiva} | ${fila.potenciaReactiva} | ${fpTexto} |`,
+      )
+    }
+  }
+
+  if (!esMonofasico.value) {
+    let fpTotalTexto = factorPotenciaTotal.value
+    if (phiTotalGrados.value !== null && phiTotalGrados.value !== undefined) {
+      const signo = phiTotalGrados.value > 0 ? '+' : ''
+      fpTotalTexto += ` (${signo}${phiTotalGrados.value}°)`
+    }
+    const tensionTot = formatearTension(tensionPromedio.value)
+    lineas.push(
+      `| 3Φ | ${tensionTot} | — | ${potenciaActivaTotal.value} | ${potenciaReactivaTotal.value} | ${fpTotalTexto} |`,
+    )
+  }
+
+  return lineas.join('\n')
+}
+
+async function copiarTablaMarkdown(): Promise<void> {
+  try {
+    const md = generarMarkdownTabla()
+    await navigator.clipboard.writeText(md)
+    copiado.value = true
+    setTimeout(() => {
+      copiado.value = false
+    }, 2000)
+  } catch (err) {
+    console.error('Error al copiar la tabla en markdown:', err)
+  }
+}
 </script>
 
 <template>
@@ -178,6 +240,46 @@ const phiTotalGrados = computed(() => props.instantanea?.phi_total_grados ?? nul
       >
         {{ diagnostico.accion_correctiva_sugerida }}
       </p>
+    </div>
+
+    <div class="mb-2 flex items-center justify-end">
+      <button
+        type="button"
+        data-test="btn-copiar-tabla-md"
+        class="inline-flex items-center gap-1.5 rounded border border-dm-text-0/20 bg-dm-surface-1/60 px-2 py-1 text-xs font-medium text-dm-text-muted hover:border-dm-primary/50 hover:bg-dm-surface-1 hover:text-dm-text-0 focus:outline-none transition-colors"
+        title="Copiar tabla de lecturas en formato Markdown"
+        @click="copiarTablaMarkdown"
+      >
+        <svg
+          v-if="!copiado"
+          class="h-3.5 w-3.5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
+          />
+        </svg>
+        <svg
+          v-else
+          class="h-3.5 w-3.5 text-emerald-400"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M5 13l4 4L19 7"
+          />
+        </svg>
+        <span>{{ copiado ? '¡Copiado!' : 'Copiar Markdown' }}</span>
+      </button>
     </div>
 
     <div class="overflow-x-auto">

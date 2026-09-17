@@ -305,4 +305,33 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     const badgeT = wrapper.find('[data-test="badge-calibracion-sw-T"]')
     expect(badgeT.exists()).toBe(false)
   })
+
+  it('copia la tabla en formato Markdown al hacer clic en el botón de copiar', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, {
+      clipboard: {
+        writeText: writeTextMock,
+      },
+    })
+
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R,S,T',
+      },
+    })
+
+    const btnCopiar = wrapper.find('[data-test="btn-copiar-tabla-md"]')
+    expect(btnCopiar.exists()).toBe(true)
+
+    await btnCopiar.trigger('click')
+
+    expect(writeTextMock).toHaveBeenCalledTimes(1)
+    const textoCopiado = writeTextMock.mock.calls[0]![0]
+    expect(textoCopiado).toContain(
+      '| Fase | Tensión | Amperaje | Pot. Activa | Pot. Reactiva | FP |',
+    )
+    expect(textoCopiado).toContain('| R | 223.4 V | 1.20 A | 250.0 W | 30.0 VAR | 0.99 |')
+    expect(wrapper.text()).toContain('¡Copiado!')
+  })
 })
