@@ -16,6 +16,8 @@ export const DispositivoSchema = z.object({
   version_fw: z.string().nullable(),
   ubicacion_tag: z.string().nullable(),
   esta_activo: z.boolean(),
+  invertido: z.boolean().optional(),
+  orden_fases: z.array(z.string()).optional(),
   estado: z.string(),
   visto_por_ultima_vez: z.string().nullable(),
   creado_en: z.string(),

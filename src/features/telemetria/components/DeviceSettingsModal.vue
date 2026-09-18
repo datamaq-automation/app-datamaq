@@ -32,6 +32,8 @@ const numeroSerie = ref('')
 const tipoInstalacion = ref('3P4W')
 const fasesConTi = ref('R,S,T')
 const categoriaTarifaria = ref<'T1-R' | 'T1-G' | 'T2' | 'T3'>('T3')
+const invertido = ref(false)
+const ordenFases = ref<string | null>(null)
 const errorValidacion = ref<string | null>(null)
 
 watch(
@@ -43,6 +45,8 @@ watch(
       numeroSerie.value = disp.numero_serie || ''
       tipoInstalacion.value = disp.tipo_instalacion || '3P4W'
       fasesConTi.value = disp.fases_con_ti || 'R,S,T'
+      invertido.value = (disp as any).invertido ?? false
+      ordenFases.value = (disp as any).orden_fases ? (disp as any).orden_fases.join(',') : null
       categoriaTarifaria.value = (disp.categoria_tarifaria as 'T1-R' | 'T1-G' | 'T2' | 'T3') || 'T3'
       errorValidacion.value = null
     }
@@ -96,6 +100,8 @@ function alGuardar(): void {
     tipo_instalacion: tipoInstalacion.value,
     fases_con_ti: fasesConTi.value,
     categoria_tarifaria: categoriaTarifaria.value,
+    invertido: invertido.value,
+    orden_fases: ordenFases.value ? ordenFases.value.split(',').map((s) => s.trim()).filter(Boolean) : null,
   })
 }
 </script>
@@ -246,6 +252,39 @@ function alGuardar(): void {
                 <option value="T">T (Monofásico - Fase T)</option>
                 <option value="S,T">S, T (2-TI Método Aron)</option>
                 <option value="R,T">R, T (2-TI Reducción)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="checkbox-invertido" class="block text-xs font-semibold text-dm-text-muted mb-1">
+                Invertir TI (180°)
+              </label>
+              <div class="flex items-center gap-2">
+                <input id="checkbox-invertido" type="checkbox" v-model="invertido" />
+                <span class="text-sm text-dm-text-muted">Invertir signo de corriente (P/Q)</span>
+              </div>
+            </div>
+
+            <div>
+              <label for="select-orden-fases" class="block text-xs font-semibold text-dm-text-muted mb-1">
+                Orden de fases (orden_fases)
+              </label>
+              <select
+                id="select-orden-fases"
+                v-model="ordenFases"
+                data-test="select-orden-fases"
+                class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+              >
+                <option :value="null">Usar orden por defecto</option>
+                <option value="R,S,T">R,S,T</option>
+                <option value="R,T,S">R,T,S</option>
+                <option value="S,R,T">S,R,T</option>
+                <option value="S,T,R">S,T,R</option>
+                <option value="T,R,S">T,R,S</option>
+                <option value="T,S,R">T,S,R</option>
+                <option value="R,S">R,S</option>
+                <option value="R,T">R,T</option>
+                <option value="S,T">S,T</option>
               </select>
             </div>
 
