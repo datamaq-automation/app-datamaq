@@ -60,6 +60,8 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
         tipo_instalacion: '3P3W',
         fases_con_ti: 'S,T',
         categoria_tarifaria: 'T3',
+        invertido: false,
+        orden_fases: null,
       },
     ])
   })
