@@ -3,6 +3,12 @@
 /** Sitio institucional de marca (flujo bidireccional sitio ⇄ app, FR-08). */
 export const SITIO_URL = 'https://datamaq.com.ar'
 
+/** Marco legal y de privacidad institucional (Ley 25.326 / ISO 27001). */
+export const LEGAL_URL = `${SITIO_URL}/legal`
+export const TERMINOS_URL = `${SITIO_URL}/legal#terminos`
+export const PRIVACIDAD_URL = `${SITIO_URL}/legal#privacidad`
+export const CONTACTO_PRIVACIDAD_EMAIL = 'info@datamaq.com.ar'
+
 export const API_URL = import.meta.env.VITE_API_URL ?? ''
 export const WS_URL = import.meta.env.VITE_WS_URL ?? '/ws/live'
 

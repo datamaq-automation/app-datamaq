@@ -95,4 +95,23 @@ describe('PerfilView', () => {
     await wrapper.findComponent({ name: 'ModalDesactivar2FA' }).vm.$emit('desactivado')
     expect(wrapper.text()).toContain('Desactivado')
   })
+
+  it('renderiza sección de Privacidad y Derechos ARCO (Ley 25.326)', () => {
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    const wrapper = mount(PerfilView)
+
+    const cardPrivacidad = wrapper.find('[data-test="card-privacidad"]')
+    expect(cardPrivacidad.exists()).toBe(true)
+    expect(cardPrivacidad.text()).toContain('Privacidad y Protección de Datos')
+
+    const enlaceArco = wrapper.find('[data-test="enlace-contacto-arco"]')
+    expect(enlaceArco.exists()).toBe(true)
+    expect(enlaceArco.attributes('href')).toBe('mailto:info@datamaq.com.ar')
+
+    const linkLegal = wrapper.find('[data-test="enlace-legal-institucional"]')
+    expect(linkLegal.exists()).toBe(true)
+    expect(linkLegal.attributes('href')).toBe('https://datamaq.com.ar/legal')
+    expect(linkLegal.attributes('target')).toBe('_blank')
+    expect(linkLegal.attributes('rel')).toContain('noopener')
+  })
 })

@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/stores/authStore'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
+import { CONTACTO_PRIVACIDAD_EMAIL, LEGAL_URL } from '@/shared/config/constants'
 import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 const auth = useAuthStore()
@@ -166,6 +167,41 @@ async function on2FADesactivado(): Promise<void> {
             </BaseButton>
           </div>
         </div>
+      </div>
+    </BaseCard>
+
+    <!-- Privacidad y Protección de Datos (Ley 25.326 / ISO 27001) -->
+    <BaseCard titulo="Privacidad y Protección de Datos (Ley 25.326)" data-test="card-privacidad">
+      <div class="space-y-3 text-xs text-dm-text-muted">
+        <p>
+          Los datos de tu cuenta y credenciales son tratados con fines estrictamente operativos,
+          seguridad de acceso y prestación del servicio de telemetría industrial bajo los estándares
+          de la Ley 25.326 de Protección de Datos Personales y el marco ISO/IEC 27001.
+        </p>
+        <p>
+          Para ejercer tus derechos de Acceso, Rectificación, Actualización o Supresión (ARCO),
+          puedes escribir a nuestro canal formal:
+          <a
+            :href="`mailto:${CONTACTO_PRIVACIDAD_EMAIL}`"
+            data-test="enlace-contacto-arco"
+            class="font-semibold text-dm-primary underline hover:text-dm-text-0 ml-1"
+          >
+            {{ CONTACTO_PRIVACIDAD_EMAIL }} </a
+          >.
+        </p>
+        <p class="pt-1">
+          Consulta nuestros
+          <a
+            :href="LEGAL_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-test="enlace-legal-institucional"
+            class="text-dm-text-0 underline hover:text-dm-primary"
+          >
+            Términos y Condiciones y Política de Privacidad institucional
+          </a>
+          en datamaq.com.ar.
+        </p>
       </div>
     </BaseCard>
 
