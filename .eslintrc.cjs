@@ -36,7 +36,9 @@ module.exports = {
   ignorePatterns: ['node_modules', 'dist', 'coverage', '*.mjs'],
   settings: {
     tailwindcss: {
-      config: './tailwind.config.js'
+      // Provide the loaded config object so the plugin / workers don't need to
+      // resolve the default config path inside their worker context.
+      config: require('./tailwind.config.js')
     }
   }
 }
