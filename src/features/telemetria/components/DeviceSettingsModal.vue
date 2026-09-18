@@ -22,6 +22,8 @@ const emit = defineEmits<{
       tipo_instalacion: string
       fases_con_ti: string
       categoria_tarifaria?: string | null
+      invertido?: boolean
+      orden_fases?: string[] | null
     },
   ): void
 }>()
@@ -45,8 +47,8 @@ watch(
       numeroSerie.value = disp.numero_serie || ''
       tipoInstalacion.value = disp.tipo_instalacion || '3P4W'
       fasesConTi.value = disp.fases_con_ti || 'R,S,T'
-      invertido.value = (disp as any).invertido ?? false
-      ordenFases.value = (disp as any).orden_fases ? (disp as any).orden_fases.join(',') : null
+      invertido.value = disp.invertido ?? false
+      ordenFases.value = disp.orden_fases ? disp.orden_fases.join(',') : null
       categoriaTarifaria.value = (disp.categoria_tarifaria as 'T1-R' | 'T1-G' | 'T2' | 'T3') || 'T3'
       errorValidacion.value = null
     }
