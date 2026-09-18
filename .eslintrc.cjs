@@ -1,6 +1,21 @@
 module.exports = {
   root: true,
   env: {
+    node: true,
+    browser: true,
+  },
+  extends: ['plugin:vue/vue3-recommended', 'eslint:recommended'],
+  plugins: ['tailwindcss'],
+  rules: {},
+  settings: {
+    tailwindcss: {
+      config: './tailwind.config.js'
+    }
+  }
+}
+module.exports = {
+  root: true,
+  env: {
     browser: true,
     es2022: true,
     node: true,
