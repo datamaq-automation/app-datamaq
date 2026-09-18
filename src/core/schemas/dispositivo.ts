@@ -17,7 +17,7 @@ export const DispositivoSchema = z.object({
   ubicacion_tag: z.string().nullable(),
   esta_activo: z.boolean(),
   invertido: z.boolean().optional(),
-  orden_fases: z.array(z.string()).optional(),
+  orden_fases: z.array(z.string()).nullable().optional(), // Cambio aquí
   estado: z.string(),
   visto_por_ultima_vez: z.string().nullable(),
   creado_en: z.string(),

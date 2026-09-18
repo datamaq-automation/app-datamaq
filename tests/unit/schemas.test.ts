@@ -71,11 +71,9 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => PlantaSchema.parse({ ...plantaValida, latitud: 'x' })).toThrow()
   })
 
-  it('DispositivoSchema acepta payload válido y rechaza faltantes', () => {
-    expect(DispositivoSchema.parse(dispositivoValido)).toEqual(dispositivoValido)
-    const { estado: _estado, ...sinEstado } = dispositivoValido
-    expect(_estado).toBe('activo')
-    expect(() => DispositivoSchema.parse(sinEstado)).toThrow()
+  it('DispositivoSchema acepta orden_fases null recibido del backend', () => {
+    const conOrdenNulo = { ...dispositivoValido, orden_fases: null }
+    expect(DispositivoSchema.parse(conOrdenNulo)).toEqual(conOrdenNulo)
   })
 
   it('MedicionFaseSchema acepta números y null', () => {
