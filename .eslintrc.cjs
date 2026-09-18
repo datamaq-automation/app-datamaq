@@ -5,13 +5,7 @@ module.exports = {
     browser: true,
   },
   extends: ['plugin:vue/vue3-recommended', 'eslint:recommended'],
-  plugins: ['tailwindcss'],
   rules: {},
-  settings: {
-    tailwindcss: {
-      config: './tailwind.config.js'
-    }
-  }
 }
 module.exports = {
   root: true,
