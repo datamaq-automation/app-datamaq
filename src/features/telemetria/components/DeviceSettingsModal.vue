@@ -103,7 +103,12 @@ function alGuardar(): void {
     fases_con_ti: fasesConTi.value,
     categoria_tarifaria: categoriaTarifaria.value,
     invertido: invertido.value,
-    orden_fases: ordenFases.value ? ordenFases.value.split(',').map((s) => s.trim()).filter(Boolean) : null,
+    orden_fases: ordenFases.value
+      ? ordenFases.value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : null,
   })
 }
 </script>
@@ -258,7 +263,10 @@ function alGuardar(): void {
             </div>
 
             <div>
-              <label for="checkbox-invertido" class="block text-xs font-semibold text-dm-text-muted mb-1">
+              <label
+                for="checkbox-invertido"
+                class="block text-xs font-semibold text-dm-text-muted mb-1"
+              >
                 Invertir TI (180°)
               </label>
               <div class="flex items-center gap-2">
@@ -268,7 +276,10 @@ function alGuardar(): void {
             </div>
 
             <div>
-              <label for="select-orden-fases" class="block text-xs font-semibold text-dm-text-muted mb-1">
+              <label
+                for="select-orden-fases"
+                class="block text-xs font-semibold text-dm-text-muted mb-1"
+              >
                 Orden de fases (orden_fases)
               </label>
               <select
