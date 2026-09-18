@@ -1,15 +1,6 @@
 module.exports = {
   root: true,
   env: {
-    node: true,
-    browser: true,
-  },
-  extends: ['plugin:vue/vue3-recommended', 'eslint:recommended'],
-  rules: {},
-}
-module.exports = {
-  root: true,
-  env: {
     browser: true,
     es2022: true,
     node: true,
@@ -36,9 +27,6 @@ module.exports = {
   },
   overrides: [
     {
-      // En tests de composables es idiomático montar varios componentes anfitriones
-      // ad-hoc (defineComponent) dentro de un mismo archivo .test.ts — no son SFC de
-      // producción, así que la regla de "un componente por archivo" no aplica aquí.
       files: ['tests/**/*.test.ts'],
       rules: {
         'vue/one-component-per-file': 'off',
@@ -46,4 +34,9 @@ module.exports = {
     },
   ],
   ignorePatterns: ['node_modules', 'dist', 'coverage', '*.mjs'],
+  settings: {
+    tailwindcss: {
+      config: './tailwind.config.js'
+    }
+  }
 }
