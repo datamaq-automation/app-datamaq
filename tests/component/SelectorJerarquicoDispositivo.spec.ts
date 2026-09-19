@@ -2,89 +2,88 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
-import type { AreaPlanta } from '@/core/types/plantaAreas'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import { dispositivoValido } from '../fixtures'
 
-const areaComposicion: AreaPlanta = {
-  area_id: 'area-composicion',
-  nombre: 'Composición',
-  superficie_m2: 100,
-  lineas_count: 0,
-  dispositivos_activos_count: 1,
-  dispositivos_total_count: 1,
-  carga_promedio_kw: 10,
-  coordenadas_layout: {
-    x_porcentaje: 0,
-    y_porcentaje: 0,
-    ancho_porcentaje: 10,
-    alto_porcentaje: 10,
-  },
-}
-
-const areaHorno: AreaPlanta = {
-  ...areaComposicion,
-  area_id: 'area-horno',
-  nombre: 'Horno',
-}
-
-const areas: AreaPlanta[] = [areaComposicion, areaHorno]
-
+/**
+ * Topología de 3 niveles como la de la planta UPP real: acometida y transformadores son virtuales
+ * (sin medidor propio), los TGBT son los nodos con medidor. Es justo el caso que el árbol anterior
+ * no podía representar: solo aparecían los TGBT.
+ */
 const nodos: NodoUnifilar[] = [
   {
-    id: 'nodo-horno-1',
-    parent_id: 'nodo-acometida',
-    nombre: 'Alimentador Horno 1',
-    tipo: 'seccional',
-    device_id: 'dev-horno-1',
+    id: 'acometida',
+    parent_id: null,
+    nombre: 'Acometida MT',
+    tipo: 'acometida',
+    nivel_tension: 'MT',
+    device_id: null,
+    es_virtual: true,
+    orden: 0,
+  },
+  {
+    id: 'trafo-arriba',
+    parent_id: 'acometida',
+    nombre: 'Trafo Arriba',
+    tipo: 'transformador',
+    nivel_tension: 'MT',
+    device_id: null,
+    es_virtual: true,
+    orden: 1,
+  },
+  {
+    id: 'trafo-abajo',
+    parent_id: 'acometida',
+    nombre: 'Trafo Abajo',
+    tipo: 'transformador',
+    nivel_tension: 'MT',
+    device_id: null,
+    es_virtual: true,
+    orden: 2,
+  },
+  {
+    id: 'tgbt-arriba',
+    parent_id: 'trafo-arriba',
+    nombre: 'TGBT Arriba',
+    tipo: 'tgbt',
+    nivel_tension: 'BT',
+    device_id: 'dev-arriba',
     es_virtual: false,
     orden: 1,
   },
   {
-    id: 'nodo-horno-2',
-    parent_id: 'nodo-acometida',
-    nombre: 'Alimentador Horno 2',
-    tipo: 'seccional',
-    device_id: 'dev-horno-2',
+    id: 'tgbt-abajo',
+    parent_id: 'trafo-abajo',
+    nombre: 'TGBT Abajo',
+    tipo: 'tgbt',
+    nivel_tension: 'BT',
+    device_id: 'dev-abajo',
     es_virtual: false,
-    orden: 2,
+    orden: 1,
   },
 ]
 
-const devComposicion: Dispositivo = {
+const devArriba: Dispositivo = {
   ...dispositivoValido,
-  id: 'dev-composicion-1',
-  nombre: 'Medidor Composición',
-  area_id: 'area-composicion',
-  nodo_unifilar_id: null,
+  id: 'dev-arriba',
+  nombre: 'Medidor Arriba',
+  nodo_unifilar_id: 'tgbt-arriba',
+}
+const devAbajo: Dispositivo = {
+  ...dispositivoValido,
+  id: 'dev-abajo',
+  nombre: 'Medidor Abajo',
+  nodo_unifilar_id: 'tgbt-abajo',
+}
+const devHuerfano: Dispositivo = {
+  ...dispositivoValido,
+  id: 'dev-huerfano',
+  nombre: 'Medidor de otra planta',
+  nodo_unifilar_id: 'nodo-de-otra-planta',
 }
 
-const devHorno1: Dispositivo = {
-  ...dispositivoValido,
-  id: 'dev-horno-1',
-  nombre: 'Medidor Horno 1',
-  area_id: 'area-horno',
-  nodo_unifilar_id: 'nodo-horno-1',
-}
-
-const devHorno2: Dispositivo = {
-  ...dispositivoValido,
-  id: 'dev-horno-2',
-  nombre: 'Medidor Horno 2',
-  area_id: 'area-horno',
-  nodo_unifilar_id: 'nodo-horno-2',
-}
-
-const devSinArea: Dispositivo = {
-  ...dispositivoValido,
-  id: 'dev-sin-area',
-  nombre: 'Medidor Sin Área',
-  area_id: null,
-  nodo_unifilar_id: null,
-}
-
-const dispositivos: Dispositivo[] = [devComposicion, devHorno1, devHorno2, devSinArea]
+const dispositivos: Dispositivo[] = [devArriba, devAbajo, devHuerfano]
 
 interface OpcionesMontaje {
   permiteNodoAgregado?: boolean
@@ -107,7 +106,6 @@ function montar(
     props: {
       dispositivos: opciones.dispositivos ?? dispositivos,
       seleccionadoId,
-      areas,
       nodos,
       nodoSeleccionadoId,
       permiteNodoAgregado: opciones.permiteNodoAgregado ?? true,
@@ -118,221 +116,126 @@ function montar(
   })
 }
 
+/** Nombres de nodo visibles en el árbol, en orden de render. */
+function nombresVisibles(wrapper: ReturnType<typeof montar>): string[] {
+  return wrapper.findAll('[data-test="nombre-nodo-arbol"]').map((n) => n.text())
+}
+
+async function expandir(wrapper: ReturnType<typeof montar>, nombreNodo: string): Promise<void> {
+  const rama = wrapper
+    .findAll('[data-test^="rama-nodo-"]')
+    .find((r) => r.find('[data-test="nombre-nodo-arbol"]').text() === nombreNodo)
+  await rama?.find('[data-test="btn-expandir-nodo"]').trigger('click')
+}
+
 describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
-  it('en mobile arranca listando las zonas, incluyendo "Sin zona asignada"', () => {
+  // --- Estructura del árbol (topología eléctrica real, no agrupación por área) ---
+
+  it('pinta la raíz expandida y los nodos intermedios aunque no tengan dispositivos propios', () => {
+    // Regresión: el árbol anterior agrupaba solo por el nodo_unifilar_id directo de cada
+    // dispositivo, así que acometida y transformadores nunca aparecían.
     const wrapper = montar()
-    const botones = wrapper.findAll('[data-test="btn-area"]')
-    const textos = botones.map((b) => b.text())
-    expect(textos.some((t) => t.includes('Composición'))).toBe(true)
-    expect(textos.some((t) => t.includes('Horno'))).toBe(true)
-    expect(textos.some((t) => t.includes('Sin zona asignada'))).toBe(true)
+
+    expect(nombresVisibles(wrapper)).toEqual(['Acometida MT', 'Trafo Arriba', 'Trafo Abajo'])
   })
 
-  it('un área con un solo dispositivo y sin alimentador salta directo a la lista de dispositivos', async () => {
+  it('ofrece "Σ Ver total agregado" en un nodo intermedio sin dispositivos propios', () => {
+    // Es el fix funcional: el nodo padre existe en el árbol, así que su agregado es seleccionable.
     const wrapper = montar()
-    const botonComposicion = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Composición'))
-    await botonComposicion?.trigger('click')
 
-    // Composición tiene 1 solo dispositivo sin alimentador -> un único grupo "Sin alimentador
-    // asignado" -> se saltea directo a nivel dispositivos.
-    expect(wrapper.find('[data-test="btn-alimentador"]').exists()).toBe(false)
-    const botonDispositivo = wrapper.find('[data-test="btn-dispositivo"]')
-    expect(botonDispositivo.exists()).toBe(true)
-    expect(botonDispositivo.text()).toContain('Medidor Composición')
-  })
-
-  it('un área con 2 alimentadores distintos muestra el nivel intermedio y permite bajar a dispositivos', async () => {
-    const wrapper = montar()
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonHorno?.trigger('click')
-
-    const alimentadores = wrapper.findAll('[data-test="btn-alimentador"]')
-    expect(alimentadores).toHaveLength(2)
-    expect(alimentadores.map((a) => a.text())).toEqual(
+    const chipsPorNodo = wrapper.findAll('[data-test^="rama-nodo-"]').map((r) => ({
+      nombre: r.find('[data-test="nombre-nodo-arbol"]').text(),
+      conChip: r.find('[data-test="btn-arbol-nodo-total"]').exists(),
+    }))
+    expect(chipsPorNodo).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Alimentador Horno 1'),
-        expect.stringContaining('Alimentador Horno 2'),
+        { nombre: 'Acometida MT', conChip: true },
+        { nombre: 'Trafo Arriba', conChip: true },
       ]),
     )
-
-    await alimentadores[0]?.trigger('click')
-    const dispositivoBtn = wrapper.find('[data-test="btn-dispositivo"]')
-    expect(dispositivoBtn.text()).toContain('Medidor Horno 1')
   })
 
-  it('emite "seleccionar" con el id del dispositivo elegido', async () => {
+  it('expande un nodo colapsado y muestra sus hijos y dispositivos', async () => {
     const wrapper = montar()
-    const botonComposicion = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Composición'))
-    await botonComposicion?.trigger('click')
-    await wrapper.find('[data-test="btn-dispositivo"]').trigger('click')
+    // Los medidores del árbol están detrás de dos niveles colapsados (el de "Sin asignar" no).
+    expect(wrapper.text()).not.toContain('Medidor Arriba')
 
-    expect(wrapper.emitted('seleccionar')?.[0]).toEqual(['dev-composicion-1'])
+    await expandir(wrapper, 'Trafo Arriba')
+    expect(nombresVisibles(wrapper)).toContain('TGBT Arriba')
+
+    await expandir(wrapper, 'TGBT Arriba')
+    const dispositivosVisibles = wrapper.findAll('[data-test="btn-arbol-dispositivo"]')
+    expect(dispositivosVisibles.map((d) => d.text())).toContain('Medidor Arriba')
   })
 
-  it('resalta el dispositivo seleccionado actual en la lista', async () => {
-    const wrapper = montar('dev-composicion-1')
-    const botonComposicion = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Composición'))
-    await botonComposicion?.trigger('click')
+  it('arranca expandido hasta el dispositivo seleccionado para mostrar dónde está el usuario', () => {
+    const wrapper = montar('dev-abajo')
 
-    expect(wrapper.find('[data-test="btn-dispositivo"]').classes()).toContain('border-dm-primary')
+    expect(nombresVisibles(wrapper)).toContain('TGBT Abajo')
+    expect(nombresVisibles(wrapper)).not.toContain('TGBT Arriba')
+    const activo = wrapper
+      .findAll('[data-test="btn-arbol-dispositivo"]')
+      .find((d) => d.text().includes('Medidor Abajo'))
+    expect(activo?.attributes('aria-current')).toBe('true')
   })
 
-  it('en desktop el árbol expande un área y emite "seleccionar" al elegir un dispositivo', async () => {
+  it('lista en "Sin asignar" los dispositivos cuyo nodo no está en esta jerarquía', () => {
     const wrapper = montar()
-    const botonArbolHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonArbolHorno?.trigger('click')
 
-    const dispositivosArbol = wrapper.findAll('[data-test="btn-arbol-dispositivo"]')
-    expect(dispositivosArbol.length).toBeGreaterThanOrEqual(2)
-
-    await dispositivosArbol[0]?.trigger('click')
-    expect(wrapper.emitted('seleccionar')).toBeTruthy()
+    const grupo = wrapper.find('[data-test="grupo-sin-asignar"]')
+    expect(grupo.exists()).toBe(true)
+    expect(grupo.text()).toContain('Medidor de otra planta')
+    // Y no tiene chip de agregado: no hay nodo contra el que pedirlo.
+    expect(grupo.find('[data-test="btn-arbol-nodo-total"]').exists()).toBe(false)
   })
 
-  it('en desktop el árbol emite "seleccionar-nodo" al elegir "Σ Ver total agregado" de un alimentador', async () => {
+  it('no muestra el grupo "Sin asignar" si todos los dispositivos resuelven a un nodo', () => {
+    const wrapper = montar(null, null, { dispositivos: [devArriba, devAbajo] })
+
+    expect(wrapper.find('[data-test="grupo-sin-asignar"]').exists()).toBe(false)
+  })
+
+  it('muestra el badge de nivel de tensión de cada nodo', () => {
     const wrapper = montar()
-    const botonArbolHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonArbolHorno?.trigger('click')
+    const acometida = wrapper.find('[data-test="rama-nodo-acometida"]')
 
-    const botonesNodo = wrapper.findAll('[data-test="btn-arbol-nodo-total"]')
-    expect(botonesNodo.length).toBe(2)
-    await botonesNodo[0]?.trigger('click')
-
-    expect(wrapper.emitted('seleccionar-nodo')?.[0]).toEqual(['nodo-horno-1'])
+    expect(acometida.text()).toContain('MT')
   })
 
-  it('en mobile el drill-down permite ver el total agregado sin bajar a la lista de dispositivos', async () => {
+  // --- Emits ---
+
+  it('emite "seleccionar" con el id del dispositivo elegido, también desde niveles profundos', async () => {
     const wrapper = montar()
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonHorno?.trigger('click')
+    await expandir(wrapper, 'Trafo Abajo')
+    await expandir(wrapper, 'TGBT Abajo')
 
-    const botonesNodo = wrapper.findAll('[data-test="btn-drilldown-nodo-total"]')
-    expect(botonesNodo.length).toBe(2)
-    await botonesNodo[0]?.trigger('click')
+    const boton = wrapper
+      .findAll('[data-test="btn-arbol-dispositivo"]')
+      .find((d) => d.text().includes('Medidor Abajo'))
+    await boton?.trigger('click')
 
-    expect(wrapper.emitted('seleccionar-nodo')?.[0]).toEqual(['nodo-horno-1'])
-    // No navegó al nivel de dispositivos: el drill-down normal sigue intacto.
-    expect(wrapper.find('[data-test="btn-dispositivo"]').exists()).toBe(false)
+    expect(wrapper.emitted('seleccionar')?.[0]).toEqual(['dev-abajo'])
   })
 
-  it('resalta el nodo agregado seleccionado en el árbol desktop', async () => {
-    const wrapper = montar(null, 'nodo-horno-1')
-    const botonArbolHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonArbolHorno?.trigger('click')
-
-    const botonesNodo = wrapper.findAll('[data-test="btn-arbol-nodo-total"]')
-    // Fase 2 (specs/selector-equipo-accesibilidad-y-estados.md FR-V1): el resaltado ya no usa
-    // `text-dm-primary`, que da 2.96:1 sobre `bg-dm-primary/15` en tema claro (falla WCAG AA).
-    // Se conserva la identidad primaria en el fondo y el estado ahora viaja por aria-current.
-    expect(botonesNodo[0]?.attributes('aria-current')).toBe('true')
-    expect(botonesNodo[0]?.classes()).toContain('bg-dm-primary/20')
-    expect(botonesNodo[0]?.classes()).not.toContain('text-dm-primary')
-    expect(botonesNodo[1]?.classes()).not.toContain('bg-dm-primary/20')
-  })
-
-  it('el botón desktop de total agregado usa el mismo copy que el de mobile', async () => {
+  it('emite "seleccionar" desde un dispositivo del grupo "Sin asignar"', async () => {
     const wrapper = montar()
-    const botonArbolHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonArbolHorno?.trigger('click')
-    const botonMobileHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonMobileHorno?.trigger('click')
+    await wrapper
+      .find('[data-test="grupo-sin-asignar"] [data-test="btn-arbol-dispositivo"]')
+      .trigger('click')
 
-    const botonDesktop = wrapper.find('[data-test="btn-arbol-nodo-total"]')
-    const botonMobile = wrapper.find('[data-test="btn-drilldown-nodo-total"]')
-    expect(botonDesktop.text()).toBe('Σ Ver total agregado')
-    expect(botonMobile.text()).toBe(botonDesktop.text())
+    expect(wrapper.emitted('seleccionar')?.[0]).toEqual(['dev-huerfano'])
   })
 
-  it('no ofrece "Σ Ver total agregado" para un alimentador cuyo nodo no está en la jerarquía cargada', async () => {
-    // Puede pasar con un Dispositivo.nodo_unifilar_id de otra planta (agrupado igual bajo la
-    // misma área por área_id) — pedir /resumen de ese id 404ea contra el backend, así que no
-    // corresponde ofrecer la acción.
-    const devOtraPlanta: Dispositivo = {
-      ...dispositivoValido,
-      id: 'dev-otra-planta',
-      nombre: 'Medidor de otra planta',
-      area_id: 'area-composicion',
-      nodo_unifilar_id: 'nodo-otra-planta',
-    }
-    const wrapper = montar(null, null, { dispositivos: [...dispositivos, devOtraPlanta] })
-    const botonArbolComposicion = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Composición'))
-    await botonArbolComposicion?.trigger('click')
-
-    expect(wrapper.findAll('[data-test="btn-arbol-nodo-total"]')).toHaveLength(0)
-    expect(wrapper.text()).toContain('Medidor de otra planta')
-  })
-
-  it('al saltar el nivel de alimentador, la miga de pan muestra su nombre en vez de repetir el área', async () => {
+  it('emite "seleccionar-nodo" con el id del nodo padre al elegir su total agregado', async () => {
     const wrapper = montar()
-    const botonComposicion = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Composición'))
-    await botonComposicion?.trigger('click')
+    await wrapper
+      .find('[data-test="rama-nodo-acometida"] [data-test="btn-arbol-nodo-total"]')
+      .trigger('click')
 
-    // Composición tiene 1 solo alimentador implícito ("Sin alimentador asignado") -> se saltea
-    // el nivel de selección, pero la miga de pan debe seguir contando la verdad.
-    expect(wrapper.find('[data-test="btn-dispositivo"]').exists()).toBe(true)
-    const miga = wrapper.find('nav[aria-label="Miga de pan"]')
-    expect(miga.text()).toContain('Composición')
-    expect(miga.text()).toContain('Sin alimentador asignado')
+    expect(wrapper.emitted('seleccionar-nodo')?.[0]).toEqual(['acometida'])
   })
 
-  it('resalta el área y el alimentador que contienen al dispositivo seleccionado (mobile)', () => {
-    const wrapper = montar('dev-horno-1')
-
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    const botonComposicion = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Composición'))
-    expect(botonHorno?.classes()).toContain('border-dm-primary')
-    expect(botonComposicion?.classes()).not.toContain('border-dm-primary')
-  })
-
-  it('resalta el alimentador que contiene al nodo agregado seleccionado (mobile)', async () => {
-    const wrapper = montar(null, 'nodo-horno-2')
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonHorno?.trigger('click')
-
-    const alimentadores = wrapper.findAll('[data-test="btn-alimentador"]')
-    const contenedorHorno2 = alimentadores
-      .find((a) => a.text().includes('Alimentador Horno 2'))
-      ?.element.closest('div')
-    const contenedorHorno1 = alimentadores
-      .find((a) => a.text().includes('Alimentador Horno 1'))
-      ?.element.closest('div')
-    expect(contenedorHorno2?.className).toContain('border-dm-primary')
-    expect(contenedorHorno1?.className).not.toContain('border-dm-primary')
-  })
-
-  // --- Fase 2: semántica, estados y capacidad declarada ---
-  // Ver `specs/selector-equipo-accesibilidad-y-estados.md` (hallazgos H-3, H-4, H-5, H-6, H-9
-  // de `tmp/auditoria-ux-tarjeta-ubicacion.md`).
+  // --- Semántica, estados y capacidad declarada (H-3, H-4, H-5, H-6, H-9 de la auditoría) ---
 
   it('el rótulo de la tarjeta es un encabezado h2 con el mismo copy', () => {
     const wrapper = montar()
@@ -341,71 +244,63 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
     expect(titulo.text()).toBe('Qué estás viendo')
   })
 
-  it('el botón de zona del árbol desktop expone aria-expanded y aria-controls', async () => {
+  it('el botón de expandir expone aria-expanded y un aria-label con el nombre del nodo', async () => {
     const wrapper = montar()
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
+    const rama = wrapper.find('[data-test="rama-nodo-trafo-arriba"]')
+    const boton = rama.find('[data-test="btn-expandir-nodo"]')
 
-    expect(botonHorno?.attributes('aria-expanded')).toBe('false')
-    const idSubarbol = botonHorno?.attributes('aria-controls')
-    expect(idSubarbol).toBeTruthy()
+    expect(boton.attributes('aria-expanded')).toBe('false')
+    expect(boton.attributes('aria-label')).toContain('Trafo Arriba')
 
-    await botonHorno?.trigger('click')
-
-    expect(botonHorno?.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.find(`#${idSubarbol}`).exists()).toBe(true)
+    await boton.trigger('click')
+    expect(boton.attributes('aria-expanded')).toBe('true')
   })
 
-  it('los ítems activos exponen aria-current y los inactivos no', async () => {
-    const wrapper = montar('dev-horno-1')
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    const botonComposicion = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Composición'))
+  it('el dispositivo activo expone aria-current y el inactivo no', async () => {
+    const wrapper = montar('dev-arriba')
+    await expandir(wrapper, 'Trafo Abajo')
+    await expandir(wrapper, 'TGBT Abajo')
 
-    expect(botonHorno?.attributes('aria-current')).toBe('true')
-    expect(botonComposicion?.attributes('aria-current')).toBeUndefined()
-
-    await botonHorno?.trigger('click')
-    const alimentadores = wrapper.findAll('[data-test="btn-alimentador"]')
-    const alimentadorActivo = alimentadores.find((a) => a.text().includes('Alimentador Horno 1'))
-    const alimentadorInactivo = alimentadores.find((a) => a.text().includes('Alimentador Horno 2'))
-    expect(alimentadorActivo?.attributes('aria-current')).toBe('true')
-    expect(alimentadorInactivo?.attributes('aria-current')).toBeUndefined()
-
-    await alimentadorActivo?.trigger('click')
-    expect(wrapper.find('[data-test="btn-dispositivo"]').attributes('aria-current')).toBe('true')
-  })
-
-  it('el dispositivo activo del árbol desktop expone aria-current', async () => {
-    const wrapper = montar('dev-horno-1')
-    const botonArbolHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonArbolHorno?.trigger('click')
-
-    const dispositivosArbol = wrapper.findAll('[data-test="btn-arbol-dispositivo"]')
-    const activo = dispositivosArbol.find((d) => d.text().includes('Medidor Horno 1'))
-    const inactivo = dispositivosArbol.find((d) => d.text().includes('Medidor Horno 2'))
+    const botones = wrapper.findAll('[data-test="btn-arbol-dispositivo"]')
+    const activo = botones.find((d) => d.text().includes('Medidor Arriba'))
+    const inactivo = botones.find((d) => d.text().includes('Medidor Abajo'))
     expect(activo?.attributes('aria-current')).toBe('true')
     expect(inactivo?.attributes('aria-current')).toBeUndefined()
   })
 
-  it('los ítems activos muestran una marca ✓ no cromática', () => {
-    const wrapper = montar('dev-horno-1')
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    const botonComposicion = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Composición'))
+  it('el dispositivo activo muestra una marca ✓ no cromática', () => {
+    const wrapper = montar('dev-arriba')
 
-    expect(botonHorno?.text()).toContain('✓')
-    expect(botonHorno?.find('span[aria-hidden="true"]').text()).toBe('✓')
-    expect(botonComposicion?.text()).not.toContain('✓')
+    const activo = wrapper
+      .findAll('[data-test="btn-arbol-dispositivo"]')
+      .find((d) => d.text().includes('Medidor Arriba'))
+    expect(activo?.find('span[aria-hidden="true"]').text()).toBe('✓')
+  })
+
+  it('el chip de total agregado activo expone aria-current y no usa el naranja como color de texto', () => {
+    // Fase 2 (FR-V1): `text-dm-primary` da 2.96:1 sobre `bg-dm-primary/15` en tema claro (falla
+    // WCAG AA). Se conserva la identidad primaria en el fondo y el estado viaja por aria-current.
+    const wrapper = montar(null, 'trafo-arriba')
+
+    const activo = wrapper.find(
+      '[data-test="rama-nodo-trafo-arriba"] [data-test="btn-arbol-nodo-total"]',
+    )
+    const inactivo = wrapper.find(
+      '[data-test="rama-nodo-trafo-abajo"] [data-test="btn-arbol-nodo-total"]',
+    )
+    expect(activo.attributes('aria-current')).toBe('true')
+    expect(activo.classes()).toContain('text-dm-text-0')
+    expect(activo.classes()).not.toContain('text-dm-primary')
+    expect(inactivo.attributes('aria-current')).toBeUndefined()
+    expect(inactivo.classes()).not.toContain('text-dm-primary')
+  })
+
+  it('sin permiteNodoAgregado no renderiza ningún chip de total agregado', () => {
+    const wrapper = montar(null, null, { permiteNodoAgregado: false })
+
+    expect(wrapper.findAll('[data-test="btn-arbol-nodo-total"]')).toHaveLength(0)
+    // Pero el árbol sigue operativo.
+    expect(nombresVisibles(wrapper)).toContain('Acometida MT')
   })
 
   it('muestra el estado de carga mientras se resuelve la jerarquía', () => {
@@ -414,8 +309,7 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
 
     expect(carga.exists()).toBe(true)
     expect(carga.attributes('role')).toBe('status')
-    expect(wrapper.find('[data-test="btn-area"]').exists()).toBe(false)
-    expect(wrapper.find('nav[aria-label="Miga de pan"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="nombre-nodo-arbol"]').exists()).toBe(false)
   })
 
   it('muestra el error con reintento y le da prioridad sobre la carga', async () => {
@@ -445,50 +339,6 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
     const wrapper = montar(null, null, { dispositivos: [] })
 
     expect(wrapper.find('[data-test="sin-dispositivos"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="btn-area"]').exists()).toBe(false)
-  })
-
-  it('sin permiteNodoAgregado no renderiza los botones de total agregado', async () => {
-    const wrapper = montar(null, null, { permiteNodoAgregado: false })
-    const botonArbolHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonArbolHorno?.trigger('click')
-    expect(wrapper.findAll('[data-test="btn-arbol-nodo-total"]')).toHaveLength(0)
-
-    const botonHorno = wrapper
-      .findAll('[data-test="btn-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonHorno?.trigger('click')
-    expect(wrapper.findAll('[data-test="btn-drilldown-nodo-total"]')).toHaveLength(0)
-  })
-
-  it('el chip de total agregado activo no usa el naranja como color de texto', async () => {
-    const wrapper = montar(null, 'nodo-horno-1')
-    const botonArbolHorno = wrapper
-      .findAll('[data-test="btn-arbol-area"]')
-      .find((b) => b.text().includes('Horno'))
-    await botonArbolHorno?.trigger('click')
-
-    const chips = wrapper.findAll('[data-test="btn-arbol-nodo-total"]')
-    expect(chips[0]?.attributes('aria-current')).toBe('true')
-    expect(chips[0]?.classes()).toContain('text-dm-text-0')
-    expect(chips[0]?.classes()).not.toContain('text-dm-primary')
-    expect(chips[1]?.classes()).not.toContain('text-dm-primary')
-  })
-
-  it('pluraliza el conteo de equipos en singular y plural', async () => {
-    const wrapper = montar()
-    const botonesArea = wrapper.findAll('[data-test="btn-area"]')
-    const composicion = botonesArea.find((b) => b.text().includes('Composición'))
-    const horno = botonesArea.find((b) => b.text().includes('Horno'))
-
-    expect(composicion?.text()).toContain('1 dispositivo')
-    expect(composicion?.text()).not.toContain('dispositivo(s)')
-    expect(horno?.text()).toContain('2 dispositivos')
-
-    await horno?.trigger('click')
-    const alimentador = wrapper.findAll('[data-test="btn-alimentador"]')[0]
-    expect(alimentador?.text()).toContain('1 dispositivo')
+    expect(wrapper.find('[data-test="nombre-nodo-arbol"]').exists()).toBe(false)
   })
 })

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
+import { construirArbolUnifilar } from '@/features/telemetria/dominio/arbolUnifilar'
 import SimboloAcometidaMT from '@/shared/ui/electrotecnia/SimboloAcometidaMT.vue'
 import SimboloTrafo from '@/shared/ui/electrotecnia/SimboloTrafo.vue'
 
@@ -30,16 +31,19 @@ const emit = defineEmits<{
   (e: 'reintentar'): void
 }>()
 
-const acometida = computed<NodoUnifilar | null>(
-  () => props.nodos.find((n) => n.tipo === 'acometida') ?? null,
-)
+// El árbol viene del mismo derivador de dominio que usa el selector — un solo lugar donde vive
+// "cómo se arma la jerarquía". La raíz es la primera del árbol (una planta tiene una acometida;
+// si hubiera varias raíces, backend confirmó que no lo valida, se toma la primera por `orden`).
+const arbol = computed(() => construirArbolUnifilar(props.nodos, []))
 
-const transformadores = computed<NodoUnifilar[]>(() => {
-  const raiz = acometida.value
-  const candidatos = props.nodos.filter((n) => n.tipo === 'transformador')
-  if (!raiz) return candidatos
-  return candidatos.filter((n) => n.parent_id === raiz.id)
-})
+const acometida = computed<NodoUnifilar | null>(() => arbol.value.raices[0]?.nodo ?? null)
+
+const transformadores = computed<NodoUnifilar[]>(
+  () =>
+    arbol.value.raices[0]?.hijos
+      .filter((h) => h.nodo.tipo === 'transformador')
+      .map((h) => h.nodo) ?? [],
+)
 
 const ESPACIADO_X = 220
 const MARGEN_X = 40

@@ -297,7 +297,6 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             :dispositivos="dispositivos.catalogo"
             :seleccionado-id="nodoSeleccionadoId ? null : dispositivos.seleccionadoId"
             :nodo-seleccionado-id="nodoSeleccionadoId"
-            :areas="jerarquia.areas"
             :nodos="jerarquia.nodos"
             :cargando="jerarquia.cargando"
             :error="jerarquia.error"

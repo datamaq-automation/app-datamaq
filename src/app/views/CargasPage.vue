@@ -52,7 +52,6 @@ function recargarJerarquia(): void {
         <SelectorJerarquicoDispositivo
           :dispositivos="dispositivos.catalogo"
           :seleccionado-id="dispositivos.seleccionadoId"
-          :areas="jerarquia.areas"
           :nodos="jerarquia.nodos"
           :cargando="jerarquia.cargando"
           :error="jerarquia.error"
