@@ -60,4 +60,30 @@ describe('useSeleccionTelemetria', () => {
     expect(nodoSeleccionadoId.value).toBeNull()
     expect(replaceMock).not.toHaveBeenCalled()
   })
+
+  it('normaliza ?dispositivos= plural a ?dispositivo= singular', () => {
+    queryMock.dispositivos = 'dev-legacy'
+    const { dispositivoSeleccionadoId } = useSeleccionTelemetria()
+
+    expect(dispositivoSeleccionadoId.value).toBe('dev-legacy')
+    expect(replaceMock).toHaveBeenCalledWith({ query: { dispositivo: 'dev-legacy' } })
+  })
+
+  it('si coexisten dispositivo y dispositivos, dispositivo manda y limpia dispositivos', () => {
+    queryMock.dispositivo = 'dev-real'
+    queryMock.dispositivos = 'dev-legacy'
+    const { dispositivoSeleccionadoId } = useSeleccionTelemetria()
+
+    expect(dispositivoSeleccionadoId.value).toBe('dev-real')
+    expect(replaceMock).toHaveBeenCalledWith({ query: { dispositivo: 'dev-real' } })
+  })
+
+  it('si coexisten nodo y dispositivos, nodo gana y limpia dispositivos', () => {
+    queryMock.nodo = 'nodo-1'
+    queryMock.dispositivos = 'dev-legacy'
+    const { nodoSeleccionadoId } = useSeleccionTelemetria()
+
+    expect(nodoSeleccionadoId.value).toBe('nodo-1')
+    expect(replaceMock).toHaveBeenCalledWith({ query: { nodo: 'nodo-1' } })
+  })
 })
