@@ -138,7 +138,7 @@ vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () =>
 
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
-import NodoResumenCard from '@/features/telemetria/components/NodoResumenCard.vue'
+import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 
@@ -499,7 +499,7 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(seleccionarDispositivoMock).toHaveBeenCalledWith('dev-1')
   })
 
-  it('pasa cargando/error de useTelemetriaNodo como props a NodoResumenCard', async () => {
+  it('pasa cargando/error de useTelemetriaNodo como props a LatestReadingCard en modo nodo', async () => {
     nodoTelemetriaEstado.cargando = true
     nodoTelemetriaEstado.error = 'nodo inexistente'
     const wrapper = shallowMount(DashboardView, {
@@ -510,9 +510,10 @@ describe('features/telemetria/views/DashboardView', () => {
       .findComponent(SelectorJerarquicoDispositivo)
       .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
 
-    const nodoResumen = wrapper.findComponent(NodoResumenCard)
-    expect(nodoResumen.props('cargando')).toBe(true)
-    expect(nodoResumen.props('error')).toBe('nodo inexistente')
+    const nodoResumen = wrapper.findComponent(LatestReadingCard)
+    expect(nodoResumen.props('modo')).toBe('nodo')
+    expect(nodoResumen.props('cargandoNodo')).toBe(true)
+    expect(nodoResumen.props('errorNodo')).toBe('nodo inexistente')
   })
 
   it('siembra la URL con el dispositivo por defecto del store cuando no hay query param', () => {

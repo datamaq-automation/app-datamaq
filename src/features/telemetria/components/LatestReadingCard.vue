@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
+import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
@@ -16,11 +17,27 @@ import {
   formatearPotenciaReactiva,
 } from '@/shared/utils/format'
 
-const props = defineProps<{
-  instantanea: LecturaInstantanea | null
-  energia?: AcumuladoEnergia | null
-  fasesConTi?: string | null
-}>()
+/**
+ * `modo="nodo"` reutiliza esta misma card para telemetría agregada (ex `NodoResumenCard.vue`,
+ * eliminado). No es una simple reinterpretación del mismo dato: `ResumenNodoUnifilarDTO` (backend,
+ * confirmado vía OpenAPI) no tiene `fase_r/s/t`, `analitica` ni `registrado_en` — un nodo no tiene
+ * veredicto de penalización D-11 (eso se evalúa por dispositivo), ni lectura por fase, ni fecha de
+ * lectura individual. Por eso en modo nodo no hay PENALIZA/estimación simétrica/compensación ni
+ * tabla de fases: esos bloques dependen de datos que un agregado de nodo estructuralmente no tiene.
+ */
+const props = withDefaults(
+  defineProps<{
+    modo?: 'dispositivo' | 'nodo'
+    instantanea?: LecturaInstantanea | null
+    energia?: AcumuladoEnergia | null
+    fasesConTi?: string | null
+    nombreNodo?: string
+    resumenNodo?: NodoResumen | null
+    cargandoNodo?: boolean
+    errorNodo?: string | null
+  }>(),
+  { modo: 'dispositivo' },
+)
 
 const now = ref(new Date())
 let timerId: ReturnType<typeof setInterval> | null = null
@@ -122,6 +139,27 @@ const compensacionTexto = computed(() => {
     ? `Banco: ${formatearPotenciaReactiva(compensacion.value.potenciaVAR)}`
     : `Comp. Qc: ${formatearPotenciaReactiva(compensacion.value.potenciaVAR)}`
 })
+
+// --- Modo nodo: telemetría agregada (ver comentario junto a defineProps) ---
+const potenciaActivaNodo = computed(() =>
+  formatearPotencia(props.resumenNodo?.potencia_activa_total_w ?? null),
+)
+const potenciaReactivaNodo = computed(() =>
+  formatearPotenciaReactiva(props.resumenNodo?.potencia_reactiva_total_var ?? null),
+)
+const cosPhiAgregadoTexto = computed(() =>
+  formatearFactorPotencia(props.resumenNodo?.factor_desplazamiento_total ?? null),
+)
+/**
+ * Clasificación por umbral normativo ENRE puro (sin segundo argumento `estadoAnalitica`) — un
+ * nodo no tiene veredicto de backend, así que nunca puede dar "PENALIZA" (eso exige `analitica`,
+ * inexistente acá). Solo ÓPTIMO/ALERTA/"FP CRÍTICO"/vacío.
+ */
+const estadoCosPhiNodo = computed(() =>
+  clasificarFactorPotencia(props.resumenNodo?.factor_desplazamiento_total ?? null),
+)
+const cantidadDispositivosNodo = computed(() => props.resumenNodo?.dispositivos_ids.length ?? 0)
+const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_sin_dato.length ?? 0)
 </script>
 
 <template>
@@ -129,8 +167,20 @@ const compensacionTexto = computed(() => {
     class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 shadow-lg backdrop-blur sm:p-5"
   >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-lg font-semibold text-dm-text-0">Última lectura</h2>
-      <div class="flex flex-wrap items-center gap-2">
+      <h2 v-if="modo === 'nodo'" class="text-lg font-semibold text-dm-text-0">
+        Telemetría agregada · <span data-test="nombre-nodo">{{ nombreNodo }}</span>
+      </h2>
+      <h2 v-else class="text-lg font-semibold text-dm-text-0">Última lectura</h2>
+
+      <div v-if="modo === 'nodo'" class="flex flex-wrap items-center gap-2">
+        <span
+          data-test="badge-cantidad-dispositivos"
+          class="inline-flex items-center rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
+        >
+          {{ cantidadDispositivosNodo }} dispositivo{{ cantidadDispositivosNodo === 1 ? '' : 's' }}
+        </span>
+      </div>
+      <div v-else class="flex flex-wrap items-center gap-2">
         <span
           v-if="obsoleto"
           data-test="badge-obsoleto"
@@ -170,8 +220,92 @@ const compensacionTexto = computed(() => {
       </div>
     </div>
 
+    <template v-if="modo === 'nodo'">
+      <div
+        v-if="errorNodo"
+        data-test="error-resumen-nodo"
+        role="alert"
+        class="mb-3 rounded-lg border border-dm-danger/30 bg-dm-danger/10 px-3 py-2 text-xs text-dm-danger"
+      >
+        ⚠️ {{ errorNodo }}
+      </div>
+
+      <div
+        v-else-if="cargandoNodo"
+        data-test="cargando-resumen-nodo"
+        role="status"
+        class="mb-3 h-9 animate-pulse rounded-lg bg-dm-surface-1/60"
+      >
+        <span class="sr-only">Cargando telemetría del nodo…</span>
+      </div>
+
+      <p
+        v-if="!errorNodo && dispositivosSinDatoNodo > 0"
+        data-test="aviso-dispositivos-sin-dato"
+        role="alert"
+        class="mb-3 rounded-lg border border-dm-warning/30 bg-dm-warning/10 px-3 py-2 text-xs text-dm-warning"
+      >
+        ⚠️ {{ dispositivosSinDatoNodo }} de {{ cantidadDispositivosNodo }} dispositivos de este nodo
+        no reportaron dato reciente — el agregado no los incluye mientras tanto.
+      </p>
+
+      <!-- Grilla de KPIs del nodo agregado: 3 magnitudes, ninguna comparable 1 a 1 con las de un
+           dispositivo (ver comentario junto a defineProps). -->
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="rounded-xl bg-dm-surface-1/60 p-3">
+          <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Activa Total</span>
+          <div
+            data-test="kpi-potencia-activa-nodo"
+            class="mt-1 text-lg font-extrabold text-dm-text-0"
+          >
+            {{ potenciaActivaNodo }}
+          </div>
+        </div>
+        <div class="rounded-xl bg-dm-surface-1/60 p-3">
+          <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Reactiva Total</span>
+          <div
+            data-test="kpi-potencia-reactiva-nodo"
+            class="mt-1 text-lg font-extrabold text-dm-text-0"
+          >
+            {{ potenciaReactivaNodo }}
+          </div>
+        </div>
+        <div class="rounded-xl bg-dm-surface-1/60 p-3">
+          <span
+            class="text-[11px] font-semibold text-dm-text-muted"
+            title="cos φ recompuesto a partir de la potencia activa y reactiva sumadas de todos los dispositivos del nodo. No es el Factor de Potencia de ningún equipo individual, no incluye distorsión armónica y no aplica a la penalización tarifaria por reactiva (esa se evalúa por dispositivo)."
+          >
+            cos φ agregado ⓘ
+          </span>
+          <div class="mt-1 flex items-baseline justify-between gap-1">
+            <span data-test="kpi-cos-phi-agregado" class="text-lg font-extrabold text-dm-text-0">
+              {{ cosPhiAgregadoTexto }}
+            </span>
+            <span
+              v-if="estadoCosPhiNodo !== 'vacio'"
+              class="rounded px-1.5 py-0.5 text-[10px] font-bold"
+              :class="{
+                'bg-dm-success/15 text-dm-success': estadoCosPhiNodo === 'optimo',
+                'bg-dm-warning/15 text-dm-warning': estadoCosPhiNodo === 'advertencia',
+                'bg-dm-fase-r/20 text-[#d97706]': estadoCosPhiNodo === 'critico',
+              }"
+              title="Clasificado por umbral normativo ENRE — no es un veredicto de penalización tarifaria, eso se evalúa por dispositivo."
+            >
+              {{
+                estadoCosPhiNodo === 'optimo'
+                  ? 'ÓPTIMO'
+                  : estadoCosPhiNodo === 'advertencia'
+                    ? 'ALERTA'
+                    : 'FP CRÍTICO'
+              }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </template>
+
     <!-- Banner superior de KPIs Trifásicos: Potencia Activa 3Φ (Pot III) y Factor de Potencia -->
-    <div class="mb-3.5 grid grid-cols-2 gap-2.5 sm:gap-3">
+    <div v-else class="mb-3.5 grid grid-cols-2 gap-2.5 sm:gap-3">
       <div
         class="flex flex-col justify-between rounded-xl border border-dm-primary/20 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
       >
@@ -277,6 +411,10 @@ const compensacionTexto = computed(() => {
       </div>
     </div>
 
-    <PhaseReadingsTable :instantanea="instantanea" :fases-con-ti="fasesConTi" />
+    <PhaseReadingsTable
+      v-if="modo !== 'nodo'"
+      :instantanea="instantanea ?? null"
+      :fases-con-ti="fasesConTi"
+    />
   </section>
 </template>

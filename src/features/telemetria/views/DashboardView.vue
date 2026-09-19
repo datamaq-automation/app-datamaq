@@ -5,7 +5,6 @@ import SelectorJerarquicoDispositivo from '@/features/telemetria/components/Sele
 import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
-import NodoResumenCard from '@/features/telemetria/components/NodoResumenCard.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
@@ -314,11 +313,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <template v-if="nodoSeleccionadoId">
         <div data-test="contenedor-nodo-resumen" class="order-2 lg:order-2 lg:col-span-2">
-          <NodoResumenCard
-            :resumen="resumenNodo"
+          <LatestReadingCard
+            modo="nodo"
             :nombre-nodo="nombreNodoSeleccionado"
-            :cargando="cargandoNodo"
-            :error="errorNodo"
+            :resumen-nodo="resumenNodo"
+            :cargando-nodo="cargandoNodo"
+            :error-nodo="errorNodo"
           />
         </div>
         <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
