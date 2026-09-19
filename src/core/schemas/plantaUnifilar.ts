@@ -1,16 +1,20 @@
 import { z } from 'zod'
 
 /**
- * Lista plana de nodos del unifilar (no la estructura anidada trafo/tgbt/alimentadores del mock
- * de `src/features/unifilar/data/semillaPlantaGarin.ts`) — confirmado contra el backend real.
- * Se usa solo para resolver nombres legibles de nodo (nivel "Alimentador" del selector
- * jerárquico), no para el diagrama Unifilar completo (`topologiaConfigurada` sigue en `false`).
+ * Lista plana de nodos del unifilar (no hay topología jerárquica separada del lado backend: todo
+ * es este mismo modelo plano con `parent_id`, confirmado por el equipo de `datamaq-telemetry`
+ * el 2026-09-19). `tipo` es un vocabulario cerrado de 5 valores, validado por Pydantic en el DTO
+ * y por un Enum de dominio — no hay ningún otro valor en datos de producción.
+ * `nivel_tension` es un campo derivado (umbral IEC 60038: >1000 V es Media Tensión) que el
+ * backend agregó al DTO en esa misma respuesta; siempre presente en el endpoint real, opcional
+ * acá solo para no romper fixtures de test que no lo incluyen.
  */
 export const NodoUnifilarSchema = z.object({
   id: z.string(),
   parent_id: z.string().nullable(),
   nombre: z.string(),
-  tipo: z.string(),
+  tipo: z.enum(['acometida', 'transformador', 'tgbt', 'seccional', 'carga']),
+  nivel_tension: z.enum(['MT', 'BT']).optional(),
   device_id: z.string().nullable(),
   es_virtual: z.boolean(),
   orden: z.number(),

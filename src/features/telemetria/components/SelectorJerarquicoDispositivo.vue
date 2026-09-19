@@ -54,7 +54,31 @@ interface AreaConDispositivos {
 interface AlimentadorConDispositivos {
   id: string
   nombre: string
+  tipo: string
+  nivelTension: 'MT' | 'BT' | null
   dispositivos: Dispositivo[]
+}
+
+/**
+ * Icono provisional por `NodoUnifilar.tipo` — vocabulario cerrado de 5 valores confirmado por
+ * backend (`acometida`/`transformador`/`tgbt`/`seccional`/`carga`, validado por Pydantic, sin
+ * "banco de capacitores" hoy). Placeholder de emoji hasta que se decida un sistema de íconos real
+ * (ver duda en la spec del rediseño) — no representa una convención normativa (IEC 60617), es
+ * solo distinción visual rápida.
+ */
+function iconoTipoNodo(tipo: string): string {
+  switch (tipo) {
+    case 'acometida':
+      return '🔺'
+    case 'transformador':
+      return '⚡'
+    case 'tgbt':
+      return '🔌'
+    case 'seccional':
+      return '➡️'
+    default:
+      return '📍'
+  }
 }
 
 function dispositivosDeArea(areaId: string): Dispositivo[] {
@@ -88,6 +112,14 @@ function nombreNodo(nodoId: string): string {
   return props.nodos.find((n) => n.id === nodoId)?.nombre ?? nodoId
 }
 
+function tipoNodo(nodoId: string): string {
+  return props.nodos.find((n) => n.id === nodoId)?.tipo ?? 'desconocido'
+}
+
+function nivelTensionNodo(nodoId: string): 'MT' | 'BT' | null {
+  return props.nodos.find((n) => n.id === nodoId)?.nivel_tension ?? null
+}
+
 /** Pluralización del conteo de equipos: "1 dispositivo" / "N dispositivos". */
 function etiquetaDispositivos(cantidad: number): string {
   return `${cantidad} ${cantidad === 1 ? 'dispositivo' : 'dispositivos'}`
@@ -109,6 +141,8 @@ function alimentadoresDeArea(area: AreaConDispositivos): AlimentadorConDispositi
   return Array.from(grupos.entries()).map(([nodoId, dispositivos]) => ({
     id: nodoId,
     nombre: nodoId === SIN_ASIGNAR ? 'Sin alimentador asignado' : nombreNodo(nodoId),
+    tipo: nodoId === SIN_ASIGNAR ? 'desconocido' : tipoNodo(nodoId),
+    nivelTension: nodoId === SIN_ASIGNAR ? null : nivelTensionNodo(nodoId),
     dispositivos,
   }))
 }
@@ -324,7 +358,18 @@ function alternarArea(areaId: string): void {
             >
               <span class="flex items-center gap-1 font-semibold">
                 <span v-if="alimentadorContieneSeleccion(alimentador)" aria-hidden="true">✓</span>
+                <span aria-hidden="true">{{ iconoTipoNodo(alimentador.tipo) }}</span>
                 <span>{{ alimentador.nombre }}</span>
+                <span
+                  v-if="alimentador.nivelTension"
+                  class="rounded px-1 py-0.5 text-[10px] font-bold leading-none"
+                  :class="
+                    alimentador.nivelTension === 'MT'
+                      ? 'bg-dm-warning/20 text-dm-warning'
+                      : 'bg-dm-text-0/10 text-dm-text-muted'
+                  "
+                  >{{ alimentador.nivelTension }}</span
+                >
               </span>
               <span class="block text-xs text-dm-text-muted">
                 {{ etiquetaDispositivos(alimentador.dispositivos.length) }}
@@ -400,9 +445,20 @@ function alternarArea(areaId: string): void {
               class="flex flex-col gap-0.5"
             >
               <div class="flex items-center gap-1.5 px-2 py-1">
+                <span aria-hidden="true">{{ iconoTipoNodo(alimentador.tipo) }}</span>
                 <span class="truncate text-xs font-medium text-dm-text-muted">{{
                   alimentador.nombre
                 }}</span>
+                <span
+                  v-if="alimentador.nivelTension"
+                  class="shrink-0 rounded px-1 py-0.5 text-[10px] font-bold leading-none"
+                  :class="
+                    alimentador.nivelTension === 'MT'
+                      ? 'bg-dm-warning/20 text-dm-warning'
+                      : 'bg-dm-text-0/10 text-dm-text-muted'
+                  "
+                  >{{ alimentador.nivelTension }}</span
+                >
                 <button
                   v-if="permiteNodoAgregado && alimentador.id !== SIN_ASIGNAR"
                   type="button"
