@@ -66,4 +66,38 @@ describe('resolverProxyConfig', () => {
     expect(proxy['/api']?.target).toBe('https://api.datamaq.com.ar')
     expect(proxy['/ws']?.target).toBe('wss://api.datamaq.com.ar')
   })
+
+  it('el hook configure remueve Secure, Domain y suaviza SameSite para permitir auth en IP local/Tailscale', () => {
+    const proxy = resolverProxyConfig('prod', {})
+    const apiConfig = proxy['/api']
+    expect(apiConfig?.configure).toBeDefined()
+
+    interface MockProxyRes {
+      headers: Record<string, string[] | string | undefined>
+    }
+
+    let proxyResHandler: ((proxyRes: MockProxyRes) => void) | undefined
+    const mockProxy = {
+      on: (event: string, handler: (proxyRes: MockProxyRes) => void) => {
+        if (event === 'proxyRes') proxyResHandler = handler
+      },
+    }
+
+    apiConfig?.configure?.(mockProxy as never, {} as never)
+    expect(proxyResHandler).toBeDefined()
+
+    const mockProxyRes: MockProxyRes = {
+      headers: {
+        'set-cookie': [
+          'datamaq_token=tok123; Domain=api.datamaq.com.ar; Path=/; SameSite=Strict; Secure; HttpOnly',
+        ],
+      },
+    }
+
+    proxyResHandler!(mockProxyRes)
+
+    expect(mockProxyRes.headers['set-cookie']).toEqual([
+      'datamaq_token=tok123; Path=/; SameSite=Lax; HttpOnly',
+    ])
+  })
 })

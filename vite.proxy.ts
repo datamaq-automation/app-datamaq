@@ -29,6 +29,21 @@ export function resolverProxyConfig(
       changeOrigin: true,
       secure: esProdBackend,
       cookieDomainRewrite: 'localhost',
+      configure: (proxy) => {
+        proxy.on('proxyRes', (proxyRes) => {
+          const setCookie = proxyRes.headers['set-cookie']
+          if (setCookie) {
+            proxyRes.headers['set-cookie'] = (
+              Array.isArray(setCookie) ? setCookie : [setCookie]
+            ).map((cookie) =>
+              cookie
+                .replace(/;\s*Secure/gi, '')
+                .replace(/;\s*Domain=[^;]+/gi, '')
+                .replace(/;\s*SameSite=Strict/gi, '; SameSite=Lax'),
+            )
+          }
+        })
+      },
     },
     '/ws': {
       target: wsTarget,
