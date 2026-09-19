@@ -1,17 +1,21 @@
 import { mount } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import SvgUnifilarCanvas from '@/features/unifilar/components/SvgUnifilarCanvas.vue'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 
 describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
+  let pinia: Pinia
+
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = createPinia()
+    setActivePinia(pinia)
   })
 
   it('renderiza la topología eléctrica completa en SVG', () => {
     const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
       props: {
         topologia: store.topologia,
         modo: 'potencia',
@@ -33,6 +37,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   it('emite select-node al hacer clic en un elemento del diagrama', async () => {
     const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
       props: {
         topologia: store.topologia,
         modo: 'potencia',
@@ -50,6 +55,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   it('emite select-node al hacer clic en acometida, TGBT, capacitor y alimentadores', async () => {
     const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
       props: {
         topologia: store.topologia,
         modo: 'potencia',
@@ -79,6 +85,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   it('soporta pan (arrastre) con mousedown/mousemove/mouseup sobre el SVG', async () => {
     const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
       props: {
         topologia: store.topologia,
         modo: 'potencia',
@@ -99,6 +106,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   it('finaliza el arrastre al salir del SVG con mouseleave', async () => {
     const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
       props: {
         topologia: store.topologia,
         modo: 'potencia',
@@ -117,6 +125,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   it('hace zoom con la rueda del mouse sobre el SVG', async () => {
     const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
       props: {
         topologia: store.topologia,
         modo: 'potencia',
@@ -134,6 +143,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   it('expone zoomIn, zoomOut y resetView vía defineExpose', async () => {
     const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
       props: {
         topologia: store.topologia,
         modo: 'potencia',

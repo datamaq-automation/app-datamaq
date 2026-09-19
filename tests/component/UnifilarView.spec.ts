@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { obtenerAreasPlanta } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
@@ -15,14 +15,17 @@ vi.mock('@/core/services/telemetry', async (importOriginal) => ({
 const obtenerAreasMock = vi.mocked(obtenerAreasPlanta)
 
 describe('features/telemetria/views/UnifilarView', () => {
+  let pinia: Pinia
+
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = createPinia()
+    setActivePinia(pinia)
     obtenerAreasMock.mockReset()
     obtenerAreasMock.mockResolvedValue({ planta_id: 'planta-1', superficie_total_m2: 0, areas: [] })
   })
 
   it('renderiza la cabecera y toolbar de modos; sin topología configurada muestra el estado vacío', () => {
-    const wrapper = mount(UnifilarView)
+    const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
     expect(wrapper.find('[data-test="vista-unifilar"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Diagrama Unifilar Eléctrico')
     expect(wrapper.text()).toContain('IEC 60617 / 61439')
@@ -33,7 +36,7 @@ describe('features/telemetria/views/UnifilarView', () => {
 
   it('con topología configurada renderiza el lienzo vectorial SVG', () => {
     useUnifilarStore().topologiaConfigurada = true
-    const wrapper = mount(UnifilarView)
+    const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
     expect(wrapper.find('[data-test="svg-unifilar-canvas"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="unifilar-sin-topologia"]').exists()).toBe(false)
   })
@@ -43,14 +46,14 @@ describe('features/telemetria/views/UnifilarView', () => {
     dispStore.catalogo = [dispositivoValido]
     dispStore.seleccionadoId = dispositivoValido.id
 
-    const wrapper = mount(UnifilarView)
+    const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
     expect(wrapper.text()).toContain(dispositivoValido.nombre)
   })
 
   it('permite cambiar modos de visualización desde la toolbar', async () => {
     const unifilarStore = useUnifilarStore()
     unifilarStore.topologiaConfigurada = true
-    const wrapper = mount(UnifilarView)
+    const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
 
     const btnCalidad = wrapper.find('[data-test="btn-modo-calidad"]')
     expect(btnCalidad.exists()).toBe(true)
@@ -65,7 +68,7 @@ describe('features/telemetria/views/UnifilarView', () => {
 
   it('activa controles de zoom y centrado desde la toolbar', async () => {
     useUnifilarStore().topologiaConfigurada = true
-    const wrapper = mount(UnifilarView)
+    const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
 
     await wrapper.find('[data-test="btn-zoom-in"]').trigger('click')
     await wrapper.find('[data-test="btn-zoom-out"]').trigger('click')
@@ -75,7 +78,7 @@ describe('features/telemetria/views/UnifilarView', () => {
   it('despliega el drawer lateral al seleccionar un nodo y permite cerrarlo', async () => {
     const unifilarStore = useUnifilarStore()
     unifilarStore.topologiaConfigurada = true
-    const wrapper = mount(UnifilarView)
+    const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
 
     expect(wrapper.find('[data-test="unifilar-detalle-drawer"]').exists()).toBe(false)
 
@@ -94,7 +97,7 @@ describe('features/telemetria/views/UnifilarView', () => {
   })
 
   it('en modo layout muestra el panel espacial en vez del canvas SVG', async () => {
-    const wrapper = mount(UnifilarView)
+    const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
     const unifilarStore = useUnifilarStore()
 
     await wrapper.find('[data-test="btn-modo-layout"]').trigger('click')

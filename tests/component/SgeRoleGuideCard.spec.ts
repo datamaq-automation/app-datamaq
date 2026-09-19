@@ -45,4 +45,23 @@ describe('SgeRoleGuideCard.vue', () => {
     expect(linkDoc.attributes('target')).toBe('_blank')
     expect(linkDoc.text()).toContain('Descargar Informe / Documento Oficial (PDF)')
   })
+
+  it('muestra badge de acreditada cuando completada es true', () => {
+    const wrapper = mount(SgeRoleGuideCard, {
+      props: { articulo: articuloSinDoc, completada: true },
+    })
+    expect(wrapper.find('[data-test="badge-capacitacion-completada"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="btn-firmar-acuse"]').exists()).toBe(false)
+  })
+
+  it('muestra botón y emite evento firmar-acuse al hacer clic', async () => {
+    const wrapper = mount(SgeRoleGuideCard, {
+      props: { articulo: articuloSinDoc, completada: false },
+    })
+    const btn = wrapper.find('[data-test="btn-firmar-acuse"]')
+    expect(btn.exists()).toBe(true)
+    await btn.trigger('click')
+    expect(wrapper.emitted('firmar-acuse')).toBeTruthy()
+    expect(wrapper.emitted('firmar-acuse')![0]).toEqual(['art-01'])
+  })
 })

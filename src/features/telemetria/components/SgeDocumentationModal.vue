@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
-import { evaluarEstadoSgen, obtenerGuiasPorRol, type SgeDocArticle } from '@/core/types/sgeDocs'
+import {
+  evaluarEstadoSgen,
+  obtenerGuiasPorRol,
+  type EstadoCompetenciasUsuario,
+  type SgeDocArticle,
+} from '@/core/types/sgeDocs'
 import SgeEmptyStateCard from '@/features/telemetria/components/SgeEmptyStateCard.vue'
 import SgeRoleGuideCard from '@/features/telemetria/components/SgeRoleGuideCard.vue'
-import { obtenerDocumentacionSge } from '@/features/telemetria/services/sgeService'
+import {
+  obtenerDocumentacionSge,
+  obtenerMisCompetencias,
+  registrarAcuseCapacitacion,
+} from '@/features/telemetria/services/sgeService'
 
 const props = withDefaults(
   defineProps<{
@@ -24,16 +33,43 @@ const rolUsuario = computed(() => props.rol || 'operador')
 
 const tabActiva = ref<'mi_rol' | 'diagnostico' | 'normativa' | 'procedimientos'>('mi_rol')
 const articulos = ref<SgeDocArticle[]>(SGE_DEFAULT_CATALOGO)
+const competencias = ref<EstadoCompetenciasUsuario | null>(null)
+const firmandoId = ref<string | null>(null)
 
-async function cargarArticulos() {
-  articulos.value = await obtenerDocumentacionSge(rolUsuario.value)
+async function cargarDatos() {
+  const [docs, comp] = await Promise.all([
+    obtenerDocumentacionSge(rolUsuario.value),
+    obtenerMisCompetencias(),
+  ])
+  articulos.value = docs
+  competencias.value = comp
 }
+
+async function onFirmarAcuse(articuloId: string) {
+  firmandoId.value = articuloId
+  try {
+    const res = await registrarAcuseCapacitacion(articuloId)
+    if (res) {
+      competencias.value = await obtenerMisCompetencias()
+    }
+  } finally {
+    firmandoId.value = null
+  }
+}
+
+const idsCompletados = computed(() => {
+  return new Set(competencias.value?.capacitacionesCompletadas.map((c) => c.articuloId) ?? [])
+})
+
+const porcentajeCumplimiento = computed(() => {
+  return competencias.value?.porcentajeCumplimiento ?? 0
+})
 
 watch(
   () => props.abierto,
   (nuevoAbierto) => {
     if (nuevoAbierto) {
-      cargarArticulos()
+      cargarDatos()
     }
   },
   { immediate: true },
@@ -124,6 +160,26 @@ onUnmounted(() => {
         </button>
       </div>
 
+      <!-- Barra de Progreso de Competencias (ISO 50001 §7.2 / §7.3) -->
+      <div
+        v-if="competencias"
+        data-test="sge-progreso-competencias"
+        class="mt-3 rounded-lg border border-dm-border bg-dm-surface-1 p-3"
+      >
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-dm-text-0"
+            >Avance de Capacitación (ISO 50001 §7.2 / §7.3):</span
+          >
+          <span class="font-bold text-dm-primary">{{ porcentajeCumplimiento }}%</span>
+        </div>
+        <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-dm-border">
+          <div
+            class="h-full bg-dm-primary transition-all duration-300"
+            :style="{ width: `${porcentajeCumplimiento}%` }"
+          />
+        </div>
+      </div>
+
       <!-- Navegación por Pestañas -->
       <div class="flex border-b border-dm-border mt-4 gap-2 text-sm font-medium text-dm-text-2">
         <button
@@ -199,6 +255,9 @@ onUnmounted(() => {
             v-for="articulo in guiasRolActual"
             :key="articulo.id"
             :articulo="articulo"
+            :completada="idsCompletados.has(articulo.id)"
+            :firmando="firmandoId === articulo.id"
+            @firmar-acuse="onFirmarAcuse"
           />
         </div>
 
@@ -212,6 +271,9 @@ onUnmounted(() => {
             v-for="articulo in guiasDiagnostico"
             :key="articulo.id"
             :articulo="articulo"
+            :completada="idsCompletados.has(articulo.id)"
+            :firmando="firmandoId === articulo.id"
+            @firmar-acuse="onFirmarAcuse"
           />
         </div>
 
@@ -224,6 +286,9 @@ onUnmounted(() => {
             v-for="articulo in guiasNormativas"
             :key="articulo.id"
             :articulo="articulo"
+            :completada="idsCompletados.has(articulo.id)"
+            :firmando="firmandoId === articulo.id"
+            @firmar-acuse="onFirmarAcuse"
           />
         </div>
 
@@ -236,6 +301,9 @@ onUnmounted(() => {
             v-for="articulo in guiasProcedimientos"
             :key="articulo.id"
             :articulo="articulo"
+            :completada="idsCompletados.has(articulo.id)"
+            :firmando="firmandoId === articulo.id"
+            @firmar-acuse="onFirmarAcuse"
           />
         </div>
       </div>

@@ -3,6 +3,12 @@ import type { SgeDocArticle } from '@/core/types/sgeDocs'
 
 defineProps<{
   articulo: SgeDocArticle
+  completada?: boolean
+  firmando?: boolean
+}>()
+
+defineEmits<{
+  (e: 'firmar-acuse', articuloId: string): void
 }>()
 </script>
 
@@ -24,6 +30,28 @@ defineProps<{
         <p class="text-xs text-dm-text-2 mt-0.5">
           {{ articulo.referenciaIso }}
         </p>
+      </div>
+
+      <!-- Estado de Capacitación (ISO 50001 §7.2) -->
+      <div>
+        <span
+          v-if="completada"
+          data-test="badge-capacitacion-completada"
+          class="inline-flex items-center gap-1 rounded bg-dm-success/15 px-2.5 py-1 text-xs font-semibold text-dm-success"
+        >
+          ✓ Acreditada
+        </span>
+        <button
+          v-else
+          type="button"
+          data-test="btn-firmar-acuse"
+          :disabled="firmando"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-dm-primary px-3 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          @click="$emit('firmar-acuse', articulo.id)"
+        >
+          <span>✍️</span>
+          <span>{{ firmando ? 'Firmando...' : 'Firmar acuse' }}</span>
+        </button>
       </div>
     </div>
 

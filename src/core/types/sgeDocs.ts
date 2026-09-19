@@ -35,6 +35,28 @@ export const SgeDocArticleSchema = z.object({
 
 export type SgeDocArticle = z.infer<typeof SgeDocArticleSchema>
 
+export const RegistroCapacitacionSchema = z.object({
+  id: z.string(),
+  usuarioId: z.string(),
+  articuloId: z.string(),
+  rolUsuario: z.string(),
+  fechaCompletado: z.string(),
+  versionDoc: z.string(),
+  comentarios: z.string().nullable().optional(),
+})
+
+export type RegistroCapacitacion = z.infer<typeof RegistroCapacitacionSchema>
+
+export const EstadoCompetenciasUsuarioSchema = z.object({
+  usuarioId: z.string(),
+  rolUsuario: z.string(),
+  capacitacionesCompletadas: z.array(RegistroCapacitacionSchema),
+  capacitacionesPendientes: z.array(SgeDocArticleSchema),
+  porcentajeCumplimiento: z.number(),
+})
+
+export type EstadoCompetenciasUsuario = z.infer<typeof EstadoCompetenciasUsuarioSchema>
+
 /**
  * Filtra los artículos de la documentación del SGE aplicables según el rol del usuario.
  * Si el rol no se encuentra o es nulo/invitado, aplica un fallback seguro mostrando guías públicas/políticas.

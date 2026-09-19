@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { httpClient } from '@/core/http/client'
 import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
-import { obtenerDocumentacionSge } from '@/features/telemetria/services/sgeService'
+import {
+  obtenerDocumentacionSge,
+  obtenerMisCompetencias,
+  registrarAcuseCapacitacion,
+} from '@/features/telemetria/services/sgeService'
 
 describe('sgeService.ts', () => {
   it('retorna articulos validados cuando la API responde exitosamente', async () => {
@@ -42,5 +46,54 @@ describe('sgeService.ts', () => {
 
     expect(res).toEqual(SGE_DEFAULT_CATALOGO)
     spyGet.mockRestore()
+  })
+
+  it('obtiene el estado de competencias del usuario autenticado', async () => {
+    const mockCompetencias = {
+      usuarioId: 'usr-1',
+      rolUsuario: 'operador',
+      capacitacionesCompletadas: [
+        {
+          id: 'reg-1',
+          usuarioId: 'usr-1',
+          articuloId: 'sge-test-01',
+          rolUsuario: 'operador',
+          fechaCompletado: '2026-09-19T00:00:00Z',
+          versionDoc: '1.0',
+        },
+      ],
+      capacitacionesPendientes: [],
+      porcentajeCumplimiento: 100,
+    }
+
+    const spyGet = vi.spyOn(httpClient, 'get').mockResolvedValueOnce({ data: mockCompetencias })
+    const res = await obtenerMisCompetencias()
+
+    expect(res).toEqual(mockCompetencias)
+    expect(spyGet).toHaveBeenCalledWith('/api/v1/sge/competencias/mis-capacitaciones')
+    spyGet.mockRestore()
+  })
+
+  it('registra acuse de capacitacion exitosamente', async () => {
+    const mockRegistro = {
+      id: 'reg-2',
+      usuarioId: 'usr-1',
+      articuloId: 'it-en-03',
+      rolUsuario: 'operador',
+      fechaCompletado: '2026-09-19T06:00:00Z',
+      versionDoc: '1.0',
+      comentarios: 'Conforme',
+    }
+
+    const spyPost = vi.spyOn(httpClient, 'post').mockResolvedValueOnce({ data: mockRegistro })
+    const res = await registrarAcuseCapacitacion('it-en-03', '1.0', 'Conforme')
+
+    expect(res).toEqual(mockRegistro)
+    expect(spyPost).toHaveBeenCalledWith('/api/v1/sge/competencias/acuse', {
+      articuloId: 'it-en-03',
+      versionDoc: '1.0',
+      comentarios: 'Conforme',
+    })
+    spyPost.mockRestore()
   })
 })
