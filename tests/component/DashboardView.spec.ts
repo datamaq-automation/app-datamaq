@@ -109,14 +109,18 @@ vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', () => ({
   }),
 }))
 
+const nodoTelemetriaEstado = vi.hoisted(() => ({
+  cargando: false,
+  error: null as string | null,
+}))
 vi.mock('@/features/telemetria/composables/useTelemetriaNodo', async () => {
   const { ref } = await import('vue')
   return {
     useTelemetriaNodo: () => ({
       resumen: ref(null),
       lecturas: ref([]),
-      cargando: ref(false),
-      error: ref(null),
+      cargando: ref(nodoTelemetriaEstado.cargando),
+      error: ref(nodoTelemetriaEstado.error),
       recargar: vi.fn(),
     }),
   }
@@ -134,6 +138,7 @@ vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () =>
 
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
+import NodoResumenCard from '@/features/telemetria/components/NodoResumenCard.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 
@@ -166,6 +171,8 @@ describe('features/telemetria/views/DashboardView', () => {
     cargarEnergiasAgregadasMock.mockReset()
     for (const clave of Object.keys(queryMock)) delete queryMock[clave]
     replaceMock.mockReset()
+    nodoTelemetriaEstado.cargando = false
+    nodoTelemetriaEstado.error = null
   })
 
   it('muestra estado Desconectado y botón de reconexión por defecto', () => {
@@ -490,6 +497,22 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(false)
     expect(seleccionarDispositivoMock).toHaveBeenCalledWith('dev-1')
+  })
+
+  it('pasa cargando/error de useTelemetriaNodo como props a NodoResumenCard', async () => {
+    nodoTelemetriaEstado.cargando = true
+    nodoTelemetriaEstado.error = 'nodo inexistente'
+    const wrapper = shallowMount(DashboardView, {
+      global: { stubs: { BaseCard: false } },
+    })
+
+    await wrapper
+      .findComponent(SelectorJerarquicoDispositivo)
+      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+
+    const nodoResumen = wrapper.findComponent(NodoResumenCard)
+    expect(nodoResumen.props('cargando')).toBe(true)
+    expect(nodoResumen.props('error')).toBe('nodo inexistente')
   })
 
   it('siembra la URL con el dispositivo por defecto del store cuando no hay query param', () => {

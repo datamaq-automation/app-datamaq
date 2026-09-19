@@ -51,11 +51,12 @@ const plantaIdActual = computed(() => jerarquia.plantaId)
 const nombreNodoSeleccionado = computed(() =>
   nodoSeleccionadoId.value ? jerarquia.nombreNodo(nodoSeleccionadoId.value) : '',
 )
-const { resumen: resumenNodo, lecturas: lecturasNodo } = useTelemetriaNodo(
-  plantaIdActual,
-  nodoSeleccionadoId,
-  rangoPotencia,
-)
+const {
+  resumen: resumenNodo,
+  lecturas: lecturasNodo,
+  cargando: cargandoNodo,
+  error: errorNodo,
+} = useTelemetriaNodo(plantaIdActual, nodoSeleccionadoId, rangoPotencia)
 
 function seleccionarDispositivoDesdeSelector(id: string): void {
   seleccionarDispositivoEnUrl(id)
@@ -313,7 +314,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <template v-if="nodoSeleccionadoId">
         <div data-test="contenedor-nodo-resumen" class="order-2 lg:order-2 lg:col-span-2">
-          <NodoResumenCard :resumen="resumenNodo" :nombre-nodo="nombreNodoSeleccionado" />
+          <NodoResumenCard
+            :resumen="resumenNodo"
+            :nombre-nodo="nombreNodoSeleccionado"
+            :cargando="cargandoNodo"
+            :error="errorNodo"
+          />
         </div>
         <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
           <BaseCard :titulo="tituloPotencia">

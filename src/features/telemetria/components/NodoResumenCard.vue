@@ -11,6 +11,8 @@ import {
 const props = defineProps<{
   resumen: NodoResumen | null
   nombreNodo: string
+  cargando?: boolean
+  error?: string | null
 }>()
 
 const potenciaActiva = computed(() =>
@@ -40,8 +42,26 @@ const dispositivosSinDato = computed(() => props.resumen?.dispositivos_sin_dato.
       </span>
     </div>
 
+    <div
+      v-if="error"
+      data-test="error-resumen-nodo"
+      role="alert"
+      class="mb-3 rounded-lg border border-dm-danger/30 bg-dm-danger/10 px-3 py-2 text-xs text-dm-danger"
+    >
+      ⚠️ {{ error }}
+    </div>
+
+    <div
+      v-else-if="cargando"
+      data-test="cargando-resumen-nodo"
+      role="status"
+      class="mb-3 h-9 animate-pulse rounded-lg bg-dm-surface-1/60"
+    >
+      <span class="sr-only">Cargando telemetría del nodo…</span>
+    </div>
+
     <p
-      v-if="dispositivosSinDato > 0"
+      v-if="!error && dispositivosSinDato > 0"
       data-test="aviso-dispositivos-sin-dato"
       role="alert"
       class="mb-3 rounded-lg border border-dm-warning/30 bg-dm-warning/10 px-3 py-2 text-xs text-dm-warning"

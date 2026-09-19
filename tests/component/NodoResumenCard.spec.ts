@@ -67,4 +67,32 @@ describe('features/telemetria/components/NodoResumenCard', () => {
     expect(wrapper.get('[data-test="kpi-potencia-activa-nodo"]').text()).toBe('—')
     expect(wrapper.get('[data-test="badge-cantidad-dispositivos"]').text()).toContain('0')
   })
+
+  it('muestra un banner de error en vez del aviso de datos faltantes cuando falló la carga', () => {
+    const wrapper = mount(NodoResumenCard, {
+      props: { resumen: null, nombreNodo: 'Total Planta', error: 'nodo inexistente' },
+    })
+
+    const error = wrapper.get('[data-test="error-resumen-nodo"]')
+    expect(error.text()).toContain('nodo inexistente')
+    expect(wrapper.find('[data-test="aviso-dispositivos-sin-dato"]').exists()).toBe(false)
+  })
+
+  it('muestra un esqueleto de carga cuando cargando es true y no hay error', () => {
+    const wrapper = mount(NodoResumenCard, {
+      props: { resumen: null, nombreNodo: 'Total Planta', cargando: true },
+    })
+
+    expect(wrapper.find('[data-test="cargando-resumen-nodo"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="error-resumen-nodo"]').exists()).toBe(false)
+  })
+
+  it('el error tiene prioridad visual sobre el estado de carga', () => {
+    const wrapper = mount(NodoResumenCard, {
+      props: { resumen: null, nombreNodo: 'Total Planta', cargando: true, error: 'falló' },
+    })
+
+    expect(wrapper.find('[data-test="error-resumen-nodo"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="cargando-resumen-nodo"]').exists()).toBe(false)
+  })
 })
