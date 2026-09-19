@@ -263,6 +263,27 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
     expect(botonMobile.text()).toBe(botonDesktop.text())
   })
 
+  it('no ofrece "Σ Ver total agregado" para un alimentador cuyo nodo no está en la jerarquía cargada', async () => {
+    // Puede pasar con un Dispositivo.nodo_unifilar_id de otra planta (agrupado igual bajo la
+    // misma área por área_id) — pedir /resumen de ese id 404ea contra el backend, así que no
+    // corresponde ofrecer la acción.
+    const devOtraPlanta: Dispositivo = {
+      ...dispositivoValido,
+      id: 'dev-otra-planta',
+      nombre: 'Medidor de otra planta',
+      area_id: 'area-composicion',
+      nodo_unifilar_id: 'nodo-otra-planta',
+    }
+    const wrapper = montar(null, null, { dispositivos: [...dispositivos, devOtraPlanta] })
+    const botonArbolComposicion = wrapper
+      .findAll('[data-test="btn-arbol-area"]')
+      .find((b) => b.text().includes('Composición'))
+    await botonArbolComposicion?.trigger('click')
+
+    expect(wrapper.findAll('[data-test="btn-arbol-nodo-total"]')).toHaveLength(0)
+    expect(wrapper.text()).toContain('Medidor de otra planta')
+  })
+
   it('al saltar el nivel de alimentador, la miga de pan muestra su nombre en vez de repetir el área', async () => {
     const wrapper = montar()
     const botonComposicion = wrapper

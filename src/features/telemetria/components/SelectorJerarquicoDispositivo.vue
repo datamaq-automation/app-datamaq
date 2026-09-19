@@ -120,6 +120,16 @@ function nivelTensionNodo(nodoId: string): 'MT' | 'BT' | null {
   return props.nodos.find((n) => n.id === nodoId)?.nivel_tension ?? null
 }
 
+/**
+ * Un `Dispositivo.nodo_unifilar_id` puede apuntar a un nodo que no pertenece a la jerarquía
+ * cargada (ej. equipo de otra planta agrupado igual en "Sin zona asignada") — ahí `tipoNodo`/
+ * `nivelTensionNodo` caen a su fallback y pedir `/resumen` de ese id 404ea contra el backend.
+ * "Σ Ver total agregado" solo tiene sentido ofrecerlo para un nodo que sí existe acá.
+ */
+function existeNodoReal(nodoId: string): boolean {
+  return props.nodos.some((n) => n.id === nodoId)
+}
+
 /** Pluralización del conteo de equipos: "1 dispositivo" / "N dispositivos". */
 function etiquetaDispositivos(cantidad: number): string {
   return `${cantidad} ${cantidad === 1 ? 'dispositivo' : 'dispositivos'}`
@@ -376,7 +386,11 @@ function alternarArea(areaId: string): void {
               </span>
             </button>
             <button
-              v-if="permiteNodoAgregado && alimentador.id !== SIN_ASIGNAR"
+              v-if="
+                permiteNodoAgregado &&
+                alimentador.id !== SIN_ASIGNAR &&
+                existeNodoReal(alimentador.id)
+              "
               type="button"
               data-test="btn-drilldown-nodo-total"
               title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
@@ -460,7 +474,11 @@ function alternarArea(areaId: string): void {
                   >{{ alimentador.nivelTension }}</span
                 >
                 <button
-                  v-if="permiteNodoAgregado && alimentador.id !== SIN_ASIGNAR"
+                  v-if="
+                    permiteNodoAgregado &&
+                    alimentador.id !== SIN_ASIGNAR &&
+                    existeNodoReal(alimentador.id)
+                  "
                   type="button"
                   data-test="btn-arbol-nodo-total"
                   title="Ver la telemetría agregada de este alimentador (suma de sus dispositivos)"
