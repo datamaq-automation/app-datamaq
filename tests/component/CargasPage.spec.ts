@@ -30,12 +30,24 @@ const nodosCargas: NodoUnifilar[] = [
   },
 ]
 
+const { queryMock, replaceMock } = vi.hoisted(() => ({
+  queryMock: {} as Record<string, string | string[]>,
+  replaceMock: vi.fn(),
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: queryMock }),
+  useRouter: () => ({ replace: replaceMock }),
+}))
+
 describe('app/views/CargasPage.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    for (const clave of Object.keys(queryMock)) delete queryMock[clave]
+    replaceMock.mockReset()
   })
 
-  it('orquesta la carga inicial del catálogo y la selección del dispositivo', async () => {
+  it('orquesta la carga inicial del catálogo y la selección del dispositivo sin selector plano duplicado', async () => {
     const dispositivosStore = useDispositivosStore()
     const cargasStore = useCargasStore()
 
@@ -46,7 +58,8 @@ describe('app/views/CargasPage.vue', () => {
 
     const wrapper = mount(CargasPage)
 
-    expect(wrapper.find('#selector-dispositivo').exists()).toBe(true)
+    expect(wrapper.find('#selector-dispositivo').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'SelectorJerarquicoDispositivo' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'CargasView' }).exists()).toBe(true)
     expect(spyCargarTodo).toHaveBeenCalledWith('dev-1')
   })
@@ -68,6 +81,24 @@ describe('app/views/CargasPage.vue', () => {
     dispositivosStore.seleccionadoId = 'dev-2'
     await vi.waitFor(() => {
       expect(spyCargarTodo).toHaveBeenCalledWith('dev-2')
+    })
+  })
+
+  it('si la URL trae ?dispositivo= válido, selecciona ese equipo', async () => {
+    const dispositivosStore = useDispositivosStore()
+    const cargasStore = useCargasStore()
+
+    dispositivosStore.catalogo = [
+      dispositivoValido,
+      { ...dispositivoValido, id: 'dev-2', nombre: 'Medidor 2' },
+    ]
+    queryMock.dispositivo = 'dev-2'
+
+    vi.spyOn(cargasStore, 'cargarTodo').mockResolvedValue()
+
+    mount(CargasPage)
+    await vi.waitFor(() => {
+      expect(dispositivosStore.seleccionadoId).toBe('dev-2')
     })
   })
 

@@ -4,8 +4,8 @@ import { onMounted, watch } from 'vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useCargasStore } from '@/features/cargas/stores/cargas'
 import CargasView from '@/features/cargas/views/CargasView.vue'
-import DeviceSelector from '@/features/telemetria/components/DeviceSelector.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
+import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 
@@ -13,16 +13,45 @@ const auth = useAuthStore()
 const dispositivos = useDispositivosStore()
 const cargas = useCargasStore()
 const jerarquia = useJerarquiaDispositivosStore()
+const { dispositivoSeleccionadoId, seleccionarDispositivo: seleccionarDispositivoEnUrl } =
+  useSeleccionTelemetria()
 
 onMounted(async () => {
   if (dispositivos.catalogo.length === 0) {
     await dispositivos.cargarCatalogo()
   }
-  if (dispositivos.seleccionadoId) {
-    await cargas.cargarTodo(dispositivos.seleccionadoId)
+  const idUrlValido =
+    dispositivoSeleccionadoId.value &&
+    dispositivos.catalogo.some((d) => d.id === dispositivoSeleccionadoId.value)
+      ? dispositivoSeleccionadoId.value
+      : null
+  const idInicial = idUrlValido ?? dispositivos.seleccionadoId
+
+  if (idInicial) {
+    dispositivos.seleccionar(idInicial)
+    if (dispositivoSeleccionadoId.value !== idInicial) {
+      seleccionarDispositivoEnUrl(idInicial)
+    }
+    await cargas.cargarTodo(idInicial)
   }
   void jerarquia.cargarJerarquia()
 })
+
+watch(
+  [() => dispositivos.catalogo, dispositivoSeleccionadoId],
+  ([catalogo, idUrl]) => {
+    if (!catalogo || catalogo.length === 0) return
+    const urlValida = !!idUrl && catalogo.some((d) => d.id === idUrl)
+    if (urlValida && idUrl !== dispositivos.seleccionadoId) {
+      dispositivos.seleccionar(idUrl)
+      return
+    }
+    if (!urlValida && dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idUrl) {
+      seleccionarDispositivoEnUrl(dispositivos.seleccionadoId)
+    }
+  },
+  { immediate: true },
+)
 
 watch(
   () => dispositivos.seleccionadoId,
@@ -35,6 +64,7 @@ watch(
 
 function seleccionarDispositivo(id: string): void {
   dispositivos.seleccionar(id)
+  seleccionarDispositivoEnUrl(id)
 }
 
 /** Reintento manual del error de jerarquía que la tarjeta de selección muestra inline (H-3). */
@@ -59,18 +89,6 @@ function recargarJerarquia(): void {
           @seleccionar="seleccionarDispositivo"
           @reintentar="recargarJerarquia"
         />
-        <details class="mt-3">
-          <summary class="cursor-pointer text-xs text-dm-text-muted touch-manipulation">
-            Ver lista completa de dispositivos
-          </summary>
-          <div class="mt-2">
-            <DeviceSelector
-              :dispositivos="dispositivos.catalogo"
-              :seleccionado-id="dispositivos.seleccionadoId"
-              @seleccionar="seleccionarDispositivo"
-            />
-          </div>
-        </details>
       </div>
     </div>
     <CargasView
