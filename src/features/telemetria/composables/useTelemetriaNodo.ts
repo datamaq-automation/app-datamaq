@@ -46,6 +46,10 @@ export function useTelemetriaNodo(
       resumen.value = resumenResp
       lecturas.value = nodoHistoricoALecturas(historicoResp, nodoId.value)
     } catch (e) {
+      // Sin esto, un fetch fallido deja pegados los datos del último nodo que sí cargó bien —
+      // la card seguiría mostrando números reales pero de otro nodo, sin ningún indicio de error.
+      resumen.value = null
+      lecturas.value = []
       error.value = e instanceof Error ? e.message : 'Error al cargar la telemetría del nodo'
       logError('telemetria_nodo:error_cargar', { error: error.value, nodoId: nodoId.value })
     } finally {

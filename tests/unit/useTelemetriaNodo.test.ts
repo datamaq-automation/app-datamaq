@@ -110,6 +110,24 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     wrapper.unmount()
   })
 
+  it('si falla el fetch de un nodo nuevo, no deja pegado el resumen del nodo anterior', async () => {
+    obtenerResumenMock.mockResolvedValueOnce(resumenValido)
+    listarHistoricoMock.mockResolvedValueOnce(historicoValido)
+
+    const nodoId = ref('nodo-total-planta')
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), nodoId)
+    await vi.waitFor(() => expect(obtener().resumen.value).toEqual(resumenValido))
+
+    obtenerResumenMock.mockRejectedValueOnce(new Error('nodo de otra planta'))
+    listarHistoricoMock.mockResolvedValueOnce([])
+    nodoId.value = 'nodo-otra-planta'
+
+    await vi.waitFor(() => expect(obtener().error.value).toBe('nodo de otra planta'))
+    expect(obtener().resumen.value).toBeNull()
+    expect(obtener().lecturas.value).toEqual([])
+    wrapper.unmount()
+  })
+
   it('reintenta por polling cuando no hay WS en vivo para un nodo agregado', async () => {
     vi.useFakeTimers()
     obtenerResumenMock.mockResolvedValue(resumenValido)
