@@ -49,11 +49,41 @@ const emit = defineEmits<{
 }>()
 
 const arbol = computed(() => construirArbolUnifilar(props.nodos, props.dispositivos))
+
+const contextoActivo = computed(() => {
+  if (props.nodoSeleccionadoId) {
+    const nodo = props.nodos.find((n) => n.id === props.nodoSeleccionadoId)
+    return nodo
+      ? `Nodo: ${nodo.nombre} · Total agregado`
+      : `Nodo: ${props.nodoSeleccionadoId} · Total agregado`
+  }
+  if (props.seleccionadoId) {
+    const dev = props.dispositivos.find((d) => d.id === props.seleccionadoId)
+    if (dev) {
+      const nodo = dev.nodo_unifilar_id
+        ? props.nodos.find((n) => n.id === dev.nodo_unifilar_id)
+        : null
+      return nodo ? `${nodo.nombre} › ${dev.nombre}` : `Equipo: ${dev.nombre}`
+    }
+    return `Equipo: ${props.seleccionadoId}`
+  }
+  return null
+})
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
-    <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>
+    <div class="flex flex-col gap-1">
+      <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>
+      <div
+        v-if="contextoActivo"
+        data-test="contexto-seleccion-activa"
+        class="flex items-center gap-1.5 text-xs text-dm-text-0 rounded-lg bg-dm-surface-1/60 px-2.5 py-1.5 border border-dm-border"
+      >
+        <span class="text-dm-text-muted shrink-0 font-medium">Estás en:</span>
+        <span class="truncate font-semibold text-dm-primary">{{ contextoActivo }}</span>
+      </div>
+    </div>
 
     <!-- Estado vacío asistido: la organización aún no tiene plantas dadas de alta -->
     <div

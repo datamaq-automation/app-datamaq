@@ -77,7 +77,19 @@ function elegirDispositivo(d: Dispositivo): void {
       <span v-else class="w-5 shrink-0" aria-hidden="true" />
 
       <span aria-hidden="true">{{ iconoTipoNodo(rama.nodo.tipo) }}</span>
+      <button
+        v-if="permiteNodoAgregado"
+        type="button"
+        data-test="nombre-nodo-arbol"
+        class="truncate text-left text-sm font-medium touch-manipulation cursor-pointer hover:text-dm-text-0 transition"
+        :class="esNodoSeleccionado() ? 'text-dm-text-0 font-semibold' : 'text-dm-text-muted'"
+        :aria-current="esNodoSeleccionado() ? 'true' : undefined"
+        @click="emit('seleccionar-nodo', rama.nodo.id)"
+      >
+        {{ rama.nodo.nombre }}
+      </button>
       <span
+        v-else
         data-test="nombre-nodo-arbol"
         class="truncate text-sm font-medium"
         :class="esNodoSeleccionado() ? 'text-dm-text-0' : 'text-dm-text-muted'"

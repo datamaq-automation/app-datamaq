@@ -341,4 +341,30 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
     expect(wrapper.find('[data-test="sin-dispositivos"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="nombre-nodo-arbol"]').exists()).toBe(false)
   })
+
+  it('hacer clic en el nombre del nodo emite seleccionar-nodo cuando permiteNodoAgregado es true', async () => {
+    const wrapper = montar(null, null, { permiteNodoAgregado: true })
+    const botonNodo = wrapper.find('[data-test="nombre-nodo-arbol"]')
+
+    expect(botonNodo.element.tagName).toBe('BUTTON')
+    await botonNodo.trigger('click')
+    expect(wrapper.emitted('seleccionar-nodo')).toBeTruthy()
+  })
+
+  it('muestra el indicador de contexto activo cuando hay un dispositivo seleccionado', () => {
+    const wrapper = montar('dev-arriba')
+    const contexto = wrapper.find('[data-test="contexto-seleccion-activa"]')
+
+    expect(contexto.exists()).toBe(true)
+    expect(contexto.text()).toContain('Medidor Arriba')
+  })
+
+  it('muestra el indicador de contexto activo cuando hay un nodo seleccionado', () => {
+    const wrapper = montar(null, 'trafo-arriba', { permiteNodoAgregado: true })
+    const contexto = wrapper.find('[data-test="contexto-seleccion-activa"]')
+
+    expect(contexto.exists()).toBe(true)
+    expect(contexto.text()).toContain('Trafo Arriba')
+    expect(contexto.text()).toContain('Total agregado')
+  })
 })
