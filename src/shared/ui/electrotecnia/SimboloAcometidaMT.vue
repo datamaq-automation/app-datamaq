@@ -1,11 +1,21 @@
 <script setup lang="ts">
-defineProps<{
-  x: number
-  y: number
-  tensionV: number
-  frecuenciaHz: number
-  activo?: boolean
-}>()
+/**
+ * `tensionV`/`frecuenciaHz` son opcionales porque solo el mock de `/unifilar`
+ * (`semillaPlantaGarin.ts`) los tiene con precisión — el backend real hoy solo expone
+ * `nivel_tension: "MT"|"BT"` por nodo, no el voltaje/frecuencia exactos. Sin esos datos el
+ * símbolo se recorta a la forma geométrica IEC + nombre, sin la fila de detalle técnico.
+ */
+withDefaults(
+  defineProps<{
+    x: number
+    y: number
+    nombre?: string
+    tensionV?: number
+    frecuenciaHz?: number
+    activo?: boolean
+  }>(),
+  { nombre: 'Acometida Red Externa MT' },
+)
 
 const emit = defineEmits<{
   (e: 'click'): void
@@ -36,21 +46,33 @@ const emit = defineEmits<{
     <!-- Textos Técnicos -->
     <text
       x="-42"
-      y="-6"
+      :y="tensionV != null ? -6 : 4"
       font-size="11"
       font-weight="bold"
       class="fill-dm-text-0 font-mono select-none"
     >
-      Acometida Red Externa MT
+      {{ nombre }}
     </text>
-    <text x="-42" y="12" font-size="10" class="fill-amber-500 font-mono font-medium select-none">
-      {{ (tensionV / 1000).toFixed(1) }} kV · {{ frecuenciaHz }} Hz · Trifásica
+    <text
+      v-if="tensionV != null"
+      x="-42"
+      y="12"
+      font-size="10"
+      class="fill-amber-500 font-mono font-medium select-none"
+    >
+      {{ (tensionV / 1000).toFixed(1) }} kV<template v-if="frecuenciaHz != null">
+        · {{ frecuenciaHz }} Hz</template
+      >
+      · Trifásica
     </text>
 
     <!-- Conector de Salida Inferior hacia Trafo -->
     <line x1="0" y1="35" x2="0" y2="45" stroke="#f59e0b" stroke-width="2.5" />
     <circle cx="0" cy="35" r="3" fill="#f59e0b" />
 
-    <title>Acometida Media Tensión: {{ tensionV }} V / {{ frecuenciaHz }} Hz</title>
+    <title>
+      {{ nombre }}<template v-if="tensionV != null">: {{ tensionV }} V</template ><template
+      v-if="frecuenciaHz != null"> / {{ frecuenciaHz }} Hz</template>
+    </title>
   </g>
 </template>

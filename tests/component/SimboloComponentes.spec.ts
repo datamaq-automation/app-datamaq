@@ -1,9 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import SimboloAcometidaMT from '@/features/unifilar/components/SimboloAcometidaMT.vue'
 import SimboloBarraColectora from '@/features/unifilar/components/SimboloBarraColectora.vue'
 import SimboloCapacitor from '@/features/unifilar/components/SimboloCapacitor.vue'
-import SimboloTrafo from '@/features/unifilar/components/SimboloTrafo.vue'
+import SimboloAcometidaMT from '@/shared/ui/electrotecnia/SimboloAcometidaMT.vue'
+import SimboloTrafo from '@/shared/ui/electrotecnia/SimboloTrafo.vue'
 
 describe('features/telemetria/components/unifilar/simbolos', () => {
   it('SimboloAcometidaMT renderiza tension y emite click', async () => {

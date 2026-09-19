@@ -5,11 +5,11 @@ import type {
   TopologiaUnifilar,
 } from '@/features/unifilar/types/unifilar'
 import NodoAlimentador from '@/features/unifilar/components/NodoAlimentador.vue'
-import SimboloAcometidaMT from '@/features/unifilar/components/SimboloAcometidaMT.vue'
+import SimboloAcometidaMT from '@/shared/ui/electrotecnia/SimboloAcometidaMT.vue'
 import SimboloBarraColectora from '@/features/unifilar/components/SimboloBarraColectora.vue'
 import SimboloCapacitor from '@/features/unifilar/components/SimboloCapacitor.vue'
 import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
-import SimboloTrafo from '@/features/unifilar/components/SimboloTrafo.vue'
+import SimboloTrafo from '@/shared/ui/electrotecnia/SimboloTrafo.vue'
 import { useSvgPanZoom } from '@/features/unifilar/composables/useSvgPanZoom'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 

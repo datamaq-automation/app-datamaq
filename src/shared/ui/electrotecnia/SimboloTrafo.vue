@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import type { TrafoInfo } from '@/features/unifilar/types/unifilar'
+import type { TrafoInfo } from '@/shared/electrotecnia/tipos'
 
-defineProps<{
-  x: number
-  y: number
-  info: TrafoInfo
-  activo?: boolean
-}>()
+/**
+ * `info` es opcional porque solo el mock de `/unifilar` (`semillaPlantaGarin.ts`) trae el detalle
+ * completo (kVA, grupo de conexión, ucc%) — el backend real no expone esos atributos por nodo
+ * (confirmado por backend, 2026-09-19: no hay entidad `Transformador` separada, es el mismo
+ * `NodoUnifilar` plano). Sin `info` el símbolo se recorta a la forma IEC 60617 + `nombre`.
+ */
+withDefaults(
+  defineProps<{
+    x: number
+    y: number
+    nombre?: string
+    info?: TrafoInfo
+    activo?: boolean
+  }>(),
+  { nombre: 'Transformador' },
+)
 
 const emit = defineEmits<{
   (e: 'click'): void
@@ -46,15 +56,16 @@ const emit = defineEmits<{
     <!-- Lado Izquierdo: Identificador y Potencia -->
     <text
       x="-28"
-      y="-5"
+      :y="info ? -5 : 5"
       text-anchor="end"
       font-size="11"
       font-weight="bold"
       class="fill-dm-text-0 font-mono select-none"
     >
-      {{ info.tag }}
+      {{ info?.tag ?? nombre }}
     </text>
     <text
+      v-if="info"
       x="-28"
       y="10"
       text-anchor="end"
@@ -64,28 +75,31 @@ const emit = defineEmits<{
       {{ info.potencia_kVA }} kVA
     </text>
 
-    <!-- Lado Derecho: Grupo Vectorial y Relación de Tensión -->
-    <text
-      x="28"
-      y="-5"
-      text-anchor="start"
-      font-size="10"
-      class="fill-dm-text-0 font-mono select-none"
-    >
-      {{ info.grupo_conexion }}
-    </text>
-    <text
-      x="28"
-      y="10"
-      text-anchor="start"
-      font-size="9"
-      class="fill-dm-text-muted font-mono select-none"
-    >
-      13.2 / 0.4 kV · ucc {{ info.ucc_porcentaje }}%
-    </text>
+    <!-- Lado Derecho: Grupo Vectorial y Relación de Tensión (solo con datos del mock detallado) -->
+    <template v-if="info">
+      <text
+        x="28"
+        y="-5"
+        text-anchor="start"
+        font-size="10"
+        class="fill-dm-text-0 font-mono select-none"
+      >
+        {{ info.grupo_conexion }}
+      </text>
+      <text
+        x="28"
+        y="10"
+        text-anchor="start"
+        font-size="9"
+        class="fill-dm-text-muted font-mono select-none"
+      >
+        13.2 / 0.4 kV · ucc {{ info.ucc_porcentaje }}%
+      </text>
+    </template>
 
-    <title>
+    <title v-if="info">
       Transformador {{ info.tag }}: {{ info.potencia_kVA }} kVA ({{ info.grupo_conexion }})
     </title>
+    <title v-else>Transformador {{ nombre }}</title>
   </g>
 </template>

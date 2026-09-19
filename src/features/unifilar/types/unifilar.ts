@@ -1,19 +1,13 @@
+import type { TrafoInfo } from '@/core/types/unifilar'
+
+export type { TrafoInfo }
+
 export type TipoNodoUnifilar =
   'acometida' | 'transformador' | 'tgbt' | 'interruptor' | 'seccional' | 'capacitor' | 'carga'
 
 export type EstadoInterruptor = 'cerrado' | 'abierto' | 'trip' | 'desconocido'
 
 export type ModoVisualizacionUnifilar = 'potencia' | 'calidad' | 'esquematico' | 'layout'
-
-export interface TrafoInfo {
-  tag: string
-  potencia_kVA: number
-  tension_primaria_V: number
-  tension_secundaria_V: number
-  grupo_conexion: string
-  ucc_porcentaje: number
-  regimen_neutro: string
-}
 
 export interface InterruptorCabeceraInfo {
   tag: string
