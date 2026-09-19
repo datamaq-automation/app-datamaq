@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
@@ -11,6 +11,7 @@ import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumenta
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
+import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
@@ -37,7 +38,15 @@ const rangoEnergia = ref<'30d' | '12m'>('30d')
 
 // Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo
 // al dispositivo puntual, elegido desde el mismo SelectorJerarquicoDispositivo ("Σ Total").
-const nodoSeleccionadoId = ref<string | null>(null)
+// La selección vive en la URL (`?dispositivo=`/`?nodo=`), no en un ref local — así cualquier
+// componente puede disparar una selección sin conocer a los demás (ver useSeleccionTelemetria).
+const {
+  dispositivoSeleccionadoId,
+  nodoSeleccionadoId,
+  seleccionarDispositivo: seleccionarDispositivoEnUrl,
+  seleccionarNodo,
+} = useSeleccionTelemetria()
+
 const plantaIdActual = computed(() => jerarquia.plantaId)
 const nombreNodoSeleccionado = computed(() =>
   nodoSeleccionadoId.value ? jerarquia.nombreNodo(nodoSeleccionadoId.value) : '',
@@ -48,14 +57,32 @@ const { resumen: resumenNodo, lecturas: lecturasNodo } = useTelemetriaNodo(
   rangoPotencia,
 )
 
-function seleccionarNodo(nodoId: string): void {
-  nodoSeleccionadoId.value = nodoId
+function seleccionarDispositivoDesdeSelector(id: string): void {
+  seleccionarDispositivoEnUrl(id)
 }
 
-function seleccionarDispositivoDesdeSelector(id: string): void {
-  nodoSeleccionadoId.value = null
-  seleccionarDispositivo(id)
-}
+// Reconciliación con el store de dispositivos (fuente del catálogo y el default automático):
+// - si la URL trae un `?dispositivo=` válido contra el catálogo, manda sobre el default del store.
+// - si no hay `dispositivo` ni `nodo` válidos en la URL, se deja que el store aplique su default
+//   (catalogo[0]) y se siembra esa selección en la URL para que el link sea compartible.
+// - con `?nodo=` activo no se toca la selección de dispositivo (quedan en paralelo, igual que
+//   antes: el nodo solo cambia qué bloque se muestra, no borra la selección de fondo).
+watch(
+  [() => dispositivos.catalogo, dispositivoSeleccionadoId, nodoSeleccionadoId],
+  ([catalogo, idUrl, nodoId]) => {
+    if (nodoId) return
+    if (catalogo.length === 0) return
+    const urlValida = !!idUrl && catalogo.some((d) => d.id === idUrl)
+    if (urlValida && idUrl !== dispositivos.seleccionadoId) {
+      seleccionarDispositivo(idUrl)
+      return
+    }
+    if (!urlValida && dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idUrl) {
+      seleccionarDispositivoEnUrl(dispositivos.seleccionadoId)
+    }
+  },
+  { immediate: true },
+)
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
 const {

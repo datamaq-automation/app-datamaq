@@ -47,6 +47,31 @@ const {
   cargarEnergiasAgregadasMock: vi.fn(),
 }))
 
+/**
+ * `route.query` mutable y reactivo: `replaceMock` simula `router.replace` mutando este mismo
+ * objeto, así `useSeleccionTelemetria` (usado por DashboardView) recalcula sus `computed` como en
+ * el navegador real, en vez de quedar pegado al valor inicial.
+ */
+const { queryMock, replaceMock } = vi.hoisted(() => ({
+  queryMock: {} as Record<string, string>,
+  replaceMock: vi.fn(),
+}))
+
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue')
+  const query = reactive(queryMock)
+  return {
+    useRoute: () => ({ query }),
+    useRouter: () => ({
+      replace: (to: { query: Record<string, string> }) => {
+        replaceMock(to)
+        for (const clave of Object.keys(query)) delete query[clave]
+        Object.assign(query, to.query)
+      },
+    }),
+  }
+})
+
 vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   useTelemetryDashboard: () => ({
     dispositivos: estado.dispositivos,
@@ -139,6 +164,8 @@ describe('features/telemetria/views/DashboardView', () => {
     reconectarMock.mockReset()
     cargarInstantaneasMock.mockReset()
     cargarEnergiasAgregadasMock.mockReset()
+    for (const clave of Object.keys(queryMock)) delete queryMock[clave]
+    replaceMock.mockReset()
   })
 
   it('muestra estado Desconectado y botón de reconexión por defecto', () => {
@@ -438,6 +465,8 @@ describe('features/telemetria/views/DashboardView', () => {
   })
 
   it('al elegir "seleccionar-nodo" muestra la telemetría agregada del nodo en vez del dispositivo', async () => {
+    // La reconciliación URL↔store solo valida/escribe la selección contra un catálogo no vacío.
+    estado.dispositivos.catalogo = [{ id: 'dev-1' }]
     const wrapper = shallowMount(DashboardView, {
       global: { stubs: { BaseCard: false } },
     })
@@ -461,6 +490,25 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(false)
     expect(seleccionarDispositivoMock).toHaveBeenCalledWith('dev-1')
+  })
+
+  it('siembra la URL con el dispositivo por defecto del store cuando no hay query param', () => {
+    estado.dispositivos.catalogo = [{ id: 'dev-1' }]
+    estado.dispositivos.seleccionadoId = 'dev-1'
+
+    shallowMount(DashboardView)
+
+    expect(replaceMock).toHaveBeenCalledWith({ query: { dispositivo: 'dev-1' } })
+  })
+
+  it('si la URL trae ?dispositivo= válido, manda sobre el default del store', () => {
+    estado.dispositivos.catalogo = [{ id: 'dev-1' }, { id: 'dev-2' }]
+    estado.dispositivos.seleccionadoId = 'dev-1'
+    queryMock.dispositivo = 'dev-2'
+
+    shallowMount(DashboardView)
+
+    expect(seleccionarDispositivoMock).toHaveBeenCalledWith('dev-2')
   })
 
   it('cablea el estado y la capacidad del selector jerárquico y reintenta su carga', async () => {
