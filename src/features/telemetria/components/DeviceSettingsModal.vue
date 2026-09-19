@@ -270,7 +270,7 @@ function alGuardar(): void {
                 Invertir TI (180°)
               </label>
               <div class="flex items-center gap-2">
-                <input id="checkbox-invertido" type="checkbox" v-model="invertido" />
+                <input id="checkbox-invertido" v-model="invertido" type="checkbox" />
                 <span class="text-sm text-dm-text-muted">Invertir signo de corriente (P/Q)</span>
               </div>
             </div>

@@ -8,6 +8,7 @@ import {
   SelectorMaquina,
   useMaquinasStore,
 } from '@/features/maquinas'
+import SecMaquinaCard from '@/features/maquinas/components/SecMaquinaCard.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
@@ -153,6 +154,21 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
               </dd>
             </div>
           </dl>
+
+          <!-- Indicador de Desempeño Energético (ISO 50006) -->
+          <div class="mt-4 border-t border-dm-text-0/10 pt-4">
+            <SecMaquinaCard
+              :maquina-nombre="maquinaSeleccionada.nombre"
+              :sec="0.125"
+              unidad-medida="m"
+              modo-medicion="DEDICADA_SECCIONAL"
+              :energia-total-kwh="142.5"
+              :energia-productiva-kwh="128.2"
+              :energia-no-productiva-kwh="14.3"
+              :ratio-desperdicio-pct="10.0"
+              regimen-motor="CARGA_PARCIAL"
+            />
+          </div>
         </section>
       </div>
     </div>
