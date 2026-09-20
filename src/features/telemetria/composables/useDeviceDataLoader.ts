@@ -18,13 +18,6 @@ export function useDeviceDataLoader() {
   }
 
   async function cargarHistorico(deviceId: string, forzar = false): Promise<void> {
-    const startTime = performance.now()
-    logInfo('deviceDataLoader:cargarHistorico_inicio', {
-      dispositivo: deviceId,
-      forzar,
-      timestamp: new Date().toISOString(),
-    })
-
     idCargadoActualmente.value = deviceId
     try {
       await Promise.allSettled([
@@ -35,11 +28,6 @@ export function useDeviceDataLoader() {
         telemetria.cargarDiagnosticoFasorial(deviceId),
       ])
 
-      logInfo('deviceDataLoader:cargarHistorico_fin', {
-        dispositivo: deviceId,
-        duracion_ms: Math.round(performance.now() - startTime),
-      })
-
       if (telemetria.error?.toLowerCase().includes('dispositivo_no_encontrado')) {
         dispositivos.deseleccionarSiInvalido(deviceId)
       }
@@ -47,7 +35,6 @@ export function useDeviceDataLoader() {
       logError('deviceDataLoader:cargarHistorico_error', {
         dispositivo: deviceId,
         error: String(err),
-        duracion_ms: Math.round(performance.now() - startTime),
       })
       throw err
     }
