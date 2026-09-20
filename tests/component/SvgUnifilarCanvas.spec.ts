@@ -224,4 +224,75 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     await nodosDinamicos[1]!.trigger('click')
     expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['trafo-real-1'])
   })
+
+  it('renderiza interruptor de cabecera y trafo pasante en topología dinámica', async () => {
+    const store = useUnifilarStore()
+    const nodosReales = [
+      {
+        id: 'nodo-acometida',
+        parent_id: null,
+        nombre: 'Acometida MT',
+        tipo: 'acometida' as const,
+        nivel_tension: 'MT' as const,
+        device_id: null,
+        es_virtual: true,
+        es_pasante: false,
+        orden: 0,
+        coordenadas: { x: 200, y: 50, ancho: 160, orientacion: null },
+      },
+      {
+        id: 'nodo-trafo',
+        parent_id: 'nodo-acometida',
+        nombre: 'Trafo 1000 kVA',
+        tipo: 'transformador' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: true,
+        es_pasante: true,
+        orden: 1,
+        coordenadas: { x: 200, y: 140, ancho: null, orientacion: null },
+        metadatos_placa: {
+          potencia_nominal_kva: 1000,
+          relacion_tension_kv: '13.2 / 0.4 kV',
+        },
+      },
+      {
+        id: 'nodo-tgbt',
+        parent_id: 'nodo-trafo',
+        nombre: 'TGBT Usina',
+        tipo: 'tgbt' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: false,
+        es_pasante: false,
+        orden: 2,
+        coordenadas: { x: 200, y: 260, ancho: 200, orientacion: 'horizontal' as const },
+        interruptor_cabecera: {
+          tag: 'Q0-USINA',
+          tipo: 'ACB',
+          in_a: 1600,
+          estado: 'cerrado',
+        },
+      },
+    ]
+
+    await store.inicializarConNodos('planta-real-v2', nodosReales, [])
+
+    const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    // Debe renderizar el interruptor de cabecera con su tag Q0-USINA
+    const interruptor = wrapper.find('[data-test="interruptor-cabecera-nodo"]')
+    expect(interruptor.exists()).toBe(true)
+    expect(wrapper.text()).toContain('Q0-USINA')
+
+    // Al hacer click en el interruptor de cabecera emite la selección del nodo correspondiente
+    await interruptor.trigger('click')
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['nodo-tgbt'])
+  })
 })

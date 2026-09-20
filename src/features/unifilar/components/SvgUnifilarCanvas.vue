@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type {
+  EstadoInterruptor,
   ModoVisualizacionUnifilar,
   TopologiaUnifilar,
 } from '@/features/unifilar/types/unifilar'
+import type { NodoLayout2D } from '@/features/unifilar/dominio/layoutUnifilar'
+import type { TrafoInfo } from '@/shared/electrotecnia/tipos'
 import NodoAlimentador from '@/features/unifilar/components/NodoAlimentador.vue'
 import SimboloAcometidaMT from '@/shared/ui/electrotecnia/SimboloAcometidaMT.vue'
 import SimboloBarraColectora from '@/features/unifilar/components/SimboloBarraColectora.vue'
@@ -13,7 +16,7 @@ import SimboloTrafo from '@/shared/ui/electrotecnia/SimboloTrafo.vue'
 import { useSvgPanZoom } from '@/features/unifilar/composables/useSvgPanZoom'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 
-defineProps<{
+const props = defineProps<{
   topologia: TopologiaUnifilar
   modo: ModoVisualizacionUnifilar
   nodoSeleccionadoId?: string | null
@@ -27,6 +30,36 @@ const svgRef = ref<SVGSVGElement | null>(null)
 const unifilarStore = useUnifilarStore()
 
 const nodosConBarra = computed(() => unifilarStore.layout2D.nodos.filter((n) => Boolean(n.barra)))
+
+function trafoInfoDeNodo(nodo: NodoLayout2D): TrafoInfo | undefined {
+  if (!nodo.metadatos_placa) return props.topologia.trafo
+  const p = nodo.metadatos_placa
+  return {
+    tag: nodo.nombre,
+    potencia_kVA:
+      typeof p.potencia_nominal_kva === 'number'
+        ? p.potencia_nominal_kva
+        : props.topologia.trafo.potencia_kVA,
+    tension_primaria_V: props.topologia.trafo.tension_primaria_V,
+    tension_secundaria_V: props.topologia.trafo.tension_secundaria_V,
+    ucc_porcentaje:
+      typeof p.vsc_porcentaje === 'number'
+        ? p.vsc_porcentaje
+        : props.topologia.trafo.ucc_porcentaje,
+    grupo_conexion:
+      typeof p.grupo_conexion === 'string'
+        ? p.grupo_conexion
+        : props.topologia.trafo.grupo_conexion,
+    regimen_neutro: props.topologia.trafo.regimen_neutro,
+  }
+}
+
+function parsearEstadoInterruptor(estado?: string): EstadoInterruptor {
+  if (estado === 'abierto') return 'abierto'
+  if (estado === 'trip') return 'trip'
+  if (estado === 'cerrado') return 'cerrado'
+  return 'cerrado'
+}
 
 const {
   viewBoxStr,
@@ -132,17 +165,34 @@ defineExpose({
             :activo="nodoSeleccionadoId === nodo.id"
           />
 
-          <!-- Transformador Dinámico -->
+          <!-- Transformador Dinámico (Estándar o Pasante) -->
           <SimboloTrafo
-            v-else-if="nodo.tipo === 'transformador'"
+            v-else-if="nodo.tipo === 'transformador' || nodo.es_pasante"
             :x="nodo.posicion.x"
             :y="nodo.posicion.y"
-            :info="topologia.trafo"
+            :nombre="nodo.nombre"
+            :info="trafoInfoDeNodo(nodo)"
             :activo="nodoSeleccionadoId === nodo.id"
           />
 
           <!-- Nodo Genérico / Tablero / Carga Dinámico -->
           <g v-else>
+            <!-- Interruptor de Cabecera Embebido en Nodo -->
+            <g
+              v-if="nodo.interruptor_cabecera"
+              data-test="interruptor-cabecera-nodo"
+              class="cursor-pointer"
+              @click.stop="emit('select-node', nodo.id)"
+            >
+              <SimboloInterruptor
+                :x="nodo.posicion.x"
+                :y="nodo.posicion.y - Math.round(nodo.dimensiones.alto / 2) - 22"
+                :tag="nodo.interruptor_cabecera.tag"
+                :estado="parsearEstadoInterruptor(nodo.interruptor_cabecera.estado)"
+                :in-a="nodo.interruptor_cabecera.in_a ?? undefined"
+                :activo="nodoSeleccionadoId === nodo.id"
+              />
+            </g>
             <rect
               :x="nodo.posicion.x - Math.round(nodo.dimensiones.ancho / 2)"
               :y="nodo.posicion.y - Math.round(nodo.dimensiones.alto / 2)"
