@@ -326,8 +326,8 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
 
     <!-- Bloques primarios: lo que se mira a diario -->
     <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
-      <!-- 1. Selector de dispositivos -->
-      <div data-test="contenedor-device-selector" class="order-1 lg:order-1">
+      <!-- 1. Selector de dispositivos (altura alineada con Última lectura) -->
+      <div data-test="contenedor-device-selector" class="order-1 lg:order-1 min-h-[450px]">
         <BaseCard>
           <SelectorJerarquicoDispositivo
             :dispositivos="dispositivos.catalogo"
@@ -347,7 +347,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
 
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <template v-if="nodoSeleccionadoId">
-        <div data-test="contenedor-nodo-resumen" class="order-2 lg:order-2 lg:col-span-2">
+        <div data-test="contenedor-nodo-resumen" class="order-2 lg:order-2 lg:col-span-2 min-h-[450px]">
           <LatestReadingCard
             modo="nodo"
             :nombre-nodo="nombreNodoSeleccionado"
@@ -373,8 +373,8 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
 
       <!-- Modo dispositivo: telemetría de un único medidor (comportamiento histórico) -->
       <template v-else>
-        <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
-        <div data-test="contenedor-latest-reading" class="order-2 lg:order-2 lg:col-span-2">
+        <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad, altura alineada con Selector) -->
+        <div data-test="contenedor-latest-reading" class="order-2 lg:order-2 lg:col-span-2 min-h-[450px]">
           <LatestReadingCard
             :instantanea="telemetria.ultima?.instantanea ?? null"
             :energia="telemetria.ultima?.energia ?? null"
