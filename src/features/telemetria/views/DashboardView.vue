@@ -59,10 +59,10 @@ const {
 
 // Si el nodo seleccionado tiene solo 1 dispositivo, cargar sus datos instantáneos
 const dispositivoDelNodo = computed(() => {
-  if (!nodoSeleccionadoId.value || !jerarquia.nodos) return null
-  const nodo = jerarquia.nodos.find((n) => n.id === nodoSeleccionadoId.value)
-  if (!nodo || !nodo.dispositivos_ids || nodo.dispositivos_ids.length !== 1) return null
-  return nodo.dispositivos_ids[0]
+  if (!nodoSeleccionadoId.value || !resumenNodo.value) return null
+  const dispositivos = resumenNodo.value.dispositivos_ids ?? []
+  if (dispositivos.length !== 1) return null
+  return dispositivos[0]
 })
 
 watch(
