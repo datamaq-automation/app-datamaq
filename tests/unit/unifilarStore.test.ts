@@ -105,4 +105,44 @@ describe('features/unifilar/stores/unifilar', () => {
     const datosTgbt = unifilarStore.nodoSeleccionado?.datos
     expect(datosTgbt?.some((d) => d.etiqueta.includes('Demanda Activa'))).toBe(true)
   })
+
+  it('cargarTopologiaReal activa topologiaConfigurada y calcula layout2D cuando hay nodos', async () => {
+    const unifilarStore = useUnifilarStore()
+    const nodosReales = [
+      {
+        id: 'acometida-1',
+        parent_id: null,
+        nombre: 'Acometida Real MT',
+        tipo: 'acometida' as const,
+        nivel_tension: 'MT' as const,
+        device_id: null,
+        es_virtual: true,
+        orden: 0,
+      },
+      {
+        id: 'trafo-1',
+        parent_id: 'acometida-1',
+        nombre: 'Trafo Real 1',
+        tipo: 'transformador' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: true,
+        orden: 1,
+      },
+    ]
+
+    await unifilarStore.inicializarConNodos('planta-1', nodosReales, [])
+
+    expect(unifilarStore.topologiaConfigurada).toBe(true)
+    expect(unifilarStore.layout2D.nodos).toHaveLength(2)
+    expect(unifilarStore.layout2D.enlaces).toHaveLength(1)
+  })
+
+  it('inicializarConNodos mantiene topologiaConfigurada en false si la lista de nodos está vacía', async () => {
+    const unifilarStore = useUnifilarStore()
+    await unifilarStore.inicializarConNodos('planta-1', [], [])
+
+    expect(unifilarStore.topologiaConfigurada).toBe(false)
+    expect(unifilarStore.layout2D.nodos).toHaveLength(0)
+  })
 })

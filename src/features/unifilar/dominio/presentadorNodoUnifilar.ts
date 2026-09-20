@@ -41,7 +41,13 @@ export type NodoDetalleDTO =
       tipo: 'seccional'
       titulo: string
       subtitulo: string
-      alimentador: AlimentadorConTelemetria
+      alimentador?: AlimentadorConTelemetria
+      datos: DatoNodo[]
+    }
+  | {
+      tipo: 'carga'
+      titulo: string
+      subtitulo: string
       datos: DatoNodo[]
     }
 
