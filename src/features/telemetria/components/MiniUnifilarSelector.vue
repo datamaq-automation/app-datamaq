@@ -36,6 +36,7 @@ interface NodoVisual {
   y: number
   dispositivos: Dispositivo[]
   esNodoAgregado: boolean
+  nivelTension?: string | null
 }
 
 interface Conexion {
@@ -64,7 +65,27 @@ function obtenerColorNodo(tipo: string) {
   return colorPorTipo[tipo.toLowerCase()] ?? colorPorTipo['carga']!
 }
 
-function obtenerAcronimo(nombre: string): string {
+function generarLabel(nombre: string, nivelTension?: string | null): string {
+  // Prioridad de opciones para mostrar (en orden de preferencia)
+
+  // 1. Palabras completas cortas (< 6 caracteres)
+  const palabras = nombre.split(' ')
+  const palabraCorta = palabras.find((p) => p.length <= 6)
+  if (palabraCorta) {
+    return palabraCorta.substring(0, 6).toUpperCase()
+  }
+
+  // 2. Si tiene nivel de tensión (MT/BT), usar eso
+  if (nivelTension) {
+    return nivelTension.toUpperCase()
+  }
+
+  // 3. Primeras 2-3 palabras si el total es corto
+  if (nombre.length <= 10) {
+    return nombre.substring(0, 6).toUpperCase()
+  }
+
+  // 4. Acrónimo (última opción)
   return nombre
     .split(' ')
     .map((p) => p[0])
@@ -92,6 +113,7 @@ function construirArbolConPosiciones(raices: ReturnType<typeof construirArbolUni
       y: 0,
       dispositivos: rama.dispositivos,
       esNodoAgregado: props.nodoSeleccionadoId === rama.nodo.id,
+      nivelTension: rama.nodo.nivel_tension,
     }
 
     nodosEnNivel.get(nivel)!.push(nodoVisual)
@@ -254,19 +276,21 @@ const conexiones = computed(() => {
         >
           <title>{{ nodo.nombre }}</title>
         </circle>
-        <!-- Acrónimo dentro del círculo -->
+        <!-- Label dentro del círculo (texto o acrónimo según espacio) -->
         <text
           :x="nodo.x"
           :y="nodo.y + 4"
           text-anchor="middle"
-          class="text-[7px] font-bold pointer-events-none select-none"
-          :class="
+          dominant-baseline="middle"
+          class="font-bold pointer-events-none select-none"
+          :class="[
             nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
               ? 'fill-dm-primary'
-              : 'fill-dm-text-0/60'
-          "
+              : 'fill-dm-text-0/60',
+            generarLabel(nodo.nombre, nodo.nivelTension).length <= 3 ? 'text-[8px]' : 'text-[7px]',
+          ]"
         >
-          {{ obtenerAcronimo(nodo.nombre) }}
+          {{ generarLabel(nodo.nombre, nodo.nivelTension) }}
         </text>
       </g>
     </svg>
