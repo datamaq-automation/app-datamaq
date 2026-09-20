@@ -23,6 +23,10 @@ const potenciaReactivaNodo = computed(() =>
   formatearPotenciaReactiva(props.resumenNodo?.potencia_reactiva_total_var ?? null),
 )
 
+const potenciaAparenteNodo = computed(() =>
+  formatearPotencia(props.resumenNodo?.potencia_aparente_total_va ?? null),
+)
+
 const cosPhiAgregadoTexto = computed(() =>
   formatearFactorPotencia(props.resumenNodo?.factor_desplazamiento_total ?? null),
 )
@@ -82,35 +86,38 @@ const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_s
       no reportaron dato reciente — el agregado no los incluye mientras tanto.
     </p>
 
-    <!-- Grilla de KPIs del nodo agregado -->
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <div class="rounded-xl bg-dm-surface-1/60 p-3">
-        <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Activa Total</span>
-        <div
-          data-test="kpi-potencia-activa-nodo"
-          class="mt-1 text-lg font-extrabold text-dm-text-0"
+    <!-- Grilla de KPIs del nodo agregado: Potencia 3Φ + cos φ + Aparente -->
+    <div class="mb-3.5 grid grid-cols-2 gap-2.5 sm:gap-3">
+      <div
+        class="flex flex-col justify-between rounded-xl border border-dm-primary/20 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
+      >
+        <span class="text-[11px] font-semibold text-dm-text-muted"
+          >Potencia Activa 3Φ (Agregada)</span
         >
-          {{ potenciaActivaNodo }}
-        </div>
-      </div>
-      <div class="rounded-xl bg-dm-surface-1/60 p-3">
-        <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Reactiva Total</span>
-        <div
-          data-test="kpi-potencia-reactiva-nodo"
-          class="mt-1 text-lg font-extrabold text-dm-text-0"
-        >
-          {{ potenciaReactivaNodo }}
-        </div>
-      </div>
-      <div class="rounded-xl bg-dm-surface-1/60 p-3">
-        <span
-          class="text-[11px] font-semibold text-dm-text-muted"
-          title="cos φ recompuesto a partir de la potencia activa y reactiva sumadas de todos los dispositivos del nodo. No es el Factor de Potencia de ningún equipo individual, no incluye distorsión armónica y no aplica a la penalización tarifaria por reactiva (esa se evalúa por dispositivo)."
-        >
-          cos φ agregado ⓘ
-        </span>
         <div class="mt-1 flex items-baseline justify-between gap-1">
-          <span data-test="kpi-cos-phi-agregado" class="text-lg font-extrabold text-dm-text-0">
+          <span
+            data-test="kpi-potencia-activa-nodo"
+            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+          >
+            {{ potenciaActivaNodo }}
+          </span>
+          <span class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary">
+            3Φ
+          </span>
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col justify-between rounded-xl border border-dm-text-0/5 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
+      >
+        <span class="text-[11px] font-semibold text-dm-text-muted"
+          >cos φ Agregado ⓘ</span
+        >
+        <div class="mt-1 flex items-baseline justify-between gap-1">
+          <span
+            data-test="kpi-cos-phi-agregado"
+            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+          >
             {{ cosPhiAgregadoTexto }}
           </span>
           <span
@@ -131,6 +138,28 @@ const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_s
                   : 'FP CRÍTICO'
             }}
           </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPIs secundarios: Potencia Reactiva y Aparente -->
+    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+      <div class="rounded-xl bg-dm-surface-1/60 p-2.5 sm:p-3">
+        <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Reactiva Total</span>
+        <div
+          data-test="kpi-potencia-reactiva-nodo"
+          class="mt-1 text-sm font-extrabold text-dm-text-0"
+        >
+          {{ potenciaReactivaNodo }}
+        </div>
+      </div>
+      <div class="rounded-xl bg-dm-surface-1/60 p-2.5 sm:p-3">
+        <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Aparente</span>
+        <div
+          data-test="kpi-potencia-aparente-nodo"
+          class="mt-1 text-sm font-extrabold text-dm-text-0"
+        >
+          {{ potenciaAparenteNodo }}
         </div>
       </div>
     </div>
