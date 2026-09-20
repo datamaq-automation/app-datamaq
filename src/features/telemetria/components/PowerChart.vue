@@ -186,23 +186,23 @@ function reportarPuntosPantalla(puntos: number): void {
     ultimoReportePuntos = { ventana, puntos }
     const { tMin, tMax } = dominioTemporal.value
     const visibles = lecturasVisibles.value
-    logInfo('power_chart:diagnostico_potencia', {
-      ventana,
-      totalRecibidas: lecturasOrdenadas.value.length,
-      puntosVisibles: puntos,
-      dominio: { tMin: new Date(tMin).toISOString(), tMax: new Date(tMax).toISOString() },
-      primeraVisible: visibles[0]?.registrado_en ?? null,
-      ultimaVisible: visibles[visibles.length - 1]?.registrado_en ?? null,
-      zoomActivo: rangoZoom.value !== null,
-      muestraLecturas: lecturasVisibles.value.slice(0, 3).map((l) => ({
-        dispositivoId: l.dispositivo_id,
-        registradoEn: l.registrado_en,
-        potenciaTotal_W: l.potencia_activa_total_W,
-        faseR_W: l.fase_r?.net_active_power_W ?? null,
-        faseS_W: l.fase_s?.net_active_power_W ?? null,
-        faseT_W: l.fase_t?.net_active_power_W ?? null,
-      })),
-    })
+    // logInfo('power_chart:diagnostico_potencia', {
+    //   ventana,
+    //   totalRecibidas: lecturasOrdenadas.value.length,
+    //   puntosVisibles: puntos,
+    //   dominio: { tMin: new Date(tMin).toISOString(), tMax: new Date(tMax).toISOString() },
+    //   primeraVisible: visibles[0]?.registrado_en ?? null,
+    //   ultimaVisible: visibles[visibles.length - 1]?.registrado_en ?? null,
+    //   zoomActivo: rangoZoom.value !== null,
+    //   muestraLecturas: lecturasVisibles.value.slice(0, 3).map((l) => ({
+    //     dispositivoId: l.dispositivo_id,
+    //     registradoEn: l.registrado_en,
+    //     potenciaTotal_W: l.potencia_activa_total_W,
+    //     faseR_W: l.fase_r?.net_active_power_W ?? null,
+    //     faseS_W: l.fase_s?.net_active_power_W ?? null,
+    //     faseT_W: l.fase_t?.net_active_power_W ?? null,
+    //   })),
+    // })
   }
 }
 

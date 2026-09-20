@@ -160,11 +160,11 @@ export const useTelemetriaStore = defineStore('telemetria', {
           spanMinutos,
         })
 
-        logInfo('telemetria:diagnostico_agrupacion', {
-          deviceId,
-          spanMinutos,
-          ...diagnosticarAgrupacion(lecturasConOrigen, hours),
-        })
+        // logInfo('telemetria:diagnostico_agrupacion', {
+        //   deviceId,
+        //   spanMinutos,
+        //   ...diagnosticarAgrupacion(lecturasConOrigen, hours),
+        // })
       } catch (e) {
         if (solicitudId !== secuenciaInstantaneas) return
         this.errorInstantaneas =
