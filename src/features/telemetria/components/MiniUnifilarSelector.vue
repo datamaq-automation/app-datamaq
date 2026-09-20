@@ -26,36 +26,55 @@ const emit = defineEmits<{
 
 const arbol = computed(() => construirArbolUnifilar(props.nodos, props.dispositivos))
 
-// Mapeo simple de tipo a icono SVG
-const iconosPorTipo: Record<string, string> = {
-  acometida: '⚡',
-  transformador: '🔄',
-  tgbt: '📦',
-  seccional: '→',
-  carga: '💾',
-}
-
 interface NodoVisual {
   id: string
   nombre: string
   tipo: string
   nivel: number
+  posicionEnNivel: number
+  x: number
+  y: number
   dispositivos: Dispositivo[]
-  esNodoAagregado: boolean
+  esNodoAgregado: boolean
 }
 
-function construirNodosVisuales(raices: ReturnType<typeof construirArbolUnifilar>['raices']): NodoVisual[] {
+interface Conexion {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
+const CANVAS_WIDTH = 320
+const CANVAS_HEIGHT = 380
+const NODE_RADIUS = 14
+const LEVEL_SPACING_Y = 80
+const PADDING_X = 40
+
+function construirArbolConPosiciones(raices: ReturnType<typeof construirArbolUnifilar>['raices']): NodoVisual[] {
   const nodosVisuales: NodoVisual[] = []
+  const nodosEnNivel: Map<number, NodoVisual[]> = new Map()
 
   function recorrer(rama: typeof raices[0], nivel: number) {
-    nodosVisuales.push({
+    if (!nodosEnNivel.has(nivel)) {
+      nodosEnNivel.set(nivel, [])
+    }
+
+    const nodoVisual: NodoVisual = {
       id: rama.nodo.id,
       nombre: rama.nodo.nombre,
       tipo: rama.nodo.tipo || 'nodo',
       nivel,
+      posicionEnNivel: nodosEnNivel.get(nivel)!.length,
+      x: 0,
+      y: 0,
       dispositivos: rama.dispositivos,
-      esNodoAagregado: props.nodoSeleccionadoId === rama.nodo.id,
-    })
+      esNodoAgregado: props.nodoSeleccionadoId === rama.nodo.id,
+    }
+
+    nodosEnNivel.get(nivel)!.push(nodoVisual)
+    nodosVisuales.push(nodoVisual)
+
     for (const hijo of rama.hijos) {
       recorrer(hijo, nivel + 1)
     }
@@ -65,24 +84,72 @@ function construirNodosVisuales(raices: ReturnType<typeof construirArbolUnifilar
     recorrer(raiz, 0)
   }
 
+  // Calcular posiciones X centradas por nivel
+  nodosEnNivel.forEach((nodos, nivel) => {
+    const totalNodos = nodos.length
+    const espacioDisponible = CANVAS_WIDTH - 2 * PADDING_X
+    const espacioEntre = totalNodos > 1 ? espacioDisponible / (totalNodos - 1) : 0
+
+    nodos.forEach((nodo, index) => {
+      if (totalNodos === 1) {
+        nodo.x = CANVAS_WIDTH / 2
+      } else {
+        nodo.x = PADDING_X + (index * espacioEntre)
+      }
+      nodo.y = 40 + nivel * LEVEL_SPACING_Y
+    })
+  })
+
   return nodosVisuales
 }
 
-const nodosVisuales = computed(() => construirNodosVisuales(arbol.value.raices))
+const nodosVisuales = computed(() => construirArbolConPosiciones(arbol.value.raices))
 
-// Dimensiones del canvas
-const CANVAS_WIDTH = 280
-const CANVAS_HEIGHT = 300
-const NODE_RADIUS = 12
-const LEVEL_SPACING_Y = 70
-const NODE_SPACING_X = 40
+// Calcular conexiones entre nodos (líneas rectas)
+const conexiones = computed(() => {
+  const conex: Conexion[] = []
+  const nodosMap = new Map(nodosVisuales.value.map((n) => [n.id, n]))
 
-function calcularPosicionNodo(index: number, nivel: number) {
-  const totalNiveles = Math.max(...nodosVisuales.value.map((n) => n.nivel)) + 1
-  const x = 40 + (index % 3) * NODE_SPACING_X
-  const y = 30 + nivel * LEVEL_SPACING_Y
-  return { x, y }
-}
+  const raices = arbol.value.raices
+  function agregarConexiones(rama: typeof raices[0]) {
+    const nodoPadre = nodosMap.get(rama.nodo.id)
+    if (!nodoPadre) return
+
+    // Conexiones a hijos (nodos)
+    for (const hijo of rama.hijos) {
+      const nodoHijo = nodosMap.get(hijo.nodo.id)
+      if (nodoHijo) {
+        // Línea vertical desde padre a hijo
+        conex.push({
+          x1: nodoPadre.x,
+          y1: nodoPadre.y + NODE_RADIUS,
+          x2: nodoHijo.x,
+          y2: nodoHijo.y - NODE_RADIUS,
+        })
+      }
+      agregarConexiones(hijo)
+    }
+
+    // Conexiones a dispositivos dentro del nodo
+    if (rama.dispositivos.length > 0) {
+      const y1 = nodoPadre.y + NODE_RADIUS
+      const y2 = nodoPadre.y + NODE_RADIUS + 25
+      // Línea vertical desde nodo a línea de dispositivos
+      conex.push({
+        x1: nodoPadre.x,
+        y1: y1,
+        x2: nodoPadre.x,
+        y2: y2,
+      })
+    }
+  }
+
+  for (const raiz of raices) {
+    agregarConexiones(raiz)
+  }
+
+  return conex
+})
 </script>
 
 <template>
@@ -92,7 +159,7 @@ function calcularPosicionNodo(index: number, nivel: number) {
     <svg
       :width="CANVAS_WIDTH"
       :height="CANVAS_HEIGHT"
-      viewBox="0 0 280 300"
+      :viewBox="`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`"
       class="rounded-lg border border-dm-border/50 bg-dm-surface-1/30"
     >
       <!-- Grid de fondo sutil -->
@@ -101,20 +168,25 @@ function calcularPosicionNodo(index: number, nivel: number) {
           <circle cx="10" cy="10" r="0.5" class="fill-dm-text-0/5" />
         </pattern>
       </defs>
-      <rect width="280" height="300" fill="url(#mini-grid)" />
+      <rect :width="CANVAS_WIDTH" :height="CANVAS_HEIGHT" fill="url(#mini-grid)" />
+
+      <!-- Aristas (líneas rectas) -->
+      <g stroke="currentColor" stroke-width="1.5" fill="none" class="text-dm-text-0/30">
+        <line v-for="(conn, idx) in conexiones" :key="`conn-${idx}`" :x1="conn.x1" :y1="conn.y1" :x2="conn.x2" :y2="conn.y2" />
+      </g>
 
       <!-- Nodos como círculos -->
-      <g v-for="(nodo, idx) in nodosVisuales" :key="nodo.id">
+      <g v-for="nodo in nodosVisuales" :key="nodo.id">
         <circle
-          :cx="calcularPosicionNodo(idx, nodo.nivel).x"
-          :cy="calcularPosicionNodo(idx, nodo.nivel).y"
+          :cx="nodo.x"
+          :cy="nodo.y"
           :r="NODE_RADIUS"
           :class="
-            nodo.esNodoAagregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
+            nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
               ? 'fill-dm-primary/20 stroke-dm-primary'
               : 'fill-dm-surface-0 stroke-dm-text-0/20'
           "
-          stroke-width="1.5"
+          stroke-width="2"
           style="cursor: pointer"
           @click="
             nodo.dispositivos.length === 1
@@ -127,29 +199,29 @@ function calcularPosicionNodo(index: number, nivel: number) {
           "
         />
         <text
-          :x="calcularPosicionNodo(idx, nodo.nivel).x"
-          :y="calcularPosicionNodo(idx, nodo.nivel).y + 4"
+          :x="nodo.x"
+          :y="nodo.y + 5"
           text-anchor="middle"
-          class="text-[9px] font-medium pointer-events-none select-none"
+          class="text-[10px] font-semibold pointer-events-none select-none"
           :class="
-            nodo.esNodoAagregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
+            nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
               ? 'fill-dm-primary'
-              : 'fill-dm-text-0/60'
+              : 'fill-dm-text-0/70'
           "
         >
-          {{ nodo.nombre.slice(0, 3) }}
+          {{ nodo.nombre.slice(0, 4).toUpperCase() }}
         </text>
       </g>
     </svg>
 
     <!-- Leyenda -->
-    <div class="flex flex-wrap gap-1 text-[10px] text-dm-text-muted">
-      <span v-if="seleccionadoId || nodoSeleccionadoId" class="flex items-center gap-1">
-        <span class="inline-block h-2 w-2 rounded-full bg-dm-primary" />
+    <div class="flex flex-wrap gap-2 text-[10px] text-dm-text-muted">
+      <span v-if="seleccionadoId || nodoSeleccionadoId" class="flex items-center gap-1.5">
+        <span class="inline-block h-2.5 w-2.5 rounded-full bg-dm-primary" />
         <span>Seleccionado</span>
       </span>
-      <span class="flex items-center gap-1">
-        <span class="inline-block h-2 w-2 rounded-full border border-dm-text-0/20" />
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block h-2.5 w-2.5 rounded-full border border-dm-text-0/30 bg-dm-surface-0" />
         <span>Disponible</span>
       </span>
     </div>
