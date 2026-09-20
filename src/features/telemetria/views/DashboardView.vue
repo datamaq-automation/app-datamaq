@@ -25,6 +25,45 @@ const { dispositivos, telemetria, seleccionarDispositivo, reconectar, recargarTe
 const jerarquia = useJerarquiaDispositivosStore()
 onMounted(() => {
   void jerarquia.cargarJerarquia()
+
+  setTimeout(() => {
+    const selectorContainer = document.querySelector('[data-test="contenedor-device-selector"]')
+    const latestContainer = document.querySelector('[data-test="contenedor-latest-reading"]')
+    const selectorDiv = selectorContainer?.querySelector('div.flex-1')
+    const latestDiv = latestContainer?.querySelector('div.flex-1')
+
+    if (selectorContainer) {
+      const rect = selectorContainer.getBoundingClientRect()
+      console.log(
+        `[DashboardView:contenedor-selector] height=${rect.height.toFixed(0)}px | width=${rect.width.toFixed(0)}px | clase=${selectorContainer.className.substring(0, 60)}`
+      )
+    }
+
+    if (selectorDiv) {
+      const rect = selectorDiv.getBoundingClientRect()
+      console.log(
+        `[DashboardView:wrapper-selector] height=${rect.height.toFixed(0)}px | clase=${selectorDiv.className.substring(0, 60)}`
+      )
+    }
+
+    if (latestContainer) {
+      const rect = latestContainer.getBoundingClientRect()
+      console.log(
+        `[DashboardView:contenedor-latest] height=${rect.height.toFixed(0)}px | width=${rect.width.toFixed(0)}px`
+      )
+    }
+
+    if (latestDiv) {
+      const rect = latestDiv.getBoundingClientRect()
+      console.log(
+        `[DashboardView:wrapper-latest] height=${rect.height.toFixed(0)}px`
+      )
+    }
+
+    // Verificar viewport width para saber si lg: está activo
+    const vw = window.innerWidth
+    console.log(`[DashboardView] Viewport width=${vw}px | lg: breakpoint activo=${vw >= 1024}`)
+  }, 500)
 })
 
 /** Reintento manual del error de jerarquía que la tarjeta de selección muestra inline (H-3). */
