@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 import { construirArbolUnifilar } from '@/features/telemetria/dominio/arbolUnifilar'
+
+const svgRef = ref<SVGElement>()
 
 const props = withDefaults(
   defineProps<{
@@ -26,6 +28,20 @@ const emit = defineEmits<{
 
 const arbol = computed(() => construirArbolUnifilar(props.nodos, props.dispositivos))
 
+onMounted(() => {
+  setTimeout(() => {
+    if (svgRef.value && svgRef.value.parentElement) {
+      const svgRect = svgRef.value.getBoundingClientRect()
+      const parentRect = svgRef.value.parentElement.getBoundingClientRect()
+      const scrollWidth = svgRef.value.parentElement.scrollWidth
+
+      console.log(
+        `[MiniUnifilarSelector] SVG: ${svgRect.width.toFixed(0)}px | Contenedor: ${parentRect.width.toFixed(0)}px | ScrollWidth: ${scrollWidth}px | Desborda: ${scrollWidth > parentRect.width}`
+      )
+    }
+  }, 300)
+})
+
 interface NodoVisual {
   id: string
   nombre: string
@@ -46,11 +62,11 @@ interface Conexion {
   y2: number
 }
 
-const CANVAS_WIDTH = 320
+const CANVAS_WIDTH = 280
 const CANVAS_HEIGHT = 380
 const NODE_RADIUS = 14
 const LEVEL_SPACING_Y = 80
-const PADDING_X = 40
+const PADDING_X = 30
 
 // Mapeo de tipos a colores sutiles
 const colorPorTipo: Record<string, { fill: string; stroke: string }> = {
@@ -234,6 +250,7 @@ const conexiones = computed(() => {
     <h2 class="text-sm font-semibold text-dm-text-muted">Topología</h2>
 
     <svg
+      ref="svgRef"
       :width="CANVAS_WIDTH"
       :height="CANVAS_HEIGHT"
       :viewBox="`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`"
