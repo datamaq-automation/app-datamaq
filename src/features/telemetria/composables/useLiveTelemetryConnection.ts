@@ -26,6 +26,11 @@ export function useLiveTelemetryConnection(
   clienteWs: WebSocketClient = new WebSocketClient(),
 ) {
   function conectarEnVivo(): void {
+    logDebug('liveConnection:conectando', {
+      dispositivoSeleccionado: handlers.obtenerDispositivoSeleccionado()?.id ?? 'ninguno',
+      timestamp: new Date().toISOString(),
+    })
+
     clienteWs.conectar(
       (mensaje) => {
         try {
@@ -35,6 +40,10 @@ export function useLiveTelemetryConnection(
           )
 
           if (enrutado.tipo === 'instantanea') {
+            logDebug('liveConnection:msg_instantanea', {
+              dispositivo: enrutado.lectura.dispositivo_id,
+              timestamp: enrutado.lectura.registrado_en,
+            })
             handlers.alRecibirInstantanea(enrutado.lectura)
           } else if (enrutado.tipo === 'alerta') {
             handlers.alRecibirAlerta(enrutado.alerta)

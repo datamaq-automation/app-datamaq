@@ -6,6 +6,7 @@ import { useLiveTelemetryConnection } from '@/features/telemetria/composables/us
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+import { logDebug, logInfo } from '@/shared/utils/logger'
 
 /**
  * Fachada principal del dashboard de telemetría:
@@ -55,7 +56,17 @@ export function useTelemetryDashboard() {
   watch(
     () => dispositivos.seleccionadoId,
     (nuevoId) => {
+      logDebug('useTelemetryDashboard:watch:seleccionadoId', {
+        nuevoId,
+        idCargadoActualmente: idCargadoActualmente.value,
+        seraCargar: nuevoId && nuevoId !== idCargadoActualmente.value,
+      })
+
       if (nuevoId && nuevoId !== idCargadoActualmente.value) {
+        logInfo('useTelemetryDashboard:cargarHistorico_gatillado', {
+          dispositivo: nuevoId,
+          anterior: idCargadoActualmente.value,
+        })
         void cargarHistorico(nuevoId)
       }
     },

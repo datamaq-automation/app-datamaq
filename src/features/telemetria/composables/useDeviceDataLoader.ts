@@ -2,6 +2,7 @@ import { ref } from 'vue'
 
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+import { logError, logInfo } from '@/shared/utils/logger'
 
 /**
  * Composable que orquesta la carga de catálogo de dispositivos y datos históricos vía REST.
@@ -17,16 +18,38 @@ export function useDeviceDataLoader() {
   }
 
   async function cargarHistorico(deviceId: string, forzar = false): Promise<void> {
+    const startTime = performance.now()
+    logInfo('deviceDataLoader:cargarHistorico_inicio', {
+      dispositivo: deviceId,
+      forzar,
+      timestamp: new Date().toISOString(),
+    })
+
     idCargadoActualmente.value = deviceId
-    await Promise.allSettled([
-      telemetria.cargarUltima(deviceId),
-      telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva, forzar),
-      telemetria.cargarInstantaneasHistograma(deviceId),
-      telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
-      telemetria.cargarDiagnosticoFasorial(deviceId),
-    ])
-    if (telemetria.error?.toLowerCase().includes('dispositivo_no_encontrado')) {
-      dispositivos.deseleccionarSiInvalido(deviceId)
+    try {
+      await Promise.allSettled([
+        telemetria.cargarUltima(deviceId),
+        telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva, forzar),
+        telemetria.cargarInstantaneasHistograma(deviceId),
+        telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
+        telemetria.cargarDiagnosticoFasorial(deviceId),
+      ])
+
+      logInfo('deviceDataLoader:cargarHistorico_fin', {
+        dispositivo: deviceId,
+        duracion_ms: Math.round(performance.now() - startTime),
+      })
+
+      if (telemetria.error?.toLowerCase().includes('dispositivo_no_encontrado')) {
+        dispositivos.deseleccionarSiInvalido(deviceId)
+      }
+    } catch (err) {
+      logError('deviceDataLoader:cargarHistorico_error', {
+        dispositivo: deviceId,
+        error: String(err),
+        duracion_ms: Math.round(performance.now() - startTime),
+      })
+      throw err
     }
   }
 

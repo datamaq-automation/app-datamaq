@@ -17,7 +17,7 @@ import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configura
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
-import { logInfo } from '@/shared/utils/logger'
+import { logDebug, logInfo } from '@/shared/utils/logger'
 
 const { dispositivos, telemetria, seleccionarDispositivo, reconectar, recargarTelemetria } =
   useTelemetryDashboard()
@@ -60,15 +60,34 @@ const {
 // Si el nodo seleccionado tiene solo 1 dispositivo, cargar sus datos instantáneos
 const dispositivoDelNodo = computed(() => {
   if (!nodoSeleccionadoId.value || !resumenNodo.value) return null
-  const dispositivos = resumenNodo.value.dispositivos_ids ?? []
-  if (dispositivos.length !== 1) return null
-  return dispositivos[0]
+  const dispositivosIds = resumenNodo.value.dispositivos_ids ?? []
+  if (dispositivosIds.length !== 1) return null
+  const result = dispositivosIds[0]
+
+  logDebug('dashboard:dispositivoDelNodo', {
+    nodoId: nodoSeleccionadoId.value,
+    dispositivoDetectado: result,
+    dispositivoActualmenteSel: dispositivos.seleccionadoId,
+    sonIguales: result === dispositivos.seleccionadoId,
+  })
+
+  return result
 })
 
 watch(
   () => dispositivoDelNodo.value,
   (dispositivoId) => {
+    logDebug('dashboard:watch:dispositivoDelNodo', {
+      dispositivoId,
+      seleccionadoActual: dispositivos.seleccionadoId,
+      guardiaActiva: dispositivoId && dispositivoId !== dispositivos.seleccionadoId,
+    })
+
     if (dispositivoId && dispositivoId !== dispositivos.seleccionadoId) {
+      logInfo('dashboard:seleccionar_dispositivo_desde_nodo', {
+        dispositivo: dispositivoId,
+        razon: 'nodo_tiene_un_dispositivo',
+      })
       seleccionarDispositivo(dispositivoId)
     }
   },
