@@ -88,6 +88,7 @@ export const NodoResumenSchema = z.object({
   factor_desplazamiento_total: numeroNullable,
   dispositivos_sin_dato: z.array(z.string()),
   energia_agregada: z.array(EnergiaAgregadaNodoSchema).optional(),
+  registrado_en: z.string().nullable().optional(),
 })
 
 /**
