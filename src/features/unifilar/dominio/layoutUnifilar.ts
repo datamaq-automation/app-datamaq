@@ -1,6 +1,6 @@
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
-import type { ArbolUnifilar, NodoArbol } from '@/features/telemetria/dominio/arbolUnifilar'
+import type { ArbolUnifilar, NodoArbol } from '@/core/dominio/arbolUnifilar'
 
 export interface Posicion2D {
   x: number

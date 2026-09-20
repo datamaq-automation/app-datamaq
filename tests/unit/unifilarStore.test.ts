@@ -184,10 +184,18 @@ describe('features/unifilar/stores/unifilar', () => {
     expect(detalle?.subtitulo).toContain('Pasante')
 
     const datos = detalle?.datos ?? []
-    expect(datos.some((d) => d.etiqueta === 'Potencia Nominal' && d.valor === '1000 kVA')).toBe(true)
-    expect(datos.some((d) => d.etiqueta === 'Relación Tensión' && d.valor === '13.2 / 0.4 kV')).toBe(true)
-    expect(datos.some((d) => d.etiqueta === 'Tensión Cortocircuito (Vsc)' && d.valor === '4%')).toBe(true)
+    expect(datos.some((d) => d.etiqueta === 'Potencia Nominal' && d.valor === '1000 kVA')).toBe(
+      true,
+    )
+    expect(
+      datos.some((d) => d.etiqueta === 'Relación Tensión' && d.valor === '13.2 / 0.4 kV'),
+    ).toBe(true)
+    expect(
+      datos.some((d) => d.etiqueta === 'Tensión Cortocircuito (Vsc)' && d.valor === '4%'),
+    ).toBe(true)
     expect(datos.some((d) => d.etiqueta === 'Grupo Conexión' && d.valor === 'Dyn11')).toBe(true)
-    expect(datos.some((d) => d.etiqueta === 'Interruptor Cabecera' && d.valor.includes('Q0-USINA'))).toBe(true)
+    expect(
+      datos.some((d) => d.etiqueta === 'Interruptor Cabecera' && d.valor.includes('Q0-USINA')),
+    ).toBe(true)
   })
 })

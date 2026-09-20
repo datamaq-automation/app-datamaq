@@ -4,10 +4,7 @@ import { computed, ref } from 'vue'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { TelemetriaLatest } from '@/core/types/telemetria'
 import type { NodoUnifilar, NodoResumen } from '@/core/types/plantaUnifilar'
-import {
-  construirArbolUnifilar,
-  type ArbolUnifilar,
-} from '@/features/telemetria/dominio/arbolUnifilar'
+import { construirArbolUnifilar, type ArbolUnifilar } from '@/core/dominio/arbolUnifilar'
 import {
   calcularLayoutUnifilar,
   type LayoutUnifilar2D,
