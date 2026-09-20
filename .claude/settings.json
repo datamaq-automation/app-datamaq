@@ -15,6 +15,10 @@
       "mcp__claude-in-chrome__read_network_requests",
       "mcp__claude-in-chrome__find",
       "mcp__claude-in-chrome__shortcuts_list",
+      "mcp__claude-in-chrome__list_connected_browsers",
+      "mcp__claude-in-chrome__select_browser",
+      "mcp__claude-in-chrome__switch_browser",
+      "mcp__claude-in-chrome__resize_window",
       "mcp__claude_ai_Claude_Docs__read",
       "mcp__claude_ai_Claude_Docs__guide",
       "mcp__claude_ai_Claude_Docs__query"
