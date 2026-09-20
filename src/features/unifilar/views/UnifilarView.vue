@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import LayoutEspacialPanel from '@/features/unifilar/components/LayoutEspacialPanel.vue'
 import SvgUnifilarCanvas from '@/features/unifilar/components/SvgUnifilarCanvas.vue'
 import UnifilarDetalleDrawer from '@/features/unifilar/components/UnifilarDetalleDrawer.vue'
@@ -14,6 +15,8 @@ withDefaults(
 )
 
 const unifilarStore = useUnifilarStore()
+const route = useRoute()
+const router = useRouter()
 
 const canvasRef = ref<InstanceType<typeof SvgUnifilarCanvas> | null>(null)
 
@@ -23,8 +26,27 @@ const topologiaConfigurada = computed(() => unifilarStore.topologiaConfigurada)
 const modoVisualizacion = computed(() => unifilarStore.modoVisualizacion)
 const nodoSeleccionadoId = computed(() => unifilarStore.nodoSeleccionadoId)
 
+onMounted(async () => {
+  await unifilarStore.cargarTopologiaReal()
+  if (route?.query?.nodo && typeof route.query.nodo === 'string') {
+    unifilarStore.seleccionarNodo(route.query.nodo)
+  }
+})
+
 function onSelectNode(id: string) {
   unifilarStore.seleccionarNodo(id)
+  if (router && route) {
+    router.replace({ query: { ...route.query, nodo: id } })
+  }
+}
+
+function onCloseDrawer() {
+  unifilarStore.seleccionarNodo(null)
+  if (router && route) {
+    const resto = { ...route.query }
+    delete resto.nodo
+    router.replace({ query: resto })
+  }
 }
 
 function onZoomIn() {
@@ -122,7 +144,7 @@ function onResetView() {
 
       <!-- Drawer Lateral de Detalle Técnico / Telemetría -->
       <div v-if="nodoSeleccionadoId" class="lg:col-span-4">
-        <UnifilarDetalleDrawer @close="unifilarStore.seleccionarNodo(null)" />
+        <UnifilarDetalleDrawer @close="onCloseDrawer" />
       </div>
     </div>
   </div>

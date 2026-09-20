@@ -7,9 +7,22 @@ import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import UnifilarView from '@/features/unifilar/views/UnifilarView.vue'
 import { dispositivoValido } from '../fixtures'
 
+const { queryMock, replaceMock } = vi.hoisted(() => ({
+  queryMock: {} as Record<string, string | string[]>,
+  replaceMock: vi.fn(),
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: queryMock }),
+  useRouter: () => ({ replace: replaceMock }),
+}))
+
 vi.mock('@/core/services/telemetry', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/core/services/telemetry')>()),
   obtenerAreasPlanta: vi.fn(),
+  obtenerNodosUnifilar: vi
+    .fn()
+    .mockResolvedValue({ planta_id: 'planta-1', nombre_planta: 'Planta 1', nodos: [] }),
 }))
 
 const obtenerAreasMock = vi.mocked(obtenerAreasPlanta)
@@ -22,6 +35,8 @@ describe('features/telemetria/views/UnifilarView', () => {
     setActivePinia(pinia)
     obtenerAreasMock.mockReset()
     obtenerAreasMock.mockResolvedValue({ planta_id: 'planta-1', superficie_total_m2: 0, areas: [] })
+    for (const clave of Object.keys(queryMock)) delete queryMock[clave]
+    replaceMock.mockReset()
   })
 
   it('renderiza la cabecera y toolbar de modos; sin topología configurada muestra el estado vacío', () => {
