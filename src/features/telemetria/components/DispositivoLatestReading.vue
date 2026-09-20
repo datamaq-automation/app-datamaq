@@ -166,7 +166,9 @@ const compensacionTexto = computed(() => {
       <div
         class="flex flex-col justify-between rounded-xl border border-dm-primary/20 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
       >
-        <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Activa 3Φ (Pot III)</span>
+        <span class="text-[11px] font-semibold text-dm-text-muted"
+          >Potencia Activa 3Φ (Pot III)</span
+        >
         <div class="mt-1 flex items-baseline justify-between gap-1">
           <span
             data-test="kpi-potencia-trifasica"
@@ -265,9 +267,6 @@ const compensacionTexto = computed(() => {
       </div>
     </div>
 
-    <PhaseReadingsTable
-      :instantanea="instantanea ?? null"
-      :fases-con-ti="fasesConTi"
-    />
+    <PhaseReadingsTable :instantanea="instantanea ?? null" :fases-con-ti="fasesConTi" />
   </section>
 </template>
