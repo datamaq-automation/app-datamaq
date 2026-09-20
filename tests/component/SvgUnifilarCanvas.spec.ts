@@ -168,4 +168,60 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     await wrapper.vm.$nextTick()
     expect(svg.attributes('viewBox')).toBe(viewBoxInicial)
   })
+
+  it('renderiza nodos dinámicos y enlaces cuando layout2D tiene nodos reales', async () => {
+    const store = useUnifilarStore()
+    const nodosReales = [
+      {
+        id: 'acometida-real',
+        parent_id: null,
+        nombre: 'Acometida Real MT',
+        tipo: 'acometida' as const,
+        nivel_tension: 'MT' as const,
+        device_id: null,
+        es_virtual: true,
+        orden: 0,
+      },
+      {
+        id: 'trafo-real-1',
+        parent_id: 'acometida-real',
+        nombre: 'Trafo Real 1',
+        tipo: 'transformador' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: true,
+        orden: 1,
+      },
+      {
+        id: 'tgbt-real-1',
+        parent_id: 'trafo-real-1',
+        nombre: 'TGBT Real 1',
+        tipo: 'tgbt' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: true,
+        orden: 2,
+      },
+    ]
+
+    await store.inicializarConNodos('planta-real', nodosReales, [])
+
+    const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    const nodosDinamicos = wrapper.findAll('[data-test="nodo-unifilar-dinamico"]')
+    expect(nodosDinamicos.length).toBe(3)
+
+    const enlacesDinamicos = wrapper.findAll('[data-test="enlace-unifilar-dinamico"]')
+    expect(enlacesDinamicos.length).toBe(2)
+
+    // Al hacer clic en un nodo dinámico, emite select-node
+    await nodosDinamicos[1]!.trigger('click')
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['trafo-real-1'])
+  })
 })

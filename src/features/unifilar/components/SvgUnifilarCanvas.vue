@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type {
   ModoVisualizacionUnifilar,
   TopologiaUnifilar,
@@ -25,6 +25,8 @@ const emit = defineEmits<{
 
 const svgRef = ref<SVGSVGElement | null>(null)
 const unifilarStore = useUnifilarStore()
+
+const nodosConBarra = computed(() => unifilarStore.layout2D.nodos.filter((n) => Boolean(n.barra)))
 
 const {
   viewBoxStr,
@@ -82,8 +84,100 @@ defineExpose({
       <!-- Fondo Cuadriculado -->
       <rect x="-1000" y="-1000" width="3500" height="3000" fill="url(#grid-pattern)" />
 
-      <!-- CONTENIDO DEL ESQUEMA UNIFILAR (Centro X = 550) -->
-      <g>
+      <!-- CONTENIDO DEL ESQUEMA UNIFILAR DINÁMICO (Layout 2D) -->
+      <g v-if="unifilarStore.layout2D.nodos.length > 0">
+        <!-- 1. Enlaces Eléctricos / Conectores -->
+        <g v-for="enlace in unifilarStore.layout2D.enlaces" :key="enlace.id">
+          <path
+            :d="enlace.pathD"
+            stroke="#0284c7"
+            stroke-width="2.5"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            data-test="enlace-unifilar-dinamico"
+          />
+        </g>
+
+        <!-- 2. Barras Colectoras (TGBT / Nodos con barra) -->
+        <g v-for="nodo in nodosConBarra" :key="'barra-' + nodo.id">
+          <line
+            :x1="nodo.barra!.xInicio"
+            :y1="nodo.barra!.y"
+            :x2="nodo.barra!.xFin"
+            :y2="nodo.barra!.y"
+            stroke="#0284c7"
+            stroke-width="5"
+            stroke-linecap="round"
+            data-test="barra-colectora-dinamica"
+          />
+          <circle :cx="nodo.posicion.x" :cy="nodo.barra!.y" r="4.5" fill="#0284c7" />
+        </g>
+
+        <!-- 3. Nodos Eléctricos Dinámicos -->
+        <g
+          v-for="nodo in unifilarStore.layout2D.nodos"
+          :key="nodo.id"
+          data-test="nodo-unifilar-dinamico"
+          class="cursor-pointer transition-transform duration-150 hover:scale-105"
+          @click="emit('select-node', nodo.id)"
+        >
+          <!-- Acometida MT Dinámica -->
+          <SimboloAcometidaMT
+            v-if="nodo.tipo === 'acometida'"
+            :x="nodo.posicion.x"
+            :y="nodo.posicion.y"
+            :tension-v="topologia.tension_mt_V"
+            :frecuencia-hz="topologia.frecuencia_hz"
+            :activo="nodoSeleccionadoId === nodo.id"
+          />
+
+          <!-- Transformador Dinámico -->
+          <SimboloTrafo
+            v-else-if="nodo.tipo === 'transformador'"
+            :x="nodo.posicion.x"
+            :y="nodo.posicion.y"
+            :info="topologia.trafo"
+            :activo="nodoSeleccionadoId === nodo.id"
+          />
+
+          <!-- Nodo Genérico / Tablero / Carga Dinámico -->
+          <g v-else>
+            <rect
+              :x="nodo.posicion.x - Math.round(nodo.dimensiones.ancho / 2)"
+              :y="nodo.posicion.y - Math.round(nodo.dimensiones.alto / 2)"
+              :width="nodo.dimensiones.ancho"
+              :height="nodo.dimensiones.alto"
+              rx="8"
+              class="transition-colors"
+              :class="
+                nodoSeleccionadoId === nodo.id
+                  ? 'fill-sky-500/20 stroke-sky-500 stroke-2'
+                  : 'fill-dm-surface-0 stroke-dm-text-0/20 hover:stroke-dm-text-0/40'
+              "
+            />
+            <text
+              :x="nodo.posicion.x"
+              :y="nodo.posicion.y - 4"
+              text-anchor="middle"
+              class="fill-dm-text-0 text-[11px] font-semibold"
+            >
+              {{ nodo.nombre }}
+            </text>
+            <text
+              :x="nodo.posicion.x"
+              :y="nodo.posicion.y + 12"
+              text-anchor="middle"
+              class="fill-dm-text-muted text-[9px] uppercase tracking-wider"
+            >
+              {{ nodo.tipo }} {{ nodo.nivel_tension ? '· ' + nodo.nivel_tension : '' }}
+            </text>
+          </g>
+        </g>
+      </g>
+
+      <!-- FALLBACK: Topología semilla fija Garín (Centro X = 550) -->
+      <g v-else>
         <!-- 1. Acometida MT (13.2 kV) -->
         <SimboloAcometidaMT
           :x="550"
