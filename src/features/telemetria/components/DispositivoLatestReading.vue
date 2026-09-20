@@ -24,21 +24,11 @@ const props = defineProps<{
 
 const now = ref(new Date())
 let timerId: ReturnType<typeof setInterval> | null = null
-const sectionRef = ref<HTMLElement>()
 
 onMounted(() => {
   timerId = setInterval(() => {
     now.value = new Date()
   }, EDAD_LECTURA_TICK_MS)
-
-  setTimeout(() => {
-    if (sectionRef.value) {
-      const rect = sectionRef.value.getBoundingClientRect()
-      console.log(
-        `[DispositivoLatestReading] Montado. Altura real: ${rect.height.toFixed(0)}px`
-      )
-    }
-  }, 100)
 })
 
 onUnmounted(() => {
@@ -126,7 +116,6 @@ const compensacionTexto = computed(() => {
 
 <template>
   <section
-    ref="sectionRef"
     class="flex h-full min-h-0 flex-col rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 shadow-lg backdrop-blur sm:p-5"
   >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
