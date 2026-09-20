@@ -51,6 +51,28 @@ const NODE_RADIUS = 14
 const LEVEL_SPACING_Y = 80
 const PADDING_X = 40
 
+// Mapeo de tipos a colores sutiles
+const colorPorTipo: Record<string, { fill: string; stroke: string }> = {
+  acometida: { fill: 'fill-amber-500/15', stroke: 'stroke-amber-500/50' },
+  transformador: { fill: 'fill-cyan-500/15', stroke: 'stroke-cyan-500/50' },
+  tgbt: { fill: 'fill-blue-500/15', stroke: 'stroke-blue-500/50' },
+  seccional: { fill: 'fill-slate-500/15', stroke: 'stroke-slate-500/50' },
+  carga: { fill: 'fill-slate-400/15', stroke: 'stroke-slate-400/50' },
+}
+
+function obtenerColorNodo(tipo: string) {
+  return colorPorTipo[tipo.toLowerCase()] ?? colorPorTipo['carga']!
+}
+
+function obtenerAcronimo(nombre: string): string {
+  return nombre
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 3)
+}
+
 function construirArbolConPosiciones(raices: ReturnType<typeof construirArbolUnifilar>['raices']): NodoVisual[] {
   const nodosVisuales: NodoVisual[] = []
   const nodosEnNivel: Map<number, NodoVisual[]> = new Map()
@@ -208,7 +230,7 @@ const conexiones = computed(() => {
         <line v-for="(conn, idx) in conexiones" :key="`conn-${idx}`" :x1="conn.x1" :y1="conn.y1" :x2="conn.x2" :y2="conn.y2" />
       </g>
 
-      <!-- Nodos como círculos (sin nombres para no cargar visualmente) -->
+      <!-- Nodos como círculos con acrónimos -->
       <g v-for="nodo in nodosVisuales" :key="nodo.id">
         <circle
           :cx="nodo.x"
@@ -217,7 +239,7 @@ const conexiones = computed(() => {
           :class="
             nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
               ? 'fill-dm-primary/25 stroke-dm-primary stroke-2'
-              : 'fill-dm-surface-0 stroke-dm-text-0/25 stroke-1.5'
+              : obtenerColorNodo(nodo.tipo).fill + ' ' + obtenerColorNodo(nodo.tipo).stroke + ' stroke-1.5'
           "
           style="cursor: pointer"
           @click="
@@ -232,6 +254,20 @@ const conexiones = computed(() => {
         >
           <title>{{ nodo.nombre }}</title>
         </circle>
+        <!-- Acrónimo dentro del círculo -->
+        <text
+          :x="nodo.x"
+          :y="nodo.y + 4"
+          text-anchor="middle"
+          class="text-[7px] font-bold pointer-events-none select-none"
+          :class="
+            nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
+              ? 'fill-dm-primary'
+              : 'fill-dm-text-0/60'
+          "
+        >
+          {{ obtenerAcronimo(nodo.nombre) }}
+        </text>
       </g>
     </svg>
 
