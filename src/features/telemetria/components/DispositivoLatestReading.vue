@@ -4,8 +4,6 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
-// import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
-// import { esVeredictoPenalizacion } from '@/features/telemetria/dominio/penalizacionReactiva'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import {
   esObsoleto,
@@ -95,12 +93,6 @@ const estadoFp = computed(() => {
     : props.instantanea?.factor_potencia_total
   return clasificarFactorPotencia(fpParaClasificar, analitica.value?.estado_fp)
 })
-
-// TODO: Compensación desactivada hasta que backend calcule histórico en MT.
-// Mantener analitica y penalizaReactiva para uso futuro.
-// const penalizaReactiva = computed(() => esVeredictoPenalizacion(analitica.value))
-// const compensacion = computed(() => dimensionarBancoCapacitores(analitica.value))
-// const compensacionTexto = computed(() => { ... })
 </script>
 
 <template>
@@ -207,23 +199,15 @@ const estadoFp = computed(() => {
             :class="{
               'bg-dm-success/15 text-dm-success': estadoFp === 'optimo',
               'bg-dm-warning/15 text-dm-warning': estadoFp === 'advertencia',
-              'bg-dm-danger/15 text-dm-danger': penalizaReactiva,
-              'bg-dm-fase-r/20 text-[#d97706]': estadoFp === 'critico' && !penalizaReactiva,
+              'bg-dm-fase-r/20 text-[#d97706]': estadoFp === 'critico',
             }"
-            :title="
-              estadoFp === 'critico' && !penalizaReactiva
-                ? 'FP crítico: el backend no confirmó un cargo tarifario para esta lectura (categoría exenta o sin veredicto de compensación aún)'
-                : undefined
-            "
           >
             {{
               estadoFp === 'optimo'
                 ? 'ÓPTIMO'
                 : estadoFp === 'advertencia'
                   ? 'ALERTA'
-                  : penalizaReactiva
-                    ? 'PENALIZA'
-                    : 'FP CRÍTICO'
+                  : 'FP CRÍTICO'
             }}
           </span>
           <span
@@ -243,12 +227,6 @@ const estadoFp = computed(() => {
           <span>Medición bruta:</span>
           <span class="font-mono font-medium text-dm-text-0/75">{{ factorPotenciaBruto }}</span>
         </div>
-
-        <!-- TODO: Compensación reactiva desactivada hasta que backend calcule histórico en MT.
-             Actualmente muestra valor instantáneo/aislado en BT, que es técnicamente incorrecto.
-             Ref: spec-compensacion-reactiva-mt.md -->
-        <!-- <div v-if="compensacionTexto" ...> -->
-        <div v-if="false" class="hidden">Desactivado temporalmente</div>
       </div>
     </div>
 

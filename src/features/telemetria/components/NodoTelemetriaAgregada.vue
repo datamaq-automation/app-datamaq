@@ -14,6 +14,7 @@ import {
   formatearPotenciaReactiva,
   formatearTension,
 } from '@/shared/utils/format'
+import type { CompensacionHistorica } from '@/core/types/plantaUnifilar'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 
 const props = defineProps<{
@@ -100,6 +101,35 @@ function formatearFila(
 const faseRFormato = computed(() => formatearFila(props.resumenNodo?.agregado_por_fase?.fase_r))
 const faseSFormato = computed(() => formatearFila(props.resumenNodo?.agregado_por_fase?.fase_s))
 const faseTFormato = computed(() => formatearFila(props.resumenNodo?.agregado_por_fase?.fase_t))
+
+const tieneCompensacion = computed(() => !!props.resumenNodo?.compensacion_historica)
+const compensacion = computed(
+  (): CompensacionHistorica | null => props.resumenNodo?.compensacion_historica ?? null,
+)
+
+const bancoFormateo = computed(() => {
+  const banco = compensacion.value?.banco_recomendado
+  if (!banco) return null
+  return `${banco.potencia_kvar.toFixed(2)} kVAR @ ${(banco.tension_instalacion_v / 1000).toFixed(1)} kV`
+})
+
+const qPromedioFormateo = computed(() =>
+  compensacion.value?.potencia_reactiva_promedio_kvar != null
+    ? `${compensacion.value.potencia_reactiva_promedio_kvar.toFixed(2)} kVAR`
+    : '—',
+)
+
+const qMaximoFormateo = computed(() =>
+  compensacion.value?.potencia_reactiva_max_kvar != null
+    ? `${compensacion.value.potencia_reactiva_max_kvar.toFixed(2)} kVAR`
+    : '—',
+)
+
+const fpPromedioFormateo = computed(() =>
+  compensacion.value?.factor_potencia_promedio != null
+    ? compensacion.value.factor_potencia_promedio.toFixed(3)
+    : '—',
+)
 </script>
 
 <template>
@@ -310,6 +340,46 @@ const faseTFormato = computed(() => formatearFila(props.resumenNodo?.agregado_po
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Compensación Reactiva Histórica (MT / Total Planta) -->
+    <div v-if="tieneCompensacion" class="mt-3.5 flex flex-col gap-2.5">
+      <div class="rounded-xl border border-dm-warning/20 bg-dm-warning/5 p-3">
+        <div class="mb-2.5 flex items-center justify-between">
+          <span class="text-sm font-semibold text-dm-text-0">⚡ Compensación Reactiva</span>
+          <span class="text-[11px] font-medium text-dm-text-muted"
+            >Histórico {{ compensacion?.periodo_dias }} días</span
+          >
+        </div>
+
+        <!-- Banco Recomendado (KPI principal) -->
+        <div
+          v-if="compensacion?.banco_recomendado"
+          class="mb-2.5 rounded-lg border border-dm-success/30 bg-dm-success/10 p-2.5"
+        >
+          <span class="text-[11px] font-semibold text-dm-text-muted">Banco Recomendado</span>
+          <div class="mt-1 text-lg font-extrabold text-dm-success">{{ bancoFormateo }}</div>
+          <p class="mt-1.5 text-[10px] leading-relaxed text-dm-text-muted">
+            {{ compensacion.banco_recomendado.justificacion }}
+          </p>
+        </div>
+
+        <!-- Parámetros del Histórico (tabla resumida) -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-lg bg-dm-surface-1/60 p-2">
+            <span class="text-[10px] font-semibold text-dm-text-muted">Q Promedio</span>
+            <div class="mt-0.5 text-xs font-extrabold text-dm-text-0">{{ qPromedioFormateo }}</div>
+          </div>
+          <div class="rounded-lg bg-dm-surface-1/60 p-2">
+            <span class="text-[10px] font-semibold text-dm-text-muted">Q Máximo</span>
+            <div class="mt-0.5 text-xs font-extrabold text-dm-text-0">{{ qMaximoFormateo }}</div>
+          </div>
+          <div class="rounded-lg bg-dm-surface-1/60 p-2">
+            <span class="text-[10px] font-semibold text-dm-text-muted">FP Promedio</span>
+            <div class="mt-0.5 text-xs font-extrabold text-dm-text-0">{{ fpPromedioFormateo }}</div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </template>

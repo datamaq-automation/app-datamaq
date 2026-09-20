@@ -56,6 +56,30 @@ export const PlantaUnifilarSchema = z.object({
 const numeroNullable = z.number().nullable()
 
 /**
+ * Banco de capacitores recomendado para compensación reactiva en MT (histórico 7 días).
+ */
+export const BancoRecomendadoSchema = z.object({
+  tipo: z.enum(['banco', 'qc']),
+  potencia_kvar: z.number(),
+  tension_instalacion_v: z.number(),
+  justificacion: z.string(),
+})
+
+/**
+ * Análisis histórico de compensación reactiva para un nodo (solo MT / Total Planta).
+ * Basado en las últimas N días (por defecto 7) de telemetría agregada.
+ */
+export const CompensacionHistoricaSchema = z.object({
+  periodo_dias: z.number(),
+  fecha_calculo: z.string(),
+  potencia_reactiva_promedio_kvar: numeroNullable,
+  potencia_reactiva_max_kvar: numeroNullable,
+  potencia_reactiva_min_kvar: numeroNullable,
+  factor_potencia_promedio: numeroNullable,
+  banco_recomendado: BancoRecomendadoSchema.nullable(),
+})
+
+/**
  * Medición agregada de una fase (R, S, T) en un nodo: suma/promedio de los dispositivos aguas abajo,
  * sin duplicar submedición. La tensión es promedio; corriente y potencias son suma.
  */
@@ -113,6 +137,7 @@ export const NodoResumenSchema = z.object({
   energia_agregada: z.array(EnergiaAgregadaNodoSchema).optional(),
   registrado_en: z.string().nullable().optional(),
   agregado_por_fase: AgregadoPorFaseSchema.nullable().optional(),
+  compensacion_historica: CompensacionHistoricaSchema.nullable().optional(),
 })
 
 /**
