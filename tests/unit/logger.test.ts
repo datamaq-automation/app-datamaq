@@ -10,7 +10,8 @@ describe('shared/utils/logger', () => {
   it('logError llama console.error con prefijo+archivo, contexto y metadatos', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     logError('http:error', { status: 404 })
-    const [primerArg] = spy.mock.calls[0]
+    expect(spy.mock.calls.length).toBeGreaterThan(0)
+    const [primerArg] = spy.mock.calls[0]!
     expect(primerArg).toMatch(/\[datamaq\].*:\d+/)
     expect(spy).toHaveBeenCalledWith(expect.any(String), 'http:error', { status: 404 })
   })
@@ -18,7 +19,8 @@ describe('shared/utils/logger', () => {
   it('logError sin metadatos usa objeto vacío', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     logError('auth:fallo')
-    const [primerArg] = spy.mock.calls[0]
+    expect(spy.mock.calls.length).toBeGreaterThan(0)
+    const [primerArg] = spy.mock.calls[0]!
     expect(primerArg).toMatch(/\[datamaq\].*:\d+/)
     expect(spy).toHaveBeenCalledWith(expect.any(String), 'auth:fallo', {})
   })
@@ -26,7 +28,8 @@ describe('shared/utils/logger', () => {
   it('logInfo llama console.info con prefijo+archivo, contexto y metadatos', () => {
     const spy = vi.spyOn(console, 'info').mockImplementation(() => {})
     logInfo('auth:restauracion:anonimo')
-    const [primerArg] = spy.mock.calls[0]
+    expect(spy.mock.calls.length).toBeGreaterThan(0)
+    const [primerArg] = spy.mock.calls[0]!
     expect(primerArg).toMatch(/\[datamaq\].*:\d+/)
     expect(spy).toHaveBeenCalledWith(expect.any(String), 'auth:restauracion:anonimo', {})
   })
@@ -34,7 +37,8 @@ describe('shared/utils/logger', () => {
   it('logWarn llama console.warn con prefijo+archivo, contexto y metadatos', () => {
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     logWarn('auth:advertencia', { intentos: 2 })
-    const [primerArg] = spy.mock.calls[0]
+    expect(spy.mock.calls.length).toBeGreaterThan(0)
+    const [primerArg] = spy.mock.calls[0]!
     expect(primerArg).toMatch(/\[datamaq\].*:\d+/)
     expect(spy).toHaveBeenCalledWith(expect.any(String), 'auth:advertencia', { intentos: 2 })
   })
@@ -42,7 +46,8 @@ describe('shared/utils/logger', () => {
   it('logDebug llama console.debug con prefijo+archivo, contexto y metadatos', () => {
     const spy = vi.spyOn(console, 'debug').mockImplementation(() => {})
     logDebug('ws:mensaje_crudo', { topic: 'test' })
-    const [primerArg] = spy.mock.calls[0]
+    expect(spy.mock.calls.length).toBeGreaterThan(0)
+    const [primerArg] = spy.mock.calls[0]!
     expect(primerArg).toMatch(/\[datamaq\].*:\d+/)
     expect(spy).toHaveBeenCalledWith(expect.any(String), 'ws:mensaje_crudo', { topic: 'test' })
   })

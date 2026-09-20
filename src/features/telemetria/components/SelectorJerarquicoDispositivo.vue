@@ -4,7 +4,9 @@ import { computed } from 'vue'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 import NodoArbolItem from '@/features/telemetria/components/NodoArbolItem.vue'
+import MiniUnifilarSelector from '@/features/telemetria/components/MiniUnifilarSelector.vue'
 import { construirArbolUnifilar } from '@/features/telemetria/dominio/arbolUnifilar'
+import { useSeleccionVisualizacion } from '@/features/telemetria/composables/useSeleccionVisualizacion'
 
 /**
  * Árbol de la topología eléctrica real (acometida → transformador → tgbt → dispositivo), derivado
@@ -48,6 +50,8 @@ const emit = defineEmits<{
   (e: 'reintentar'): void
 }>()
 
+const { modo, alternarModo } = useSeleccionVisualizacion()
+
 const arbol = computed(() => construirArbolUnifilar(props.nodos, props.dispositivos))
 
 const contextoActivo = computed(() => {
@@ -74,7 +78,23 @@ const contextoActivo = computed(() => {
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-col gap-1">
-      <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>
+        <button
+          type="button"
+          data-test="btn-alternar-visualizacion"
+          title="Alternar entre vista de árbol y topología"
+          class="touch-manipulation rounded px-1.5 py-0.5 text-[10px] font-semibold transition"
+          :class="
+            modo === 'texto'
+              ? 'bg-dm-surface-2 text-dm-text-0 hover:bg-dm-surface-1'
+              : 'bg-dm-surface-1 text-dm-text-muted hover:bg-dm-surface-2'
+          "
+          @click="alternarModo"
+        >
+          {{ modo === 'texto' ? '📋 Árbol' : '🔌 Topo' }}
+        </button>
+      </div>
       <div
         v-if="contextoActivo"
         data-test="contexto-seleccion-activa"
@@ -147,7 +167,8 @@ const contextoActivo = computed(() => {
       No hay equipos disponibles para esta planta.
     </p>
 
-    <div v-else class="flex flex-col gap-1">
+    <!-- Modo texto: árbol jerárquico -->
+    <div v-else-if="modo === 'texto'" class="flex flex-col gap-1">
       <NodoArbolItem
         v-for="raiz in arbol.raices"
         :key="raiz.nodo.id"
@@ -187,5 +208,17 @@ const contextoActivo = computed(() => {
         </button>
       </div>
     </div>
+
+    <!-- Modo gráfico: mini-unifilar -->
+    <MiniUnifilarSelector
+      v-else
+      :dispositivos="dispositivos"
+      :nodos="nodos"
+      :seleccionado-id="seleccionadoId"
+      :nodo-seleccionado-id="nodoSeleccionadoId"
+      :permite-nodo-agregado="permiteNodoAgregado"
+      @seleccionar="emit('seleccionar', $event)"
+      @seleccionar-nodo="emit('seleccionar-nodo', $event)"
+    />
   </div>
 </template>

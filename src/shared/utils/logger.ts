@@ -3,11 +3,10 @@
 type Metadatos = Record<string, unknown>
 
 function extraerOrigenDelLog(): string {
-  const stack = new Error().stack || ''
-  const lineas = stack.split('\n')
+  const stack = (new Error().stack || '').split('\n')
 
   // Buscar la primera línea que no sea del logger
-  for (const linea of lineas) {
+  for (const linea of stack) {
     if (!linea.includes('logger.ts') && !linea.includes('extraerOrigenDelLog')) {
       // Formato en Chrome: "    at function (archivo.ts:linea:columna)"
       // Formato en Firefox: "función@archivo.ts:linea:columna"
@@ -15,11 +14,11 @@ function extraerOrigenDelLog(): string {
       const matchFirefox = linea.match(/([^@]+)@(.+):(\d+):(\d+)/)
 
       if (matchChrome) {
-        const archivo = matchChrome[1].split('/').pop()
+        const archivo = matchChrome[1]!.split('/').pop()
         return `${archivo}:${matchChrome[2]}`
       }
       if (matchFirefox) {
-        const archivo = matchFirefox[2].split('/').pop()
+        const archivo = matchFirefox[2]!.split('/').pop()
         return `${archivo}:${matchFirefox[3]}`
       }
     }
