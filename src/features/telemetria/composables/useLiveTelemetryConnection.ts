@@ -6,7 +6,7 @@ import {
   enrutarMensajeTelemetria,
   type DispositivoActivo,
 } from '@/features/telemetria/dominio/enrutadorTelemetria'
-import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logWarn } from '@/shared/utils/logger'
 
 export interface HandlersLiveTelemetry {
   obtenerDispositivoSeleccionado: () => DispositivoActivo | null
@@ -47,7 +47,7 @@ export function useLiveTelemetryConnection(
             handlers.alRecibirInstantanea(enrutado.lectura)
           } else if (enrutado.tipo === 'alerta') {
             handlers.alRecibirAlerta(enrutado.alerta)
-            logInfo('telemetria:ws_alerta_aplicada', {
+            logDebug('telemetria:ws_alerta_aplicada', {
               alertaId: enrutado.alerta.id,
               tipo: enrutado.alerta.tipo_alerta,
             })

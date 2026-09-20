@@ -6,12 +6,11 @@ import type { LecturaInstantanea } from '@/core/types/telemetria'
 import type { EstadoConexion, MensajeWS } from '@/core/types/websocket'
 import * as enrutadorTelemetria from '@/features/telemetria/dominio/enrutadorTelemetria'
 import { useLiveTelemetryConnection } from '@/features/telemetria/composables/useLiveTelemetryConnection'
-import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logWarn } from '@/shared/utils/logger'
 
 vi.mock('@/shared/utils/logger', () => ({
   logDebug: vi.fn(),
   logError: vi.fn(),
-  logInfo: vi.fn(),
   logWarn: vi.fn(),
 }))
 
@@ -71,7 +70,7 @@ describe('features/telemetria/composables/useLiveTelemetryConnection', () => {
     })
     clienteWs.emitirMensaje(mensajeBase)
     expect(handlers.alRecibirAlerta).toHaveBeenCalledWith(alerta)
-    expect(logInfo).toHaveBeenCalledWith('telemetria:ws_alerta_aplicada', {
+    expect(logDebug).toHaveBeenCalledWith('telemetria:ws_alerta_aplicada', {
       alertaId: 'a1',
       tipo: 'x',
     })

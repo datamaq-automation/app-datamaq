@@ -5,7 +5,7 @@ import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaConOrigen } from '@/features/telemetria/dominio/ventanaTelemetria'
 import { nodoHistoricoALecturas } from '@/features/telemetria/dominio/telemetriaNodo'
 import { FALLBACK_POLL_INTERVAL_MS, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
-import { logError } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 export interface TelemetriaNodo {
   resumen: Ref<NodoResumen | null>
@@ -38,6 +38,11 @@ export function useTelemetriaNodo(
     }
     cargando.value = true
     error.value = null
+    logDebug('telemetria_nodo:cargar_iniciado', {
+      nodoId: nodoId.value,
+      plantaId: plantaId.value,
+      horas: horas.value,
+    })
     try {
       const [resumenResp, historicoResp] = await Promise.all([
         obtenerResumenNodo(plantaId.value, nodoId.value),
@@ -45,6 +50,12 @@ export function useTelemetriaNodo(
       ])
       resumen.value = resumenResp
       lecturas.value = nodoHistoricoALecturas(historicoResp, nodoId.value)
+      logDebug('telemetria_nodo:datos_cargados', {
+        nodoId: nodoId.value,
+        dispositivosCount: resumenResp.dispositivos_ids.length,
+        puntosHistorico: historicoResp.length,
+        registradoEn: resumenResp.registrado_en,
+      })
     } catch (e) {
       // Sin esto, un fetch fallido deja pegados los datos del último nodo que sí cargó bien —
       // la card seguiría mostrando números reales pero de otro nodo, sin ningún indicio de error.
