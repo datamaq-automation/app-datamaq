@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
 import {
+  esObsoleto,
+  formatearEdadRelativa,
   formatearFactorPotencia,
+  formatearFecha,
   formatearPotencia,
   formatearPotenciaReactiva,
 } from '@/shared/utils/format'
-import { computed } from 'vue'
+import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 
 const props = defineProps<{
   nombreNodo?: string
@@ -14,6 +19,22 @@ const props = defineProps<{
   cargandoNodo?: boolean
   errorNodo?: string | null
 }>()
+
+const now = ref(new Date())
+let timerId: ReturnType<typeof setInterval> | null = null
+
+onMounted(() => {
+  timerId = setInterval(() => {
+    now.value = new Date()
+  }, EDAD_LECTURA_TICK_MS)
+})
+
+onUnmounted(() => {
+  if (timerId !== null) {
+    clearInterval(timerId)
+    timerId = null
+  }
+})
 
 const potenciaActivaNodo = computed(() =>
   formatearPotencia(props.resumenNodo?.potencia_activa_total_w ?? null),
@@ -35,6 +56,16 @@ const estadoCosPhiNodo = computed(() =>
   clasificarFactorPotencia(props.resumenNodo?.factor_desplazamiento_total ?? null),
 )
 
+const edadTexto = computed(() =>
+  formatearEdadRelativa(props.resumenNodo?.registrado_en ?? null, now.value),
+)
+
+const obsoleto = computed(() =>
+  esObsoleto(props.resumenNodo?.registrado_en ?? null, now.value, EDAD_LECTURA_OBSOLETA_MS),
+)
+
+const fechaLectura = computed(() => formatearFecha(props.resumenNodo?.registrado_en ?? null))
+
 const cantidadDispositivosNodo = computed(() => props.resumenNodo?.dispositivos_ids.length ?? 0)
 const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_sin_dato.length ?? 0)
 </script>
@@ -54,6 +85,45 @@ const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_s
           class="inline-flex items-center rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
         >
           {{ cantidadDispositivosNodo }} dispositivo{{ cantidadDispositivosNodo === 1 ? '' : 's' }}
+        </span>
+
+        <span
+          v-if="obsoleto"
+          data-test="badge-obsoleto-nodo"
+          class="inline-flex items-center rounded-md bg-dm-warning/15 px-2 py-0.5 text-xs font-semibold text-dm-warning"
+          title="Lectura desactualizada (sin datos recientes en vivo)"
+        >
+          Obsoleto
+        </span>
+
+        <span
+          data-test="edad-lectura-nodo"
+          class="inline-flex items-center rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
+          title="Tiempo transcurrido desde la última lectura agregada"
+        >
+          {{ edadTexto }}
+        </span>
+
+        <span
+          data-test="fecha-lectura-nodo"
+          class="inline-flex items-center gap-1.5 rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
+          title="Fecha y hora de la última lectura registrada en el agregado"
+        >
+          <svg
+            class="h-3.5 w-3.5 opacity-70"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <span>{{ fechaLectura }}</span>
         </span>
       </div>
     </div>
