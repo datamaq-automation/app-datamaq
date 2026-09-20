@@ -1,6 +1,8 @@
 import type { z } from 'zod'
 
 import type {
+  AgregadoPorFaseSchema,
+  FaseAgregadaSchema,
   NodoResumenHistoricoItemSchema,
   NodoResumenSchema,
   NodoUnifilarSchema,
@@ -9,5 +11,7 @@ import type {
 
 export type NodoUnifilar = z.infer<typeof NodoUnifilarSchema>
 export type PlantaUnifilar = z.infer<typeof PlantaUnifilarSchema>
+export type FaseAgregada = z.infer<typeof FaseAgregadaSchema>
+export type AgregadoPorFase = z.infer<typeof AgregadoPorFaseSchema>
 export type NodoResumen = z.infer<typeof NodoResumenSchema>
 export type NodoResumenHistoricoItem = z.infer<typeof NodoResumenHistoricoItemSchema>

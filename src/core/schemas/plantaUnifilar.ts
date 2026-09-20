@@ -56,6 +56,29 @@ export const PlantaUnifilarSchema = z.object({
 const numeroNullable = z.number().nullable()
 
 /**
+ * Medición agregada de una fase (R, S, T) en un nodo: suma/promedio de los dispositivos aguas abajo,
+ * sin duplicar submedición. La tensión es promedio; corriente y potencias son suma.
+ */
+export const FaseAgregadaSchema = z.object({
+  voltage_V: numeroNullable,
+  current_A: numeroNullable,
+  net_active_power_W: numeroNullable,
+  net_reactive_power_VAR: numeroNullable,
+  net_apparent_power_VA: numeroNullable,
+  power_factor: numeroNullable,
+  desbalance_tension_pct: numeroNullable,
+})
+
+/**
+ * Agregado trifásico (fases R, S, T) de un nodo.
+ */
+export const AgregadoPorFaseSchema = z.object({
+  fase_r: FaseAgregadaSchema,
+  fase_s: FaseAgregadaSchema,
+  fase_t: FaseAgregadaSchema,
+})
+
+/**
  * Punto de energía diaria agregada tal como viene embebido en `NodoResumenSchema`
  * (no es un endpoint separado).
  */
@@ -89,6 +112,7 @@ export const NodoResumenSchema = z.object({
   dispositivos_sin_dato: z.array(z.string()),
   energia_agregada: z.array(EnergiaAgregadaNodoSchema).optional(),
   registrado_en: z.string().nullable().optional(),
+  agregado_por_fase: AgregadoPorFaseSchema.nullable().optional(),
 })
 
 /**

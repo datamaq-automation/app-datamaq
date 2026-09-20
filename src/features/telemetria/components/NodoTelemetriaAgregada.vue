@@ -5,12 +5,14 @@ import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
 import {
   esObsoleto,
+  formatearAmperaje,
   formatearEdadRelativa,
   formatearFactorPotencia,
   formatearFecha,
   formatearPotencia,
   formatearPotenciaAparente,
   formatearPotenciaReactiva,
+  formatearTension,
 } from '@/shared/utils/format'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 
@@ -69,6 +71,35 @@ const fechaLectura = computed(() => formatearFecha(props.resumenNodo?.registrado
 
 const cantidadDispositivosNodo = computed(() => props.resumenNodo?.dispositivos_ids.length ?? 0)
 const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_sin_dato.length ?? 0)
+
+const tieneAgregadoPorFase = computed(() => !!props.resumenNodo?.agregado_por_fase)
+
+// Helper para formatear una fila de fase
+function formatearFila(
+  fase:
+    | {
+        voltage_V: number | null
+        current_A: number | null
+        net_active_power_W: number | null
+        net_reactive_power_VAR: number | null
+        net_apparent_power_VA: number | null
+        power_factor: number | null
+      }
+    | undefined,
+) {
+  return {
+    voltaje: formatearTension(fase?.voltage_V ?? null),
+    corriente: formatearAmperaje(fase?.current_A ?? null),
+    potenciaActiva: formatearPotencia(fase?.net_active_power_W ?? null),
+    potenciaReactiva: formatearPotenciaReactiva(fase?.net_reactive_power_VAR ?? null),
+    potenciaAparente: formatearPotenciaAparente(fase?.net_apparent_power_VA ?? null),
+    factorPotencia: formatearFactorPotencia(fase?.power_factor ?? null),
+  }
+}
+
+const faseRFormato = computed(() => formatearFila(props.resumenNodo?.agregado_por_fase?.fase_r))
+const faseSFormato = computed(() => formatearFila(props.resumenNodo?.agregado_por_fase?.fase_s))
+const faseTFormato = computed(() => formatearFila(props.resumenNodo?.agregado_por_fase?.fase_t))
 </script>
 
 <template>
@@ -172,7 +203,9 @@ const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_s
           >
             {{ potenciaActivaNodo }}
           </span>
-          <span class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary">
+          <span
+            class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
+          >
             3Φ
           </span>
         </div>
@@ -181,9 +214,7 @@ const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_s
       <div
         class="flex flex-col justify-between rounded-xl border border-dm-text-0/5 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
       >
-        <span class="text-[11px] font-semibold text-dm-text-muted"
-          >cos φ Agregado ⓘ</span
-        >
+        <span class="text-[11px] font-semibold text-dm-text-muted">cos φ Agregado ⓘ</span>
         <div class="mt-1 flex items-baseline justify-between gap-1">
           <span
             data-test="kpi-cos-phi-agregado"
@@ -233,6 +264,52 @@ const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_s
           {{ potenciaAparenteNodo }}
         </div>
       </div>
+    </div>
+
+    <!-- Tabla de fases agregadas (R, S, T) -->
+    <div v-if="tieneAgregadoPorFase" class="mt-3.5 flex min-h-0 flex-1 flex-col overflow-hidden">
+      <table class="w-full text-xs">
+        <thead>
+          <tr class="border-b border-dm-text-0/10">
+            <th class="px-2 py-2 text-left font-semibold text-dm-text-muted">Fase</th>
+            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Tensión</th>
+            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Corriente</th>
+            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">P Activa</th>
+            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Q Reactiva</th>
+            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">S Aparente</th>
+            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">FP</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dm-text-0/5">
+          <tr>
+            <td class="px-2 py-2 font-semibold text-dm-fase-r">R</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.voltaje }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.corriente }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaActiva }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaReactiva }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaAparente }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.factorPotencia }}</td>
+          </tr>
+          <tr>
+            <td class="px-2 py-2 font-semibold text-dm-fase-s">S</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.voltaje }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.corriente }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaActiva }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaReactiva }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaAparente }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.factorPotencia }}</td>
+          </tr>
+          <tr>
+            <td class="px-2 py-2 font-semibold text-dm-fase-t">T</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.voltaje }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.corriente }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaActiva }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaReactiva }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaAparente }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.factorPotencia }}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 </template>

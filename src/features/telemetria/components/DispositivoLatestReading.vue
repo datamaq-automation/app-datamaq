@@ -4,8 +4,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
-import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
-import { esVeredictoPenalizacion } from '@/features/telemetria/dominio/penalizacionReactiva'
+// import { dimensionarBancoCapacitores } from '@/features/telemetria/dominio/potencia'
+// import { esVeredictoPenalizacion } from '@/features/telemetria/dominio/penalizacionReactiva'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import {
   esObsoleto,
@@ -96,22 +96,11 @@ const estadoFp = computed(() => {
   return clasificarFactorPotencia(fpParaClasificar, analitica.value?.estado_fp)
 })
 
-const penalizaReactiva = computed(() => esVeredictoPenalizacion(analitica.value))
-
-const compensacion = computed(() => dimensionarBancoCapacitores(analitica.value))
-
-const compensacionTexto = computed(() => {
-  if (
-    esEstimacionSimetrica.value ||
-    analitica.value?.motivo_abstencion === 'METROLOGIA_DEGRADADA'
-  ) {
-    return null
-  }
-  if (!compensacion.value) return null
-  return compensacion.value.tipo === 'banco'
-    ? `Banco: ${formatearPotenciaReactiva(compensacion.value.potenciaVAR)}`
-    : `Comp. Qc: ${formatearPotenciaReactiva(compensacion.value.potenciaVAR)}`
-})
+// TODO: Compensación desactivada hasta que backend calcule histórico en MT.
+// Mantener analitica y penalizaReactiva para uso futuro.
+// const penalizaReactiva = computed(() => esVeredictoPenalizacion(analitica.value))
+// const compensacion = computed(() => dimensionarBancoCapacitores(analitica.value))
+// const compensacionTexto = computed(() => { ... })
 </script>
 
 <template>
@@ -255,15 +244,11 @@ const compensacionTexto = computed(() => {
           <span class="font-mono font-medium text-dm-text-0/75">{{ factorPotenciaBruto }}</span>
         </div>
 
-        <div
-          v-if="compensacionTexto"
-          data-test="badge-compensacion-reactiva"
-          class="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-dm-warning"
-          title="Potencia reactiva estimada a compensar para alcanzar FP = 0.95"
-        >
-          <span>⚡ {{ compensacionTexto.split(':')[0] }}:</span>
-          <strong>{{ compensacionTexto.split(':')[1]?.trim() }}</strong>
-        </div>
+        <!-- TODO: Compensación reactiva desactivada hasta que backend calcule histórico en MT.
+             Actualmente muestra valor instantáneo/aislado en BT, que es técnicamente incorrecto.
+             Ref: spec-compensacion-reactiva-mt.md -->
+        <!-- <div v-if="compensacionTexto" ...> -->
+        <div v-if="false" class="hidden">Desactivado temporalmente</div>
       </div>
     </div>
 
