@@ -78,8 +78,8 @@ const {
   maxZoom: 3.0,
   // En pantallas angostas el ancho real limita la escala visual a ~0.3x (viewBox panorámico
   // 1100x680 dentro de un contenedor angosto) volviendo el texto ilegible; arrancar más cerca
-  // compensa eso. El usuario panea con los controles existentes para ver el resto.
-  initialZoom: typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 1,
+  // compensa eso. En pantallas anchas, zoom 1.2 centra y amplifica manteniendo todo visible.
+  initialZoom: typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 1.2,
 })
 
 defineExpose({
