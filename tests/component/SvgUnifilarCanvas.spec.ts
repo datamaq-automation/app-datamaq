@@ -166,7 +166,8 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
 
     wrapper.vm.resetView()
     await wrapper.vm.$nextTick()
-    expect(svg.attributes('viewBox')).toBe(viewBoxInicial)
+    // resetView() devuelve a vista completa (zoom 1): minX=0, minY=0, width=baseWidth, height=baseHeight
+    expect(svg.attributes('viewBox')).toBe('0 0 1100 680')
   })
 
   it('renderiza nodos dinámicos y enlaces cuando layout2D tiene nodos reales', async () => {
