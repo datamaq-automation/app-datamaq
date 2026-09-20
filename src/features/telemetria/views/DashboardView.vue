@@ -57,6 +57,23 @@ const {
   error: errorNodo,
 } = useTelemetriaNodo(plantaIdActual, nodoSeleccionadoId, rangoPotencia)
 
+// Si el nodo seleccionado tiene solo 1 dispositivo, cargar sus datos instantáneos
+const dispositivoDelNodo = computed(() => {
+  if (!nodoSeleccionadoId.value || !jerarquia.nodos) return null
+  const nodo = jerarquia.nodos.find((n) => n.id === nodoSeleccionadoId.value)
+  if (!nodo || !nodo.dispositivos_ids || nodo.dispositivos_ids.length !== 1) return null
+  return nodo.dispositivos_ids[0]
+})
+
+watch(
+  () => dispositivoDelNodo.value,
+  (dispositivoId) => {
+    if (dispositivoId) {
+      seleccionarDispositivo(dispositivoId)
+    }
+  },
+)
+
 function seleccionarDispositivoDesdeSelector(id: string): void {
   seleccionarDispositivoEnUrl(id)
 }
@@ -318,6 +335,9 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             :resumen-nodo="resumenNodo"
             :cargando-nodo="cargandoNodo"
             :error-nodo="errorNodo"
+            :instantanea="telemetria.ultima?.instantanea ?? null"
+            :energia="telemetria.ultima?.energia ?? null"
+            :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
           />
         </div>
         <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
