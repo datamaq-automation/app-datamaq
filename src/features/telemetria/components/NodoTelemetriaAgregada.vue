@@ -9,6 +9,7 @@ import {
   formatearFactorPotencia,
   formatearFecha,
   formatearPotencia,
+  formatearPotenciaAparente,
   formatearPotenciaReactiva,
 } from '@/shared/utils/format'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
@@ -45,7 +46,7 @@ const potenciaReactivaNodo = computed(() =>
 )
 
 const potenciaAparenteNodo = computed(() =>
-  formatearPotencia(props.resumenNodo?.potencia_aparente_total_va ?? null),
+  formatearPotenciaAparente(props.resumenNodo?.potencia_aparente_total_va ?? null),
 )
 
 const cosPhiAgregadoTexto = computed(() =>

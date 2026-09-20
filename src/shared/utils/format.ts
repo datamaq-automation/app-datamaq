@@ -17,6 +17,13 @@ export function formatearPotenciaReactiva(varVal: number | null): string {
   return `${varVal.toFixed(1)} VAR`
 }
 
+export function formatearPotenciaAparente(va: number | null): string {
+  if (va === null) return GUION
+  if (va >= 1_000_000) return `${(va / 1_000_000).toFixed(2)} MVA`
+  if (va >= 1_000) return `${(va / 1_000).toFixed(2)} kVA`
+  return `${va.toFixed(1)} VA`
+}
+
 export function formatearEnergia(kwh: number | null): string {
   if (kwh === null) return GUION
   if (kwh >= 1_000) return `${(kwh / 1_000).toFixed(2)} MWh`
