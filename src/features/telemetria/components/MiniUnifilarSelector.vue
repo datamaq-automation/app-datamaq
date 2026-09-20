@@ -105,7 +105,7 @@ function construirArbolConPosiciones(raices: ReturnType<typeof construirArbolUni
 
 const nodosVisuales = computed(() => construirArbolConPosiciones(arbol.value.raices))
 
-// Calcular conexiones entre nodos (líneas rectas)
+// Calcular conexiones entre nodos (líneas rectas tipo esquema unifilar)
 const conexiones = computed(() => {
   const conex: Conexion[] = []
   const nodosMap = new Map(nodosVisuales.value.map((n) => [n.id, n]))
@@ -116,25 +116,58 @@ const conexiones = computed(() => {
     if (!nodoPadre) return
 
     // Conexiones a hijos (nodos)
-    for (const hijo of rama.hijos) {
-      const nodoHijo = nodosMap.get(hijo.nodo.id)
-      if (nodoHijo) {
-        // Línea vertical desde padre a hijo
+    if (rama.hijos.length > 0) {
+      const hijosConMapa = rama.hijos
+        .map((h) => ({ hijo: h, nodo: nodosMap.get(h.nodo.id) }))
+        .filter((h) => h.nodo !== undefined) as Array<{
+        hijo: (typeof rama.hijos)[0]
+        nodo: NonNullable<(typeof nodosMap) extends Map<string, infer V> ? V : never>
+      }>
+
+      if (hijosConMapa.length > 0) {
+        const yIntermedio = nodoPadre.y + 25
+        const xMin = Math.min(...hijosConMapa.map((h) => h.nodo.x))
+        const xMax = Math.max(...hijosConMapa.map((h) => h.nodo.x))
+
+        // 1. Línea vertical desde padre hacia abajo
         conex.push({
           x1: nodoPadre.x,
           y1: nodoPadre.y + NODE_RADIUS,
-          x2: nodoHijo.x,
-          y2: nodoHijo.y - NODE_RADIUS,
+          x2: nodoPadre.x,
+          y2: yIntermedio,
         })
+
+        // 2. Línea horizontal entre el mínimo y máximo de hijos
+        if (hijosConMapa.length > 1) {
+          conex.push({
+            x1: xMin,
+            y1: yIntermedio,
+            x2: xMax,
+            y2: yIntermedio,
+          })
+        }
+
+        // 3. Líneas verticales desde la línea horizontal a cada hijo
+        for (const { nodo } of hijosConMapa) {
+          conex.push({
+            x1: nodo.x,
+            y1: yIntermedio,
+            x2: nodo.x,
+            y2: nodo.y - NODE_RADIUS,
+          })
+        }
       }
-      agregarConexiones(hijo)
+
+      // Recursión a hijos
+      for (const hijo of rama.hijos) {
+        agregarConexiones(hijo)
+      }
     }
 
-    // Conexiones a dispositivos dentro del nodo
+    // Conexiones a dispositivos dentro del nodo (solo línea vertical)
     if (rama.dispositivos.length > 0) {
       const y1 = nodoPadre.y + NODE_RADIUS
-      const y2 = nodoPadre.y + NODE_RADIUS + 25
-      // Línea vertical desde nodo a línea de dispositivos
+      const y2 = nodoPadre.y + NODE_RADIUS + 20
       conex.push({
         x1: nodoPadre.x,
         y1: y1,
@@ -175,7 +208,7 @@ const conexiones = computed(() => {
         <line v-for="(conn, idx) in conexiones" :key="`conn-${idx}`" :x1="conn.x1" :y1="conn.y1" :x2="conn.x2" :y2="conn.y2" />
       </g>
 
-      <!-- Nodos como círculos -->
+      <!-- Nodos como círculos (sin nombres para no cargar visualmente) -->
       <g v-for="nodo in nodosVisuales" :key="nodo.id">
         <circle
           :cx="nodo.x"
@@ -183,10 +216,9 @@ const conexiones = computed(() => {
           :r="NODE_RADIUS"
           :class="
             nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
-              ? 'fill-dm-primary/20 stroke-dm-primary'
-              : 'fill-dm-surface-0 stroke-dm-text-0/20'
+              ? 'fill-dm-primary/25 stroke-dm-primary stroke-2'
+              : 'fill-dm-surface-0 stroke-dm-text-0/25 stroke-1.5'
           "
-          stroke-width="2"
           style="cursor: pointer"
           @click="
             nodo.dispositivos.length === 1
@@ -197,20 +229,9 @@ const conexiones = computed(() => {
                   ? emit('seleccionar', nodo.dispositivos[0].id)
                   : null
           "
-        />
-        <text
-          :x="nodo.x"
-          :y="nodo.y + 5"
-          text-anchor="middle"
-          class="text-[10px] font-semibold pointer-events-none select-none"
-          :class="
-            nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
-              ? 'fill-dm-primary'
-              : 'fill-dm-text-0/70'
-          "
         >
-          {{ nodo.nombre.slice(0, 4).toUpperCase() }}
-        </text>
+          <title>{{ nodo.nombre }}</title>
+        </circle>
       </g>
     </svg>
 

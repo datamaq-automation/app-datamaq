@@ -9,7 +9,7 @@ export function useSeleccionVisualizacion() {
 
   const modo = computed(() => {
     const valor = route.query.visualizacion
-    return (valor === 'grafico' ? 'grafico' : 'texto') as ModoVisualizacion
+    return (valor === 'texto' ? 'texto' : 'grafico') as ModoVisualizacion
   })
 
   function cambiarModo(nuevoModo: ModoVisualizacion): void {
