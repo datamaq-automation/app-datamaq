@@ -9,6 +9,23 @@ import { z } from 'zod'
  * backend agregó al DTO en esa misma respuesta; siempre presente en el endpoint real, opcional
  * acá solo para no romper fixtures de test que no lo incluyen.
  */
+export const CoordenadasNodoUnifilarSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+  ancho: z.number().nullable().optional(),
+  orientacion: z.enum(['horizontal', 'vertical']).nullable().optional(),
+})
+
+export const InterruptorCabeceraSchema = z.object({
+  tag: z.string(),
+  tipo: z.string().nullable().optional(),
+  in_a: z.number().nullable().optional(),
+  icu_ka: z.number().nullable().optional(),
+  estado: z.string().optional(),
+})
+
+export const MetadatosPlacaSchema = z.record(z.unknown())
+
 export const NodoUnifilarSchema = z.object({
   id: z.string(),
   parent_id: z.string().nullable(),
@@ -17,12 +34,22 @@ export const NodoUnifilarSchema = z.object({
   nivel_tension: z.enum(['MT', 'BT']).optional(),
   device_id: z.string().nullable(),
   es_virtual: z.boolean(),
+  es_pasante: z.boolean().optional(),
   orden: z.number(),
+  coordenadas: CoordenadasNodoUnifilarSchema.nullable().optional(),
+  metadatos_placa: MetadatosPlacaSchema.nullable().optional(),
+  interruptor_cabecera: InterruptorCabeceraSchema.nullable().optional(),
+  tension_nominal_V: z.number().nullable().optional(),
+  uso_significativo: z.boolean().optional(),
+  categoria_uso: z.string().nullable().optional(),
+  fuente_dato: z.string().nullable().optional(),
+  notas_metrologicas: z.string().nullable().optional(),
 })
 
 export const PlantaUnifilarSchema = z.object({
   planta_id: z.string(),
   nombre_planta: z.string(),
+  topologia_valida: z.boolean().optional(),
   nodos: z.array(NodoUnifilarSchema),
 })
 
