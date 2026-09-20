@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import type {
   EstadoInterruptor,
   ModoVisualizacionUnifilar,
@@ -67,6 +67,7 @@ const {
   zoomIn,
   zoomOut,
   resetView,
+  setSvgElement,
   onMouseDown,
   onMouseMove,
   onMouseUp,
@@ -80,6 +81,10 @@ const {
   // 1100x680 dentro de un contenedor angosto) volviendo el texto ilegible; arrancar más cerca
   // compensa eso. En pantallas anchas, zoom 1.2 centra y amplifica manteniendo todo visible.
   initialZoom: typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 1.2,
+})
+
+onMounted(() => {
+  setSvgElement(svgRef.value)
 })
 
 defineExpose({

@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, onMounted } from 'vue'
 
 export interface SvgPanZoomOptions {
   baseWidth?: number
@@ -21,9 +21,49 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
   const initialWidth = baseWidth / initialZoom
   const initialHeight = baseHeight / initialZoom
 
+  const svgContainer = ref<SVGSVGElement | null>(null)
+  const containerSize = reactive({ width: 0, height: 0 })
+
+  // Calcular posición inicial considerando aspect ratio del contenedor
+  function calculateInitialPosition() {
+    const rect = svgContainer.value?.getBoundingClientRect()
+    if (!rect) return { minX: (baseWidth - initialWidth) / 2, minY: (baseHeight - initialHeight) / 2 }
+
+    const containerWidth = rect.width
+    const containerHeight = rect.height
+    containerSize.width = containerWidth
+    containerSize.height = containerHeight
+
+    // El viewBox se escala dentro del contenedor usando preserveAspectRatio="xMidYMid meet"
+    // Calcular cuál es la escala aplicada por el SVG
+    const containerAspect = containerWidth / containerHeight
+    const viewBoxAspect = baseWidth / baseHeight
+
+    let minX: number
+    let minY: number
+
+    if (containerAspect > viewBoxAspect) {
+      // Contenedor más ancho que el viewBox: SVG se limita por altura
+      // El ancho visible en el viewBox es: containerWidth * (baseHeight / containerHeight)
+      const visibleWidth = containerWidth * (baseHeight / containerHeight)
+      minX = (baseWidth - visibleWidth) / 2
+      minY = (baseHeight - initialHeight) / 2
+    } else {
+      // Contenedor más angosto que el viewBox: SVG se limita por ancho
+      // La altura visible en el viewBox es: containerHeight * (baseWidth / containerWidth)
+      const visibleHeight = containerHeight * (baseWidth / containerWidth)
+      minX = (baseWidth - initialWidth) / 2
+      minY = (baseHeight - visibleHeight) / 2
+    }
+
+    return { minX, minY }
+  }
+
+  const initialPos = calculateInitialPosition()
+
   const viewBox = reactive({
-    minX: (baseWidth - initialWidth) / 2,
-    minY: (baseHeight - initialHeight) / 2,
+    minX: initialPos.minX,
+    minY: initialPos.minY,
     width: initialWidth,
     height: initialHeight,
   })
@@ -120,11 +160,22 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
     zoomAtPoint(factor, e.clientX, e.clientY, svgEl)
   }
 
+  function setSvgElement(el: SVGSVGElement | null) {
+    svgContainer.value = el
+    if (el) {
+      const pos = calculateInitialPosition()
+      viewBox.minX = pos.minX
+      viewBox.minY = pos.minY
+    }
+  }
+
   return {
     viewBox,
     viewBoxStr,
     zoomLevel,
     isDragging,
+    svgContainer,
+    setSvgElement,
     resetView,
     zoomIn,
     zoomOut,
