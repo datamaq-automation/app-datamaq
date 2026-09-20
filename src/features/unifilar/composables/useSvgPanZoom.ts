@@ -1,4 +1,4 @@
-import { computed, reactive, ref, onMounted } from 'vue'
+import { computed, reactive, ref } from 'vue'
 
 export interface SvgPanZoomOptions {
   baseWidth?: number

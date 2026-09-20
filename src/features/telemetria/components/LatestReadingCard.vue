@@ -17,7 +17,16 @@ const props = withDefaults(
     cargandoNodo?: boolean
     errorNodo?: string | null
   }>(),
-  { modo: 'dispositivo' },
+  {
+    modo: 'dispositivo',
+    instantanea: null,
+    energia: null,
+    fasesConTi: null,
+    nombreNodo: '',
+    resumenNodo: null,
+    cargandoNodo: false,
+    errorNodo: null,
+  },
 )
 
 // Un nodo que tiene solo 1 dispositivo debería renderizar como dispositivo completo
