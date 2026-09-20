@@ -81,6 +81,9 @@ const {
   // 1100x680 dentro de un contenedor angosto) volviendo el texto ilegible; arrancar más cerca
   // compensa eso. En pantallas anchas, zoom 1.2 centra y amplifica manteniendo todo visible.
   initialZoom: typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 1.2,
+  // Contenido distribuido desde y≈50 (acometida) hasta y≈355 (TGBTs)
+  // Centro vertical del contenido: (50 + 355) / 2 ≈ 202.5
+  contentCenterY: 202.5,
 })
 
 onMounted(() => {

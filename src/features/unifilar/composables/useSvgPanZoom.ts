@@ -10,6 +10,12 @@ export interface SvgPanZoomOptions {
    * angostas, sin cambiar a qué vuelve `resetView()` (siempre zoom 1, el diagrama completo).
    */
   initialZoom?: number
+  /**
+   * Centro vertical del contenido (coordenadas del viewBox).
+   * Si se proporciona, el viewport se centrarará en este punto verticalmente.
+   * Ej: contenido entre y=50 y y=355 → centro en y=202.5
+   */
+  contentCenterY?: number
 }
 
 export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
@@ -20,6 +26,7 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
   const initialZoom = Math.min(Math.max(options.initialZoom ?? 1, minZoom), maxZoom)
   const initialWidth = baseWidth / initialZoom
   const initialHeight = baseHeight / initialZoom
+  const contentCenterY = options.contentCenterY ?? baseHeight / 2
 
   const svgContainer = ref<SVGSVGElement | null>(null)
   const containerSize = reactive({ width: 0, height: 0 })
@@ -27,7 +34,12 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
   // Calcular posición inicial considerando aspect ratio del contenedor
   function calculateInitialPosition() {
     const rect = svgContainer.value?.getBoundingClientRect()
-    if (!rect) return { minX: (baseWidth - initialWidth) / 2, minY: (baseHeight - initialHeight) / 2 }
+    if (!rect) {
+      return {
+        minX: (baseWidth - initialWidth) / 2,
+        minY: contentCenterY - initialHeight / 2,
+      }
+    }
 
     const containerWidth = rect.width
     const containerHeight = rect.height
@@ -47,13 +59,13 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
       // El ancho visible en el viewBox es: containerWidth * (baseHeight / containerHeight)
       const visibleWidth = containerWidth * (baseHeight / containerHeight)
       minX = (baseWidth - visibleWidth) / 2
-      minY = (baseHeight - initialHeight) / 2
+      minY = contentCenterY - initialHeight / 2
     } else {
       // Contenedor más angosto que el viewBox: SVG se limita por ancho
       // La altura visible en el viewBox es: containerHeight * (baseWidth / containerWidth)
       const visibleHeight = containerHeight * (baseWidth / containerWidth)
       minX = (baseWidth - initialWidth) / 2
-      minY = (baseHeight - visibleHeight) / 2
+      minY = contentCenterY - visibleHeight / 2
     }
 
     return { minX, minY }
