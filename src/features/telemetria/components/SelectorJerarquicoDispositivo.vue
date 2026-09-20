@@ -76,7 +76,7 @@ const contextoActivo = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex min-h-0 flex-col gap-3">
     <div class="flex flex-col gap-1">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>

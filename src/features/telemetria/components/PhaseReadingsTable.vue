@@ -260,7 +260,7 @@ async function copiarTablaMarkdown(): Promise<void> {
 </script>
 
 <template>
-  <div>
+  <div class="flex min-h-0 flex-col">
     <div
       v-if="diagnostico && diagnostico.estado_metrologico !== 'CONFIABLE'"
       data-test="banner-diagnostico-instalacion"
