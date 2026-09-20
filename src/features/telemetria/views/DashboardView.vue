@@ -68,7 +68,7 @@ const dispositivoDelNodo = computed(() => {
 watch(
   () => dispositivoDelNodo.value,
   (dispositivoId) => {
-    if (dispositivoId) {
+    if (dispositivoId && dispositivoId !== dispositivos.seleccionadoId) {
       seleccionarDispositivo(dispositivoId)
     }
   },
