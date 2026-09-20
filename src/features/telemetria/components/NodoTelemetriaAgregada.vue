@@ -37,7 +37,7 @@ const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_s
 
 <template>
   <section
-    class="flex flex-col rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 shadow-lg backdrop-blur sm:p-5"
+    class="flex flex-1 min-h-0 flex-col rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 shadow-lg backdrop-blur sm:p-5"
   >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-semibold text-dm-text-0">
