@@ -145,4 +145,49 @@ describe('features/unifilar/stores/unifilar', () => {
     expect(unifilarStore.topologiaConfigurada).toBe(false)
     expect(unifilarStore.layout2D.nodos).toHaveLength(0)
   })
+
+  it('expone metadatos_placa e interruptor_cabecera en nodoSeleccionado', async () => {
+    const unifilarStore = useUnifilarStore()
+    const nodosReales = [
+      {
+        id: 'nodo-trafo-1',
+        parent_id: null,
+        nombre: 'Trafo Principal',
+        tipo: 'transformador' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: true,
+        es_pasante: true,
+        orden: 1,
+        metadatos_placa: {
+          potencia_nominal_kva: 1000,
+          relacion_tension_kv: '13.2 / 0.4 kV',
+          vsc_porcentaje: 4,
+          grupo_conexion: 'Dyn11',
+        },
+        interruptor_cabecera: {
+          tag: 'Q0-USINA',
+          tipo: 'ACB',
+          in_a: 1600,
+          icu_ka: 65,
+          estado: 'cerrado',
+        },
+      },
+    ]
+
+    await unifilarStore.inicializarConNodos('planta-1', nodosReales, [])
+    unifilarStore.seleccionarNodo('nodo-trafo-1')
+
+    const detalle = unifilarStore.nodoSeleccionado
+    expect(detalle).not.toBeNull()
+    expect(detalle?.titulo).toBe('Trafo Principal')
+    expect(detalle?.subtitulo).toContain('Pasante')
+
+    const datos = detalle?.datos ?? []
+    expect(datos.some((d) => d.etiqueta === 'Potencia Nominal' && d.valor === '1000 kVA')).toBe(true)
+    expect(datos.some((d) => d.etiqueta === 'Relación Tensión' && d.valor === '13.2 / 0.4 kV')).toBe(true)
+    expect(datos.some((d) => d.etiqueta === 'Tensión Cortocircuito (Vsc)' && d.valor === '4%')).toBe(true)
+    expect(datos.some((d) => d.etiqueta === 'Grupo Conexión' && d.valor === 'Dyn11')).toBe(true)
+    expect(datos.some((d) => d.etiqueta === 'Interruptor Cabecera' && d.valor.includes('Q0-USINA'))).toBe(true)
+  })
 })

@@ -160,11 +160,55 @@ export const useUnifilarStore = defineStore('unifilar', () => {
         })
       }
 
+      if (nodoReal.metadatos_placa) {
+        const m = nodoReal.metadatos_placa
+        if (m.potencia_nominal_kva != null) {
+          datos.push({ etiqueta: 'Potencia Nominal', valor: `${m.potencia_nominal_kva} kVA` })
+        }
+        if (m.relacion_tension_kv != null) {
+          datos.push({ etiqueta: 'Relación Tensión', valor: String(m.relacion_tension_kv) })
+        }
+        if (m.vsc_porcentaje != null) {
+          datos.push({ etiqueta: 'Tensión Cortocircuito (Vsc)', valor: `${m.vsc_porcentaje}%` })
+        }
+        if (m.grupo_conexion != null) {
+          datos.push({ etiqueta: 'Grupo Conexión', valor: String(m.grupo_conexion) })
+        }
+        if (m.corriente_barra_a != null) {
+          datos.push({ etiqueta: 'Corriente de Barra', valor: `${m.corriente_barra_a} A` })
+        }
+        if (m.icw_ka != null) {
+          datos.push({ etiqueta: 'Icw (1s)', valor: `${m.icw_ka} kA` })
+        }
+        if (m.proteccion_in_a != null) {
+          datos.push({ etiqueta: 'Protección In', valor: `${m.proteccion_in_a} A` })
+        }
+        if (m.categoria_tarifaria != null) {
+          datos.push({ etiqueta: 'Categoría Tarifaria', valor: String(m.categoria_tarifaria) })
+        }
+      }
+
+      if (nodoReal.interruptor_cabecera) {
+        const ic = nodoReal.interruptor_cabecera
+        const partes: string[] = [ic.tag]
+        if (ic.tipo) partes.push(ic.tipo)
+        if (ic.in_a != null) partes.push(`${ic.in_a} A`)
+        if (ic.icu_ka != null) partes.push(`${ic.icu_ka} kA`)
+        if (ic.estado) partes.push(`(${ic.estado})`)
+        datos.push({
+          etiqueta: 'Interruptor Cabecera',
+          valor: partes.join(' · '),
+        })
+      }
+
+      const sufijoPasante = nodoReal.es_pasante ? ' · (Pasante)' : ''
+      const nivelTension = nodoReal.nivel_tension ? ` · ${nodoReal.nivel_tension}` : ''
+
       if (nodoReal.tipo === 'acometida') {
         return {
           tipo: 'acometida',
           titulo: nodoReal.nombre,
-          subtitulo: `Nodo unifilar · ACOMETIDA${nodoReal.nivel_tension ? ` · ${nodoReal.nivel_tension}` : ''}`,
+          subtitulo: `Nodo unifilar · ACOMETIDA${nivelTension}${sufijoPasante}`,
           datos,
         }
       }
@@ -172,7 +216,7 @@ export const useUnifilarStore = defineStore('unifilar', () => {
         return {
           tipo: 'transformador',
           titulo: nodoReal.nombre,
-          subtitulo: `Nodo unifilar · TRANSFORMADOR${nodoReal.nivel_tension ? ` · ${nodoReal.nivel_tension}` : ''}`,
+          subtitulo: `Nodo unifilar · TRANSFORMADOR${nivelTension}${sufijoPasante}`,
           datos,
         }
       }
@@ -180,7 +224,7 @@ export const useUnifilarStore = defineStore('unifilar', () => {
         return {
           tipo: 'tgbt',
           titulo: nodoReal.nombre,
-          subtitulo: `Nodo unifilar · TGBT${nodoReal.nivel_tension ? ` · ${nodoReal.nivel_tension}` : ''}`,
+          subtitulo: `Nodo unifilar · TGBT${nivelTension}${sufijoPasante}`,
           datos,
         }
       }
@@ -188,14 +232,14 @@ export const useUnifilarStore = defineStore('unifilar', () => {
         return {
           tipo: 'seccional',
           titulo: nodoReal.nombre,
-          subtitulo: `Nodo unifilar · SECCIONAL${nodoReal.nivel_tension ? ` · ${nodoReal.nivel_tension}` : ''}`,
+          subtitulo: `Nodo unifilar · SECCIONAL${nivelTension}${sufijoPasante}`,
           datos,
         }
       }
       return {
         tipo: 'carga',
         titulo: nodoReal.nombre,
-        subtitulo: `Nodo unifilar · CARGA${nodoReal.nivel_tension ? ` · ${nodoReal.nivel_tension}` : ''}`,
+        subtitulo: `Nodo unifilar · CARGA${nivelTension}${sufijoPasante}`,
         datos,
       }
     }

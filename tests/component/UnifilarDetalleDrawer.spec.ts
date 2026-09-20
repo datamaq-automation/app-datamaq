@@ -205,4 +205,46 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     expect(wrapper.text()).toContain('Desbalance (IEC)—')
     expect(wrapper.text()).toContain('Potencia Aparente—')
   })
+
+  it('renderiza especificaciones de ingeniería de metadatos_placa e interruptor_cabecera de un nodo real', async () => {
+    const unifilarStore = useUnifilarStore()
+    const nodosReales = [
+      {
+        id: 'nodo-tgbt-usina',
+        parent_id: null,
+        nombre: 'TGBT Usina',
+        tipo: 'tgbt' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: false,
+        es_pasante: false,
+        orden: 1,
+        metadatos_placa: {
+          corriente_barra_a: 1600,
+          icw_ka: 50,
+          proteccion_in_a: 1600,
+        },
+        interruptor_cabecera: {
+          tag: 'Q0-USINA',
+          tipo: 'ACB',
+          in_a: 1600,
+          icu_ka: 65,
+          estado: 'cerrado',
+        },
+      },
+    ]
+
+    await unifilarStore.inicializarConNodos('planta-durax', nodosReales, [])
+    unifilarStore.seleccionarNodo('nodo-tgbt-usina')
+
+    const wrapper = mount(UnifilarDetalleDrawer)
+    expect(wrapper.find('[data-test="unifilar-detalle-drawer"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('TGBT Usina')
+    expect(wrapper.text()).toContain('Corriente de Barra')
+    expect(wrapper.text()).toContain('1600 A')
+    expect(wrapper.text()).toContain('Icw (1s)')
+    expect(wrapper.text()).toContain('50 kA')
+    expect(wrapper.text()).toContain('Interruptor Cabecera')
+    expect(wrapper.text()).toContain('Q0-USINA')
+  })
 })
