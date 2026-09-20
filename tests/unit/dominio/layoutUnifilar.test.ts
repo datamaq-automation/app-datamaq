@@ -11,6 +11,7 @@ function crearNodo(
   tipo: NodoUnifilar['tipo'],
   orden = 0,
   device_id: string | null = null,
+  extras: Partial<NodoUnifilar> = {},
 ): NodoUnifilar {
   return {
     id,
@@ -20,6 +21,7 @@ function crearNodo(
     device_id,
     es_virtual: device_id === null,
     orden,
+    ...extras,
   }
 }
 
@@ -143,5 +145,54 @@ describe('calcularLayoutUnifilar (Dominio Auto-Layout 2D)', () => {
     // La barra debe contener a los alimentadores extremos
     expect(nTgbt.barra!.xInicio).toBeLessThanOrEqual(alim1.posicion.x)
     expect(nTgbt.barra!.xFin).toBeGreaterThanOrEqual(alim3.posicion.x)
+  })
+
+  it('respeta las coordenadas fijas del backend si están presentes (estrategia híbrida)', () => {
+    const nodos = [
+      crearNodo('acometida', null, 'acometida', 0, null, {
+        coordenadas: { x: 250, y: 50, ancho: 300, orientacion: 'horizontal' },
+      }),
+      crearNodo('trafo-1', 'acometida', 'transformador', 1, null, {
+        es_pasante: true,
+        coordenadas: { x: 150, y: 150, ancho: null, orientacion: null },
+      }),
+      crearNodo('tgbt-1', 'trafo-1', 'tgbt', 1, 'dev-1', {
+        coordenadas: { x: 150, y: 260, ancho: 160, orientacion: 'horizontal' },
+      }),
+    ]
+    const arbol = construirArbolUnifilar(nodos, [])
+    const layout = calcularLayoutUnifilar(arbol)
+
+    const nAcometida = layout.nodos.find((n) => n.id === 'acometida')!
+    expect(nAcometida.posicion.x).toBe(250)
+    expect(nAcometida.posicion.y).toBe(50)
+    expect(nAcometida.dimensiones.ancho).toBe(300)
+    expect(nAcometida.barra).toBeDefined()
+    expect(nAcometida.barra!.xInicio).toBe(100)
+    expect(nAcometida.barra!.xFin).toBe(400)
+
+    const nTrafo = layout.nodos.find((n) => n.id === 'trafo-1')!
+    expect(nTrafo.posicion.x).toBe(150)
+    expect(nTrafo.posicion.y).toBe(150)
+    expect(nTrafo.es_pasante).toBe(true)
+
+    const nTgbt = layout.nodos.find((n) => n.id === 'tgbt-1')!
+    expect(nTgbt.posicion.x).toBe(150)
+    expect(nTgbt.posicion.y).toBe(260)
+  })
+
+  it('preserva metadatos_placa e interruptor_cabecera en NodoLayout2D', () => {
+    const nodos = [
+      crearNodo('tgbt-1', null, 'tgbt', 0, 'dev-1', {
+        metadatos_placa: { corriente_barra_a: 1600 },
+        interruptor_cabecera: { tag: 'Q0-USINA', tipo: 'ACB', in_a: 1600, estado: 'cerrado' },
+      }),
+    ]
+    const arbol = construirArbolUnifilar(nodos, [])
+    const layout = calcularLayoutUnifilar(arbol)
+
+    const nTgbt = layout.nodos.find((n) => n.id === 'tgbt-1')!
+    expect(nTgbt.metadatos_placa).toEqual({ corriente_barra_a: 1600 })
+    expect(nTgbt.interruptor_cabecera?.tag).toBe('Q0-USINA')
   })
 })

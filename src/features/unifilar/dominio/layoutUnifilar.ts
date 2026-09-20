@@ -29,6 +29,10 @@ export interface NodoLayout2D {
   device_id: string | null
   dispositivos: Dispositivo[]
   barra?: BarraColectoraLayout
+  es_pasante?: boolean
+  coordenadas?: NodoUnifilar['coordenadas']
+  metadatos_placa?: NodoUnifilar['metadatos_placa']
+  interruptor_cabecera?: NodoUnifilar['interruptor_cabecera']
 }
 
 export interface EnlaceLayout2D {
@@ -145,13 +149,33 @@ function posicionarNodos(
   parentY: number | null,
   deltaY: number,
 ): void {
-  // Asignar Y respetando el nivel electrotécnico base y manteniendo descenso estricto
-  const tipo = nodo.arbolNodo.nodo.tipo
-  const ySugerido = NIVEL_BASE_Y[tipo] ?? (parentY !== null ? parentY + deltaY : 60)
-  nodo.y = parentY !== null ? Math.max(ySugerido, parentY + deltaY) : ySugerido
+  const coordsBackend = nodo.arbolNodo.nodo.coordenadas
+
+  if (coordsBackend != null) {
+    nodo.x = coordsBackend.x
+    nodo.y = coordsBackend.y
+    if (coordsBackend.ancho != null) {
+      nodo.dimensiones = { ...nodo.dimensiones, ancho: coordsBackend.ancho }
+    }
+    if (coordsBackend.orientacion === 'horizontal' && coordsBackend.ancho != null) {
+      const semiAncho = Math.round(nodo.dimensiones.ancho / 2)
+      nodo.barra = {
+        xInicio: nodo.x - semiAncho,
+        xFin: nodo.x + semiAncho,
+        y: nodo.y,
+      }
+    }
+  } else {
+    // Asignar Y respetando el nivel electrotécnico base y manteniendo descenso estricto
+    const tipo = nodo.arbolNodo.nodo.tipo
+    const ySugerido = NIVEL_BASE_Y[tipo] ?? (parentY !== null ? parentY + deltaY : 60)
+    nodo.y = parentY !== null ? Math.max(ySugerido, parentY + deltaY) : ySugerido
+  }
 
   if (nodo.hijos.length === 0) {
-    nodo.x = Math.round(startX + nodo.anchoSubarbol / 2)
+    if (coordsBackend == null) {
+      nodo.x = Math.round(startX + nodo.anchoSubarbol / 2)
+    }
     return
   }
 
@@ -161,13 +185,17 @@ function posicionarNodos(
     cursorX += hijo.anchoSubarbol
   }
 
-  // Centrar el padre horizontalmente respecto a sus hijos extremos
-  const primerHijo = nodo.hijos[0]!
-  const ultimoHijo = nodo.hijos[nodo.hijos.length - 1]!
-  nodo.x = Math.round((primerHijo.x + ultimoHijo.x) / 2)
+  if (coordsBackend == null) {
+    // Centrar el padre horizontalmente respecto a sus hijos extremos
+    const primerHijo = nodo.hijos[0]!
+    const ultimoHijo = nodo.hijos[nodo.hijos.length - 1]!
+    nodo.x = Math.round((primerHijo.x + ultimoHijo.x) / 2)
+  }
 
-  // Si es un TGBT o tiene múltiples hijos, calcular barra colectora horizontal
-  if (nodo.arbolNodo.nodo.tipo === 'tgbt' || nodo.hijos.length > 1) {
+  // Si no tiene barra explícita y es un TGBT o tiene múltiples hijos, calcular barra colectora horizontal
+  if (!nodo.barra && (nodo.arbolNodo.nodo.tipo === 'tgbt' || nodo.hijos.length > 1)) {
+    const primerHijo = nodo.hijos[0]!
+    const ultimoHijo = nodo.hijos[nodo.hijos.length - 1]!
     const barraPadding = 25
     const xInicio = Math.min(primerHijo.x - barraPadding, nodo.x - barraPadding)
     const xFin = Math.max(ultimoHijo.x + barraPadding, nodo.x + barraPadding)
@@ -198,6 +226,10 @@ function aplanarNodos(
     device_id: nodo.arbolNodo.nodo.device_id,
     dispositivos: nodo.arbolNodo.dispositivos,
     barra: nodo.barra,
+    es_pasante: nodo.arbolNodo.nodo.es_pasante,
+    coordenadas: nodo.arbolNodo.nodo.coordenadas,
+    metadatos_placa: nodo.arbolNodo.nodo.metadatos_placa,
+    interruptor_cabecera: nodo.arbolNodo.nodo.interruptor_cabecera,
   }
 
   listaPlana.push(layoutNodo)
