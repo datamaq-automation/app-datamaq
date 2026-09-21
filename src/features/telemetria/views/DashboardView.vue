@@ -69,6 +69,10 @@ watch(
   () => dispositivoDelNodo.value,
   (dispositivoId) => {
     if (dispositivoId && dispositivoId !== dispositivos.seleccionadoId) {
+      logInfo('dashboard:nodo_seleccion_auto_dispositivo', {
+        nodo: nodoSeleccionadoId.value,
+        dispositivoDelNodo: dispositivoId,
+      })
       seleccionarDispositivo(dispositivoId)
     }
   },
@@ -87,14 +91,19 @@ function seleccionarDispositivoDesdeSelector(id: string): void {
 watch(
   [() => dispositivos.catalogo, dispositivoSeleccionadoId, nodoSeleccionadoId],
   ([catalogo, idUrl, nodoId]) => {
-    if (nodoId) return
+    if (nodoId) {
+      logDebug('dashboard:modo_nodo_activo', { nodo: nodoId })
+      return
+    }
     if (catalogo.length === 0) return
     const urlValida = !!idUrl && catalogo.some((d) => d.id === idUrl)
     if (urlValida && idUrl !== dispositivos.seleccionadoId) {
+      logInfo('dashboard:sincronizar_url_a_store', { dispositivo: idUrl })
       seleccionarDispositivo(idUrl)
       return
     }
     if (!urlValida && dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idUrl) {
+      logInfo('dashboard:sincronizar_store_a_url', { dispositivo: dispositivos.seleccionadoId })
       seleccionarDispositivoEnUrl(dispositivos.seleccionadoId)
     }
   },

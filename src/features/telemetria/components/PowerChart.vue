@@ -59,15 +59,43 @@ watch(
   },
 )
 
+watch(
+  () => props.lecturas.length,
+  (nuevoLen, anteriorLen) => {
+    if (nuevoLen !== anteriorLen) {
+      logDebug('power_chart:lecturas_actualizadas', {
+        cantidad: nuevoLen,
+        anterior: anteriorLen,
+        rango: props.rangoHoras,
+        cargando: props.cargando,
+      })
+    }
+  },
+)
+
+watch(
+  () => props.cargando,
+  (cargando) => {
+    if (!cargando && props.lecturas.length > 0) {
+      logInfo('power_chart:carga_completada', {
+        cantidad: props.lecturas.length,
+        rango: props.rangoHoras,
+      })
+    }
+  },
+)
+
 function seleccionarRango(horas: number): void {
-  restablecerZoom()
-  logDebug('power_chart:seleccion_rango', {
-    rangoAnterior: rangoActivo.value,
-    nuevoRango: horas,
-  })
-  rangoActivo.value = horas
-  emit('update:rangoHoras', horas)
-  emit('cambiarRango', horas)
+  if (horas !== rangoActivo.value) {
+    restablecerZoom()
+    logInfo('power_chart:rango_cambiado', {
+      anterior: rangoActivo.value,
+      nuevo: horas,
+    })
+    rangoActivo.value = horas
+    emit('update:rangoHoras', horas)
+    emit('cambiarRango', horas)
+  }
 }
 
 const layout = crearLayoutGrafico({
