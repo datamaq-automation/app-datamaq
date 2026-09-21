@@ -56,16 +56,10 @@ export function useTelemetryDashboard() {
   watch(
     () => dispositivos.seleccionadoId,
     (nuevoId) => {
-      logDebug('useTelemetryDashboard:watch:seleccionadoId', {
-        nuevoId,
-        idCargadoActualmente: idCargadoActualmente.value,
-        seraCargar: nuevoId && nuevoId !== idCargadoActualmente.value,
-      })
-
       if (nuevoId && nuevoId !== idCargadoActualmente.value) {
-        logInfo('useTelemetryDashboard:cargarHistorico_gatillado', {
+        logInfo('telemetria:dispositivo_historico_cargando', {
           dispositivo: nuevoId,
-          anterior: idCargadoActualmente.value,
+          anterior: idCargadoActualmente.value ?? '(ninguno)',
         })
         void cargarHistorico(nuevoId)
       }
