@@ -317,7 +317,10 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
     <!-- Bloques primarios: lo que se mira a diario -->
     <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
       <!-- 1. Selector de dispositivos -->
-      <div data-test="contenedor-device-selector" class="order-1 lg:order-1 lg:h-[520px] flex min-h-0 flex-col">
+      <div
+        data-test="contenedor-device-selector"
+        class="order-1 lg:order-1 lg:h-[520px] flex min-h-0 flex-col"
+      >
         <div class="flex-1 min-h-0 overflow-hidden">
           <BaseCard>
             <SelectorJerarquicoDispositivo
@@ -339,7 +342,10 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
 
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <template v-if="nodoSeleccionadoId">
-        <div data-test="contenedor-nodo-resumen" class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col">
+        <div
+          data-test="contenedor-nodo-resumen"
+          class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col"
+        >
           <div class="flex-1 min-h-0 overflow-hidden">
             <LatestReadingCard
               modo="nodo"
@@ -368,7 +374,10 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       <!-- Modo dispositivo: telemetría de un único medidor (comportamiento histórico) -->
       <template v-else>
         <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
-        <div data-test="contenedor-latest-reading" class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col">
+        <div
+          data-test="contenedor-latest-reading"
+          class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col"
+        >
           <div class="flex-1 min-h-0 overflow-hidden">
             <LatestReadingCard
               :instantanea="telemetria.ultima?.instantanea ?? null"

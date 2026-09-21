@@ -100,11 +100,13 @@ function generarLabel(nombre: string, nivelTension?: string | null): string {
     .slice(0, 3)
 }
 
-function construirArbolConPosiciones(raices: ReturnType<typeof construirArbolUnifilar>['raices']): NodoVisual[] {
+function construirArbolConPosiciones(
+  raices: ReturnType<typeof construirArbolUnifilar>['raices'],
+): NodoVisual[] {
   const nodosVisuales: NodoVisual[] = []
   const nodosEnNivel: Map<number, NodoVisual[]> = new Map()
 
-  function recorrer(rama: typeof raices[0], nivel: number) {
+  function recorrer(rama: (typeof raices)[0], nivel: number) {
     if (!nodosEnNivel.has(nivel)) {
       nodosEnNivel.set(nivel, [])
     }
@@ -144,7 +146,7 @@ function construirArbolConPosiciones(raices: ReturnType<typeof construirArbolUni
       if (totalNodos === 1) {
         nodo.x = CANVAS_WIDTH / 2
       } else {
-        nodo.x = PADDING_X + (index * espacioEntre)
+        nodo.x = PADDING_X + index * espacioEntre
       }
       nodo.y = 40 + nivel * LEVEL_SPACING_Y
     })
@@ -161,7 +163,7 @@ const conexiones = computed(() => {
   const nodosMap = new Map(nodosVisuales.value.map((n) => [n.id, n]))
 
   const raices = arbol.value.raices
-  function agregarConexiones(rama: typeof raices[0]) {
+  function agregarConexiones(rama: (typeof raices)[0]) {
     const nodoPadre = nodosMap.get(rama.nodo.id)
     if (!nodoPadre) return
 
@@ -171,7 +173,7 @@ const conexiones = computed(() => {
         .map((h) => ({ hijo: h, nodo: nodosMap.get(h.nodo.id) }))
         .filter((h) => h.nodo !== undefined) as Array<{
         hijo: (typeof rama.hijos)[0]
-        nodo: NonNullable<(typeof nodosMap) extends Map<string, infer V> ? V : never>
+        nodo: NonNullable<typeof nodosMap extends Map<string, infer V> ? V : never>
       }>
 
       if (hijosConMapa.length > 0) {
@@ -256,7 +258,14 @@ const conexiones = computed(() => {
 
       <!-- Aristas (líneas rectas) -->
       <g stroke="currentColor" stroke-width="1.5" fill="none" class="text-dm-text-0/30">
-        <line v-for="(conn, idx) in conexiones" :key="`conn-${idx}`" :x1="conn.x1" :y1="conn.y1" :x2="conn.x2" :y2="conn.y2" />
+        <line
+          v-for="(conn, idx) in conexiones"
+          :key="`conn-${idx}`"
+          :x1="conn.x1"
+          :y1="conn.y1"
+          :x2="conn.x2"
+          :y2="conn.y2"
+        />
       </g>
 
       <!-- Nodos como círculos con acrónimos -->
@@ -268,7 +277,10 @@ const conexiones = computed(() => {
           :class="
             nodo.esNodoAgregado || nodo.dispositivos.some((d) => d.id === seleccionadoId)
               ? 'fill-dm-primary/25 stroke-dm-primary stroke-2'
-              : obtenerColorNodo(nodo.tipo).fill + ' ' + obtenerColorNodo(nodo.tipo).stroke + ' stroke-1.5'
+              : obtenerColorNodo(nodo.tipo).fill +
+                ' ' +
+                obtenerColorNodo(nodo.tipo).stroke +
+                ' stroke-1.5'
           "
           style="cursor: pointer"
           @click="
@@ -309,7 +321,9 @@ const conexiones = computed(() => {
         <span>Seleccionado</span>
       </span>
       <span class="flex items-center gap-1.5">
-        <span class="inline-block h-2.5 w-2.5 rounded-full border border-dm-text-0/30 bg-dm-surface-0" />
+        <span
+          class="inline-block h-2.5 w-2.5 rounded-full border border-dm-text-0/30 bg-dm-surface-0"
+        />
         <span>Disponible</span>
       </span>
     </div>
