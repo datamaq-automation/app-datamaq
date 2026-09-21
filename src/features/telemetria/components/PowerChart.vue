@@ -212,8 +212,6 @@ function reportarPuntosPantalla(puntos: number): void {
     }
 
     ultimoReportePuntos = { ventana, puntos }
-    const { tMin, tMax } = dominioTemporal.value
-    const visibles = lecturasVisibles.value
     // logInfo('power_chart:diagnostico_potencia', {
     //   ventana,
     //   totalRecibidas: lecturasOrdenadas.value.length,

@@ -11,7 +11,6 @@ import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/co
 import type { EstadoConexion } from '@/core/types/websocket'
 import {
   agruparTelemetriaPorBuckets,
-  diagnosticarAgrupacion,
   fusionarLecturaEnVivo,
   limiteInstantaneasParaVentana,
   podarPorVentana,
@@ -24,7 +23,7 @@ import {
   HORAS_HISTORICO_DEFAULT,
   LIMIT_TELEMETRIA_MAX,
 } from '@/shared/config/constants'
-import { logDebug, logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 export { podarPorVentana }
 export type { LecturaConOrigen, OrigenLectura }

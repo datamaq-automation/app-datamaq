@@ -11,7 +11,6 @@ import {
   formatearFactorPotencia,
   formatearFecha,
   formatearPotencia,
-  formatearPotenciaReactiva,
 } from '@/shared/utils/format'
 
 const props = defineProps<{
