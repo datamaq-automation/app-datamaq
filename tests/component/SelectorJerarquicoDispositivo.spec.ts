@@ -1,10 +1,17 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import { dispositivoValido } from '../fixtures'
+
+// El selector expone un modo "texto" (árbol, lo que estas pruebas ejercitan) y uno "gráfico"
+// (mini-unifilar, default) vía useSeleccionVisualizacion, que lee/escribe el modo en la URL.
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: { visualizacion: 'texto' } }),
+  useRouter: () => ({ push: vi.fn() }),
+}))
 
 /**
  * Topología de 3 niveles como la de la planta UPP real: acometida y transformadores son virtuales

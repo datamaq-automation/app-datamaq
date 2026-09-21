@@ -121,6 +121,9 @@ describe('app/views/CargasPage.vue', () => {
       },
     ]
     jerarquiaStore.nodos = nodosCargas
+    // El selector por default abre en modo "gráfico" (mini-unifilar); este test ejercita el
+    // árbol de texto, así que fuerza el modo vía la URL simulada.
+    queryMock.visualizacion = 'texto'
 
     const wrapper = mount(CargasPage)
 

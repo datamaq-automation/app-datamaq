@@ -57,7 +57,11 @@ describe('features/auth/services/restaurarSesion', () => {
 
     await restaurarSesion(pinia)
 
-    expect(infoSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:anonimo', {})
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[datamaq\] /),
+      'auth:restauracion:anonimo',
+      {},
+    )
     infoSpy.mockRestore()
   })
 
@@ -68,10 +72,14 @@ describe('features/auth/services/restaurarSesion', () => {
     await restaurarSesion(pinia)
 
     expect(useAuthStore(pinia).estaAutenticado).toBe(false)
-    expect(errorSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:error', {
-      status: 404,
-      detalle: 'Not Found',
-    })
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[datamaq\] /),
+      'auth:restauracion:error',
+      {
+        status: 404,
+        detalle: 'Not Found',
+      },
+    )
     errorSpy.mockRestore()
   })
 
@@ -83,11 +91,15 @@ describe('features/auth/services/restaurarSesion', () => {
 
     await restaurarSesion(pinia)
 
-    expect(errorSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:error', {
-      status: 500,
-      detalle: 'Ocurrió un error en el servidor',
-      request_id: 'req-123',
-    })
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[datamaq\] /),
+      'auth:restauracion:error',
+      {
+        status: 500,
+        detalle: 'Ocurrió un error en el servidor',
+        request_id: 'req-123',
+      },
+    )
     errorSpy.mockRestore()
   })
 
@@ -97,9 +109,13 @@ describe('features/auth/services/restaurarSesion', () => {
 
     await restaurarSesion(pinia)
 
-    expect(errorSpy).toHaveBeenCalledWith('[datamaq]', 'auth:restauracion:error', {
-      detalle: 'Network Error',
-    })
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[datamaq\] /),
+      'auth:restauracion:error',
+      {
+        detalle: 'Network Error',
+      },
+    )
     errorSpy.mockRestore()
   })
 })

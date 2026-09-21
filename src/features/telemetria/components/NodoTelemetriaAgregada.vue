@@ -258,7 +258,7 @@ const fpPromedioFormateo = computed(() =>
       <div
         class="flex flex-col justify-between rounded-xl border border-dm-text-0/5 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
       >
-        <span class="text-[11px] font-semibold text-dm-text-muted">cos φ Agregado ⓘ</span>
+        <span class="text-[11px] font-semibold text-dm-text-muted">cos φ agregado ⓘ</span>
         <div class="mt-1 flex items-baseline justify-between gap-1">
           <span
             data-test="kpi-cos-phi-agregado"

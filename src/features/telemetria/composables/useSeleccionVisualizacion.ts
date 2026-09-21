@@ -8,7 +8,7 @@ export function useSeleccionVisualizacion() {
   const router = useRouter()
 
   const modo = computed(() => {
-    const valor = route.query.visualizacion
+    const valor = route?.query?.visualizacion ?? 'grafico'
     return (valor === 'texto' ? 'texto' : 'grafico') as ModoVisualizacion
   })
 

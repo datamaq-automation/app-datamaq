@@ -194,7 +194,7 @@ describe('core/http/client', () => {
       await expect(manejador?.(error)).rejects.toMatchObject({ status: 404 })
 
       expect(consoleSpy).toHaveBeenCalledWith(
-        '[datamaq]',
+        expect.stringMatching(/^\[datamaq\] /),
         'http:error',
         expect.objectContaining({
           endpoint: '/api/v1/auth/guest',

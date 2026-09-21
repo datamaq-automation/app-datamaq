@@ -92,6 +92,14 @@ const estadoFp = computed(() => {
     : props.instantanea?.factor_potencia_total
   return clasificarFactorPotencia(fpParaClasificar, analitica.value?.estado_fp)
 })
+
+// El backend distingue "FP crítico" (umbral) de "penalización confirmada" (requiere_compensacion):
+// una categoría tarifaria exenta puede tener FP crítico sin que se le cargue penalización (D-11).
+const etiquetaEstadoFp = computed(() => {
+  if (estadoFp.value === 'optimo') return 'ÓPTIMO'
+  if (estadoFp.value === 'advertencia') return 'ALERTA'
+  return analitica.value?.requiere_compensacion ? 'PENALIZA' : 'FP CRÍTICO'
+})
 </script>
 
 <template>
@@ -201,13 +209,7 @@ const estadoFp = computed(() => {
               'bg-dm-fase-r/20 text-[#d97706]': estadoFp === 'critico',
             }"
           >
-            {{
-              estadoFp === 'optimo'
-                ? 'ÓPTIMO'
-                : estadoFp === 'advertencia'
-                  ? 'ALERTA'
-                  : 'FP CRÍTICO'
-            }}
+            {{ etiquetaEstadoFp }}
           </span>
           <span
             v-else-if="esEstimacionSimetricaFp"
@@ -225,6 +227,16 @@ const estadoFp = computed(() => {
         >
           <span>Medición bruta:</span>
           <span class="font-mono font-medium text-dm-text-0/75">{{ factorPotenciaBruto }}</span>
+        </div>
+        <div
+          v-if="analitica?.requiere_compensacion && analitica.banco_sugerido_kvar != null"
+          data-test="badge-compensacion-reactiva"
+          class="mt-1.5 flex items-center justify-between border-t border-dm-text-0/10 pt-1 text-[10px] text-dm-text-muted"
+        >
+          <span>Banco sugerido:</span>
+          <span class="font-mono font-medium text-dm-text-0/75">
+            {{ analitica.banco_sugerido_kvar.toFixed(2) }} kVAR
+          </span>
         </div>
       </div>
     </div>

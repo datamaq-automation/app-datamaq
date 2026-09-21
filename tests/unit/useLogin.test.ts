@@ -194,7 +194,7 @@ describe('features/auth/composables/useLogin', () => {
     await iniciarSesion({ usuario: 'operador', contrasena: 'mal' })
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      '[datamaq]',
+      expect.stringMatching(/^\[datamaq\] /),
       'auth:login:fallo',
       expect.objectContaining({ status: 401 }),
     )
@@ -209,7 +209,7 @@ describe('features/auth/composables/useLogin', () => {
     await entrarComoInvitado()
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      '[datamaq]',
+      expect.stringMatching(/^\[datamaq\] /),
       'auth:invitado:fallo',
       expect.objectContaining({ status: 404 }),
     )
@@ -224,7 +224,7 @@ describe('features/auth/composables/useLogin', () => {
     await iniciarSesion({ usuario: 'operador', contrasena: 'secreto' })
 
     expect(infoSpy).toHaveBeenCalledWith(
-      '[datamaq]',
+      expect.stringMatching(/^\[datamaq\] /),
       'auth:login:ok',
       expect.objectContaining({ usuario: 'operador' }),
     )
@@ -238,7 +238,11 @@ describe('features/auth/composables/useLogin', () => {
 
     await entrarComoInvitado()
 
-    expect(infoSpy).toHaveBeenCalledWith('[datamaq]', 'auth:invitado:ok', {})
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[datamaq\] /),
+      'auth:invitado:ok',
+      {},
+    )
     infoSpy.mockRestore()
   })
 
@@ -251,7 +255,7 @@ describe('features/auth/composables/useLogin', () => {
     await cerrarSesion()
 
     expect(infoSpy).toHaveBeenCalledWith(
-      '[datamaq]',
+      expect.stringMatching(/^\[datamaq\] /),
       'auth:logout:fallo',
       expect.objectContaining({ status: 401 }),
     )

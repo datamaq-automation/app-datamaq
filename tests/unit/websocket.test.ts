@@ -232,7 +232,7 @@ describe('core/services/websocket — WebSocketClient', () => {
     socket?.emitirError(new Error('Fallo de socket'))
 
     expect(errorSpy).toHaveBeenCalledWith(
-      '[datamaq]',
+      expect.stringMatching(/^\[datamaq\] /),
       'ws:error',
       expect.objectContaining({ url: 'ws://test/live' }),
     )
