@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
+import { logInfo } from '@/shared/utils/logger'
 import {
   esObsoleto,
   formatearAmperaje,
@@ -26,6 +27,19 @@ const props = defineProps<{
 
 const now = ref(new Date())
 let timerId: ReturnType<typeof setInterval> | null = null
+
+watch(
+  () => props.resumenNodo?.potencia_activa_total_w,
+  (newVal) => {
+    if (newVal) {
+      logInfo('nodo_telemetria:potencia_activa_raw', {
+        valor_watts: newVal,
+        dispositivos_count: props.resumenNodo?.dispositivos_ids.length,
+        promedio_por_dispositivo: newVal / (props.resumenNodo?.dispositivos_ids.length || 1),
+      })
+    }
+  },
+)
 
 onMounted(() => {
   timerId = setInterval(() => {
