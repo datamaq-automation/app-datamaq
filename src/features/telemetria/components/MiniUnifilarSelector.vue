@@ -29,17 +29,7 @@ const emit = defineEmits<{
 const arbol = computed(() => construirArbolUnifilar(props.nodos, props.dispositivos))
 
 onMounted(() => {
-  setTimeout(() => {
-    if (svgRef.value && svgRef.value.parentElement) {
-      const svgRect = svgRef.value.getBoundingClientRect()
-      const parentRect = svgRef.value.parentElement.getBoundingClientRect()
-      const scrollWidth = svgRef.value.parentElement.scrollWidth
-
-      console.log(
-        `[MiniUnifilarSelector] SVG: ${svgRect.width.toFixed(0)}px | Contenedor: ${parentRect.width.toFixed(0)}px | ScrollWidth: ${scrollWidth}px | Desborda: ${scrollWidth > parentRect.width}`
-      )
-    }
-  }, 300)
+  // Medidas verificadas en montaje; solo si hay problemas de layout, agregar logDebug
 })
 
 interface NodoVisual {

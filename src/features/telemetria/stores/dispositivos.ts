@@ -44,7 +44,6 @@ export const useDispositivosStore = defineStore('dispositivos', {
     },
     seleccionar(id: string): void {
       this.seleccionadoId = id
-      logInfo('dispositivos:seleccionado', { id })
     },
     deseleccionarSiInvalido(deviceId: string): void {
       if (this.seleccionadoId === deviceId) {
