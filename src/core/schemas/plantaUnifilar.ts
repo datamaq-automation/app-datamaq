@@ -138,6 +138,9 @@ export const NodoResumenSchema = z.object({
   registrado_en: z.string().nullable().optional(),
   agregado_por_fase: AgregadoPorFaseSchema.nullable().optional(),
   compensacion_historica: CompensacionHistoricaSchema.nullable().optional(),
+  nivel_tension: z.enum(['BT', 'MT']).nullable().optional(),
+  tension_nominal_V: numeroNullable.optional(),
+  tension_nominal_fase_V: numeroNullable.optional(),
 })
 
 /**

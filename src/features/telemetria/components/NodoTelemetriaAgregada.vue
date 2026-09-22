@@ -17,6 +17,7 @@ import {
 } from '@/shared/utils/format'
 import type { CompensacionHistorica } from '@/core/types/plantaUnifilar'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
+import { useVoltageScaling } from '@/shared/composables/useVoltageScaling'
 
 const props = defineProps<{
   nombreNodo?: string
@@ -144,6 +145,31 @@ const fpPromedioFormateo = computed(() =>
     ? compensacion.value.factor_potencia_promedio.toFixed(3)
     : '—',
 )
+
+// Escalado dinámico según nivel y nominal del nodo agregado
+const { minimo: voltajeMin, maximo: voltajeMax } = useVoltageScaling(
+  props.resumenNodo?.nivel_tension,
+  props.resumenNodo?.tension_nominal_fase_V,
+)
+
+const etiquetaNivelTension = computed(() => {
+  const nivel = props.resumenNodo?.nivel_tension
+  const nominal = props.resumenNodo?.tension_nominal_fase_V
+
+  if (!nivel || !nominal) return null
+
+  if (nivel === 'MT') {
+    return `MT (${Math.round((nominal / 1000) * 10) / 10} kV)`
+  }
+  return `BT (${Math.round(nominal)} V)`
+})
+
+const rangoTensionFormato = computed(() => {
+  if (!props.resumenNodo?.tension_nominal_fase_V) return null
+  const min = Math.round(voltajeMin.value * 10) / 10
+  const max = Math.round(voltajeMax.value * 10) / 10
+  return `${min}–${max} V`
+})
 </script>
 
 <template>
@@ -161,6 +187,15 @@ const fpPromedioFormateo = computed(() =>
           class="inline-flex items-center rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
         >
           {{ cantidadDispositivosNodo }} dispositivo{{ cantidadDispositivosNodo === 1 ? '' : 's' }}
+        </span>
+
+        <span
+          v-if="etiquetaNivelTension"
+          data-test="badge-nivel-tension-nodo"
+          class="inline-flex items-center rounded-md bg-dm-primary/15 px-2 py-0.5 text-xs font-semibold text-dm-primary"
+          :title="`Nivel de tensión del nodo agregado. Rango esperado: ${rangoTensionFormato}`"
+        >
+          ⚡ {{ etiquetaNivelTension }}
         </span>
 
         <span
