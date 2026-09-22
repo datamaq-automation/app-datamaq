@@ -103,14 +103,13 @@
   > a ser una sola con un switch. `/layout` como ruta redirige a `/unifilar`, ya no existe como
   > link de navegación separado. Ver `docs/contratos-api.md` / `CHANGELOG.md` [1.9.0].
 - **FR-12 - Configuración Electrotécnica y Metrología de Medidores:** La vista `DispositivosView.vue` y `TablaDispositivos.vue` debe proporcionar una acción de configuración (`data-test="btn-configurar-dispositivo"`) que despliega el modal accesible `DeviceSettingsModal.vue` (`data-test="modal-configuracion-dispositivo"`). El usuario puede editar los metadatos operativos (`nombre`, `ubicacion_tag`, `numero_serie`) y los parámetros electrotécnicos de metrología (`tipo_instalacion`: `3P4W`/`3P3W`/`1P2W`, `fases_con_ti`: `R,S,T`/`S,T`/`R,T`). Al guardar, se actualiza el store de Pinia y se invoca `actualizarDispositivo` en `telemetry.ts`, manteniendo resiliencia de interfaz.
-- **FR-13 - Analítica Electrotécnica Avanzada y Topología Unifilar:** El diagrama unifilar interactivo y su panel de detalle (`UnifilarDetalleDrawer.vue`, `NodoAlimentador.vue`, `unifilar.ts`) calculan y exponen magnitudes electrotécnicas en tiempo real: (1) potencia aparente total ($S = \sqrt{P^2 + Q^2}\text{ kVA}$), (2) porcentaje de carga respecto al calibre ($I_{\text{prom}} / I_n \times 100$) y del transformador principal ($S / S_n \times 100$), (3) desbalance de corrientes entre fases ($I_{\text{desb}}\%$) según método IEC 61000-4-30 / NEMA, (4) sugerencia de compensación reactiva ($Q_c$) por alimentador cuando $\text{FP} < 0.95$, (5) consistencia física de seccionamiento: cuando un interruptor se abre (`estado_interruptor === 'abierto'`), el circuito refleja estado seccionado/desconectado ($0\text{ W} \cdot 0\text{ A}$) y (6) flexibilidad para asociar dispositivos del catálogo a cualquier alimentador mediante `asociarDispositivoAlimentador(alimId, deviceUid)`.
-  > **Nota (2026-09-12, histórico):** el diagrama unifilar interactivo está apagado a propósito
-  > (`topologiaConfigurada=false` en `features/unifilar/stores/unifilar.ts`) — se detectó que la
-  > topología mostrada era 100% un fixture mock (`semillaPlantaGarin.ts`), igual para cualquier
-  > organización, no datos reales. El backend ya expone la topología real por planta
-  > (`GET /api/v1/planta/unifilar`, lista plana de nodos por `parent_id`/`es_virtual`), pero el
-  > componente `SvgUnifilarCanvas`/store todavía no fueron reescritos contra ese shape. Este FR
-  > queda pendiente de reactivación, no de re-diseño.
+- **FR-13 - Topología Unifilar en Vivo y Panel de Detalle:** El diagrama unifilar interactivo y su panel de detalle (`UnifilarDetalleDrawer.vue`, `SvgUnifilarCanvas.vue`, `unifilar.ts`) renderizan la topología real de la planta (jerarquía Planta→Área→Alimentador, nodos planos por `parent_id`/`es_virtual` desde `GET /api/v1/planta/unifilar`) sin fixture mock. El panel de detalle expone las especificaciones de ingeniería del nodo (`metadatos_placa` e `interruptor_cabecera`) y el resumen de telemetría agregada (`NodoResumen`: P/Q/S/FP). Sin topología real (`topologiaConfigurada=false`) se muestra un estado vacío explícito, nunca datos de ejemplo.
+  > **Nota (2026-09-22):** el diagrama fue reactivado contra la topología real. Se eliminó el
+  > fixture mock `semillaPlantaGarin.ts` y todo su cluster (presentador, potencia, alimentador,
+  > componentes `NodoAlimentador`/`PanelTelemetriaAlimentador`/`SimboloBarraColectora`/
+  > `SimboloCapacitor`/`KonvaUnifilarCanvas`) en favor del layout 2D derivado del árbol real
+  > (`layoutUnifilar.ts`). El store ya no vincula telemetría en vivo ni calcula compensación
+  > reactiva local: toda analítica pesada es backend SSOT (ver FR de Analítica de Calidad).
 
 ### 3.2. Requisitos No Funcionales (NFR)
 

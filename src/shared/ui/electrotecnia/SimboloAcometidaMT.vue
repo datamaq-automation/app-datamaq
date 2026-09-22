@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * `tensionV`/`frecuenciaHz` son opcionales porque solo el mock de `/unifilar`
- * (`semillaPlantaGarin.ts`) los tiene con precisión — el backend real hoy solo expone
- * `nivel_tension: "MT"|"BT"` por nodo, no el voltaje/frecuencia exactos. Sin esos datos el
- * símbolo se recorta a la forma geométrica IEC + nombre, sin la fila de detalle técnico.
+ * `tensionV`/`frecuenciaHz` son opcionales porque el backend real solo garantiza `nivel_tension`
+ * (`"MT" | "BT"`) y `tension_nominal_V` por nodo, no la frecuencia exacta; los nodos de producción
+ * aún pueden llegar sin esos campos. Sin tensión el símbolo se recorta a la forma geométrica IEC +
+ * nombre, sin la fila de detalle técnico.
  */
 withDefaults(
   defineProps<{

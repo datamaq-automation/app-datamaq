@@ -2,10 +2,10 @@
 import type { TrafoInfo } from '@/shared/electrotecnia/tipos'
 
 /**
- * `info` es opcional porque solo el mock de `/unifilar` (`semillaPlantaGarin.ts`) trae el detalle
- * completo (kVA, grupo de conexión, ucc%) — el backend real no expone esos atributos por nodo
- * (confirmado por backend, 2026-09-19: no hay entidad `Transformador` separada, es el mismo
- * `NodoUnifilar` plano). Sin `info` el símbolo se recorta a la forma IEC 60617 + `nombre`.
+ * `info` es opcional porque el backend real no garantiza por nodo los atributos completos de placa
+ * del transformador (kVA, grupo de conexión, ucc%): `metadatos_placa` es un registro opaco y solo
+ * algunos nodos lo traen con los campos que `trafoInfoDeNodo` exige para reconstruir un `TrafoInfo`.
+ * Sin `info` el símbolo se recorta a la forma IEC 60617 + `nombre`.
  */
 withDefaults(
   defineProps<{
