@@ -34,8 +34,6 @@ export function resolverNominalAplicable(
 }
 
 /** Etiquetas de las filas de tensión según la magnitud canónica. */
-export function etiquetasTension(
-  magnitud: MagnitudTension | null | undefined,
-): readonly string[] {
+export function etiquetasTension(magnitud: MagnitudTension | null | undefined): readonly string[] {
   return esMagnitudLinea(magnitud) ? ETIQUETAS_LINEA : ETIQUETAS_FASE
 }

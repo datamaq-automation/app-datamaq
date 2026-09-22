@@ -31,7 +31,7 @@ Nuevo módulo `src/features/telemetria/dominio/tensionCanonica.ts` (funciones pu
 ```ts
 export type MagnitudTension = 'LINEA' | 'FASE'
 
-export const ETIQUETAS_LINEA = ['R-S', 'S-T', 'T-R'] as const  // secuencia directa
+export const ETIQUETAS_LINEA = ['R-S', 'S-T', 'T-R'] as const // secuencia directa
 
 export function esMagnitudLinea(m: MagnitudTension | null | undefined): boolean
 export function etiquetasTension(m: MagnitudTension | null | undefined): string[]

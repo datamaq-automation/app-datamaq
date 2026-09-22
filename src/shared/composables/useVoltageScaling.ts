@@ -41,9 +41,7 @@ export function calcularRangoVoltaje(
  * )
  * ```
  */
-export function useVoltageScaling(
-  fuenteNominal: MaybeRefOrGetter<number | null | undefined>,
-): {
+export function useVoltageScaling(fuenteNominal: MaybeRefOrGetter<number | null | undefined>): {
   rango: ComputedRef<RangoVoltaje>
   minimo: ComputedRef<number>
   maximo: ComputedRef<number>
