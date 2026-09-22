@@ -29,12 +29,12 @@ const START_ANGLE = -120
 const END_ANGLE = 120
 const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 240 degrees
 
-// Escalado dinámico según nivel_tension y tension_nominal_fase_V
+// Escalado dinámico según el nominal fase-neutro del dispositivo (el gauge no usa compuestas)
 const {
   minimo: MIN_V,
   maximo: MAX_V,
   nominal: NOMINAL_V,
-} = useVoltageScaling(props.instantanea?.nivel_tension, props.instantanea?.tension_nominal_fase_V)
+} = useVoltageScaling(() => props.instantanea?.tension_nominal_fase_V)
 
 function polarToCartesian(cx: number, cy: number, r: number, angleInDegrees: number) {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0
