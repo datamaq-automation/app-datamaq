@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { esCargaStandby } from '@/features/telemetria/dominio/calidadEnergia'
+import { esMagnitudLinea } from '@/features/telemetria/dominio/tensionCanonica'
 import {
   esInstalacionMonofasica,
   tieneTiInstalado as tieneTiInstaladoEnFases,
@@ -19,6 +21,7 @@ import {
 const props = defineProps<{
   instantanea: LecturaInstantanea | null
   fasesConTi?: string | null
+  resumenNodo?: NodoResumen | null
 }>()
 
 function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
@@ -44,6 +47,7 @@ function obtenerTipoReactiva(
 // En ese caso las filas S, T y N, la columna "Fase" y el consolidado 3Φ no aportan información
 // y se ocultan por completo en lugar de mostrarse con el badge "Sin TI".
 const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
+const esLinea = computed(() => esMagnitudLinea(props.resumenNodo?.magnitud_tension_canonica))
 const diagnostico = computed(() => props.instantanea?.diagnostico_instalacion ?? null)
 
 const filas = computed(() => {
@@ -58,9 +62,12 @@ const filas = computed(() => {
   return [
     {
       nombre: 'R',
+      etiqueta: esLinea.value ? 'R-S' : 'R',
       colorNombre: 'Marrón',
       badgeColor: 'bg-dm-fase-r/20 text-[#d97706] border-dm-fase-r/40',
-      tension: formatearTension(r?.voltage_V ?? null),
+      tension: esLinea.value
+        ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_rs_V ?? null)
+        : formatearTension(r?.voltage_V ?? null),
       corriente: !tieneTiR ? '—' : formatearAmperaje(r?.current_A ?? null),
       potenciaActiva: !tieneTiR ? '—' : formatearPotencia(r?.net_active_power_W ?? null),
       potenciaReactiva: !tieneTiR
@@ -77,9 +84,12 @@ const filas = computed(() => {
     },
     {
       nombre: 'S',
+      etiqueta: esLinea.value ? 'S-T' : 'S',
       colorNombre: 'Negro',
       badgeColor: 'bg-neutral-800 text-neutral-200 border-neutral-600',
-      tension: formatearTension(s?.voltage_V ?? null),
+      tension: esLinea.value
+        ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_st_V ?? null)
+        : formatearTension(s?.voltage_V ?? null),
       corriente: !tieneTiS ? '—' : formatearAmperaje(s?.current_A ?? null),
       potenciaActiva: !tieneTiS ? '—' : formatearPotencia(s?.net_active_power_W ?? null),
       potenciaReactiva: !tieneTiS
@@ -96,9 +106,12 @@ const filas = computed(() => {
     },
     {
       nombre: 'T',
+      etiqueta: esLinea.value ? 'T-R' : 'T',
       colorNombre: 'Rojo',
       badgeColor: 'bg-red-500/20 text-red-400 border-red-500/40',
-      tension: formatearTension(t?.voltage_V ?? null),
+      tension: esLinea.value
+        ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_tr_V ?? null)
+        : formatearTension(t?.voltage_V ?? null),
       corriente: !tieneTiT ? '—' : formatearAmperaje(t?.current_A ?? null),
       potenciaActiva: !tieneTiT ? '—' : formatearPotencia(t?.net_active_power_W ?? null),
       potenciaReactiva: !tieneTiT
@@ -115,6 +128,7 @@ const filas = computed(() => {
     },
     {
       nombre: 'N',
+      etiqueta: 'N',
       colorNombre: 'Celeste (Neutro)',
       badgeColor: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
       tension: formatearTensionNeutro(props.instantanea?.tension_neutro_estimada_V ?? null),
@@ -132,9 +146,11 @@ const filas = computed(() => {
 })
 
 // En monofásico solo se conserva la fila de la fase instalada: S, T y N no aportan información.
-const filasVisibles = computed(() =>
-  esMonofasico.value ? filas.value.filter((f) => !f.sinTi && f.nombre !== 'N') : filas.value,
-)
+// En LINEA se oculta la fila de neutro (no aplica en tensiones compuestas).
+const filasVisibles = computed(() => {
+  const base = esLinea.value ? filas.value.filter((f) => f.nombre !== 'N') : filas.value
+  return esMonofasico.value ? base.filter((f) => !f.sinTi && f.nombre !== 'N') : base
+})
 
 const tensionPromedio = computed(() => {
   const r = props.instantanea?.fase_r?.voltage_V
@@ -196,7 +212,7 @@ function generarMarkdownTabla(): string {
       ])
     } else {
       filas.push([
-        fila.nombre,
+        fila.etiqueta,
         fila.tension,
         fila.corriente,
         fila.potenciaActiva,
@@ -206,7 +222,7 @@ function generarMarkdownTabla(): string {
     }
   }
 
-  if (!esMonofasico.value) {
+  if (!esMonofasico.value && !esLinea.value) {
     let fpTotalTexto = factorPotenciaTotal.value
     if (phiTotalGrados.value !== null && phiTotalGrados.value !== undefined) {
       const signo = phiTotalGrados.value > 0 ? '+' : ''
@@ -356,11 +372,12 @@ async function copiarTablaMarkdown(): Promise<void> {
             >
               <div class="flex items-center justify-center">
                 <span
+                  :data-test="`badge-fase-${fila.nombre}`"
                   class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
                   :class="fila.badgeColor"
                   :title="`Conductor ${fila.nombre} (${fila.colorNombre})`"
                 >
-                  {{ fila.nombre }}
+                  {{ fila.etiqueta }}
                 </span>
               </div>
             </td>
@@ -444,7 +461,7 @@ async function copiarTablaMarkdown(): Promise<void> {
             </td>
           </tr>
         </tbody>
-        <tfoot v-if="!esMonofasico">
+        <tfoot v-if="!esMonofasico && !esLinea">
           <tr class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
             <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
               <div class="flex items-center justify-center">
