@@ -32,25 +32,24 @@ const unifilarStore = useUnifilarStore()
 const nodosConBarra = computed(() => unifilarStore.layout2D.nodos.filter((n) => Boolean(n.barra)))
 
 function trafoInfoDeNodo(nodo: NodoLayout2D): TrafoInfo | undefined {
-  if (!nodo.metadatos_placa) return props.topologia.trafo
   const p = nodo.metadatos_placa
+  if (!p) return undefined
+  const tieneCamposCompletos =
+    typeof p.potencia_kVA === 'number' &&
+    typeof p.tension_primaria_V === 'number' &&
+    typeof p.tension_secundaria_V === 'number' &&
+    typeof p.ucc_porcentaje === 'number' &&
+    typeof p.grupo_conexion === 'string' &&
+    typeof p.regimen_neutro === 'string'
+  if (!tieneCamposCompletos) return undefined
   return {
     tag: nodo.nombre,
-    potencia_kVA:
-      typeof p.potencia_nominal_kva === 'number'
-        ? p.potencia_nominal_kva
-        : props.topologia.trafo.potencia_kVA,
-    tension_primaria_V: props.topologia.trafo.tension_primaria_V,
-    tension_secundaria_V: props.topologia.trafo.tension_secundaria_V,
-    ucc_porcentaje:
-      typeof p.vsc_porcentaje === 'number'
-        ? p.vsc_porcentaje
-        : props.topologia.trafo.ucc_porcentaje,
-    grupo_conexion:
-      typeof p.grupo_conexion === 'string'
-        ? p.grupo_conexion
-        : props.topologia.trafo.grupo_conexion,
-    regimen_neutro: props.topologia.trafo.regimen_neutro,
+    potencia_kVA: p.potencia_kVA,
+    tension_primaria_V: p.tension_primaria_V,
+    tension_secundaria_V: p.tension_secundaria_V,
+    ucc_porcentaje: p.ucc_porcentaje,
+    grupo_conexion: p.grupo_conexion,
+    regimen_neutro: p.regimen_neutro,
   }
 }
 
@@ -168,8 +167,8 @@ defineExpose({
             v-if="nodo.tipo === 'acometida'"
             :x="nodo.posicion.x"
             :y="nodo.posicion.y"
-            :tension-v="topologia.tension_mt_V"
-            :frecuencia-hz="topologia.frecuencia_hz"
+            :nombre="nodo.nombre"
+            :tension-v="nodo.tension_nominal_V ?? undefined"
             :activo="nodoSeleccionadoId === nodo.id"
           />
 

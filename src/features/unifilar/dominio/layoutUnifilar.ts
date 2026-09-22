@@ -33,6 +33,7 @@ export interface NodoLayout2D {
   coordenadas?: NodoUnifilar['coordenadas']
   metadatos_placa?: NodoUnifilar['metadatos_placa']
   interruptor_cabecera?: NodoUnifilar['interruptor_cabecera']
+  tension_nominal_V?: number | null
 }
 
 export interface EnlaceLayout2D {
@@ -230,6 +231,7 @@ function aplanarNodos(
     coordenadas: nodo.arbolNodo.nodo.coordenadas,
     metadatos_placa: nodo.arbolNodo.nodo.metadatos_placa,
     interruptor_cabecera: nodo.arbolNodo.nodo.interruptor_cabecera,
+    tension_nominal_V: nodo.arbolNodo.nodo.tension_nominal_V,
   }
 
   listaPlana.push(layoutNodo)
