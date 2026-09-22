@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
+import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { lecturaInstantanea } from '../fixtures'
 
@@ -360,5 +361,72 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     // El separador debe tener formato markdown con padding de guiones
     expect(lineas[1]).toMatch(/^\|\s*:--+:.*\|$/)
     expect(wrapper.text()).toContain('¡Copiado!')
+  })
+})
+
+describe('PhaseReadingsTable — nodo LINEA (tensiones compuestas)', () => {
+  const faseAgregada = {
+    voltage_V: 7808.8,
+    current_A: 12.3,
+    net_active_power_W: 150000,
+    net_reactive_power_VAR: -8200,
+    net_apparent_power_VA: 150224,
+    power_factor: 0.998,
+    desbalance_tension_pct: 0.45,
+  }
+
+  const resumenLinea: NodoResumen = {
+    planta_id: 'planta-1',
+    nodo_id: 'nodo-durax-acometida-mt',
+    es_virtual: true,
+    dispositivos_ids: ['dev-1'],
+    potencia_activa_total_w: 15234,
+    potencia_reactiva_total_var: -820,
+    potencia_aparente_total_va: 15256,
+    factor_desplazamiento_total: 0.998,
+    dispositivos_sin_dato: [],
+    nivel_tension: 'MT',
+    tension_nominal_V: 13200,
+    tension_nominal_fase_V: 7621.02,
+    magnitud_tension_canonica: 'LINEA',
+    agregado_por_fase: {
+      fase_r: faseAgregada,
+      fase_s: faseAgregada,
+      fase_t: faseAgregada,
+      tension_linea_rs_V: 13525.2,
+      tension_linea_st_V: 13490.0,
+      tension_linea_tr_V: 13510.0,
+    },
+  }
+
+  it('relabela las fases a R-S / S-T / T-R y muestra las compuestas', () => {
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R,S,T',
+        resumenNodo: resumenLinea,
+      },
+    })
+
+    expect(wrapper.get('[data-test="badge-fase-R"]').text()).toBe('R-S')
+    expect(wrapper.get('[data-test="badge-fase-S"]').text()).toBe('S-T')
+    expect(wrapper.get('[data-test="badge-fase-T"]').text()).toBe('T-R')
+
+    expect(wrapper.get('[data-test="tension-R"]').text()).toBe('13525.2 V')
+    expect(wrapper.get('[data-test="tension-S"]').text()).toBe('13490.0 V')
+    expect(wrapper.get('[data-test="tension-T"]').text()).toBe('13510.0 V')
+  })
+
+  it('oculta la fila de neutro N y el consolidado 3Φ', () => {
+    const wrapper = mount(PhaseReadingsTable, {
+      props: {
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R,S,T',
+        resumenNodo: resumenLinea,
+      },
+    })
+
+    expect(wrapper.find('[data-test="tension-N"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="badge-fase-total"]').exists()).toBe(false)
   })
 })

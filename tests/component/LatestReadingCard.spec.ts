@@ -506,4 +506,46 @@ describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () =>
     expect(wrapper.find('[data-test="kpi-potencia-trifasica"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="tension-R"]').exists()).toBe(false)
   })
+
+  it('en nodo de 1 dispositivo LINEA propaga resumenNodo y muestra compuestas', () => {
+    const faseAgregada = {
+      voltage_V: 7808.8,
+      current_A: 12.3,
+      net_active_power_W: 150000,
+      net_reactive_power_VAR: -8200,
+      net_apparent_power_VA: 150224,
+      power_factor: 0.998,
+      desbalance_tension_pct: 0.45,
+    }
+
+    const resumenUnDispositivoLinea: NodoResumen = {
+      ...resumenValido,
+      nodo_id: 'nodo-durax-acometida-mt',
+      dispositivos_ids: ['dev-101'],
+      nivel_tension: 'MT',
+      tension_nominal_V: 13200,
+      tension_nominal_fase_V: 7621.02,
+      magnitud_tension_canonica: 'LINEA',
+      agregado_por_fase: {
+        fase_r: faseAgregada,
+        fase_s: faseAgregada,
+        fase_t: faseAgregada,
+        tension_linea_rs_V: 13525.2,
+        tension_linea_st_V: 13490.0,
+        tension_linea_tr_V: 13510.0,
+      },
+    }
+
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        modo: 'nodo',
+        resumenNodo: resumenUnDispositivoLinea,
+        nombreNodo: 'Acometida MT',
+        instantanea: lecturaInstantanea,
+        fasesConTi: 'R,S,T',
+      },
+    })
+
+    expect(wrapper.get('[data-test="tension-R"]').text()).toBe('13525.2 V')
+  })
 })
