@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { obtenerAreasPlanta } from '@/core/services/telemetry'
+import { obtenerAreasPlanta, obtenerNodosUnifilar } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import UnifilarView from '@/features/unifilar/views/UnifilarView.vue'
@@ -91,13 +91,30 @@ describe('features/telemetria/views/UnifilarView', () => {
   })
 
   it('despliega el drawer lateral al seleccionar un nodo y permite cerrarlo', async () => {
-    const unifilarStore = useUnifilarStore()
-    unifilarStore.topologiaConfigurada = true
+    vi.mocked(obtenerNodosUnifilar).mockResolvedValue({
+      planta_id: 'planta-1',
+      nombre_planta: 'Planta 1',
+      nodos: [
+        {
+          id: 'trafo',
+          parent_id: null,
+          nombre: 'Transformador Principal TR-01',
+          tipo: 'transformador',
+          nivel_tension: 'BT',
+          device_id: null,
+          es_virtual: true,
+          es_pasante: false,
+          orden: 1,
+        },
+      ],
+    })
     const wrapper = mount(UnifilarView, { global: { plugins: [pinia] } })
+    await flushPromises()
 
     expect(wrapper.find('[data-test="unifilar-detalle-drawer"]').exists()).toBe(false)
 
-    unifilarStore.seleccionarNodo('trafo')
+    const unifilarStore = useUnifilarStore()
+    await unifilarStore.seleccionarNodo('trafo')
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('[data-test="unifilar-detalle-drawer"]').exists()).toBe(true)

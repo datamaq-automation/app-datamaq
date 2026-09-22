@@ -72,7 +72,10 @@ Acciones: `inicializarConNodos`, `cargarTopologiaReal`, `seleccionarNodo`,
 ### 3.2. DTO de presentación (reubicado en `types/unifilar.ts`)
 
 ```ts
-export interface DatoNodo { etiqueta: string; valor: string }
+export interface DatoNodo {
+  etiqueta: string
+  valor: string
+}
 export type TipoNodoDetalle = 'acometida' | 'transformador' | 'tgbt' | 'seccional' | 'carga'
 export interface NodoDetalleDTO {
   tipo: TipoNodoDetalle

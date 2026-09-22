@@ -12,84 +12,22 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     setActivePinia(pinia)
   })
 
-  it('renderiza la topología eléctrica completa en SVG', () => {
-    const store = useUnifilarStore()
+  it('sin nodos reales no renderiza el fallback Garín (semilla fija)', () => {
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-        nodoSeleccionadoId: null,
-      },
     })
 
     expect(wrapper.find('[data-test="svg-unifilar-canvas"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Acometida Red Externa MT')
-    expect(wrapper.text()).toContain('TR-01')
-    expect(wrapper.text()).toContain('Dyn11')
-    expect(wrapper.text()).toContain('1000 kVA')
-    expect(wrapper.text()).toContain('TGBT-PPAL')
-    expect(wrapper.text()).toContain('150 kVAr')
-    expect(wrapper.text()).toContain('TS-PROD')
-    expect(wrapper.text()).toContain('TS-COMP')
-  })
-
-  it('emite select-node al hacer clic en un elemento del diagrama', async () => {
-    const store = useUnifilarStore()
-    const wrapper = mount(SvgUnifilarCanvas, {
-      global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
-    })
-
-    // Clic en transformador
-    const trafoEl = wrapper.findComponent({ name: 'SimboloTrafo' })
-    expect(trafoEl.exists()).toBe(true)
-    await trafoEl.trigger('click')
-    expect(wrapper.emitted('select-node')).toBeTruthy()
-    expect(wrapper.emitted('select-node')?.[0]).toEqual(['trafo'])
-  })
-
-  it('emite select-node al hacer clic en acometida, TGBT, capacitor y alimentadores', async () => {
-    const store = useUnifilarStore()
-    const wrapper = mount(SvgUnifilarCanvas, {
-      global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
-    })
-
-    await wrapper.findComponent({ name: 'SimboloAcometidaMT' }).trigger('click')
-    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['acometida'])
-
-    await wrapper.findComponent({ name: 'SimboloInterruptor' }).trigger('click')
-    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['tgbt'])
-
-    await wrapper.findComponent({ name: 'SimboloBarraColectora' }).trigger('click')
-    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['tgbt'])
-
-    await wrapper.findComponent({ name: 'SimboloCapacitor' }).trigger('click')
-    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['capacitor'])
-
-    const nodoAlimentador = wrapper.findComponent({ name: 'NodoAlimentador' })
-    expect(nodoAlimentador.exists()).toBe(true)
-    await nodoAlimentador.trigger('click')
-    expect(wrapper.emitted('select-node')?.at(-1)).toEqual([
-      store.alimentadoresConTelemetria[0]?.id,
-    ])
+    expect(wrapper.findAll('[data-test="nodo-unifilar-dinamico"]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('Acometida Red Externa MT')
+    expect(wrapper.text()).not.toContain('Dyn11')
+    expect(wrapper.text()).not.toContain('TGBT-PPAL')
+    expect(wrapper.text()).not.toContain('150 kVAr')
   })
 
   it('soporta pan (arrastre) con mousedown/mousemove/mouseup sobre el SVG', async () => {
-    const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
@@ -104,13 +42,8 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   })
 
   it('finaliza el arrastre al salir del SVG con mouseleave', async () => {
-    const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
@@ -123,13 +56,8 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   })
 
   it('hace zoom con la rueda del mouse sobre el SVG', async () => {
-    const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
@@ -141,13 +69,8 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
   })
 
   it('expone zoomIn, zoomOut y resetView vía defineExpose', async () => {
-    const store = useUnifilarStore()
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     const svg = wrapper.find('[data-test="svg-unifilar-canvas"]')
@@ -209,10 +132,6 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
 
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     const nodosDinamicos = wrapper.findAll('[data-test="nodo-unifilar-dinamico"]')
@@ -281,10 +200,6 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
 
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     // Debe renderizar el interruptor de cabecera con su tag Q0-USINA
@@ -315,10 +230,6 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
 
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     expect(wrapper.text()).not.toContain('Dyn11')
@@ -343,12 +254,32 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
 
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
-      props: {
-        topologia: store.topologia,
-        modo: 'potencia',
-      },
     })
 
     expect(wrapper.text()).not.toContain('13.2 kV')
+  })
+
+  it('una acometida real con tension_nominal_V la muestra en kV', async () => {
+    const store = useUnifilarStore()
+    await store.inicializarConNodos('planta-tension', [
+      {
+        id: 'nodo-acometida-tension',
+        parent_id: null,
+        nombre: 'Acometida 13.2',
+        tipo: 'acometida' as const,
+        nivel_tension: 'MT' as const,
+        device_id: null,
+        es_virtual: false,
+        es_pasante: false,
+        orden: 0,
+        tension_nominal_V: 13200,
+      },
+    ])
+
+    const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
+    })
+
+    expect(wrapper.text()).toContain('13.2 kV')
   })
 })

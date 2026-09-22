@@ -21,7 +21,6 @@ const router = useRouter()
 const canvasRef = ref<InstanceType<typeof SvgUnifilarCanvas> | null>(null)
 
 const dispositivoActual = computed(() => unifilarStore.dispositivoActivo)
-const topologia = computed(() => unifilarStore.topologia)
 const topologiaConfigurada = computed(() => unifilarStore.topologiaConfigurada)
 const modoVisualizacion = computed(() => unifilarStore.modoVisualizacion)
 const nodoSeleccionadoId = computed(() => unifilarStore.nodoSeleccionadoId)
@@ -135,8 +134,6 @@ function onResetView() {
       >
         <SvgUnifilarCanvas
           ref="canvasRef"
-          :topologia="topologia"
-          :modo="modoVisualizacion"
           :nodo-seleccionado-id="nodoSeleccionadoId"
           @select-node="onSelectNode"
         />

@@ -1,24 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
-import type {
-  EstadoInterruptor,
-  ModoVisualizacionUnifilar,
-  TopologiaUnifilar,
-} from '@/features/unifilar/types/unifilar'
+import type { EstadoInterruptor } from '@/features/unifilar/types/unifilar'
 import type { NodoLayout2D } from '@/features/unifilar/dominio/layoutUnifilar'
 import type { TrafoInfo } from '@/shared/electrotecnia/tipos'
-import NodoAlimentador from '@/features/unifilar/components/NodoAlimentador.vue'
 import SimboloAcometidaMT from '@/shared/ui/electrotecnia/SimboloAcometidaMT.vue'
-import SimboloBarraColectora from '@/features/unifilar/components/SimboloBarraColectora.vue'
-import SimboloCapacitor from '@/features/unifilar/components/SimboloCapacitor.vue'
 import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
 import SimboloTrafo from '@/shared/ui/electrotecnia/SimboloTrafo.vue'
 import { useSvgPanZoom } from '@/features/unifilar/composables/useSvgPanZoom'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 
-const props = defineProps<{
-  topologia: TopologiaUnifilar
-  modo: ModoVisualizacionUnifilar
+defineProps<{
   nodoSeleccionadoId?: string | null
 }>()
 
@@ -34,22 +25,33 @@ const nodosConBarra = computed(() => unifilarStore.layout2D.nodos.filter((n) => 
 function trafoInfoDeNodo(nodo: NodoLayout2D): TrafoInfo | undefined {
   const p = nodo.metadatos_placa
   if (!p) return undefined
-  const tieneCamposCompletos =
-    typeof p.potencia_kVA === 'number' &&
-    typeof p.tension_primaria_V === 'number' &&
-    typeof p.tension_secundaria_V === 'number' &&
-    typeof p.ucc_porcentaje === 'number' &&
-    typeof p.grupo_conexion === 'string' &&
-    typeof p.regimen_neutro === 'string'
-  if (!tieneCamposCompletos) return undefined
+
+  const potencia_kVA = p['potencia_kVA']
+  const tension_primaria_V = p['tension_primaria_V']
+  const tension_secundaria_V = p['tension_secundaria_V']
+  const ucc_porcentaje = p['ucc_porcentaje']
+  const grupo_conexion = p['grupo_conexion']
+  const regimen_neutro = p['regimen_neutro']
+
+  if (
+    typeof potencia_kVA !== 'number' ||
+    typeof tension_primaria_V !== 'number' ||
+    typeof tension_secundaria_V !== 'number' ||
+    typeof ucc_porcentaje !== 'number' ||
+    typeof grupo_conexion !== 'string' ||
+    typeof regimen_neutro !== 'string'
+  ) {
+    return undefined
+  }
+
   return {
     tag: nodo.nombre,
-    potencia_kVA: p.potencia_kVA,
-    tension_primaria_V: p.tension_primaria_V,
-    tension_secundaria_V: p.tension_secundaria_V,
-    ucc_porcentaje: p.ucc_porcentaje,
-    grupo_conexion: p.grupo_conexion,
-    regimen_neutro: p.regimen_neutro,
+    potencia_kVA,
+    tension_primaria_V,
+    tension_secundaria_V,
+    ucc_porcentaje,
+    grupo_conexion,
+    regimen_neutro,
   }
 }
 
@@ -230,81 +232,6 @@ defineExpose({
               {{ nodo.tipo }} {{ nodo.nivel_tension ? '· ' + nodo.nivel_tension : '' }}
             </text>
           </g>
-        </g>
-      </g>
-
-      <!-- FALLBACK: Topología semilla fija Garín (Centro X = 550) -->
-      <g v-else>
-        <!-- 1. Acometida MT (13.2 kV) -->
-        <SimboloAcometidaMT
-          :x="550"
-          :y="50"
-          :tension-v="topologia.tension_mt_V"
-          :frecuencia-hz="topologia.frecuencia_hz"
-          :activo="nodoSeleccionadoId === 'acometida'"
-          @click="emit('select-node', 'acometida')"
-        />
-
-        <!-- Conector MT: Acometida -> Trafo -->
-        <line x1="550" y1="85" x2="550" y2="115" stroke="#f59e0b" stroke-width="2.5" />
-
-        <!-- 2. Transformador Principal MT/BT (Dyn11) -->
-        <SimboloTrafo
-          :x="550"
-          :y="160"
-          :info="topologia.trafo"
-          :activo="nodoSeleccionadoId === 'trafo'"
-          @click="emit('select-node', 'trafo')"
-        />
-
-        <!-- Conector BT: Trafo -> Interruptor General Q0 -->
-        <line x1="550" y1="205" x2="550" y2="230" stroke="#0284c7" stroke-width="2.5" />
-
-        <!-- 3. Interruptor General de Cabecera (Q0 - ACB) -->
-        <SimboloInterruptor
-          :x="550"
-          :y="255"
-          :estado="topologia.interruptor_general.estado"
-          :tag="topologia.interruptor_general.tag"
-          :in-a="topologia.interruptor_general.in_A"
-          :activo="nodoSeleccionadoId === 'tgbt'"
-          @click="emit('select-node', 'tgbt')"
-        />
-
-        <!-- Conector BT: Q0 -> Barra Principal TGBT -->
-        <line x1="550" y1="280" x2="550" y2="330" stroke="#0284c7" stroke-width="3" />
-        <circle cx="550" cy="330" r="4" fill="#0284c7" />
-
-        <!-- 4. Barra Colectora Principal TGBT (Horizontal) -->
-        <SimboloBarraColectora
-          :x="550"
-          :y="330"
-          :ancho="900"
-          :info="topologia.tgbt"
-          :activo="nodoSeleccionadoId === 'tgbt'"
-          @click="emit('select-node', 'tgbt')"
-        />
-
-        <!-- 5. Derivación: Banco de Capacitores (X = 140) -->
-        <SimboloCapacitor
-          :x="140"
-          :y="355"
-          :info="topologia.banco_capacitores"
-          :activo="nodoSeleccionadoId === 'capacitor'"
-          @click="emit('select-node', 'capacitor')"
-        />
-
-        <!-- 6. Derivaciones: Alimentadores Seccionales (X = 345, 550, 755, 960) -->
-        <g v-for="(alim, index) in unifilarStore.alimentadoresConTelemetria" :key="alim.id">
-          <NodoAlimentador
-            :x="345 + index * 205"
-            :y="355"
-            :alimentador="alim"
-            :modo="modo"
-            :telemetria="alim.telemetria_en_vivo"
-            :activo="nodoSeleccionadoId === alim.id"
-            @click="emit('select-node', alim.id)"
-          />
         </g>
       </g>
     </svg>
