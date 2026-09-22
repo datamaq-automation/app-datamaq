@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
-import { logInfo } from '@/shared/utils/logger'
+import {
+  esMagnitudLinea,
+  etiquetasTension,
+  resolverNominalAplicable,
+} from '@/features/telemetria/dominio/tensionCanonica'
 import {
   esObsoleto,
   formatearAmperaje,
@@ -28,53 +32,6 @@ const props = defineProps<{
 
 const now = ref(new Date())
 let timerId: ReturnType<typeof setInterval> | null = null
-
-watch(
-  () => ({
-    nivel: props.resumenNodo?.nivel_tension,
-    nominal: props.resumenNodo?.tension_nominal_fase_V,
-    voltajes: props.resumenNodo?.agregado_por_fase,
-  }),
-  (newVal) => {
-    if (newVal.nominal) {
-      const voltajePromedio =
-        ((newVal.voltajes?.fase_r?.voltage_V ?? 0) +
-          (newVal.voltajes?.fase_s?.voltage_V ?? 0) +
-          (newVal.voltajes?.fase_t?.voltage_V ?? 0)) /
-        3
-      const esAnomaliaEscala = newVal.nivel === 'MT' && voltajePromedio < 1000 // MT nominal pero voltajes BT (<1000V)
-
-      if (esAnomaliaEscala) {
-        logInfo('⚠️ nodo_telemetria:ANOMALIA_ESCALA_DATOS', {
-          nodo_id: props.resumenNodo?.nodo_id,
-          nivel_reportado: newVal.nivel,
-          tension_nominal_fase_V: newVal.nominal,
-          voltajes_medidos_promedio: Math.round(voltajePromedio * 10) / 10,
-          PROBLEMA:
-            'Backend reporta MT (nominal en kV) pero voltajes medidos en V. ¿Factor de escala faltante?',
-          rango_esperado_para_nominal: `${Math.round(newVal.nominal * 0.9 * 10) / 10}–${Math.round(newVal.nominal * 1.1 * 10) / 10}V`,
-        })
-      } else {
-        logInfo('✅ nodo_telemetria:escala_voltaje_OK', {
-          nodo_id: props.resumenNodo?.nodo_id,
-          nivel_tension: newVal.nivel,
-          tension_nominal_fase_V: newVal.nominal,
-          voltaje_promedio: Math.round(voltajePromedio * 10) / 10,
-          rango_esperado_min: Math.round(newVal.nominal * 0.9 * 10) / 10,
-          rango_esperado_max: Math.round(newVal.nominal * 1.1 * 10) / 10,
-        })
-      }
-    } else if (newVal.voltajes) {
-      logInfo('⚠️ nodo_telemetria:FALTA_METADATOS', {
-        nodo_id: props.resumenNodo?.nodo_id,
-        voltaje_r: newVal.voltajes?.fase_r?.voltage_V,
-        voltaje_s: newVal.voltajes?.fase_s?.voltage_V,
-        voltaje_t: newVal.voltajes?.fase_t?.voltage_V,
-        PROBLEMA: 'Backend no envía nivel_tension ni tension_nominal_fase_V',
-      })
-    }
-  },
-)
 
 onMounted(() => {
   timerId = setInterval(() => {
@@ -180,15 +137,24 @@ const fpPromedioFormateo = computed(() =>
     : '—',
 )
 
-// Escalado dinámico según nivel y nominal del nodo agregado
-const { minimo: voltajeMin, maximo: voltajeMax } = useVoltageScaling(
-  props.resumenNodo?.nivel_tension,
-  props.resumenNodo?.tension_nominal_fase_V,
+// Magnitud canónica: LINEA → tensiones compuestas (V_RS/V_ST/V_TR) contra tension_nominal_V;
+// FASE o ausente (backends anteriores) → fase-neutro contra tension_nominal_fase_V.
+const magnitudCanonica = computed(() => props.resumenNodo?.magnitud_tension_canonica ?? null)
+const esLineaNodo = computed(() => esMagnitudLinea(magnitudCanonica.value))
+const nominalAplicableNodo = computed(() =>
+  resolverNominalAplicable(
+    magnitudCanonica.value,
+    props.resumenNodo?.tension_nominal_V,
+    props.resumenNodo?.tension_nominal_fase_V,
+  ),
 )
+
+// Escalado dinámico según el nominal aplicable del nodo agregado
+const { minimo: voltajeMin, maximo: voltajeMax } = useVoltageScaling(nominalAplicableNodo)
 
 const etiquetaNivelTension = computed(() => {
   const nivel = props.resumenNodo?.nivel_tension
-  const nominal = props.resumenNodo?.tension_nominal_fase_V
+  const nominal = nominalAplicableNodo.value
 
   if (!nivel || !nominal) return null
 
@@ -199,11 +165,31 @@ const etiquetaNivelTension = computed(() => {
 })
 
 const rangoTensionFormato = computed(() => {
-  if (!props.resumenNodo?.tension_nominal_fase_V) return null
+  if (!nominalAplicableNodo.value) return null
   const min = Math.round(voltajeMin.value * 10) / 10
   const max = Math.round(voltajeMax.value * 10) / 10
   return `${min}–${max} V`
 })
+
+// Etiquetas de fila según magnitud canónica: R-S/S-T/T-R en LINEA; R/S/T en caso contrario.
+const etiquetasFilaNodo = computed(() => etiquetasTension(magnitudCanonica.value))
+
+// En LINEA la tensión de cada fila es la compuesta; en caso contrario, fase-neutro.
+const tensionFilaR = computed(() =>
+  esLineaNodo.value
+    ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_rs_V ?? null)
+    : faseRFormato.value.voltaje,
+)
+const tensionFilaS = computed(() =>
+  esLineaNodo.value
+    ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_st_V ?? null)
+    : faseSFormato.value.voltaje,
+)
+const tensionFilaT = computed(() =>
+  esLineaNodo.value
+    ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_tr_V ?? null)
+    : faseTFormato.value.voltaje,
+)
 </script>
 
 <template>
@@ -395,8 +381,12 @@ const rangoTensionFormato = computed(() => {
         </thead>
         <tbody class="divide-y divide-dm-text-0/5">
           <tr>
-            <td class="px-2 py-2 font-semibold text-dm-fase-r">R</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.voltaje }}</td>
+            <td data-test="nodo-fase-r" class="px-2 py-2 font-semibold text-dm-fase-r">
+              {{ etiquetasFilaNodo[0] }}
+            </td>
+            <td data-test="nodo-fase-r-tension" class="px-2 py-2 text-right text-dm-text-0">
+              {{ tensionFilaR }}
+            </td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.corriente }}</td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaActiva }}</td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaReactiva }}</td>
@@ -404,8 +394,12 @@ const rangoTensionFormato = computed(() => {
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.factorPotencia }}</td>
           </tr>
           <tr>
-            <td class="px-2 py-2 font-semibold text-dm-fase-s">S</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.voltaje }}</td>
+            <td data-test="nodo-fase-s" class="px-2 py-2 font-semibold text-dm-fase-s">
+              {{ etiquetasFilaNodo[1] }}
+            </td>
+            <td data-test="nodo-fase-s-tension" class="px-2 py-2 text-right text-dm-text-0">
+              {{ tensionFilaS }}
+            </td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.corriente }}</td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaActiva }}</td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaReactiva }}</td>
@@ -413,8 +407,12 @@ const rangoTensionFormato = computed(() => {
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.factorPotencia }}</td>
           </tr>
           <tr>
-            <td class="px-2 py-2 font-semibold text-dm-fase-t">T</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.voltaje }}</td>
+            <td data-test="nodo-fase-t" class="px-2 py-2 font-semibold text-dm-fase-t">
+              {{ etiquetasFilaNodo[2] }}
+            </td>
+            <td data-test="nodo-fase-t-tension" class="px-2 py-2 text-right text-dm-text-0">
+              {{ tensionFilaT }}
+            </td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.corriente }}</td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaActiva }}</td>
             <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaReactiva }}</td>
