@@ -1,4 +1,4 @@
-import { computed, type ComputedRef } from 'vue'
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 
 export interface RangoVoltaje {
   minimo: number
@@ -8,23 +8,17 @@ export interface RangoVoltaje {
 }
 
 /**
- * Calcula el rango de visualización de un gauge de voltaje según nivel y nominal.
+ * Calcula el rango de visualización de un gauge de voltaje a partir del nominal aplicable.
  *
- * @param nivel_tension - Nivel de tensión (BT|MT) o null para legacy
- * @param tension_nominal_fase_V - Tensión nominal fase-neutro en voltios, o null para legacy
- * @returns RangoVoltaje con min/max para escala del gauge
- *
- * Lógica:
- * - Si hay nominal, usar ±10% alrededor de ella
- * - Si no hay nominal, fallback a 220V BT (legacy)
- * - Tolerancia típica: ±10% según IEC 60038
+ * @param tensionNominalAplicable - Nominal de tensión en voltios (compuesta o fase-neutro según
+ *   la magnitud canónica del nodo), o null/undefined para fallback legacy.
+ * @returns RangoVoltaje con min/max para escala del gauge (±10%, IEC 60038).
  */
 export function calcularRangoVoltaje(
-  nivel_tension: 'BT' | 'MT' | null | undefined,
-  tension_nominal_fase_V: number | null | undefined,
+  tensionNominalAplicable: number | null | undefined,
 ): RangoVoltaje {
-  const nominal = tension_nominal_fase_V ?? 220
-  const tolerancia = nominal * 0.1 // ±10%
+  const nominal = tensionNominalAplicable ?? 220
+  const tolerancia = nominal * 0.1
 
   return {
     nominal,
@@ -37,28 +31,25 @@ export function calcularRangoVoltaje(
 /**
  * Composable para manejo dinámico de escalado de voltaje en gauges.
  *
- * @param nivel_tension - Reactive ref o value del nivel (BT|MT)
- * @param tension_nominal_fase_V - Reactive ref o value de la tensión nominal
- * @returns Objeto con computed: rango, minimo, maximo, nominal
+ * @param fuenteNominal - Ref, getter o valor plano del nominal aplicable en voltios.
+ * @returns Objeto con computed: rango, minimo, maximo, nominal.
  *
  * Uso:
  * ```vue
  * const { rango, minimo, maximo, nominal } = useVoltageScaling(
- *   instantanea.value?.nivel_tension,
- *   instantanea.value?.tension_nominal_fase_V
+ *   () => instantanea.value?.tension_nominal_fase_V,
  * )
  * ```
  */
 export function useVoltageScaling(
-  nivel_tension: 'BT' | 'MT' | null | undefined,
-  tension_nominal_fase_V: number | null | undefined,
+  fuenteNominal: MaybeRefOrGetter<number | null | undefined>,
 ): {
   rango: ComputedRef<RangoVoltaje>
   minimo: ComputedRef<number>
   maximo: ComputedRef<number>
   nominal: ComputedRef<number>
 } {
-  const rango = computed(() => calcularRangoVoltaje(nivel_tension, tension_nominal_fase_V))
+  const rango = computed(() => calcularRangoVoltaje(toValue(fuenteNominal)))
 
   const minimo = computed(() => rango.value.minimo)
   const maximo = computed(() => rango.value.maximo)
