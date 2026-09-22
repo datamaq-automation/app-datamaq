@@ -30,13 +30,30 @@ const now = ref(new Date())
 let timerId: ReturnType<typeof setInterval> | null = null
 
 watch(
-  () => props.resumenNodo?.potencia_activa_total_w,
+  () => ({
+    nivel: props.resumenNodo?.nivel_tension,
+    nominal: props.resumenNodo?.tension_nominal_fase_V,
+    voltajes: props.resumenNodo?.agregado_por_fase,
+  }),
   (newVal) => {
-    if (newVal) {
-      logInfo('nodo_telemetria:potencia_activa_raw', {
-        valor_watts: newVal,
-        dispositivos_count: props.resumenNodo?.dispositivos_ids.length,
-        promedio_por_dispositivo: newVal / (props.resumenNodo?.dispositivos_ids.length || 1),
+    if (newVal.nominal) {
+      logInfo('nodo_telemetria:escala_voltaje', {
+        nodo_id: props.resumenNodo?.nodo_id,
+        nivel_tension: newVal.nivel || 'SIN DATOS',
+        tension_nominal_fase_V: newVal.nominal,
+        voltaje_r_actual: newVal.voltajes?.fase_r?.voltage_V,
+        voltaje_s_actual: newVal.voltajes?.fase_s?.voltage_V,
+        voltaje_t_actual: newVal.voltajes?.fase_t?.voltage_V,
+        rango_esperado_min: Math.round(newVal.nominal * 0.9 * 10) / 10,
+        rango_esperado_max: Math.round(newVal.nominal * 1.1 * 10) / 10,
+      })
+    } else if (newVal.voltajes) {
+      logInfo('nodo_telemetria:escala_voltaje_SIN_METADATOS', {
+        nodo_id: props.resumenNodo?.nodo_id,
+        voltaje_r: newVal.voltajes?.fase_r?.voltage_V,
+        voltaje_s: newVal.voltajes?.fase_s?.voltage_V,
+        voltaje_t: newVal.voltajes?.fase_t?.voltage_V,
+        razon: 'Backend no envía nivel_tension ni tension_nominal_fase_V',
       })
     }
   },
