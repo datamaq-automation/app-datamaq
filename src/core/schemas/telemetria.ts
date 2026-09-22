@@ -87,6 +87,9 @@ export const LecturaInstantaneaSchema = z.object({
   thd_i_total_pct: numeroNullable.optional(),
   analitica: AnaliticaCalidadEnergiaSchema.nullable().optional(),
   diagnostico_instalacion: DiagnosticoInstalacionSchema.nullable().optional(),
+  nivel_tension: z.enum(['BT', 'MT']).nullable().optional(),
+  tension_nominal_V: numeroNullable.optional(),
+  tension_nominal_fase_V: numeroNullable.optional(),
 })
 
 export const AcumuladoEnergiaSchema = z.object({

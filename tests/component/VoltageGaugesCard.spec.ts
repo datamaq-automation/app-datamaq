@@ -128,11 +128,12 @@ describe('VoltageGaugesCard', () => {
     })
 
     const dialText = wrapper.find('[data-test="gauge-r"]').text()
-    expect(dialText).toContain('180')
-    expect(dialText).toContain('200')
+    // Escalado dinámico: ±10% de 220V = 198–242V
+    expect(dialText).toContain('198')
+    expect(dialText).toContain('209')
     expect(dialText).toContain('220')
-    expect(dialText).toContain('240')
-    expect(dialText).toContain('260')
+    expect(dialText).toContain('231')
+    expect(dialText).toContain('242')
 
     expect(dialText).not.toContain('160')
     expect(dialText).not.toContain('280')

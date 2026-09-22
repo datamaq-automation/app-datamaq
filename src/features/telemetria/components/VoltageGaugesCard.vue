@@ -11,9 +11,9 @@ import {
   fasesInstaladas as fasesConTiInstaladas,
   type FaseLetra,
 } from '@/features/telemetria/dominio/configuracionFases'
-import { UMBRAL_ENRE_MAX, UMBRAL_ENRE_MIN } from '@/features/telemetria/dominio/umbrales'
 import GaugeFase from '@/features/telemetria/components/GaugeFase.vue'
 import { formatearTension } from '@/shared/utils/format'
+import { useVoltageScaling } from '@/shared/composables/useVoltageScaling'
 
 const props = withDefaults(
   defineProps<{
@@ -25,20 +25,16 @@ const props = withDefaults(
   },
 )
 
-// Escala simétrica centrada en 220 V (180 V a 260 V)
-const MIN_V = 180
-const MAX_V = 260
-const NOMINAL_V = 220
 const START_ANGLE = -120
 const END_ANGLE = 120
 const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 240 degrees
 
-function voltajeAAngulo(voltaje: number | null): number {
-  if (voltaje === null || voltaje === undefined || Number.isNaN(voltaje)) return START_ANGLE
-  const clamped = Math.min(Math.max(voltaje, MIN_V), MAX_V)
-  const ratio = (clamped - MIN_V) / (MAX_V - MIN_V)
-  return START_ANGLE + ratio * TOTAL_SWEEP
-}
+// Escalado dinámico según nivel_tension y tension_nominal_fase_V
+const {
+  minimo: MIN_V,
+  maximo: MAX_V,
+  nominal: NOMINAL_V,
+} = useVoltageScaling(props.instantanea?.nivel_tension, props.instantanea?.tension_nominal_fase_V)
 
 function polarToCartesian(cx: number, cy: number, r: number, angleInDegrees: number) {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0
@@ -55,63 +51,92 @@ function describeArc(cx: number, cy: number, r: number, startAngle: number, endA
   return ['M', start.x, start.y, 'A', r, r, 0, largeArcFlag, 0, end.x, end.y].join(' ')
 }
 
-const arcFondo = describeArc(100, 100, 78, voltajeAAngulo(MIN_V), voltajeAAngulo(MAX_V))
-const arcSubtension = describeArc(
-  100,
-  100,
-  78,
-  voltajeAAngulo(MIN_V),
-  voltajeAAngulo(UMBRAL_ENRE_MIN),
-)
-const arcOptimo = describeArc(
-  100,
-  100,
-  78,
-  voltajeAAngulo(UMBRAL_ENRE_MIN),
-  voltajeAAngulo(UMBRAL_ENRE_MAX),
-)
-const arcSobretension = describeArc(
-  100,
-  100,
-  78,
-  voltajeAAngulo(UMBRAL_ENRE_MAX),
-  voltajeAAngulo(MAX_V),
-)
-
-// Coordenadas para degradés lineales orientados por tramo
-const gradSubtensionCoords = {
-  x1: polarToCartesian(100, 100, 78, voltajeAAngulo(MIN_V)).x.toFixed(2),
-  y1: polarToCartesian(100, 100, 78, voltajeAAngulo(MIN_V)).y.toFixed(2),
-  x2: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MIN)).x.toFixed(2),
-  y2: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MIN)).y.toFixed(2),
+// Función que depende de MIN_V y MAX_V (computed refs)
+function voltajeAAngulo(voltaje: number | null): number {
+  if (voltaje === null || voltaje === undefined || Number.isNaN(voltaje)) return START_ANGLE
+  const clamped = Math.min(Math.max(voltaje, MIN_V.value), MAX_V.value)
+  const ratio = (clamped - MIN_V.value) / (MAX_V.value - MIN_V.value)
+  return START_ANGLE + ratio * TOTAL_SWEEP
 }
 
-const gradSobretensionCoords = {
-  x1: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MAX)).x.toFixed(2),
-  y1: polarToCartesian(100, 100, 78, voltajeAAngulo(UMBRAL_ENRE_MAX)).y.toFixed(2),
-  x2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V)).x.toFixed(2),
-  y2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V)).y.toFixed(2),
-}
+// Umbrales dinámicos: ±10% del nominal para cualquier nivel
+const umbralMinDinamico = computed(() => NOMINAL_V.value * 0.9)
+const umbralMaxDinamico = computed(() => NOMINAL_V.value * 1.1)
+
+// Arcos de escala (recompute cuando cambia el rango)
+const arcFondo = computed(() =>
+  describeArc(100, 100, 78, voltajeAAngulo(MIN_V.value), voltajeAAngulo(MAX_V.value)),
+)
+const arcSubtension = computed(() =>
+  describeArc(100, 100, 78, voltajeAAngulo(MIN_V.value), voltajeAAngulo(umbralMinDinamico.value)),
+)
+const arcOptimo = computed(() =>
+  describeArc(
+    100,
+    100,
+    78,
+    voltajeAAngulo(umbralMinDinamico.value),
+    voltajeAAngulo(umbralMaxDinamico.value),
+  ),
+)
+const arcSobretension = computed(() =>
+  describeArc(100, 100, 78, voltajeAAngulo(umbralMaxDinamico.value), voltajeAAngulo(MAX_V.value)),
+)
+
+// Coordenadas para degradés lineales (recompute cuando cambia el rango)
+const gradSubtensionCoords = computed(() => ({
+  x1: polarToCartesian(100, 100, 78, voltajeAAngulo(MIN_V.value)).x.toFixed(2),
+  y1: polarToCartesian(100, 100, 78, voltajeAAngulo(MIN_V.value)).y.toFixed(2),
+  x2: polarToCartesian(100, 100, 78, voltajeAAngulo(umbralMinDinamico.value)).x.toFixed(2),
+  y2: polarToCartesian(100, 100, 78, voltajeAAngulo(umbralMinDinamico.value)).y.toFixed(2),
+}))
+
+const gradSobretensionCoords = computed(() => ({
+  x1: polarToCartesian(100, 100, 78, voltajeAAngulo(umbralMaxDinamico.value)).x.toFixed(2),
+  y1: polarToCartesian(100, 100, 78, voltajeAAngulo(umbralMaxDinamico.value)).y.toFixed(2),
+  x2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V.value)).x.toFixed(2),
+  y2: polarToCartesian(100, 100, 78, voltajeAAngulo(MAX_V.value)).y.toFixed(2),
+}))
 
 const fasesInstaladas = computed(() => fasesConTiInstaladas(props.fasesConTi))
 
 const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 
-// Marcas de escala principales simétricas (cada 20 V)
-const marcasPrincipales = [180, 200, 220, 240, 260].map((v) => {
-  const angulo = voltajeAAngulo(v)
-  const p1 = polarToCartesian(100, 100, 84, angulo)
-  const p2 = polarToCartesian(100, 100, 72, angulo)
-  const textPos = polarToCartesian(100, 100, 60, angulo)
-  return { v, p1, p2, textPos }
+// Marcas de escala dinámicas: distribuidas entre MIN_V y MAX_V
+const marcasPrincipales = computed(() => {
+  const minV = MIN_V.value
+  const maxV = MAX_V.value
+  const rangos = []
+
+  // Generar 5 marcas principales equidistantes
+  for (let i = 0; i < 5; i++) {
+    const v = minV + (maxV - minV) * (i / 4)
+    const angulo = voltajeAAngulo(v)
+    const p1 = polarToCartesian(100, 100, 84, angulo)
+    const p2 = polarToCartesian(100, 100, 72, angulo)
+    const textPos = polarToCartesian(100, 100, 60, angulo)
+    rangos.push({ v: Math.round(v * 10) / 10, p1, p2, textPos })
+  }
+  return rangos
 })
 
-// Marcas secundarias simétricas (cada 5 V intermedias)
-const marcasSecundarias = [185, 190, 195, 205, 210, 215, 225, 230, 235, 245, 250, 255].map((v) => {
-  const angulo = voltajeAAngulo(v)
-  const p1 = polarToCartesian(100, 100, 84, angulo)
-  const p2 = polarToCartesian(100, 100, 78, angulo)
-  return { p1, p2 }
+// Marcas secundarias dinámicas
+const marcasSecundarias = computed(() => {
+  const minV = MIN_V.value
+  const maxV = MAX_V.value
+  const secundarias = []
+
+  // Generar 8 marcas intermedias entre principales
+  for (let i = 1; i < 4; i++) {
+    for (let j = 0; j < 2; j++) {
+      const v = minV + (maxV - minV) * ((i * 2 + j) / 8)
+      const angulo = voltajeAAngulo(v)
+      const p1 = polarToCartesian(100, 100, 84, angulo)
+      const p2 = polarToCartesian(100, 100, 78, angulo)
+      secundarias.push({ p1, p2 })
+    }
+  }
+  return secundarias
 })
 
 const fases = computed(() => {
@@ -181,7 +206,11 @@ const estadoDesbalance = computed(() => {
       <div>
         <h2 class="text-base sm:text-lg font-semibold text-dm-text-0">Tensión por fase (V_LN)</h2>
         <p class="text-xs text-dm-text-muted">
-          Nominal: {{ NOMINAL_V }} V | ENRE: {{ UMBRAL_ENRE_MIN }}–{{ UMBRAL_ENRE_MAX }} V
+          Nominal: {{ Math.round(NOMINAL_V * 10) / 10 }} V | Rango:
+          {{ Math.round(umbralMinDinamico * 10) / 10 }}–{{
+            Math.round(umbralMaxDinamico * 10) / 10
+          }}
+          V
         </p>
       </div>
 
