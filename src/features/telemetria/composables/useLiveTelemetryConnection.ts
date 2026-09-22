@@ -40,10 +40,7 @@ export function useLiveTelemetryConnection(
           )
 
           if (enrutado.tipo === 'instantanea') {
-            logDebug('liveConnection:msg_instantanea', {
-              dispositivo: enrutado.lectura.dispositivo_id,
-              timestamp: enrutado.lectura.registrado_en,
-            })
+            // Removido log de ruido: se repite cada 2s sin valor diagnóstico
             handlers.alRecibirInstantanea(enrutado.lectura)
           } else if (enrutado.tipo === 'alerta') {
             handlers.alRecibirAlerta(enrutado.alerta)

@@ -37,23 +37,40 @@ watch(
   }),
   (newVal) => {
     if (newVal.nominal) {
-      logInfo('nodo_telemetria:escala_voltaje', {
-        nodo_id: props.resumenNodo?.nodo_id,
-        nivel_tension: newVal.nivel || 'SIN DATOS',
-        tension_nominal_fase_V: newVal.nominal,
-        voltaje_r_actual: newVal.voltajes?.fase_r?.voltage_V,
-        voltaje_s_actual: newVal.voltajes?.fase_s?.voltage_V,
-        voltaje_t_actual: newVal.voltajes?.fase_t?.voltage_V,
-        rango_esperado_min: Math.round(newVal.nominal * 0.9 * 10) / 10,
-        rango_esperado_max: Math.round(newVal.nominal * 1.1 * 10) / 10,
-      })
+      const voltajePromedio =
+        ((newVal.voltajes?.fase_r?.voltage_V ?? 0) +
+          (newVal.voltajes?.fase_s?.voltage_V ?? 0) +
+          (newVal.voltajes?.fase_t?.voltage_V ?? 0)) /
+        3
+      const esAnomaliaEscala = newVal.nivel === 'MT' && voltajePromedio < 1000 // MT nominal pero voltajes BT (<1000V)
+
+      if (esAnomaliaEscala) {
+        logInfo('⚠️ nodo_telemetria:ANOMALIA_ESCALA_DATOS', {
+          nodo_id: props.resumenNodo?.nodo_id,
+          nivel_reportado: newVal.nivel,
+          tension_nominal_fase_V: newVal.nominal,
+          voltajes_medidos_promedio: Math.round(voltajePromedio * 10) / 10,
+          PROBLEMA:
+            'Backend reporta MT (nominal en kV) pero voltajes medidos en V. ¿Factor de escala faltante?',
+          rango_esperado_para_nominal: `${Math.round(newVal.nominal * 0.9 * 10) / 10}–${Math.round(newVal.nominal * 1.1 * 10) / 10}V`,
+        })
+      } else {
+        logInfo('✅ nodo_telemetria:escala_voltaje_OK', {
+          nodo_id: props.resumenNodo?.nodo_id,
+          nivel_tension: newVal.nivel,
+          tension_nominal_fase_V: newVal.nominal,
+          voltaje_promedio: Math.round(voltajePromedio * 10) / 10,
+          rango_esperado_min: Math.round(newVal.nominal * 0.9 * 10) / 10,
+          rango_esperado_max: Math.round(newVal.nominal * 1.1 * 10) / 10,
+        })
+      }
     } else if (newVal.voltajes) {
-      logInfo('nodo_telemetria:escala_voltaje_SIN_METADATOS', {
+      logInfo('⚠️ nodo_telemetria:FALTA_METADATOS', {
         nodo_id: props.resumenNodo?.nodo_id,
         voltaje_r: newVal.voltajes?.fase_r?.voltage_V,
         voltaje_s: newVal.voltajes?.fase_s?.voltage_V,
         voltaje_t: newVal.voltajes?.fase_t?.voltage_V,
-        razon: 'Backend no envía nivel_tension ni tension_nominal_fase_V',
+        PROBLEMA: 'Backend no envía nivel_tension ni tension_nominal_fase_V',
       })
     }
   },
