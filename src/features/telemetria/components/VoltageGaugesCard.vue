@@ -11,6 +11,11 @@ import {
   fasesInstaladas as fasesConTiInstaladas,
   type FaseLetra,
 } from '@/features/telemetria/dominio/configuracionFases'
+import {
+  ETIQUETAS_LINEA,
+  ETIQUETAS_FASE,
+  resolverNominalAplicable,
+} from '@/features/telemetria/dominio/tensionCanonica'
 import GaugeFase from '@/features/telemetria/components/GaugeFase.vue'
 import { formatearTension } from '@/shared/utils/format'
 import { useVoltageScaling } from '@/shared/composables/useVoltageScaling'
@@ -29,12 +34,20 @@ const START_ANGLE = -120
 const END_ANGLE = 120
 const TOTAL_SWEEP = END_ANGLE - START_ANGLE // 240 degrees
 
-// Escalado dinámico según el nominal fase-neutro del dispositivo (el gauge no usa compuestas)
+// Escalado dinámico: usa nominal correcto según magnitud (LINEA para MT, FASE para BT)
+const nominalAplicable = computed(() =>
+  resolverNominalAplicable(
+    props.instantanea?.magnitud_tension_canonica ?? null,
+    props.instantanea?.tension_nominal_V ?? null,
+    props.instantanea?.tension_nominal_fase_V ?? null,
+  ),
+)
+
 const {
   minimo: MIN_V,
   maximo: MAX_V,
   nominal: NOMINAL_V,
-} = useVoltageScaling(() => props.instantanea?.tension_nominal_fase_V)
+} = useVoltageScaling(() => nominalAplicable.value)
 
 function polarToCartesian(cx: number, cy: number, r: number, angleInDegrees: number) {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0
@@ -102,6 +115,20 @@ const fasesInstaladas = computed(() => fasesConTiInstaladas(props.fasesConTi))
 
 const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 
+// Etiquetas dinámicas según magnitud canónica
+const etiquetas = computed(() => {
+  const magnitud = props.instantanea?.magnitud_tension_canonica
+  if (magnitud === 'LINEA') return ETIQUETAS_LINEA
+  return ETIQUETAS_FASE // fallback para FASE, null, o undefined
+})
+
+// Título dinámico según magnitud
+const tituloTension = computed(() => {
+  const magnitud = props.instantanea?.magnitud_tension_canonica
+  if (magnitud === 'LINEA') return 'Tensión de Línea (V_LL)'
+  return 'Tensión por Fase (V_LN)'
+})
+
 // Marcas de escala dinámicas: distribuidas entre MIN_V y MAX_V
 const marcasPrincipales = computed(() => {
   const minV = MIN_V.value
@@ -143,12 +170,13 @@ const fases = computed(() => {
   const r = props.instantanea?.fase_r?.voltage_V ?? null
   const s = props.instantanea?.fase_s?.voltage_V ?? null
   const t = props.instantanea?.fase_t?.voltage_V ?? null
+  const estaLinea = etiquetas.value === ETIQUETAS_LINEA
 
   const todas = [
     {
       id: 'r',
       faseKey: 'R' as FaseLetra,
-      nombre: 'Fase R',
+      nombre: estaLinea ? 'R-S' : 'Fase R',
       voltaje: r,
       formateado: formatearTension(r),
       estado: clasificarTension(r),
@@ -157,7 +185,7 @@ const fases = computed(() => {
     {
       id: 's',
       faseKey: 'S' as FaseLetra,
-      nombre: 'Fase S',
+      nombre: estaLinea ? 'S-T' : 'Fase S',
       voltaje: s,
       formateado: formatearTension(s),
       estado: clasificarTension(s),
@@ -166,7 +194,7 @@ const fases = computed(() => {
     {
       id: 't',
       faseKey: 'T' as FaseLetra,
-      nombre: 'Fase T',
+      nombre: estaLinea ? 'T-R' : 'Fase T',
       voltaje: t,
       formateado: formatearTension(t),
       estado: clasificarTension(t),
@@ -204,7 +232,7 @@ const estadoDesbalance = computed(() => {
   >
     <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 class="text-base sm:text-lg font-semibold text-dm-text-0">Tensión por fase (V_LN)</h2>
+        <h2 class="text-base sm:text-lg font-semibold text-dm-text-0">{{ tituloTension }}</h2>
         <p class="text-xs text-dm-text-muted">
           Nominal: {{ Math.round(NOMINAL_V * 10) / 10 }} V | Rango:
           {{ Math.round(umbralMinDinamico * 10) / 10 }}–{{

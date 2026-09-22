@@ -90,6 +90,7 @@ export const LecturaInstantaneaSchema = z.object({
   nivel_tension: z.enum(['BT', 'MT']).nullable().optional(),
   tension_nominal_V: numeroNullable.optional(),
   tension_nominal_fase_V: numeroNullable.optional(),
+  magnitud_tension_canonica: z.enum(['FASE', 'LINEA']).nullable().optional(),
 })
 
 export const AcumuladoEnergiaSchema = z.object({
