@@ -296,4 +296,59 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     await interruptor.trigger('click')
     expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['nodo-tgbt'])
   })
+
+  it('un transformador real sin metadatos_placa no filtra Dyn11/1000 kVA del fixture', async () => {
+    const store = useUnifilarStore()
+    await store.inicializarConNodos('planta-fuga-trafo', [
+      {
+        id: 'nodo-trafo-sin-placa',
+        parent_id: null,
+        nombre: 'Trafo Sin Placa',
+        tipo: 'transformador' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: false,
+        es_pasante: false,
+        orden: 0,
+      },
+    ])
+
+    const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    expect(wrapper.text()).not.toContain('Dyn11')
+    expect(wrapper.text()).not.toContain('1000 kVA')
+  })
+
+  it('una acometida real sin tension_nominal_V no filtra 13.2 kV del fixture', async () => {
+    const store = useUnifilarStore()
+    await store.inicializarConNodos('planta-fuga-acometida', [
+      {
+        id: 'nodo-acometida-sin-tension',
+        parent_id: null,
+        nombre: 'Acometida Sin Tensión',
+        tipo: 'acometida' as const,
+        nivel_tension: 'MT' as const,
+        device_id: null,
+        es_virtual: false,
+        es_pasante: false,
+        orden: 0,
+      },
+    ])
+
+    const wrapper = mount(SvgUnifilarCanvas, {
+      global: { plugins: [pinia] },
+      props: {
+        topologia: store.topologia,
+        modo: 'potencia',
+      },
+    })
+
+    expect(wrapper.text()).not.toContain('13.2 kV')
+  })
 })
