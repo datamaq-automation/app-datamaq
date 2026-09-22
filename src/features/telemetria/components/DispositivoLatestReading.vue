@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
+import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
@@ -17,6 +18,7 @@ const props = defineProps<{
   instantanea?: LecturaInstantanea | null
   energia?: AcumuladoEnergia | null
   fasesConTi?: string | null
+  resumenNodo?: NodoResumen | null
 }>()
 
 const now = ref(new Date())
@@ -242,7 +244,11 @@ const etiquetaEstadoFp = computed(() => {
     </div>
 
     <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <PhaseReadingsTable :instantanea="instantanea ?? null" :fases-con-ti="fasesConTi" />
+      <PhaseReadingsTable
+        :instantanea="instantanea ?? null"
+        :fases-con-ti="fasesConTi"
+        :resumen-nodo="resumenNodo ?? null"
+      />
     </div>
   </section>
 </template>

@@ -41,6 +41,7 @@ const debeRenderizarComoDispositivo = computed(
     :instantanea="instantanea"
     :energia="energia"
     :fases-con-ti="fasesConTi"
+    :resumen-nodo="resumenNodo"
   />
   <NodoTelemetriaAgregada
     v-else
