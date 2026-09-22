@@ -100,6 +100,11 @@ export const AgregadoPorFaseSchema = z.object({
   fase_r: FaseAgregadaSchema,
   fase_s: FaseAgregadaSchema,
   fase_t: FaseAgregadaSchema,
+  // Tensiones compuestas (de línea a línea). Solo presentes cuando el nodo reporta magnitudes
+  // de línea (`magnitud_tension_canonica === 'LINEA'`); ausentes en BT fase-neutro.
+  tension_linea_rs_V: numeroNullable.optional(),
+  tension_linea_st_V: numeroNullable.optional(),
+  tension_linea_tr_V: numeroNullable.optional(),
 })
 
 /**
@@ -141,6 +146,12 @@ export const NodoResumenSchema = z.object({
   nivel_tension: z.enum(['BT', 'MT']).nullable().optional(),
   tension_nominal_V: numeroNullable.optional(),
   tension_nominal_fase_V: numeroNullable.optional(),
+  /**
+   * Magnitud canónica del nodo: `LINEA` (tensiones compuestas V_RS/V_ST/V_TR) o `FASE`
+   * (fase-neutro). Ausente/null en backends anteriores: se trata como `FASE` (comportamiento
+   * histórico). Es la única fuente de verdad para decidir qué tensiones mostrar.
+   */
+  magnitud_tension_canonica: z.enum(['LINEA', 'FASE']).nullable().optional(),
 })
 
 /**
