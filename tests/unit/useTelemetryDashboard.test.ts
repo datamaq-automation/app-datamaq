@@ -75,7 +75,11 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     ventanaMock.mockReset()
     // Ventana del gráfico de potencia (body + corte X-Datos-Desde); el histograma sigue usando
     // `listarInstantaneas`.
-    ventanaMock.mockResolvedValue({ items: [lecturaInstantanea], datosDesde: null })
+    ventanaMock.mockResolvedValue({
+      items: [lecturaInstantanea],
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
     energiasAgregadasMock.mockReset()
     alertasMock.mockReset()
     conectarMock.mockReset()

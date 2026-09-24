@@ -6,7 +6,11 @@ import {
   esInstalacionMonofasica,
   tieneTiInstalado,
 } from '@/features/telemetria/dominio/configuracionFases'
-import { nivelesLinealesY, redondearMaximoLimpio } from '@/shared/charts/escalas'
+import {
+  nivelesLinealesY,
+  redondearMaximoLimpio,
+  techoConReferencia,
+} from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
 import { useBrushZoom } from '@/shared/charts/useBrushZoom'
 import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
@@ -39,6 +43,8 @@ const props = withDefaults(
     hasta?: Date | null
     /** Corte de retención informado por el backend (`X-Datos-Desde`); `null` = sin corte. */
     datosDesde?: Date | null
+    /** Techo de referencia del eje Y (`X-Potencia-Referencia-W`, W); `null` = escalar a la ventana. */
+    potenciaReferenciaW?: number | null
   }>(),
   {
     rangoHoras: 24,
@@ -49,6 +55,7 @@ const props = withDefaults(
     sinFases: false,
     hasta: null,
     datosDesde: null,
+    potenciaReferenciaW: null,
   },
 )
 
@@ -231,8 +238,21 @@ const indiceInicioVivo = computed(() =>
 // En modo histórico no hay tramo en vivo: la ventana es un período del pasado (D5).
 const hayTramoVivo = computed(() => props.hasta === null && indiceInicioVivo.value !== -1)
 
-// Cálculo del valor máximo para la escala del eje Y considerando las series visibles
+// Techo del eje Y. Con referencia del backend la escala queda fija entre ventanas y no depende de
+// las series encendidas: el total siempre cuenta y las fases visibles solo pueden subir el techo
+// (una fase supera al total si otra exporta), así la curva nunca se recorta.
 const valorMaximo = computed(() => {
+  if (props.potenciaReferenciaW !== null) {
+    let max = 0
+    for (const l of lecturasVisibles.value) {
+      max = Math.max(max, l.potencia_activa_total_W ?? 0)
+      if (verFaseR.value) max = Math.max(max, l.fase_r.net_active_power_W ?? 0)
+      if (verFaseS.value) max = Math.max(max, l.fase_s.net_active_power_W ?? 0)
+      if (verFaseT.value) max = Math.max(max, l.fase_t.net_active_power_W ?? 0)
+    }
+    return techoConReferencia(max, props.potenciaReferenciaW, 1000)
+  }
+  // Sin referencia: escala a las series visibles de la ventana (comportamiento previo).
   if (lecturasVisibles.value.length === 0) return 1000
   let max = 0
   for (const l of lecturasVisibles.value) {

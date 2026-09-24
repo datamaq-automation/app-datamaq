@@ -108,6 +108,17 @@ export async function obtenerResumenNodo(plantaId: string, nodoId: string): Prom
 }
 
 /**
+ * Potencia de referencia (P99 de 30 días) que el backend informa en `X-Potencia-Referencia-W` para
+ * fijar el eje Y. Ausente, no numérica o no positiva → `null`: el gráfico escala como antes.
+ */
+function leerPotenciaReferenciaW(headers: unknown): number | null {
+  if (typeof headers !== 'object' || headers === null) return null
+  const valor = (headers as Record<string, unknown>)['x-potencia-referencia-w']
+  if (typeof valor !== 'string' || valor.trim() === '') return null
+  const numero = Number(valor)
+  return Number.isFinite(numero) && numero > 0 ? numero : null
+}
+/**
  * Serie histórica agregada de un nodo, para el gráfico de potencia en modo nodo. Con `hasta`, la
  * ventana es `[hasta - hours, hasta]`; sin él, termina ahora.
  */
@@ -130,6 +141,7 @@ export async function listarResumenHistoricoNodo(
   return {
     items: [...items].sort((a, b) => a.momento.localeCompare(b.momento)),
     datosDesde: leerDatosDesde(headers),
+    potenciaReferenciaW: leerPotenciaReferenciaW(headers),
   }
 }
 
@@ -165,6 +177,7 @@ export async function listarVentanaInstantaneas(
       parsearLista(LecturaInstantaneaSchema, data, 'telemetria/instantaneous'),
     ),
     datosDesde: leerDatosDesde(headers),
+    potenciaReferenciaW: leerPotenciaReferenciaW(headers),
   }
 }
 

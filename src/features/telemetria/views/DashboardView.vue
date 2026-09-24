@@ -64,6 +64,7 @@ const {
   cargando: cargandoNodo,
   error: errorNodo,
   datosDesde: datosDesdeNodo,
+  potenciaReferenciaW: potenciaReferenciaNodo,
 } = useTelemetriaNodo(plantaIdActual, nodoSeleccionadoId, rangoPotencia, hastaPotencia)
 
 // Si el nodo seleccionado tiene solo 1 dispositivo, cargar sus datos instantáneos
@@ -409,6 +410,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :rango-horas="rangoPotencia"
               :hasta="hastaPotencia"
               :datos-desde="datosDesdeNodo"
+              :potencia-referencia-w="potenciaReferenciaNodo"
               sin-fases
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"
@@ -444,6 +446,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
               :hasta="hastaPotencia"
               :datos-desde="telemetria.datosDesdeInstantaneas ?? null"
+              :potencia-referencia-w="telemetria.potenciaReferenciaInstantaneas"
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"
               @volver-ahora="alVolverAhora"

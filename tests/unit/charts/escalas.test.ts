@@ -5,6 +5,7 @@ import {
   marcasEquiespaciadas,
   nivelesLinealesY,
   redondearMaximoLimpio,
+  techoConReferencia,
 } from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
 
@@ -18,6 +19,22 @@ describe('shared/charts/escalas', () => {
       expect(redondearMaximoLimpio(120, 100)).toBe(200)
       // 950 * 1.15 = 1092.5 => magnitud 1000 => ceil(1.0925)*1000 = 2000
       expect(redondearMaximoLimpio(950, 100)).toBe(2000)
+    })
+  })
+
+  describe('techoConReferencia', () => {
+    it('con una referencia mayor que lo visible, el techo sale de la referencia (T1)', () => {
+      expect(techoConReferencia(500, 8000, 1000)).toBe(redondearMaximoLimpio(8000, 1000))
+    })
+
+    it('si la ventana supera la referencia, el techo sale de la ventana (T2)', () => {
+      expect(techoConReferencia(9000, 8000, 1000)).toBe(redondearMaximoLimpio(9000, 1000))
+    })
+
+    it('sin referencia válida se comporta como redondearMaximoLimpio (T3)', () => {
+      for (const referencia of [null, 0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+        expect(techoConReferencia(500, referencia, 1000)).toBe(redondearMaximoLimpio(500, 1000))
+      }
     })
   })
 

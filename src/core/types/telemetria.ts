@@ -31,4 +31,6 @@ export type TelemetriaLatest = z.infer<typeof TelemetriaLatestSchema>
 export interface VentanaHistorica<T> {
   items: T[]
   datosDesde: Date | null
+  /** Potencia de referencia para fijar el eje Y (`X-Potencia-Referencia-W`); `null` = sin referencia. */
+  potenciaReferenciaW: number | null
 }

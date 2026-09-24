@@ -175,6 +175,29 @@ describe('core/services/telemetry', () => {
     expect(resultado.datosDesde?.toISOString()).toBe('2026-09-01T00:00:00.000Z')
   })
 
+  it('lee X-Potencia-Referencia-W en la ventana del dispositivo y del nodo (T4)', async () => {
+    getMock.mockResolvedValue({ data: [], headers: { 'x-potencia-referencia-w': '8123.5' } })
+    const dispositivo = await listarVentanaInstantaneas('dev-1', 500, 24)
+    const nodo = await listarResumenHistoricoNodo('planta-1', 'nodo-1', 24)
+    expect(dispositivo.potenciaReferenciaW).toBe(8123.5)
+    expect(nodo.potenciaReferenciaW).toBe(8123.5)
+  })
+
+  it('trata X-Potencia-Referencia-W ausente, no numérico o no positivo como sin referencia (T5)', async () => {
+    for (const headers of [
+      {},
+      { 'x-potencia-referencia-w': 'abc' },
+      { 'x-potencia-referencia-w': '0' },
+      { 'x-potencia-referencia-w': '-5' },
+    ]) {
+      getMock.mockResolvedValue({ data: [], headers })
+      expect((await listarVentanaInstantaneas('dev-1', 500, 24)).potenciaReferenciaW).toBeNull()
+      expect(
+        (await listarResumenHistoricoNodo('planta-1', 'nodo-1', 24)).potenciaReferenciaW,
+      ).toBeNull()
+    }
+  })
+
   it('listarEnergiasAgregadas consulta con granularity=day y timezone por defecto', async () => {
     getMock.mockResolvedValue({
       data: [energiaAgregadaPrimerPeriodo, energiaAgregadaValida, energiaAgregadaValida2],

@@ -126,6 +126,7 @@ vi.mock('@/features/telemetria/composables/useTelemetriaNodo', async () => {
         cargando: ref(nodoTelemetriaEstado.cargando),
         error: ref(nodoTelemetriaEstado.error),
         datosDesde: ref(null),
+        potenciaReferenciaW: ref(null),
         recargar: vi.fn(),
       }
     },

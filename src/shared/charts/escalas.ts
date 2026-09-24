@@ -32,6 +32,21 @@ export function redondearMaximoLimpio(
 }
 
 /**
+ * Techo del eje Y con una referencia externa (p. ej. el P99 de potencia que informa el backend):
+ * toma el mayor entre lo visible y la referencia, así dos ventanas distintas comparten escala y
+ * una ventana que la supera nunca se recorta. Referencia ausente, no finita o no positiva → mismo
+ * resultado que `redondearMaximoLimpio(maximoVisible)`.
+ */
+export function techoConReferencia(
+  maximoVisible: number,
+  referencia: number | null,
+  baseMinima: number = 100,
+): number {
+  const ref = referencia !== null && Number.isFinite(referencia) && referencia > 0 ? referencia : 0
+  return redondearMaximoLimpio(Math.max(maximoVisible, ref), baseMinima)
+}
+
+/**
  * Genera niveles horizontales y coordenadas Y equiespaciadas para la grilla del gráfico.
  */
 export function nivelesLinealesY(

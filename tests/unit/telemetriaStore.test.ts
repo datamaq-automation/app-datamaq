@@ -31,8 +31,12 @@ const instantaneasMock = vi.mocked(listarInstantaneas)
 const ventanaMock = vi.mocked(listarVentanaInstantaneas)
 
 /** Respuesta del servicio de ventana (body + corte `X-Datos-Desde`). */
-function ventana(items: (typeof lecturaInstantanea)[], datosDesde: Date | null = null) {
-  return { items, datosDesde }
+function ventana(
+  items: (typeof lecturaInstantanea)[],
+  datosDesde: Date | null = null,
+  potenciaReferenciaW: number | null = null,
+) {
+  return { items, datosDesde, potenciaReferenciaW }
 }
 const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 
@@ -186,6 +190,21 @@ describe('features/telemetria/stores/telemetria', () => {
     expect(store.hastaActiva).toBeNull()
     expect(store.modoHistorico).toBe(false)
     expect(store.datosDesdeInstantaneas).toEqual(new Date('2026-08-01T00:00:00Z'))
+  })
+
+  it('cargarInstantaneas guarda la potencia de referencia y la restaura desde la caché (T6)', async () => {
+    ventanaMock.mockResolvedValue(ventana([lecturaInstantanea], null, 8000))
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneas('dev-1', 24)
+    expect(store.potenciaReferenciaInstantaneas).toBe(8000)
+    await store.cargarInstantaneas('dev-1', 24, false, new Date('2026-08-16T12:00:00Z'))
+    ventanaMock.mockResolvedValue(ventana([lecturaInstantanea], null, null))
+    await store.cargarInstantaneas('dev-2', 24)
+    expect(store.potenciaReferenciaInstantaneas).toBeNull()
+    // Volver al primer dispositivo en vivo sale de la caché y restaura su referencia.
+    await store.cargarInstantaneas('dev-1', 24)
+    expect(ventanaMock).toHaveBeenCalledTimes(3)
+    expect(store.potenciaReferenciaInstantaneas).toBe(8000)
   })
 
   it('carga instantáneas del histograma con hours por defecto (168h) y limit máximo, sin etiquetar origen', async () => {

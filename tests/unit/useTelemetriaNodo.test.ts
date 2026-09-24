@@ -67,7 +67,11 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
 
   it('carga resumen e histórico al montar cuando plantaId y nodoId ya están definidos', async () => {
     obtenerResumenMock.mockResolvedValue(resumenValido)
-    listarHistoricoMock.mockResolvedValue({ items: historicoValido, datosDesde: null })
+    listarHistoricoMock.mockResolvedValue({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
 
     const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-total-planta'))
     await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
@@ -90,7 +94,11 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
 
   it('recarga cuando cambia el nodoId seleccionado', async () => {
     obtenerResumenMock.mockResolvedValue(resumenValido)
-    listarHistoricoMock.mockResolvedValue({ items: historicoValido, datosDesde: null })
+    listarHistoricoMock.mockResolvedValue({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
 
     const nodoId = ref('nodo-total-planta')
     const { wrapper } = montarComposable(ref('planta-1'), nodoId)
@@ -105,7 +113,11 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
 
   it('captura el error y no rompe el estado', async () => {
     obtenerResumenMock.mockRejectedValue(new Error('nodo inexistente'))
-    listarHistoricoMock.mockResolvedValue({ items: [], datosDesde: null })
+    listarHistoricoMock.mockResolvedValue({
+      items: [],
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
 
     const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-x'))
     await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
@@ -117,14 +129,22 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
 
   it('si falla el fetch de un nodo nuevo, no deja pegado el resumen del nodo anterior', async () => {
     obtenerResumenMock.mockResolvedValueOnce(resumenValido)
-    listarHistoricoMock.mockResolvedValueOnce({ items: historicoValido, datosDesde: null })
+    listarHistoricoMock.mockResolvedValueOnce({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
 
     const nodoId = ref('nodo-total-planta')
     const { wrapper, obtener } = montarComposable(ref('planta-1'), nodoId)
     await vi.waitFor(() => expect(obtener().resumen.value).toEqual(resumenValido))
 
     obtenerResumenMock.mockRejectedValueOnce(new Error('nodo de otra planta'))
-    listarHistoricoMock.mockResolvedValueOnce({ items: [], datosDesde: null })
+    listarHistoricoMock.mockResolvedValueOnce({
+      items: [],
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
     nodoId.value = 'nodo-otra-planta'
 
     await vi.waitFor(() => expect(obtener().error.value).toBe('nodo de otra planta'))
@@ -136,7 +156,11 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
   it('reintenta por polling cuando no hay WS en vivo para un nodo agregado', async () => {
     vi.useFakeTimers()
     obtenerResumenMock.mockResolvedValue(resumenValido)
-    listarHistoricoMock.mockResolvedValue({ items: historicoValido, datosDesde: null })
+    listarHistoricoMock.mockResolvedValue({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
 
     const { wrapper } = montarComposable(ref('planta-1'), ref('nodo-total-planta'))
     await vi.advanceTimersByTimeAsync(0)
@@ -153,7 +177,11 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
   it('al cambiar hasta recarga esa ventana y expone el datosDesde del backend', async () => {
     const datosDesde = new Date('2026-09-01T00:00:00Z')
     obtenerResumenMock.mockResolvedValue(resumenValido)
-    listarHistoricoMock.mockResolvedValue({ items: historicoValido, datosDesde })
+    listarHistoricoMock.mockResolvedValue({
+      items: historicoValido,
+      datosDesde,
+      potenciaReferenciaW: null,
+    })
 
     const hasta = ref<Date | null>(null)
     const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-1'), ref(8), hasta)
@@ -167,10 +195,37 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     wrapper.unmount()
   })
 
+  it('expone la potencia de referencia y la limpia sin nodo o ante un error (T7)', async () => {
+    obtenerResumenMock.mockResolvedValue(resumenValido)
+    listarHistoricoMock.mockResolvedValue({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: 12000,
+    })
+    const nodoId = ref<string | null>('nodo-1')
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), nodoId)
+    await vi.waitFor(() => expect(obtener().potenciaReferenciaW.value).toBe(12000))
+
+    nodoId.value = null
+    await vi.waitFor(() => expect(obtener().potenciaReferenciaW.value).toBeNull())
+
+    nodoId.value = 'nodo-1'
+    await vi.waitFor(() => expect(obtener().potenciaReferenciaW.value).toBe(12000))
+    obtenerResumenMock.mockRejectedValueOnce(new Error('falla'))
+    nodoId.value = 'nodo-2'
+    await vi.waitFor(() => expect(obtener().error.value).toBe('falla'))
+    expect(obtener().potenciaReferenciaW.value).toBeNull()
+    wrapper.unmount()
+  })
+
   it('en modo histórico el polling refresca solo el resumen, no la serie (D5)', async () => {
     vi.useFakeTimers()
     obtenerResumenMock.mockResolvedValue(resumenValido)
-    listarHistoricoMock.mockResolvedValue({ items: historicoValido, datosDesde: null })
+    listarHistoricoMock.mockResolvedValue({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
 
     const hasta = ref<Date | null>(new Date('2026-09-10T08:00:00Z'))
     const { wrapper } = montarComposable(ref('planta-1'), ref('nodo-1'), ref(8), hasta)
@@ -186,7 +241,11 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
 
   it('una respuesta tardía de una ventana anterior no pisa la más nueva', async () => {
     obtenerResumenMock.mockResolvedValue(resumenValido)
-    type Ventana = { items: NodoResumenHistoricoItem[]; datosDesde: Date | null }
+    type Ventana = {
+      items: NodoResumenHistoricoItem[]
+      datosDesde: Date | null
+      potenciaReferenciaW: number | null
+    }
     let resolverVieja!: (v: Ventana) => void
     listarHistoricoMock
       .mockReturnValueOnce(
@@ -194,7 +253,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
           resolverVieja = r
         }),
       )
-      .mockResolvedValueOnce({ items: [], datosDesde: null })
+      .mockResolvedValueOnce({ items: [], datosDesde: null, potenciaReferenciaW: null })
 
     const hasta = ref<Date | null>(null)
     const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-1'), ref(8), hasta)
@@ -202,7 +261,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     await vi.waitFor(() => expect(listarHistoricoMock).toHaveBeenCalledTimes(2))
     await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
 
-    resolverVieja({ items: historicoValido, datosDesde: null })
+    resolverVieja({ items: historicoValido, datosDesde: null, potenciaReferenciaW: null })
     await new Promise((r) => setTimeout(r, 0))
     expect(obtener().lecturas.value).toEqual([])
     wrapper.unmount()

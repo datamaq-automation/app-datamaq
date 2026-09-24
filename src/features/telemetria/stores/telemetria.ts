@@ -35,6 +35,7 @@ interface CacheInstantaneasEntrada {
   timestamp: number
   lecturas: LecturaConOrigen[]
   datosDesde: Date | null
+  potenciaReferenciaW: number | null
   spanMinutos: number
 }
 
@@ -73,6 +74,8 @@ export const useTelemetriaStore = defineStore('telemetria', {
     hastaActiva: null as Date | null,
     /** Corte de retención del dispositivo (`X-Datos-Desde`); `null` = sin corte conocido. */
     datosDesdeInstantaneas: null as Date | null,
+    /** Techo de referencia del eje Y (`X-Potencia-Referencia-W`); `null` = sin referencia. */
+    potenciaReferenciaInstantaneas: null as number | null,
   }),
   getters: {
     cargando: (state) =>
@@ -135,6 +138,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
       if (!forzar && enCache && ahora - enCache.timestamp < TTL_CACHE_INSTANTANEAS_MS) {
         this.instantaneas = enCache.lecturas
         this.datosDesdeInstantaneas = enCache.datosDesde
+        this.potenciaReferenciaInstantaneas = enCache.potenciaReferenciaW
         this.cargandoInstantaneas = false
         return
       }
@@ -142,7 +146,11 @@ export const useTelemetriaStore = defineStore('telemetria', {
       this.cargandoInstantaneas = true
       logDebug('telemetria:peticion_instantaneas', { deviceId, hours, hasta })
       try {
-        const { items: resultado, datosDesde } = await listarVentanaInstantaneas(
+        const {
+          items: resultado,
+          datosDesde,
+          potenciaReferenciaW,
+        } = await listarVentanaInstantaneas(
           deviceId,
           limiteInstantaneasParaVentana(hours),
           hours,
@@ -162,6 +170,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
         }))
         this.instantaneas = lecturasConOrigen
         this.datosDesdeInstantaneas = datosDesde
+        this.potenciaReferenciaInstantaneas = potenciaReferenciaW
 
         const primera = lecturasConOrigen[0]?.registrado_en
         const ultima = lecturasConOrigen[lecturasConOrigen.length - 1]?.registrado_en
@@ -174,6 +183,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
           timestamp: ahora,
           lecturas: lecturasConOrigen,
           datosDesde,
+          potenciaReferenciaW,
           spanMinutos,
         })
 

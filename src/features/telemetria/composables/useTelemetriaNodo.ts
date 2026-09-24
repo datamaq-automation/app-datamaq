@@ -14,6 +14,8 @@ export interface TelemetriaNodo {
   error: Ref<string | null>
   /** Corte de retención del nodo (`X-Datos-Desde`); `null` = sin corte conocido. */
   datosDesde: Ref<Date | null>
+  /** Techo de referencia del eje Y del nodo (`X-Potencia-Referencia-W`); `null` = sin referencia. */
+  potenciaReferenciaW: Ref<number | null>
   recargar: () => Promise<void>
 }
 
@@ -36,6 +38,7 @@ export function useTelemetriaNodo(
   const cargando = ref(false)
   const error = ref<string | null>(null)
   const datosDesde = ref<Date | null>(null)
+  const potenciaReferenciaW = ref<number | null>(null)
 
   // Token de secuencia: con ◀ ◀ rápidos, una respuesta tardía no pisa la de la ventana más nueva.
   let secuencia = 0
@@ -46,6 +49,7 @@ export function useTelemetriaNodo(
       resumen.value = null
       lecturas.value = []
       datosDesde.value = null
+      potenciaReferenciaW.value = null
       return
     }
     cargando.value = true
@@ -65,6 +69,7 @@ export function useTelemetriaNodo(
       resumen.value = resumenResp
       lecturas.value = nodoHistoricoALecturas(historicoResp.items, nodoId.value)
       datosDesde.value = historicoResp.datosDesde
+      potenciaReferenciaW.value = historicoResp.potenciaReferenciaW
       logDebug('telemetria_nodo:datos_cargados', {
         nodoId: nodoId.value,
         dispositivosCount: resumenResp.dispositivos_ids.length,
@@ -78,6 +83,7 @@ export function useTelemetriaNodo(
       resumen.value = null
       lecturas.value = []
       datosDesde.value = null
+      potenciaReferenciaW.value = null
       error.value = e instanceof Error ? e.message : 'Error al cargar la telemetría del nodo'
       logError('telemetria_nodo:error_cargar', { error: error.value, nodoId: nodoId.value })
     } finally {
@@ -125,5 +131,5 @@ export function useTelemetriaNodo(
     detenerPolling()
   })
 
-  return { resumen, lecturas, cargando, error, datosDesde, recargar }
+  return { resumen, lecturas, cargando, error, datosDesde, potenciaReferenciaW, recargar }
 }

@@ -2,6 +2,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
+import { redondearMaximoLimpio } from '@/shared/charts/escalas'
+import { formatearPotencia } from '@/shared/utils/format'
 import { lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/components/PowerChart', () => {
@@ -287,6 +289,72 @@ describe('features/telemetria/components/PowerChart', () => {
     const ejeX = wrapper.find('.eje-x')
     expect(ejeX.exists()).toBe(true)
     expect(ejeX.text()).toContain('/')
+  })
+
+  describe('escala fija con potencia de referencia', () => {
+    /** Etiquetas del eje Y, de abajo hacia arriba (la última es el techo). */
+    function etiquetasEjeY(wrapper: ReturnType<typeof mount>): string[] {
+      return wrapper.findAll('.grilla-y text').map((t) => t.text())
+    }
+    function lecturasCon(totalW: number) {
+      return [
+        {
+          ...lecturaInstantanea,
+          id: 30,
+          registrado_en: '2026-08-15T12:00:00Z',
+          potencia_activa_total_W: totalW,
+        },
+        {
+          ...lecturaInstantanea,
+          id: 31,
+          registrado_en: '2026-08-15T13:00:00Z',
+          potencia_activa_total_W: totalW,
+        },
+      ]
+    }
+
+    it('el techo del eje sale de la referencia cuando la ventana está por debajo (T8)', () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas: lecturasCon(800), rangoHoras: 24, potenciaReferenciaW: 8000 },
+      })
+      const etiquetas = etiquetasEjeY(wrapper)
+      expect(etiquetas.at(-1)).toBe(formatearPotencia(redondearMaximoLimpio(8000, 1000)))
+    })
+
+    it('dos ventanas con cargas distintas comparten el eje (domingo vs. miércoles, T9)', () => {
+      const domingo = mount(PowerChart, {
+        props: { lecturas: lecturasCon(800), rangoHoras: 24, potenciaReferenciaW: 8000 },
+      })
+      const miercoles = mount(PowerChart, {
+        props: { lecturas: lecturasCon(3000), rangoHoras: 24, potenciaReferenciaW: 8000 },
+      })
+      expect(etiquetasEjeY(domingo)).toEqual(etiquetasEjeY(miercoles))
+    })
+
+    it('prender o apagar series no cambia el eje cuando hay referencia (T10)', async () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas: lecturasCon(800), rangoHoras: 24, potenciaReferenciaW: 8000 },
+      })
+      const antes = etiquetasEjeY(wrapper)
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text().includes('Fase R'))
+        ?.trigger('click')
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text().includes('Total'))
+        ?.trigger('click')
+      expect(etiquetasEjeY(wrapper)).toEqual(antes)
+    })
+
+    it('sin referencia el eje se ajusta a la ventana como hasta ahora (T11)', () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas: lecturasCon(800), rangoHoras: 24 },
+      })
+      expect(etiquetasEjeY(wrapper).at(-1)).toBe(
+        formatearPotencia(redondearMaximoLimpio(800, 1000)),
+      )
+    })
   })
 
   it('incluye día de la semana y fecha en el tooltip también en rangos horarios', async () => {
