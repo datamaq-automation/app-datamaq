@@ -31,6 +31,9 @@ Reglas:
 
 - Elegir otro medidor o nodo es navegar a otro recurso: usa `router.push`, y ◀ del navegador
   vuelve al anterior. Completar un default o corregir una selección inválida usa `replace`.
+- Una planta ajena o inexistente (el backend responde 404 `planta_no_encontrada`) reemplaza la URL
+  por la entrada de la vista (`/`, `/cargas` o `/unifilar`), que resuelve la planta activa: no se
+  muestra un estado vacío ni un error.
 - Un medidor que no está en el catálogo de la planta de la ruta cae al primer medidor de esa
   planta (`replace`, sin error).
 - La query de vista (`periodo`, `conta`, `visualizacion`) se conserva al cambiar de medidor o nodo.

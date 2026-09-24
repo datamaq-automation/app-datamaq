@@ -242,3 +242,15 @@ de §2.1–§2.2.
   muestra la planta de la ruta.
 - **E2E:** `tests/e2e/responsive.spec.ts` prueba el Dashboard en su ruta canónica
   (`/plantas/planta-1/dispositivos/dev-1`), porque `/` ahora es la página de entrada.
+- **CU-6 (planta ajena), agregado después de la respuesta del backend:** la primera versión
+  (`c3311cd`) trataba cualquier 404 de la jerarquía como "sin plantas configuradas", así que una
+  planta ajena mostraba ese estado vacío en vez de redirigir (T12 quedó sin implementar). Ahora los
+  stores de jerarquía y de unifilar marcan `plantaNoPermitida` cuando se pidió una planta concreta y
+  el backend respondió 404, y Dashboard, Cargas y Unifilar reemplazan la URL por su entrada
+  (`useSeleccionTelemetria.irAPlantaActiva`, y `UnifilarView` directo por la regla FSD).
+- **Planta activa:** el backend unificó su definición (`250cae5`): `GET /api/v1/planta/unifilar` sin
+  id devuelve la misma planta que `planta_activa_id` de `/auth/me`. La página de entrada sigue
+  usando esa llamada (ya la necesita la jerarquía), sin pedir `/auth/me` aparte.
+- **Pendiente fuera de alcance:** el selector de planta de `/dispositivos` se alimenta de
+  `GET /api/v1/plantas`, que filtra solo por organización y no por asignaciones
+  (`user_facility_access`). Según el backend, debería usar `plantas` de `/auth/me`.
