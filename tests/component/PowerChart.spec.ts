@@ -289,6 +289,29 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(ejeX.text()).toContain('/')
   })
 
+  it('incluye día de la semana y fecha en el tooltip también en rangos horarios', async () => {
+    // Mediodía UTC: el sábado 15/08 lo sigue siendo en cualquier zona horaria de América.
+    const sabado = { ...lecturaInstantanea, id: 20, registrado_en: '2026-08-15T12:00:00Z' }
+    const sabadoMasTarde = { ...lecturaInstantanea, id: 21, registrado_en: '2026-08-15T13:00:00Z' }
+    const wrapper = mount(PowerChart, {
+      props: { lecturas: [sabado, sabadoMasTarde], rangoHoras: 8 },
+    })
+    const svg = wrapper.find('svg')
+    svg.element.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 260,
+      right: 600,
+      bottom: 260,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+    await svg.trigger('mousemove', { clientX: 200 })
+    expect(wrapper.text()).toMatch(/sáb 15\/0?8 \d{2}:\d{2}/)
+  })
+
   it('dibuja la lectura más antigua a la izquierda aunque lleguen en orden descendente', () => {
     const vieja = { ...lecturaInstantanea, id: 1, registrado_en: '2026-08-17T08:00:00Z' }
     const media = { ...lecturaInstantanea, id: 2, registrado_en: '2026-08-17T10:00:00Z' }

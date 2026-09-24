@@ -318,16 +318,17 @@ function formatearTooltipFecha(isoString?: string): string {
   try {
     const d = new Date(isoString)
     if (Number.isNaN(d.getTime())) return ''
-    if (rangoActivo.value > 24) {
-      const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
-      const hora = d.toLocaleTimeString('es-AR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      })
-      return `${fecha} ${hora}`
-    }
-    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+    // Día de la semana y fecha en todos los rangos: al navegar con ◀ ▶ se comparan días
+    // (domingo vs. miércoles) y la hora sola no dice cuál se está mirando.
+    // weekday se formatea aparte: combinado con day/month, es-AR usa "20-09" en vez de "20/09".
+    const dia = d.toLocaleDateString('es-AR', { weekday: 'short' })
+    const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+    const hora = d.toLocaleTimeString('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    return `${dia} ${fecha} ${hora}`
   } catch {
     return ''
   }
