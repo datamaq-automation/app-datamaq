@@ -93,6 +93,24 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
     expect(store.error).toBeNull()
   })
 
+  it('un 404 pidiendo una planta concreta es "planta no permitida", no "sin plantas" (CU-6)', async () => {
+    obtenerAreasMock.mockRejectedValue(new ApiError('planta_no_encontrada', 404))
+    obtenerNodosMock.mockRejectedValue(new ApiError('planta_no_encontrada', 404))
+
+    const store = useJerarquiaDispositivosStore()
+    await store.cargarJerarquia('planta-ajena')
+
+    expect(store.plantaNoPermitida).toBe(true)
+    expect(store.sinPlantasConfiguradas).toBe(false)
+    expect(store.error).toBeNull()
+
+    // Una carga posterior que funciona limpia la marca.
+    obtenerAreasMock.mockResolvedValue({ planta_id: 'p', superficie_total_m2: 0, areas: [] })
+    obtenerNodosMock.mockResolvedValue({ planta_id: 'p', nombre_planta: 'P', nodos: [] })
+    await store.cargarJerarquia('p')
+    expect(store.plantaNoPermitida).toBe(false)
+  })
+
   it('marca sinPlantasConfiguradas en true cuando el error contiene "No se encontraron plantas"', async () => {
     obtenerAreasMock.mockRejectedValue(new Error('No se encontraron plantas configuradas.'))
     obtenerNodosMock.mockResolvedValue({ planta_id: 'p', nombre_planta: 'P', nodos: [] })

@@ -120,17 +120,26 @@ const jerarquiaEstado = vi.hoisted(() => ({
   cargando: false,
   error: null as string | null,
 }))
-vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', () => ({
-  useJerarquiaDispositivosStore: () => ({
-    areas: [],
-    nodos: [],
-    plantaId: 'planta-1',
-    cargando: jerarquiaEstado.cargando,
-    error: jerarquiaEstado.error,
-    nombreNodo: (id: string) => (id === 'nodo-total-planta' ? 'Total Planta' : id),
-    cargarJerarquia: cargarJerarquiaMock,
-  }),
-}))
+/** Marca reactiva de "planta no permitida" (la crea el mock con `reactive` de Vue). */
+const jerarquiaReactiva = vi.hoisted(() => ({ estado: { plantaNoPermitida: false } }))
+vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', async () => {
+  const { reactive } = await import('vue')
+  jerarquiaReactiva.estado = reactive({ plantaNoPermitida: false })
+  return {
+    useJerarquiaDispositivosStore: () => ({
+      get plantaNoPermitida() {
+        return jerarquiaReactiva.estado.plantaNoPermitida
+      },
+      areas: [],
+      nodos: [],
+      plantaId: 'planta-1',
+      cargando: jerarquiaEstado.cargando,
+      error: jerarquiaEstado.error,
+      nombreNodo: (id: string) => (id === 'nodo-total-planta' ? 'Total Planta' : id),
+      cargarJerarquia: cargarJerarquiaMock,
+    }),
+  }
+})
 
 const nodoTelemetriaEstado = vi.hoisted(() => ({
   cargando: false,
@@ -192,6 +201,7 @@ describe('features/telemetria/views/DashboardView', () => {
     jerarquiaEstado.cargando = false
     jerarquiaEstado.error = null
     cargarJerarquiaMock.mockReset()
+    jerarquiaReactiva.estado.plantaNoPermitida = false
     penalizacion.visible = false
     penalizacion.datos = null
     penalizacion.argumentos = []
@@ -711,5 +721,17 @@ describe('features/telemetria/views/DashboardView', () => {
 
     await selector.vm.$emit('reintentar')
     expect(cargarJerarquiaMock).toHaveBeenCalled()
+  })
+
+  it('si la planta de la ruta no está permitida, reemplaza por la entrada del Dashboard (CU-6)', async () => {
+    paramsMock.dispositivoId = 'dev-1'
+    queryMock.periodo = '8h'
+    shallowMount(DashboardView)
+
+    jerarquiaReactiva.estado.plantaNoPermitida = true
+    await Promise.resolve()
+    await new Promise((r) => setTimeout(r, 0))
+
+    expect(replaceMock).toHaveBeenCalledWith({ name: 'dashboard', query: { periodo: '8h' } })
   })
 })

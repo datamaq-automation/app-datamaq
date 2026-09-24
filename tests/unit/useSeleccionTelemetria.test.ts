@@ -118,4 +118,22 @@ describe('useSeleccionTelemetria', () => {
     expect(pushMock).not.toHaveBeenCalled()
     expect(replaceMock).not.toHaveBeenCalled()
   })
+
+  it('irAPlantaActiva reemplaza por la entrada del Dashboard conservando la query de vista (CU-6)', () => {
+    rutaMock.query = { periodo: '8h' }
+    const { irAPlantaActiva } = useSeleccionTelemetria()
+
+    irAPlantaActiva()
+
+    expect(replaceMock).toHaveBeenCalledWith({ name: 'dashboard', query: { periodo: '8h' } })
+  })
+
+  it('irAPlantaActiva desde Cargas va a la entrada de Cargas (CU-6)', () => {
+    rutaMock.name = 'cargas'
+    const { irAPlantaActiva } = useSeleccionTelemetria()
+
+    irAPlantaActiva()
+
+    expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada', query: {} })
+  })
 })

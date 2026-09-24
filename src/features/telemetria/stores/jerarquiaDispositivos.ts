@@ -17,6 +17,11 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
     cargando: false,
     error: null as string | null,
     sinPlantasConfiguradas: false,
+    /**
+     * Se pidió una planta concreta y el backend respondió 404 `planta_no_encontrada` (ajena o
+     * inexistente): la vista redirige a la planta activa. No es lo mismo que "sin plantas".
+     */
+    plantaNoPermitida: false,
   }),
   getters: {
     /** Dispositivos de un área (o sin asignar, si `areaId` es `null`/`undefined`). */
@@ -48,6 +53,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
       this.cargando = true
       this.error = null
       this.sinPlantasConfiguradas = false
+      this.plantaNoPermitida = false
       try {
         const [areasResp, unifilarResp] = await Promise.all([
           obtenerAreasPlanta(plantaId),
@@ -59,6 +65,11 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
       } catch (e) {
         const mensaje = e instanceof Error ? e.message : 'Error al cargar la jerarquía de planta'
         const es404 = e instanceof ApiError && e.status === 404
+        if (es404 && plantaId) {
+          this.plantaNoPermitida = true
+          logWarn('jerarquia_dispositivos:planta_no_permitida', { planta: plantaId })
+          return
+        }
         const esSinPlantas = es404 || mensaje.toLowerCase().includes('no se encontraron plantas')
 
         if (esSinPlantas) {

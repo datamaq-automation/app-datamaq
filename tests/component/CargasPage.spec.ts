@@ -163,4 +163,15 @@ describe('app/views/CargasPage.vue', () => {
     await vi.waitFor(() => expect(spyCatalogo).toHaveBeenCalledWith('p1'))
     expect(useJerarquiaDispositivosStore().cargarJerarquia).toHaveBeenCalledWith('p1')
   })
+
+  it('si la planta de la ruta no está permitida, reemplaza por la entrada de Cargas (CU-6)', async () => {
+    vi.spyOn(useCargasStore(), 'cargarTodo').mockResolvedValue()
+    mount(CargasPage)
+
+    useJerarquiaDispositivosStore().plantaNoPermitida = true
+
+    await vi.waitFor(() =>
+      expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada', query: {} }),
+    )
+  })
 })

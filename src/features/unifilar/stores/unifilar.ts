@@ -1,6 +1,8 @@
 import { defineStore, getActivePinia } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { ApiError } from '@/core/http/client'
+
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { NodoUnifilar, NodoResumen } from '@/core/types/plantaUnifilar'
 import { construirArbolUnifilar, type ArbolUnifilar } from '@/core/dominio/arbolUnifilar'
@@ -45,6 +47,11 @@ export const useUnifilarStore = defineStore('unifilar', () => {
   const dispositivoActivo = computed(() => obtenerStoreDispositivos()?.seleccionado ?? null)
 
   const plantaIdActual = ref<string | null>(null)
+  /**
+   * La planta pedida no existe o el usuario no tiene acceso (404 `planta_no_encontrada`): la vista
+   * redirige a la planta activa en vez de mostrar un diagrama vacío.
+   */
+  const plantaNoPermitida = ref(false)
   const nodosReales = ref<NodoUnifilar[]>([])
   const dispositivosReales = ref<Dispositivo[]>([])
   const resumenNodoSeleccionado = ref<NodoResumen | null>(null)
@@ -151,13 +158,15 @@ export const useUnifilarStore = defineStore('unifilar', () => {
   }
 
   async function cargarTopologiaReal(plantaId?: string): Promise<void> {
+    plantaNoPermitida.value = false
     try {
       const res = await obtenerNodosUnifilar(plantaId)
       const storeDisp = obtenerStoreDispositivos()
       const disps = storeDisp?.seleccionado ? [storeDisp.seleccionado] : []
       await inicializarConNodos(res.planta_id, res.nodos, disps)
-    } catch {
+    } catch (e) {
       topologiaConfigurada.value = false
+      plantaNoPermitida.value = !!plantaId && e instanceof ApiError && e.status === 404
     }
   }
 
@@ -188,6 +197,7 @@ export const useUnifilarStore = defineStore('unifilar', () => {
     nodoSeleccionado,
     dispositivoActivo,
     plantaIdActual,
+    plantaNoPermitida,
     nodosReales,
     dispositivosReales,
     arbolUnifilar,

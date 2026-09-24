@@ -36,6 +36,7 @@ const {
   nodoSeleccionadoId,
   seleccionarDispositivo: seleccionarDispositivoEnUrl,
   seleccionarNodo,
+  irAPlantaActiva,
 } = useSeleccionTelemetria()
 
 const { dispositivos, telemetria, seleccionarDispositivo, reconectar, recargarTelemetria } =
@@ -51,6 +52,13 @@ onMounted(recargarJerarquia)
 watch(plantaId, (nueva, anterior) => {
   if (nueva !== anterior) recargarJerarquia()
 })
+// Planta ajena o inexistente (404 `planta_no_encontrada`): a la planta activa, sin mostrar datos.
+watch(
+  () => jerarquia.plantaNoPermitida,
+  (noPermitida) => {
+    if (noPermitida) irAPlantaActiva()
+  },
+)
 
 // Ventana del gráfico de potencia: ancho (`rangoPotencia`, h) y posición (`hastaPotencia`: `null` =
 // en vivo; un `Date` = modo histórico, ventana fija `[hasta - rangoPotencia, hasta]`). Aplica a

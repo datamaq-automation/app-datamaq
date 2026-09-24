@@ -37,13 +37,21 @@ export function useSeleccionTelemetria() {
       logWarn('seleccion:sin_planta_en_ruta', { ruta: String(route.name ?? '') })
       return
     }
-    const destino = { name, params: { plantaId: plantaId.value, ...params }, query: route.query }
+    const destino = {
+      name,
+      params: { plantaId: plantaId.value, ...params },
+      query: { ...route.query },
+    }
     void (reemplazar ? router.replace(destino) : router.push(destino))
+  }
+
+  function estaEnCargas(): boolean {
+    return route.name === 'cargas' || route.name === 'cargas-planta'
   }
 
   function seleccionarDispositivo(id: string, opciones: OpcionesSeleccion = {}): void {
     if (id === dispositivoSeleccionadoId.value) return
-    const enCargas = route.name === 'cargas' || route.name === 'cargas-planta'
+    const enCargas = estaEnCargas()
     navegar(
       enCargas ? 'cargas' : 'dashboard-dispositivo',
       { dispositivoId: id },
@@ -56,11 +64,24 @@ export function useSeleccionTelemetria() {
     navegar('dashboard-nodo', { nodoId })
   }
 
+  /**
+   * La planta de la ruta es ajena o no existe (404 `planta_no_encontrada`): se reemplaza por la
+   * entrada de la vista, que resuelve la planta activa. La query de vista se conserva.
+   */
+  function irAPlantaActiva(): void {
+    logWarn('seleccion:planta_no_permitida', { planta: plantaId.value ?? '' })
+    void router.replace({
+      name: estaEnCargas() ? 'cargas-entrada' : 'dashboard',
+      query: { ...route.query },
+    })
+  }
+
   return {
     plantaId,
     dispositivoSeleccionadoId,
     nodoSeleccionadoId,
     seleccionarDispositivo,
     seleccionarNodo,
+    irAPlantaActiva,
   }
 }

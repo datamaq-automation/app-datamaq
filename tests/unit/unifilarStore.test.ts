@@ -1,8 +1,16 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { ApiError } from '@/core/http/client'
+import { obtenerNodosUnifilar } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import { dispositivoValido } from '../fixtures'
+
+vi.mock('@/core/services/telemetry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/core/services/telemetry')>()),
+  obtenerNodosUnifilar: vi.fn(),
+}))
 
 describe('features/unifilar/stores/unifilar', () => {
   beforeEach(() => {
@@ -133,5 +141,24 @@ describe('features/unifilar/stores/unifilar', () => {
 
     const unifilarStore = useUnifilarStore()
     expect(unifilarStore.dispositivoActivo?.id).toBe(dispositivoValido.id)
+  })
+
+  it('un 404 pidiendo una planta concreta marca plantaNoPermitida (CU-6)', async () => {
+    vi.mocked(obtenerNodosUnifilar).mockRejectedValueOnce(new ApiError('planta_no_encontrada', 404))
+    const store = useUnifilarStore()
+
+    await store.cargarTopologiaReal('planta-ajena')
+
+    expect(store.plantaNoPermitida).toBe(true)
+    expect(store.topologiaConfigurada).toBe(false)
+  })
+
+  it('un error sin planta pedida no marca plantaNoPermitida', async () => {
+    vi.mocked(obtenerNodosUnifilar).mockRejectedValueOnce(new ApiError('Not Found', 404))
+    const store = useUnifilarStore()
+
+    await store.cargarTopologiaReal()
+
+    expect(store.plantaNoPermitida).toBe(false)
   })
 })

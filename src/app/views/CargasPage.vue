@@ -19,6 +19,7 @@ const {
   plantaId,
   dispositivoSeleccionadoId,
   seleccionarDispositivo: seleccionarDispositivoEnUrl,
+  irAPlantaActiva,
 } = useSeleccionTelemetria()
 
 async function cargarPlanta(): Promise<void> {
@@ -33,6 +34,13 @@ async function cargarPlanta(): Promise<void> {
 }
 
 onMounted(() => void cargarPlanta())
+// Planta ajena o inexistente (404 `planta_no_encontrada`): a la planta activa, sin mostrar datos.
+watch(
+  () => jerarquia.plantaNoPermitida,
+  (noPermitida) => {
+    if (noPermitida) irAPlantaActiva()
+  },
+)
 watch(plantaId, (nueva, anterior) => {
   if (nueva !== anterior) void cargarPlanta()
 })

@@ -36,6 +36,17 @@ watch(plantaId, (nueva, anterior) => {
   if (nueva !== anterior) void unifilarStore.cargarTopologiaReal(nueva)
 })
 
+// Planta ajena o inexistente (404 `planta_no_encontrada`): a la entrada, que resuelve la planta
+// activa, sin mostrar un diagrama vacío.
+watch(
+  () => unifilarStore.plantaNoPermitida,
+  (noPermitida) => {
+    if (noPermitida && router && route) {
+      void router.replace({ name: 'unifilar-entrada', query: { ...route.query } })
+    }
+  },
+)
+
 onMounted(async () => {
   await unifilarStore.cargarTopologiaReal(plantaId.value)
   if (route?.query?.nodo && typeof route.query.nodo === 'string') {

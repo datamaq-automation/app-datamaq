@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/core/http/client'
 import { obtenerAreasPlanta, obtenerNodosUnifilar } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
@@ -156,5 +157,14 @@ describe('features/telemetria/views/UnifilarView', () => {
     rutaMock.params.plantaId = 'p2'
     await flushPromises()
     expect(obtenerNodosUnifilar).toHaveBeenLastCalledWith('p2')
+  })
+
+  it('si la planta de la ruta no está permitida, reemplaza por la entrada del Unifilar (CU-6)', async () => {
+    vi.mocked(obtenerNodosUnifilar).mockRejectedValueOnce(new ApiError('planta_no_encontrada', 404))
+
+    mount(UnifilarView, { global: { plugins: [pinia] } })
+    await flushPromises()
+
+    expect(replaceMock).toHaveBeenCalledWith({ name: 'unifilar-entrada', query: {} })
   })
 })
