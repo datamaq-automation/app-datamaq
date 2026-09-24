@@ -1,0 +1,55 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import TablaHistoricoFacturas from '@/features/facturas/components/TablaHistoricoFacturas.vue'
+
+function factura(periodo: string): FacturaDistribuidoraDTO {
+  return {
+    id: `fac-${periodo}`,
+    plantaId: 'planta-1',
+    periodo,
+    distribuidora: 'EDELAP',
+    numeroFactura: '0001-00012345',
+    tarifa: 'T5M12',
+    diasFacturados: 31,
+    energiaActivaPuntaKwh: 4000,
+    energiaActivaRestoKwh: 5000,
+    energiaActivaValleKwh: 3500,
+    energiaFacturadaKwh: 12500,
+    potenciaContratadaPuntaKw: 100,
+    potenciaContratadaFueraPuntaKw: 120,
+    potenciaAdquiridaPuntaKw: 80,
+    potenciaAdquiridaFueraPuntaKw: 95,
+    potenciaExcedidaPuntaKw: 0,
+    potenciaExcedidaFueraPuntaKw: 5,
+    importePotenciaArs: 150000,
+    importeEnergiaArs: 450000,
+    importeTotalArs: 600000,
+    valorEnergiaArsKwhPromedio: 36,
+  }
+}
+
+describe('features/facturas/components/TablaHistoricoFacturas.vue', () => {
+  it('muestra estado vacío explícito sin facturas', () => {
+    const wrapper = mount(TablaHistoricoFacturas, { props: { facturas: [] } })
+
+    expect(wrapper.find('[data-test="factura-sin-datos"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-test="factura-fila"]')).toHaveLength(0)
+  })
+
+  it('ordena las filas por período descendente', () => {
+    const wrapper = mount(TablaHistoricoFacturas, {
+      props: { facturas: [factura('2026-06'), factura('2026-08'), factura('2026-07')] },
+    })
+
+    const filas = wrapper.findAll('[data-test="factura-fila"]')
+    expect(filas.map((f) => f.find('td').text())).toEqual(['2026-08', '2026-07', '2026-06'])
+  })
+
+  it('muestra los valores discriminados Punta / Fuera de Punta', () => {
+    const wrapper = mount(TablaHistoricoFacturas, { props: { facturas: [factura('2026-08')] } })
+
+    expect(wrapper.text()).toContain('80.0 kW / 95.0 kW')
+  })
+})

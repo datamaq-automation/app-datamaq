@@ -1,0 +1,196 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import {
+  marcasEquiespaciadas,
+  nivelesLinealesY,
+  redondearMaximoLimpio,
+} from '@/shared/charts/escalas'
+import { crearLayoutGrafico } from '@/shared/charts/layout'
+import EjeX from '@/shared/ui/charts/EjeX.vue'
+import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
+import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
+
+// La tarifa de media tensión discrimina potencia Punta / Fuera de Punta (dos franjas horarias
+// distintas): un solo gráfico con 3 series ya no alcanza, se instancia una vez por franja.
+const props = defineProps<{
+  facturas: FacturaDistribuidoraDTO[]
+  franja: 'punta' | 'fueraPunta'
+}>()
+
+function formatearKw(valor: number): string {
+  return `${valor.toFixed(0)} kW`
+}
+
+const facturasOrdenadas = computed(() =>
+  [...props.facturas].sort((a, b) => a.periodo.localeCompare(b.periodo)),
+)
+
+const tieneDatos = computed(() => facturasOrdenadas.value.length > 0)
+
+function valores(factura: FacturaDistribuidoraDTO): {
+  adquirida: number
+  contratada: number
+  excedida: number
+} {
+  return props.franja === 'punta'
+    ? {
+        adquirida: factura.potenciaAdquiridaPuntaKw,
+        contratada: factura.potenciaContratadaPuntaKw,
+        excedida: factura.potenciaExcedidaPuntaKw,
+      }
+    : {
+        adquirida: factura.potenciaAdquiridaFueraPuntaKw,
+        contratada: factura.potenciaContratadaFueraPuntaKw,
+        excedida: factura.potenciaExcedidaFueraPuntaKw,
+      }
+}
+
+const layout = crearLayoutGrafico({
+  ancho: 600,
+  alto: 220,
+  paddingTop: 20,
+  paddingBottom: 30,
+  paddingLeft: 55,
+  paddingRight: 20,
+})
+
+const ANCHO = layout.ancho
+const ALTO = layout.alto
+const PADDING_TOP = layout.paddingTop
+const PADDING_LEFT = layout.paddingLeft
+const PADDING_RIGHT = layout.paddingRight
+const PLOT_HEIGHT = layout.plotHeight
+
+const valorMaximo = computed(() => {
+  const max = Math.max(
+    ...facturasOrdenadas.value.flatMap((f) => {
+      const v = valores(f)
+      return [v.adquirida, v.contratada, v.excedida]
+    }),
+    0,
+  )
+  return redondearMaximoLimpio(max, 10)
+})
+
+const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearKw))
+
+const marcasX = computed(() =>
+  marcasEquiespaciadas(facturasOrdenadas.value, layout, (item) => item.periodo, 12, 5),
+)
+
+interface SubBarra {
+  x: number
+  y: number
+  width: number
+  height: number
+  color: string
+}
+
+interface GrupoBarras {
+  id: string
+  barras: SubBarra[]
+}
+
+// Tres sub-barras (adquirida/contratada/excedida) por slot de período: calcularBarrasPorSlot solo
+// posiciona una barra por slot, así que el slot se subdivide en 3 columnas manualmente.
+const gruposBarras = computed<GrupoBarras[]>(() => {
+  const n = facturasOrdenadas.value.length
+  if (n === 0) return []
+
+  const slotWidth = layout.plotWidth / n
+  const gapRatio = 0.15
+  const anchoGrupo = slotWidth * (1 - gapRatio)
+  const anchoSubBarra = anchoGrupo / 3
+
+  const colores = {
+    adquirida: 'var(--color-dm-primary)',
+    contratada: 'var(--color-dm-text-muted)',
+    excedida: 'var(--color-dm-danger)',
+  }
+
+  return facturasOrdenadas.value.map((factura, i) => {
+    const slotX = layout.paddingLeft + i * slotWidth + (slotWidth - anchoGrupo) / 2
+    const v = valores(factura)
+
+    function subBarra(valor: number, indiceEnGrupo: number, color: string): SubBarra {
+      const altura = (valor / valorMaximo.value) * layout.plotHeight
+      return {
+        x: slotX + indiceEnGrupo * anchoSubBarra,
+        y: layout.paddingTop + layout.plotHeight - altura,
+        width: Math.max(anchoSubBarra - 1, 1),
+        height: Math.max(altura, 1),
+        color,
+      }
+    }
+
+    return {
+      id: factura.id,
+      barras: [
+        subBarra(v.adquirida, 0, colores.adquirida),
+        subBarra(v.contratada, 1, colores.contratada),
+        subBarra(v.excedida, 2, colores.excedida),
+      ],
+    }
+  })
+})
+</script>
+
+<template>
+  <div class="flex flex-col gap-2">
+    <div class="flex flex-wrap gap-3 px-1 text-[11px] text-dm-text-muted">
+      <span class="inline-flex items-center gap-1">
+        <span class="h-2 w-2 rounded-sm" style="background: var(--color-dm-primary)"></span>
+        Adquirida
+      </span>
+      <span class="inline-flex items-center gap-1">
+        <span class="h-2 w-2 rounded-sm" style="background: var(--color-dm-text-muted)"></span>
+        Contratada
+      </span>
+      <span class="inline-flex items-center gap-1">
+        <span class="h-2 w-2 rounded-sm" style="background: var(--color-dm-danger)"></span>
+        Excedida
+      </span>
+    </div>
+    <div class="relative h-52 w-full sm:h-64">
+      <svg
+        :viewBox="`0 0 ${ANCHO} ${ALTO}`"
+        preserveAspectRatio="none"
+        class="h-full w-full select-none"
+        role="img"
+        :aria-label="`Gráfico de potencia adquirida, contratada y excedida (${franja === 'punta' ? 'Punta' : 'Fuera de Punta'}) por período`"
+      >
+        <GrillaEjeY
+          :niveles="nivelesY"
+          :padding-left="PADDING_LEFT"
+          :ancho-grafico="ANCHO"
+          :padding-right="PADDING_RIGHT"
+        />
+        <EjeX
+          :marcas="marcasX"
+          :padding-left="PADDING_LEFT"
+          :padding-right="PADDING_RIGHT"
+          :ancho-grafico="ANCHO"
+          :y-base="PADDING_TOP + PLOT_HEIGHT"
+          :y-texto="ALTO - 8"
+          :tiene-datos="tieneDatos"
+        />
+        <g v-if="tieneDatos">
+          <g v-for="grupo in gruposBarras" :key="grupo.id">
+            <rect
+              v-for="(barra, idx) in grupo.barras"
+              :key="idx"
+              :x="barra.x"
+              :y="barra.y"
+              :width="barra.width"
+              :height="barra.height"
+              :fill="barra.color"
+            />
+          </g>
+        </g>
+        <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
+      </svg>
+    </div>
+  </div>
+</template>

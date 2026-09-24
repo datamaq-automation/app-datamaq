@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import {
+  calcularBarrasPorSlot,
+  marcasEquiespaciadas,
+  nivelesLinealesY,
+  redondearMaximoLimpio,
+} from '@/shared/charts/escalas'
+import { crearLayoutGrafico } from '@/shared/charts/layout'
+import EjeX from '@/shared/ui/charts/EjeX.vue'
+import GradienteBarras from '@/shared/ui/charts/GradienteBarras.vue'
+import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
+import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
+import { formatearEnergia } from '@/shared/utils/format'
+
+const props = defineProps<{
+  facturas: FacturaDistribuidoraDTO[]
+}>()
+
+// Cronológico ascendente para trazar de izquierda a derecha (mismo criterio que EnergyChart).
+const facturasOrdenadas = computed(() =>
+  [...props.facturas].sort((a, b) => a.periodo.localeCompare(b.periodo)),
+)
+
+const tieneDatos = computed(() => facturasOrdenadas.value.length > 0)
+
+const layout = crearLayoutGrafico({
+  ancho: 600,
+  alto: 220,
+  paddingTop: 20,
+  paddingBottom: 30,
+  paddingLeft: 55,
+  paddingRight: 20,
+})
+
+const ANCHO = layout.ancho
+const ALTO = layout.alto
+const PADDING_TOP = layout.paddingTop
+const PADDING_LEFT = layout.paddingLeft
+const PADDING_RIGHT = layout.paddingRight
+const PLOT_HEIGHT = layout.plotHeight
+
+const valorMaximo = computed(() => {
+  const max = Math.max(...facturasOrdenadas.value.map((f) => f.energiaFacturadaKwh), 0)
+  return redondearMaximoLimpio(max, 100)
+})
+
+const nivelesY = computed(() =>
+  nivelesLinealesY(valorMaximo.value, layout, (v) => formatearEnergia(v)),
+)
+
+const barrasSvg = computed(() =>
+  calcularBarrasPorSlot(
+    facturasOrdenadas.value,
+    layout,
+    (item) => (item.energiaFacturadaKwh / valorMaximo.value) * layout.plotHeight,
+    { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 2 },
+  ),
+)
+
+const marcasX = computed(() =>
+  marcasEquiespaciadas(facturasOrdenadas.value, layout, (item) => item.periodo, 12, 5),
+)
+</script>
+
+<template>
+  <div class="relative h-52 w-full sm:h-64">
+    <svg
+      :viewBox="`0 0 ${ANCHO} ${ALTO}`"
+      preserveAspectRatio="none"
+      class="h-full w-full select-none"
+      role="img"
+      aria-label="Gráfico de energía facturada por período"
+    >
+      <GradienteBarras id="grad-energia-factura" color-var="var(--color-dm-success)" />
+      <GrillaEjeY
+        :niveles="nivelesY"
+        :padding-left="PADDING_LEFT"
+        :ancho-grafico="ANCHO"
+        :padding-right="PADDING_RIGHT"
+      />
+      <EjeX
+        :marcas="marcasX"
+        :padding-left="PADDING_LEFT"
+        :padding-right="PADDING_RIGHT"
+        :ancho-grafico="ANCHO"
+        :y-base="PADDING_TOP + PLOT_HEIGHT"
+        :y-texto="ALTO - 8"
+        :tiene-datos="tieneDatos"
+      />
+      <g v-if="tieneDatos">
+        <rect
+          v-for="barra in barrasSvg"
+          :key="barra.id"
+          :x="barra.x"
+          :y="barra.y"
+          :width="barra.width"
+          :height="barra.height"
+          rx="2"
+          ry="2"
+          fill="url(#grad-energia-factura)"
+        />
+      </g>
+      <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
+    </svg>
+  </div>
+</template>
