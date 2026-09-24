@@ -139,6 +139,16 @@ describe('features/telemetria/components/EnergyChart', () => {
     expect(wrapper.find('.tooltip-energia').exists()).toBe(false)
   })
 
+  it('el tooltip diario incluye el día de la semana (T5)', async () => {
+    const wrapper = mount(EnergyChart, {
+      props: { energias: [{ periodo: '2026-09-20', energia_activa_neta_kwh: 12.5 }] },
+    })
+    await wrapper.find('rect.barra-energia').trigger('mouseenter')
+    const texto = wrapper.find('.tooltip-energia').text()
+    expect(texto).toContain('dom')
+    expect(texto).toMatch(/20\/0?9/)
+  })
+
   it('maneja eventos de mousemove y touchmove en el SVG de EnergyChart', async () => {
     const wrapper = mount(EnergyChart, {
       props: { energias: [energiaAgregadaValida] },

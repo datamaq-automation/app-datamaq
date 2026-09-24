@@ -95,12 +95,14 @@ const elementosGrafico = computed<ElementoEnergia[]>(() => {
       ? d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
       : `D${idx + 1}`
 
+    // Día de la semana: comparar hábiles contra fines de semana. Se formatea aparte porque,
+    // combinado con day/month, es-AR usa "20-09" en vez de "20/09".
     const etiquetaTooltip = fechaValida
-      ? d.toLocaleDateString('es-AR', {
+      ? `${d.toLocaleDateString('es-AR', { weekday: 'short' })} ${d.toLocaleDateString('es-AR', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric',
-        })
+        })}`
       : `Periodo #${idx + 1}`
 
     return {

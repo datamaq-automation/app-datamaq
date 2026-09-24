@@ -20,6 +20,7 @@ import {
   type DireccionDesplazamiento,
 } from '@/features/telemetria/dominio/navegacionTemporal'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
+import { tituloEnergia as calcularTituloEnergia } from '@/features/telemetria/dominio/tituloEnergia'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logDebug, logInfo } from '@/shared/utils/logger'
@@ -149,10 +150,9 @@ const tituloPotencia = computed(() => {
   return 'Potencia activa (últimas 24 horas)'
 })
 
-const tituloEnergia = computed(() => {
-  if (rangoEnergia.value === '12m') return 'Energía activa (últimos 12 meses)'
-  return 'Energía activa (últimos 30 días)'
-})
+const tituloEnergia = computed(() =>
+  calcularTituloEnergia(rangoEnergia.value, telemetria.energiasAgregadas),
+)
 
 // Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance
 // trifásico no aplican con un único conductor con TI instalado.
