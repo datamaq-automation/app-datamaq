@@ -112,17 +112,23 @@ vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', () => ({
 const nodoTelemetriaEstado = vi.hoisted(() => ({
   cargando: false,
   error: null as string | null,
+  /** Argumentos con los que DashboardView invocó el composable (para verificar `hasta`). */
+  argumentos: [] as unknown[],
 }))
 vi.mock('@/features/telemetria/composables/useTelemetriaNodo', async () => {
   const { ref } = await import('vue')
   return {
-    useTelemetriaNodo: () => ({
-      resumen: ref(null),
-      lecturas: ref([]),
-      cargando: ref(nodoTelemetriaEstado.cargando),
-      error: ref(nodoTelemetriaEstado.error),
-      recargar: vi.fn(),
-    }),
+    useTelemetriaNodo: (...args: unknown[]) => {
+      nodoTelemetriaEstado.argumentos = args
+      return {
+        resumen: ref(null),
+        lecturas: ref([]),
+        cargando: ref(nodoTelemetriaEstado.cargando),
+        error: ref(nodoTelemetriaEstado.error),
+        datosDesde: ref(null),
+        recargar: vi.fn(),
+      }
+    },
   }
 })
 
@@ -314,16 +320,62 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(powerChart.props('cargando')).toBe(false)
 
     await powerChart.vm.$emit('cambiarRango', 1)
-    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 1)
+    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 1, false, null)
     expect(wrapper.html()).toContain('Potencia activa (última hora)')
 
     await powerChart.vm.$emit('cambiarRango', 8)
-    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 8)
+    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 8, false, null)
     expect(wrapper.html()).toContain('Potencia activa (últimas 8 horas)')
 
     await powerChart.vm.$emit('cambiarRango', 168)
-    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 168)
+    expect(cargarInstantaneasMock).toHaveBeenCalledWith('dev-1', 168, false, null)
     expect(wrapper.html()).toContain('Potencia activa (últimos 7 días)')
+  })
+
+  it('◀ pasa a modo histórico: recarga el dispositivo con hasta y cambia el título a fechas', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-09-24T12:00:00Z'))
+    try {
+      estado.dispositivos.seleccionadoId = 'dev-1'
+      const wrapper = shallowMount(DashboardView, { global: { stubs: { BaseCard: false } } })
+      const powerChart = wrapper.findComponent(PowerChart)
+      expect(powerChart.props('hasta')).toBeNull()
+
+      await powerChart.vm.$emit('desplazarVentana', 'anterior')
+
+      const hastaEsperado = new Date('2026-09-23T12:00:00Z')
+      expect(cargarInstantaneasMock).toHaveBeenLastCalledWith('dev-1', 24, false, hastaEsperado)
+      expect(wrapper.findComponent(PowerChart).props('hasta')).toEqual(hastaEsperado)
+      expect(wrapper.html()).not.toContain('últimas 24 horas')
+      expect(wrapper.html()).toMatch(/Potencia activa \(\d{1,2}\/\d{1,2} \d{2}:\d{2} – /)
+      // El nodo recibe el mismo `hasta` reactivo.
+      const hastaNodo = nodoTelemetriaEstado.argumentos[3] as { value: Date | null }
+      expect(hastaNodo.value).toEqual(hastaEsperado)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('cambiar el ancho en modo histórico conserva hasta, y "Ahora" vuelve a vivo', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-09-24T12:00:00Z'))
+    try {
+      estado.dispositivos.seleccionadoId = 'dev-1'
+      const wrapper = shallowMount(DashboardView, { global: { stubs: { BaseCard: false } } })
+      const powerChart = wrapper.findComponent(PowerChart)
+      await powerChart.vm.$emit('desplazarVentana', 'anterior')
+      const hasta = new Date('2026-09-23T12:00:00Z')
+
+      await powerChart.vm.$emit('cambiarRango', 8)
+      expect(cargarInstantaneasMock).toHaveBeenLastCalledWith('dev-1', 8, false, hasta)
+
+      await powerChart.vm.$emit('volverAhora')
+      expect(cargarInstantaneasMock).toHaveBeenLastCalledWith('dev-1', 8, false, null)
+      expect(wrapper.findComponent(PowerChart).props('hasta')).toBeNull()
+      expect(wrapper.html()).toContain('Potencia activa (últimas 8 horas)')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renderiza la card del histograma de distribución de consumo, a todo el ancho', () => {

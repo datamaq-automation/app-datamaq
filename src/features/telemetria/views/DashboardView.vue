@@ -14,6 +14,11 @@ import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSel
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
+import {
+  desplazarVentana,
+  formatearRangoVentana,
+  type DireccionDesplazamiento,
+} from '@/features/telemetria/dominio/navegacionTemporal'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
@@ -33,6 +38,9 @@ function recargarJerarquia(): void {
 }
 
 const rangoPotencia = ref(24)
+// Posición de la ventana del gráfico de potencia: `null` = en vivo (anclada a ahora); un `Date` =
+// modo histórico, ventana fija `[hasta - rangoPotencia, hasta]`. Aplica a dispositivo y a nodo.
+const hastaPotencia = ref<Date | null>(null)
 const rangoEnergia = ref<'30d' | '12m'>('30d')
 
 // Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo
@@ -55,7 +63,8 @@ const {
   lecturas: lecturasNodo,
   cargando: cargandoNodo,
   error: errorNodo,
-} = useTelemetriaNodo(plantaIdActual, nodoSeleccionadoId, rangoPotencia)
+  datosDesde: datosDesdeNodo,
+} = useTelemetriaNodo(plantaIdActual, nodoSeleccionadoId, rangoPotencia, hastaPotencia)
 
 // Si el nodo seleccionado tiene solo 1 dispositivo, cargar sus datos instantáneos
 const dispositivoDelNodo = computed(() => {
@@ -130,6 +139,9 @@ function abrirNormativas(): void {
 }
 
 const tituloPotencia = computed(() => {
+  if (hastaPotencia.value) {
+    return `Potencia activa (${formatearRangoVentana(hastaPotencia.value, rangoPotencia.value)})`
+  }
   if (rangoPotencia.value <= 1) return 'Potencia activa (última hora)'
   if (rangoPotencia.value <= 8) return 'Potencia activa (últimas 8 horas)'
   if (rangoPotencia.value === 168) return 'Potencia activa (últimos 7 días)'
@@ -154,9 +166,40 @@ async function alCambiarRangoPotencia(horas: number): Promise<void> {
     nuevoRango: horas,
   })
   rangoPotencia.value = horas
+  // En modo histórico se conserva `hasta`: cambia el ancho alrededor del mismo momento, en vez de
+  // saltar al presente (control del usuario; "Ahora" sigue disponible para volver).
+  await recargarPotenciaDispositivo()
+}
+
+async function recargarPotenciaDispositivo(): Promise<void> {
   if (dispositivos.seleccionadoId) {
-    await telemetria.cargarInstantaneas(dispositivos.seleccionadoId, horas)
+    await telemetria.cargarInstantaneas(
+      dispositivos.seleccionadoId,
+      rangoPotencia.value,
+      false,
+      hastaPotencia.value,
+    )
   }
+}
+
+// El nodo recarga solo por su `watch` sobre `hastaPotencia`; el dispositivo, acá.
+async function alDesplazarVentana(direccion: DireccionDesplazamiento): Promise<void> {
+  hastaPotencia.value = desplazarVentana(
+    hastaPotencia.value,
+    rangoPotencia.value,
+    direccion,
+    Date.now(),
+  )
+  logInfo('dashboard:desplazar_ventana_potencia', {
+    direccion,
+    hasta: hastaPotencia.value?.toISOString() ?? 'vivo',
+  })
+  await recargarPotenciaDispositivo()
+}
+
+async function alVolverAhora(): Promise<void> {
+  hastaPotencia.value = null
+  await recargarPotenciaDispositivo()
 }
 
 async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promise<void> {
@@ -364,8 +407,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             <PowerChart
               :lecturas="lecturasNodo"
               :rango-horas="rangoPotencia"
+              :hasta="hastaPotencia"
+              :datos-desde="datosDesdeNodo"
               sin-fases
               @cambiar-rango="alCambiarRangoPotencia"
+              @desplazar-ventana="alDesplazarVentana"
+              @volver-ahora="alVolverAhora"
             />
           </BaseCard>
         </div>
@@ -395,7 +442,11 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :rango-horas="rangoPotencia"
               :cargando="telemetria.cargandoInstantaneas"
               :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
+              :hasta="hastaPotencia"
+              :datos-desde="telemetria.datosDesdeInstantaneas ?? null"
               @cambiar-rango="alCambiarRangoPotencia"
+              @desplazar-ventana="alDesplazarVentana"
+              @volver-ahora="alVolverAhora"
             />
           </BaseCard>
         </div>

@@ -671,6 +671,21 @@ describe('features/telemetria/components/PowerChart', () => {
 
       expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(false)
     })
+    it('restablece el zoom al desplazar la ventana (cambia hasta)', async () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas, rangoHoras: 2 },
+      })
+      const svg = wrapper.find('svg')
+      mockSvgRect(svg)
+
+      await svg.trigger('touchstart', { touches: [{ clientX: 150, clientY: 50 }] })
+      await svg.trigger('touchmove', { touches: [{ clientX: 400, clientY: 50 }] })
+      await svg.trigger('touchend')
+      expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(true)
+
+      await wrapper.setProps({ hasta: new Date('2026-08-22T12:00:00Z') })
+      expect(wrapper.find('[data-test="btn-reset-zoom"]').exists()).toBe(false)
+    })
   })
 
   describe('marcadores visuales en baja densidad', () => {
@@ -697,6 +712,59 @@ describe('features/telemetria/components/PowerChart', () => {
       })
       const puntosMuestra = wrapper.findAll('[data-test="punto-muestra"]')
       expect(puntosMuestra.length).toBe(0)
+    })
+  })
+  describe('navegación temporal (◀ ▶ Ahora)', () => {
+    const historico = { ...lecturaInstantanea, registrado_en: '2026-08-17T10:00:00Z' }
+    const vivo = {
+      ...lecturaInstantanea,
+      registrado_en: '2026-08-17T10:05:00Z',
+      origen: 'vivo' as const,
+    }
+
+    it('muestra los controles de navegación junto al selector de rango y reenvía sus eventos', async () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas: [historico], hasta: new Date('2026-08-17T12:00:00Z') },
+      })
+      expect(wrapper.find('[data-test="indicador-modo"]').text()).toContain('Histórico')
+
+      await wrapper.find('[data-test="btn-periodo-anterior"]').trigger('click')
+      await wrapper.find('[data-test="btn-periodo-siguiente"]').trigger('click')
+      await wrapper.find('[data-test="btn-volver-ahora"]').trigger('click')
+
+      expect(wrapper.emitted('desplazarVentana')).toEqual([['anterior'], ['siguiente']])
+      expect(wrapper.emitted('volverAhora')).toHaveLength(1)
+    })
+
+    it('los controles siguen visibles aunque la ventana histórica no tenga datos', () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas: [], hasta: new Date('2026-08-17T12:00:00Z') },
+      })
+      expect(wrapper.text()).toContain('Sin datos')
+      expect(wrapper.find('[data-test="btn-volver-ahora"]').exists()).toBe(true)
+    })
+
+    it('en modo histórico no muestra el badge del tramo en vivo', () => {
+      const wrapper = mount(PowerChart, {
+        props: { lecturas: [historico, vivo], hasta: new Date('2026-08-17T12:00:00Z') },
+      })
+      expect(wrapper.find('[data-test="badge-en-vivo"]').exists()).toBe(false)
+    })
+
+    it('en modo histórico ancla el eje X en hasta, no en la última lectura', () => {
+      const wrapper = mount(PowerChart, {
+        props: {
+          lecturas: [historico],
+          rangoHoras: 8,
+          hasta: new Date('2026-08-17T16:00:00Z'),
+        },
+      })
+      // Con ancla en `hasta` (16:00) y ventana de 8h, la lectura de las 10:00 cae al 25 % del
+      // ancho útil; anclada en la propia lectura quedaría en el borde derecho.
+      const punto = wrapper.find('[data-test="punto-muestra"]')
+      const cx = Number(punto.attributes('cx'))
+      const anchoUtil = 600 - 55 - 20
+      expect(cx).toBeCloseTo(55 + anchoUtil * 0.25, 0)
     })
   })
 })

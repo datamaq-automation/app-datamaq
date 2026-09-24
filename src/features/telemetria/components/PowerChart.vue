@@ -15,6 +15,8 @@ import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotencia.vue'
+import NavegacionVentanaTemporal from '@/features/telemetria/components/NavegacionVentanaTemporal.vue'
+import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
 import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { formatearPotencia } from '@/shared/utils/format'
 import { logDebug, logInfo } from '@/shared/utils/logger'
@@ -33,6 +35,10 @@ const props = withDefaults(
      * los selectores de fase por completo, sin importar `fasesConTi`.
      */
     sinFases?: boolean
+    /** Extremo derecho de la ventana: `null` = en vivo; un `Date` = modo histórico. */
+    hasta?: Date | null
+    /** Corte de retención informado por el backend (`X-Datos-Desde`); `null` = sin corte. */
+    datosDesde?: Date | null
   }>(),
   {
     rangoHoras: 24,
@@ -41,12 +47,16 @@ const props = withDefaults(
     obsoleto: false,
     fasesConTi: 'R,S,T',
     sinFases: false,
+    hasta: null,
+    datosDesde: null,
   },
 )
 
 const emit = defineEmits<{
   (e: 'cambiarRango', horas: number): void
   (e: 'update:rangoHoras', horas: number): void
+  (e: 'desplazarVentana', direccion: DireccionDesplazamiento): void
+  (e: 'volverAhora'): void
 }>()
 
 const rangoActivo = ref(props.rangoHoras)
@@ -55,6 +65,14 @@ watch(
   () => props.rangoHoras,
   (nuevo) => {
     rangoActivo.value = nuevo
+    restablecerZoom()
+  },
+)
+
+// Desplazar la ventana (◀ ▶ "Ahora") cambia el dominio: el zoom previo ya no aplica.
+watch(
+  () => props.hasta?.getTime(),
+  () => {
     restablecerZoom()
   },
 )
@@ -140,7 +158,8 @@ const {
 
 // Dominio temporal real usado para posicionar todo en el eje X.
 // Siempre anclado a la ventana activa (rangoActivo en horas) o al subrango de zoom:
-// tMax es la lectura más reciente y tMin = tMax - ventana.
+// en vivo tMax es la lectura más reciente; en histórico, `hasta` (aunque haya pocos datos).
+// tMin = tMax - ventana.
 const dominioTemporal = computed(() => {
   const lista = lecturasOrdenadas.value
   if (lista.length === 0) return { tMin: 0, tMax: 0 }
@@ -150,7 +169,7 @@ const dominioTemporal = computed(() => {
       tMax: rangoZoom.value.finMs,
     }
   }
-  const tMax = new Date(lista[lista.length - 1]!.registrado_en).getTime()
+  const tMax = props.hasta?.getTime() ?? new Date(lista[lista.length - 1]!.registrado_en).getTime()
   const ventanaMs = rangoActivo.value * 3_600_000
 
   return {
@@ -187,7 +206,10 @@ const lecturasVisibles = computed(() => {
       ? dentro
       : lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
   }
-  return lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
+  return lista.filter((l) => {
+    const ts = new Date(l.registrado_en).getTime()
+    return ts >= tMin && ts <= tMax
+  })
 })
 
 const tieneFaseR = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'R'))
@@ -206,7 +228,8 @@ const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
 const indiceInicioVivo = computed(() =>
   lecturasVisibles.value.findIndex((l) => l.origen === 'vivo'),
 )
-const hayTramoVivo = computed(() => indiceInicioVivo.value !== -1)
+// En modo histórico no hay tramo en vivo: la ventana es un período del pasado (D5).
+const hayTramoVivo = computed(() => props.hasta === null && indiceInicioVivo.value !== -1)
 
 // Cálculo del valor máximo para la escala del eje Y considerando las series visibles
 const valorMaximo = computed(() => {
@@ -826,12 +849,20 @@ const posicionVivoX = computed(() =>
       </TooltipGrafico>
     </div>
 
-    <!-- Selector inferior de Rango Temporal (2 horas, 24 horas, Semana) -->
+    <!-- Barra inferior: posición de la ventana (◀ ▶ Ahora) a la izquierda, ancho a la derecha -->
     <div
       class="flex flex-wrap items-center justify-between gap-2 border-t border-dm-text-0/5 pt-2.5 px-1 text-xs"
     >
-      <span class="text-[11px] font-medium text-dm-text-muted">Ventana temporal:</span>
+      <NavegacionVentanaTemporal
+        :hasta="props.hasta"
+        :rango-horas="rangoActivo"
+        :datos-desde="props.datosDesde"
+        @desplazar="(direccion) => emit('desplazarVentana', direccion)"
+        @volver-ahora="emit('volverAhora')"
+      />
       <div
+        role="group"
+        aria-label="Ancho de la ventana temporal"
         class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"
       >
         <button
