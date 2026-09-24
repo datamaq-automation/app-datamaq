@@ -11,6 +11,7 @@ import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
+import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
@@ -38,10 +39,16 @@ function recargarJerarquia(): void {
   void jerarquia.cargarJerarquia()
 }
 
-const rangoPotencia = ref(24)
-// Posición de la ventana del gráfico de potencia: `null` = en vivo (anclada a ahora); un `Date` =
-// modo histórico, ventana fija `[hasta - rangoPotencia, hasta]`. Aplica a dispositivo y a nodo.
-const hastaPotencia = ref<Date | null>(null)
+// Ventana del gráfico de potencia: ancho (`rangoPotencia`, h) y posición (`hastaPotencia`: `null` =
+// en vivo; un `Date` = modo histórico, ventana fija `[hasta - rangoPotencia, hasta]`). Aplica a
+// dispositivo y a nodo, y se refleja en la URL (`?periodo=`, `?conta=`) para compartir el enlace.
+const { rangoPotencia, hastaPotencia } = useVentanaTemporalUrl({
+  alCambiarDesdeUrl: () => void recargarPotenciaDispositivo(),
+})
+// La primera carga del dispositivo (`useDeviceDataLoader`) lee la ventana del store: se siembra con
+// la de la URL para que un enlace a un período no arranque en "24 h en vivo".
+telemetria.ventanaHorasActiva = rangoPotencia.value
+telemetria.hastaActiva = hastaPotencia.value
 const rangoEnergia = ref<'30d' | '12m'>('30d')
 
 // Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo

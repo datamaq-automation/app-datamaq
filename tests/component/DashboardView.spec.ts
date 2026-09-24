@@ -357,6 +357,33 @@ describe('features/telemetria/views/DashboardView', () => {
     }
   })
 
+  it('abre la ventana que trae la URL (?periodo=&conta=) y la escribe al navegar (T8)', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-09-24T12:00:00Z'))
+    try {
+      estado.dispositivos.seleccionadoId = 'dev-1'
+      Object.assign(queryMock, {
+        dispositivo: 'dev-1',
+        periodo: '8h',
+        conta: '2026-09-20T14:00:00Z',
+      })
+      const wrapper = shallowMount(DashboardView, { global: { stubs: { BaseCard: false } } })
+      const powerChart = wrapper.findComponent(PowerChart)
+      expect(powerChart.props('rangoHoras')).toBe(8)
+      expect(powerChart.props('hasta')).toEqual(new Date('2026-09-20T14:00:00Z'))
+
+      await powerChart.vm.$emit('desplazarVentana', 'anterior')
+      const hastaEsperado = new Date('2026-09-20T06:00:00Z')
+      expect(cargarInstantaneasMock).toHaveBeenLastCalledWith('dev-1', 8, false, hastaEsperado)
+      await wrapper.vm.$nextTick()
+      expect(replaceMock).toHaveBeenLastCalledWith({
+        query: { dispositivo: 'dev-1', periodo: '8h', conta: '2026-09-20T06:00:00Z' },
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('cambiar el ancho en modo histórico conserva hasta, y "Ahora" vuelve a vivo', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-09-24T12:00:00Z'))
