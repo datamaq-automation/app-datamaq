@@ -85,26 +85,6 @@ watch(
   },
 )
 
-watch(
-  () => valorMaximo.value,
-  (nuevo, anterior) => {
-    if (nuevo !== anterior && props.lecturas.length > 0) {
-      let maxRealEnDatos = 0
-      for (const l of props.lecturas) {
-        if (l.potencia_activa_total_W) {
-          maxRealEnDatos = Math.max(maxRealEnDatos, l.potencia_activa_total_W)
-        }
-      }
-      logInfo('power_chart:escala_eje_y', {
-        escalaRedondeada: nuevo,
-        maxRealEnDatos,
-        diferencia: nuevo - maxRealEnDatos,
-        totalPuntos: props.lecturas.length,
-      })
-    }
-  },
-)
-
 function seleccionarRango(horas: number): void {
   if (horas !== rangoActivo.value) {
     restablecerZoom()
@@ -256,6 +236,26 @@ const valorMaximo = computed(() => {
 
 // Niveles del eje Y (4 líneas de grilla horizontal estilo Google Charts)
 const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearPotencia))
+
+watch(
+  () => valorMaximo.value,
+  (nuevo, anterior) => {
+    if (nuevo !== anterior && props.lecturas.length > 0) {
+      let maxRealEnDatos = 0
+      for (const l of props.lecturas) {
+        if (l.potencia_activa_total_W) {
+          maxRealEnDatos = Math.max(maxRealEnDatos, l.potencia_activa_total_W)
+        }
+      }
+      logInfo('power_chart:escala_eje_y', {
+        escalaRedondeada: nuevo,
+        maxRealEnDatos,
+        diferencia: nuevo - maxRealEnDatos,
+        totalPuntos: props.lecturas.length,
+      })
+    }
+  },
+)
 
 // Marcas temporales del eje X: 5 puntos equiespaciados en el DOMINIO TEMPORAL.
 const marcasX = computed(() => {
