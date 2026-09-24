@@ -7,6 +7,7 @@ import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import UnifilarView from '@/features/unifilar/views/UnifilarView.vue'
 import { dispositivoValido } from '../fixtures'
+import { DELAY_AVISO_REDIRECCION_MS } from '@/shared/composables/useAvisoRedireccion'
 
 const { queryMock, rutaMock, replaceMock } = vi.hoisted(() => ({
   queryMock: {} as Record<string, string | string[]>,
@@ -159,12 +160,18 @@ describe('features/telemetria/views/UnifilarView', () => {
     expect(obtenerNodosUnifilar).toHaveBeenLastCalledWith('p2')
   })
 
-  it('si la planta de la ruta no está permitida, reemplaza por la entrada del Unifilar (CU-6)', async () => {
+  it('si la planta de la ruta no está permitida, avisa y tras el delay reemplaza por la entrada del Unifilar (CU-6)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.mocked(obtenerNodosUnifilar).mockRejectedValueOnce(new ApiError('planta_no_encontrada', 404))
 
     mount(UnifilarView, { global: { plugins: [pinia] } })
     await flushPromises()
 
+    expect(replaceMock).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(DELAY_AVISO_REDIRECCION_MS)
+
     expect(replaceMock).toHaveBeenCalledWith({ name: 'unifilar-entrada', query: {} })
+    vi.useRealTimers()
   })
 })

@@ -1,5 +1,6 @@
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DELAY_AVISO_REDIRECCION_MS } from '@/shared/composables/useAvisoRedireccion'
 
 const {
   estado,
@@ -723,15 +724,20 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(cargarJerarquiaMock).toHaveBeenCalled()
   })
 
-  it('si la planta de la ruta no está permitida, reemplaza por la entrada del Dashboard (CU-6)', async () => {
+  it('si la planta de la ruta no está permitida, avisa y tras el delay reemplaza por la entrada del Dashboard (CU-6)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     paramsMock.dispositivoId = 'dev-1'
     queryMock.periodo = '8h'
     shallowMount(DashboardView)
 
     jerarquiaReactiva.estado.plantaNoPermitida = true
     await Promise.resolve()
-    await new Promise((r) => setTimeout(r, 0))
+
+    expect(replaceMock).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(DELAY_AVISO_REDIRECCION_MS)
 
     expect(replaceMock).toHaveBeenCalledWith({ name: 'dashboard', query: { periodo: '8h' } })
+    vi.useRealTimers()
   })
 })

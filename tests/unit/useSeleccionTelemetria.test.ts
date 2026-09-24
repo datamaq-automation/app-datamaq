@@ -16,6 +16,10 @@ vi.mock('vue-router', () => ({
 }))
 
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
+import {
+  DELAY_AVISO_REDIRECCION_MS,
+  useAvisoRedireccion,
+} from '@/shared/composables/useAvisoRedireccion'
 
 describe('useSeleccionTelemetria', () => {
   beforeEach(() => {
@@ -119,21 +123,33 @@ describe('useSeleccionTelemetria', () => {
     expect(replaceMock).not.toHaveBeenCalled()
   })
 
-  it('irAPlantaActiva reemplaza por la entrada del Dashboard conservando la query de vista (CU-6)', () => {
+  it('irAPlantaActiva avisa y, tras el delay, reemplaza por la entrada del Dashboard conservando la query de vista (CU-6)', () => {
+    vi.useFakeTimers()
     rutaMock.query = { periodo: '8h' }
     const { irAPlantaActiva } = useSeleccionTelemetria()
+    const { mensaje } = useAvisoRedireccion()
 
     irAPlantaActiva()
 
+    expect(mensaje.value).toBe('Esta planta no está disponible, te llevamos a tu planta activa')
+    expect(replaceMock).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(DELAY_AVISO_REDIRECCION_MS)
+
     expect(replaceMock).toHaveBeenCalledWith({ name: 'dashboard', query: { periodo: '8h' } })
+    expect(mensaje.value).toBeNull()
+    vi.useRealTimers()
   })
 
   it('irAPlantaActiva desde Cargas va a la entrada de Cargas (CU-6)', () => {
+    vi.useFakeTimers()
     rutaMock.name = 'cargas'
     const { irAPlantaActiva } = useSeleccionTelemetria()
 
     irAPlantaActiva()
+    vi.advanceTimersByTime(DELAY_AVISO_REDIRECCION_MS)
 
     expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada', query: {} })
+    vi.useRealTimers()
   })
 })

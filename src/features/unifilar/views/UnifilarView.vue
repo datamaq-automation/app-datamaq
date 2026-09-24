@@ -6,6 +6,10 @@ import SvgUnifilarCanvas from '@/features/unifilar/components/SvgUnifilarCanvas.
 import UnifilarDetalleDrawer from '@/features/unifilar/components/UnifilarDetalleDrawer.vue'
 import UnifilarToolbar from '@/features/unifilar/components/UnifilarToolbar.vue'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
+import {
+  DELAY_AVISO_REDIRECCION_MS,
+  useAvisoRedireccion,
+} from '@/shared/composables/useAvisoRedireccion'
 
 withDefaults(
   defineProps<{
@@ -17,6 +21,7 @@ withDefaults(
 const unifilarStore = useUnifilarStore()
 const route = useRoute()
 const router = useRouter()
+const { mostrar: mostrarAviso, limpiar: limpiarAviso } = useAvisoRedireccion()
 
 const canvasRef = ref<InstanceType<typeof SvgUnifilarCanvas> | null>(null)
 
@@ -36,13 +41,18 @@ watch(plantaId, (nueva, anterior) => {
   if (nueva !== anterior) void unifilarStore.cargarTopologiaReal(nueva)
 })
 
-// Planta ajena o inexistente (404 `planta_no_encontrada`): a la entrada, que resuelve la planta
-// activa, sin mostrar un diagrama vacío.
+// Planta ajena o inexistente (404 `planta_no_encontrada`): se avisa y, tras un instante, se va a
+// la entrada, que resuelve la planta activa, sin mostrar un diagrama vacío.
 watch(
   () => unifilarStore.plantaNoPermitida,
   (noPermitida) => {
     if (noPermitida && router && route) {
-      void router.replace({ name: 'unifilar-entrada', query: { ...route.query } })
+      const destino = { name: 'unifilar-entrada', query: { ...route.query } }
+      mostrarAviso('Esta planta no está disponible, te llevamos a tu planta activa')
+      setTimeout(() => {
+        limpiarAviso()
+        void router.replace(destino)
+      }, DELAY_AVISO_REDIRECCION_MS)
     }
   },
 )

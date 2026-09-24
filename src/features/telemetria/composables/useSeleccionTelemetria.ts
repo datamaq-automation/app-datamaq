@@ -2,6 +2,10 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { logWarn } from '@/shared/utils/logger'
+import {
+  DELAY_AVISO_REDIRECCION_MS,
+  useAvisoRedireccion,
+} from '@/shared/composables/useAvisoRedireccion'
 
 interface OpcionesSeleccion {
   /** `replace` en vez de `push`: para defaults y canonicalización, que no son una navegación del usuario. */
@@ -22,6 +26,7 @@ interface OpcionesSeleccion {
 export function useSeleccionTelemetria() {
   const route = useRoute()
   const router = useRouter()
+  const { mostrar: mostrarAviso, limpiar: limpiarAviso } = useAvisoRedireccion()
 
   function param(clave: string): string | null {
     const valor = route.params[clave]
@@ -65,15 +70,22 @@ export function useSeleccionTelemetria() {
   }
 
   /**
-   * La planta de la ruta es ajena o no existe (404 `planta_no_encontrada`): se reemplaza por la
-   * entrada de la vista, que resuelve la planta activa. La query de vista se conserva.
+   * La planta de la ruta es ajena o no existe (404 `planta_no_encontrada`): se avisa (sin
+   * distinguir "no existe" de "es de otra organización", para no perder el aislamiento que ya da
+   * el 404) y, tras un instante, se reemplaza por la entrada de la vista, que resuelve la planta
+   * activa. La query de vista se conserva.
    */
   function irAPlantaActiva(): void {
     logWarn('seleccion:planta_no_permitida', { planta: plantaId.value ?? '' })
-    void router.replace({
+    const destino = {
       name: estaEnCargas() ? 'cargas-entrada' : 'dashboard',
       query: { ...route.query },
-    })
+    }
+    mostrarAviso('Esta planta no está disponible, te llevamos a tu planta activa')
+    setTimeout(() => {
+      limpiarAviso()
+      void router.replace(destino)
+    }, DELAY_AVISO_REDIRECCION_MS)
   }
 
   return {

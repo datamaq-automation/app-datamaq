@@ -254,3 +254,36 @@ de §2.1–§2.2.
 - **Pendiente fuera de alcance:** el selector de planta de `/dispositivos` se alimenta de
   `GET /api/v1/plantas`, que filtra solo por organización y no por asignaciones
   (`user_facility_access`). Según el backend, debería usar `plantas` de `/auth/me`.
+
+## 7. Propuesta pendiente de aprobación (2026-09-24): feedback antes del redirect de CU-6
+
+**Estado:** propuesta, no implementada. Requiere confirmación del dueño antes de tocar `src/`.
+
+**Contexto:** al probar CU-6 en el navegador contra el backend real (`./run.sh prod`), el redirect
+de `plantaId`/`dispositivoId` ajeno o inexistente hacia `/plantas/<activa>` es instantáneo y
+silencioso — sin ningún mensaje. Es seguro (ver más abajo) pero el usuario legítimo que entra por un
+enlace viejo compartido por otro no tiene forma de saber por qué la URL cambió sola.
+
+**Por qué el 404 en sí ya es correcto y no cambia:** devolver 404 en vez de 403 para "no existe" y
+"es de otra organización" evita que la respuesta filtre si la planta existe (aislamiento
+multi-tenant, alineado con guías OWASP de control de acceso). Esto ya está implementado en el
+backend (`resolver_planta_permitida`) y no se toca.
+
+**Cambio propuesto (solo frontend, sin tocar el backend ni el contrato de API):**
+
+- En el mismo punto donde hoy se llama `irAPlantaActiva` (y el equivalente directo de
+  `UnifilarView.vue`) al detectar `plantaNoPermitida`, mostrar un toast genérico antes de
+  redirigir — ej. "Esta planta no está disponible, te llevamos a tu planta activa" — y esperar un
+  delay corto (propuesta: 800ms–1000ms) antes del `replace`.
+- El mensaje debe seguir siendo genérico: nunca distinguir "no existe" de "es de otra
+  organización", para no perder la propiedad de aislamiento que ya da el 404.
+- Sin cambios en `useSeleccionTelemetria.irAPlantaActiva` más allá de envolver el redirect; sin
+  cambios de rutas, DTOs ni contrato.
+
+**Módulos que tocaría (a confirmar en la sección 2 si se aprueba):**
+`useSeleccionTelemetria.ts`, `UnifilarView.vue`, y el componente de toast/notificación que ya use
+el resto de la SPA (a identificar).
+
+**Pregunta para el dueño:** ¿aprobás incorporar este toast + delay, o el redirect instantáneo actual
+es preferible (menos intrusivo, ya funciona)? Si se aprueba, se completa la sección 2 (Dominio &
+Puertos) y 3 (Casos de Uso) para este cambio antes de implementar, según la convención del repo.

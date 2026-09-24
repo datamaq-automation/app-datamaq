@@ -11,6 +11,7 @@ import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import ToastAviso from '@/shared/ui/ToastAviso.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
 
 const auth = useAuthStore()
@@ -672,5 +673,6 @@ const mostrarCabecera = computed(() => {
       </footer>
     </div>
     <VersionBadge />
+    <ToastAviso />
   </div>
 </template>
