@@ -58,16 +58,22 @@ export function limiteInstantaneasParaVentana(horas: number): number {
 }
 
 /**
- * Retorna la granularidad óptima en minutos para mantener una densidad constante de puntos (42 a 60 puntos):
- * - 1h          -> 1 min (60 puntos)
- * - 8h          -> 10 min (48 puntos)
- * - 24h         -> 30 min (48 puntos)
- * - 168h (7d)   -> 240 min / 4h (42 puntos)
+ * Retorna la granularidad óptima en minutos, alineada a los bloques de facturación de la
+ * distribuidora (00-14, 15-29, 30-44, 45-59 de cada hora):
+ * - 1h          -> 5 min (12 puntos, detalle operativo)
+ * - 8h          -> 15 min (32 puntos, consistente con facturación y con 24h)
+ * - 24h         -> 15 min (96 puntos, alineado a los cortes de la distribuidora)
+ * - 168h (7d)   -> 240 min / 4h (42 puntos, sin cambios)
+ *
+ * El bucketing (agruparTelemetriaPorBuckets) alinea por época Unix (floor sobre UTC), no sobre
+ * offsets relativos a la ventana visible. Como Argentina (UTC-3) tiene un offset de horas enteras
+ * y 15 min divide exactamente una hora, ese floor por época ya cae en los cortes :00/:15/:30/:45
+ * tanto en UTC como en hora local: no hace falta lógica de alineación adicional.
  */
 export function obtenerGranularidadMinutos(ventanaHoras: number): number {
-  if (ventanaHoras <= 1) return 1
-  if (ventanaHoras <= 8) return 10
-  if (ventanaHoras <= 24) return 30
+  if (ventanaHoras <= 1) return 5
+  if (ventanaHoras <= 8) return 15
+  if (ventanaHoras <= 24) return 15
   return 240
 }
 

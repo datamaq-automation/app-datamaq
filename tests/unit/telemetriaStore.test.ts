@@ -497,7 +497,7 @@ describe('features/telemetria/stores/telemetria: podarPorVentana', () => {
 })
 
 describe('features/telemetria/stores/telemetria: instantaneasAgrupadas', () => {
-  it('agrupa lecturas según la ventanaHorasActiva (ej. 8 horas -> 10 min buckets)', () => {
+  it('agrupa lecturas según la ventanaHorasActiva (ej. 8 horas -> 15 min buckets)', () => {
     const store = useTelemetriaStore()
     const tFinal = new Date('2026-09-11T02:26:42Z').getTime()
     const tInicio = tFinal - 480 * 60 * 1000 // 8 horas
@@ -514,7 +514,7 @@ describe('features/telemetria/stores/telemetria: instantaneasAgrupadas', () => {
     store.ventanaHorasActiva = 8
 
     const agrupadas = store.instantaneasAgrupadas
-    expect(agrupadas.length).toBeGreaterThanOrEqual(45)
-    expect(agrupadas.length).toBeLessThanOrEqual(49)
+    expect(agrupadas.length).toBeGreaterThanOrEqual(30)
+    expect(agrupadas.length).toBeLessThanOrEqual(33)
   })
 })

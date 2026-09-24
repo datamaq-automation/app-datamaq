@@ -120,11 +120,11 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
   })
 
   describe('obtenerGranularidadMinutos', () => {
-    it('retorna la granularidad óptima para mantener densidad constante (42 a 48 puntos)', () => {
-      expect(obtenerGranularidadMinutos(1)).toBe(1) // 1 hora -> 1 min (60 pts)
-      expect(obtenerGranularidadMinutos(8)).toBe(10) // 8 horas -> 10 min (48 pts)
-      expect(obtenerGranularidadMinutos(24)).toBe(30) // 24 horas -> 30 min (48 pts)
-      expect(obtenerGranularidadMinutos(168)).toBe(240) // 7 días -> 4 horas (42 pts)
+    it('retorna la granularidad alineada a los bloques de facturación de la distribuidora', () => {
+      expect(obtenerGranularidadMinutos(1)).toBe(5) // 1 hora -> 5 min (12 pts)
+      expect(obtenerGranularidadMinutos(8)).toBe(15) // 8 horas -> 15 min (32 pts)
+      expect(obtenerGranularidadMinutos(24)).toBe(15) // 24 horas -> 15 min (96 pts)
+      expect(obtenerGranularidadMinutos(168)).toBe(240) // 7 días -> 4 horas (42 pts, sin cambios)
     })
   })
 
@@ -142,11 +142,11 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       }
       const p3: LecturaConOrigen = {
         ...lecturaInstantanea,
-        registrado_en: '2026-08-17T11:12:00Z',
+        registrado_en: '2026-08-17T11:16:00Z',
         potencia_activa_total_W: 3000,
       }
 
-      // Ventana 8 horas => buckets de 10 minutos (11:00..11:10 -> promedio (1000+2000)/2 = 1500; 11:10..11:20 -> 3000)
+      // Ventana 8 horas => buckets de 15 minutos (11:00..11:15 -> promedio (1000+2000)/2 = 1500; 11:15..11:30 -> 3000)
       const agrupados = agruparTelemetriaPorBuckets([p1, p2, p3], 8)
       expect(agrupados).toHaveLength(2)
       expect(agrupados[0]?.potencia_activa_total_W).toBe(1500)
@@ -198,6 +198,27 @@ describe('features/telemetria/dominio/ventanaTelemetria', () => {
       expect(agrupados[0]?.potencia_activa_total_W).toBe(1000)
     })
 
+    it('alinea los buckets de 24h a los cortes de facturación 00-14/15-29/30-44/45-59', () => {
+      const antesDelCorte: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:14:59Z',
+        potencia_activa_total_W: 100,
+      }
+      const despuesDelCorte: LecturaConOrigen = {
+        ...lecturaInstantanea,
+        registrado_en: '2026-08-17T11:15:01Z',
+        potencia_activa_total_W: 200,
+      }
+
+      // Cada bucket tiene una sola lectura, así que se conserva sin promediar (ver test de
+      // "conserva un punto sin promediar..." más abajo); lo que se verifica acá es que caen en
+      // buckets distintos en vez de colapsar en uno solo por estar a 2 segundos de diferencia.
+      const agrupados = agruparTelemetriaPorBuckets([antesDelCorte, despuesDelCorte], 24)
+      expect(agrupados).toHaveLength(2)
+      expect(agrupados[0]?.registrado_en).toBe('2026-08-17T11:14:59Z')
+      expect(agrupados[1]?.registrado_en).toBe('2026-08-17T11:15:01Z')
+    })
+
     it('conserva un punto sin promediar cuando el bucket tiene una sola lectura', () => {
       const unica: LecturaConOrigen = {
         ...lecturaInstantanea,
@@ -219,11 +240,11 @@ describe('diagnosticarAgrupacion', () => {
       registrado_en: new Date(base + m * 60000).toISOString(),
     }))
 
-  it('con cadencia uniforme de 10 min en 24 h reparte 2 lecturas por bucket de 30 min', () => {
+  it('con cadencia uniforme de 10 min en 24 h reparte lecturas en buckets de 15 min', () => {
     const d = diagnosticarAgrupacion(cadaMin([0, 10, 20, 30, 40, 50, 60]), 24)
-    expect(d.granularidadMin).toBe(30)
+    expect(d.granularidadMin).toBe(15)
     expect(d.entrada).toBe(7)
-    expect(d.buckets).toBe(3)
+    expect(d.buckets).toBe(5)
     expect(d.cadenciaMedianaMin).toBe(10)
     expect(d.huecoMaximoMin).toBe(10)
   })
