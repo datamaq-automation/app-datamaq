@@ -86,6 +86,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/plantas/:plantaId/facturas',
+      name: 'facturas',
+      component: () => import('@/app/views/FacturasPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/dispositivos',
       name: 'dispositivos',
       component: () => import('@/app/views/DispositivosPage.vue'),

@@ -91,6 +91,12 @@ const enlacesNav = computed<EnlaceNav[]>(() => {
       rutas: ['unifilar-entrada', 'unifilar'],
     },
     {
+      to: base ? `${base}/facturas` : '/',
+      etiqueta: 'Facturas',
+      dataTestMovil: 'link-movil-facturas',
+      rutas: ['facturas'],
+    },
+    {
       to: '/soporte',
       etiqueta: 'Soporte',
       dataTestMovil: 'link-movil-soporte',
