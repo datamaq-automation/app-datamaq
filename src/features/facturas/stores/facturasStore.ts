@@ -1,46 +1,43 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-export interface FacturaLuz {
-  id: string
-  periodo: string
-  distribuidora: string
-  consumoKwh: number
-  cosFPMedido: number
-  montoTotalArs: number
-  tienePenalizacion: boolean
-  penalizacionEstimadaArs: number
-}
+import { listarFacturas } from '@/core/services/facturasService'
+import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import { logError } from '@/shared/utils/logger'
 
 export const useFacturasStore = defineStore('facturas', () => {
-  const facturas = ref<FacturaLuz[]>([])
+  const plantaId = ref<string | null>(null)
+  const facturas = ref<FacturaDistribuidoraDTO[]>([])
   const cargando = ref(false)
+  const error = ref<string | null>(null)
 
-  function registrarFactura(datos: {
-    periodo: string
-    distribuidora: string
-    consumoKwh: number
-    cosFPMedido: number
-    montoTotalArs: number
-  }) {
-    const tienePenalizacion = datos.cosFPMedido < 0.95
-    const penalizacionEstimadaArs = tienePenalizacion
-      ? Math.round(datos.montoTotalArs * (0.95 - datos.cosFPMedido) * 1.5)
-      : 0
+  const facturasOrdenadas = computed(() =>
+    [...facturas.value].sort((a, b) => a.periodo.localeCompare(b.periodo)),
+  )
+  const tieneFacturas = computed(() => facturas.value.length > 0)
 
-    const nuevaFactura: FacturaLuz = {
-      id: `fac-${Date.now()}`,
-      ...datos,
-      tienePenalizacion,
-      penalizacionEstimadaArs,
+  async function cargarHistorico(idPlanta: string): Promise<void> {
+    plantaId.value = idPlanta
+    cargando.value = true
+    error.value = null
+    try {
+      const resultado = await listarFacturas(idPlanta)
+      facturas.value = [...resultado].sort((a, b) => a.periodo.localeCompare(b.periodo))
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Error al cargar el histórico de facturas'
+      logError('facturas:error_cargar_historico', { error: error.value, plantaId: idPlanta })
+    } finally {
+      cargando.value = false
     }
-
-    facturas.value.push(nuevaFactura)
   }
 
   return {
+    plantaId,
     facturas,
     cargando,
-    registrarFactura,
+    error,
+    facturasOrdenadas,
+    tieneFacturas,
+    cargarHistorico,
   }
 })
