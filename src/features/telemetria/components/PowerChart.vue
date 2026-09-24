@@ -190,7 +190,6 @@ const lecturasVisibles = computed(() => {
   return lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
 })
 
-
 const tieneFaseR = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'R'))
 const tieneFaseS = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'S'))
 const tieneFaseT = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'T'))

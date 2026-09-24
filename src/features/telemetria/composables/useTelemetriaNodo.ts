@@ -5,7 +5,7 @@ import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaConOrigen } from '@/features/telemetria/dominio/ventanaTelemetria'
 import { nodoHistoricoALecturas } from '@/features/telemetria/dominio/telemetriaNodo'
 import { FALLBACK_POLL_INTERVAL_MS, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
-import { logDebug, logError, logInfo } from '@/shared/utils/logger'
+import { logError, logInfo } from '@/shared/utils/logger'
 
 export interface TelemetriaNodo {
   resumen: Ref<NodoResumen | null>
@@ -72,7 +72,8 @@ export function useTelemetriaNodo(
         }
       }
 
-      const potenciaPromedio = lecturasCargadas.length > 0 ? potenciaSum / lecturasCargadas.length : 0
+      const potenciaPromedio =
+        lecturasCargadas.length > 0 ? potenciaSum / lecturasCargadas.length : 0
 
       logInfo('telemetria_nodo:datos_cargados', {
         nodoId: nodoId.value,
@@ -84,11 +85,13 @@ export function useTelemetriaNodo(
           max: potenciaMax === -Infinity ? null : potenciaMax,
           promedio: Math.round(potenciaPromedio),
         },
-        pico92MW: puntoCon92MW ? {
-          registradoEn: puntoCon92MW.registrado_en,
-          potenciaW: puntoCon92MW.potencia_activa_total_W,
-          origen: puntoCon92MW.origen,
-        } : null,
+        pico92MW: puntoCon92MW
+          ? {
+              registradoEn: puntoCon92MW.registrado_en,
+              potenciaW: puntoCon92MW.potencia_activa_total_W,
+              origen: puntoCon92MW.origen,
+            }
+          : null,
       })
     } catch (e) {
       // Sin esto, un fetch fallido deja pegados los datos del último nodo que sí cargó bien —
