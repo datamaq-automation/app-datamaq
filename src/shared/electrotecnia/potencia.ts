@@ -76,3 +76,26 @@ export function dimensionarBancoCapacitores(
 
   return null
 }
+
+export type CaracterReactivo = 'inductivo' | 'capacitivo'
+
+/**
+ * Carácter de la carga con la convención de signos de carga del sistema (Q inductiva +,
+ * capacitiva −): corriente en atraso = inductivo, en adelanto = capacitivo. Usa el ángulo φ si
+ * existe (φ < 0 → inductivo) y si no el signo de Q. Bandas muertas (|φ| < 0,1°, |Q| < 10 var)
+ * para no clasificar ruido alrededor de FP = 1.
+ */
+export function caracterReactivo(
+  phiGrados: number | null | undefined,
+  qVar: number | null | undefined,
+): CaracterReactivo | null {
+  if (phiGrados !== null && phiGrados !== undefined && !Number.isNaN(phiGrados)) {
+    if (Math.abs(phiGrados) < 0.1) return null
+    return phiGrados < 0 ? 'inductivo' : 'capacitivo'
+  }
+  if (qVar !== null && qVar !== undefined && !Number.isNaN(qVar)) {
+    if (Math.abs(qVar) < 10) return null
+    return qVar > 0 ? 'inductivo' : 'capacitivo'
+  }
+  return null
+}

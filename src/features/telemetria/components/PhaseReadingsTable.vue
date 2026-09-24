@@ -9,6 +9,7 @@ import {
   esInstalacionMonofasica,
   tieneTiInstalado as tieneTiInstaladoEnFases,
 } from '@/features/telemetria/dominio/configuracionFases'
+import { caracterReactivo } from '@/shared/electrotecnia/potencia'
 import {
   formatearAmperaje,
   formatearFactorPotencia,
@@ -32,15 +33,9 @@ function obtenerTipoReactiva(
   phiGrados: number | null | undefined,
   qVar: number | null | undefined,
 ): 'Ind.' | 'Cap.' | null {
-  if (phiGrados !== null && phiGrados !== undefined && !Number.isNaN(phiGrados)) {
-    if (Math.abs(phiGrados) < 0.1) return null
-    return phiGrados < 0 ? 'Ind.' : 'Cap.'
-  }
-  if (qVar !== null && qVar !== undefined && !Number.isNaN(qVar)) {
-    if (Math.abs(qVar) < 10) return null
-    return qVar > 0 ? 'Ind.' : 'Cap.'
-  }
-  return null
+  const caracter = caracterReactivo(phiGrados, qVar)
+  if (caracter === null) return null
+  return caracter === 'inductivo' ? 'Ind.' : 'Cap.'
 }
 
 // Medidor monofásico (domiciliario): un único conductor con TI instalado (p.ej. fasesConTi='R').

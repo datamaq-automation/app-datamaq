@@ -13,6 +13,43 @@ import {
 } from '../fixtures'
 
 describe('features/telemetria/components/LatestReadingCard', () => {
+  describe('carácter del factor de potencia', () => {
+    it('indica inductivo con Q positiva (T3)', () => {
+      const wrapper = mount(LatestReadingCard, {
+        props: { instantanea: { ...lecturaInstantanea, potencia_reactiva_total_VAR: 90 } },
+      })
+      expect(wrapper.get('[data-test="kpi-fp-caracter"]').text()).toBe('Inductivo')
+    })
+
+    it('indica capacitivo con Q negativa (T4)', () => {
+      const wrapper = mount(LatestReadingCard, {
+        props: { instantanea: { ...lecturaInstantanea, potencia_reactiva_total_VAR: -800 } },
+      })
+      expect(wrapper.get('[data-test="kpi-fp-caracter"]').text()).toBe('Capacitivo')
+    })
+
+    it('no lo indica con FP estimado ni sin lectura (T5)', () => {
+      const lecturaDegradada: LecturaInstantanea = {
+        ...lecturaInstantanea,
+        diagnostico_instalacion: {
+          estado_metrologico: 'DEGRADADO',
+          fases_validas: ['S'],
+          fases_comprometidas: ['R', 'T'],
+          anomalias_detectadas: ['TI_CANAL_R_EN_FASE_S'],
+          potencia_estimada_simetrica_w: 177000,
+          factor_potencia_estimado_simetrico: 0.99,
+          accion_correctiva_sugerida: 'Reubicar TI canal R',
+        },
+      }
+      const estimada = mount(LatestReadingCard, {
+        props: { instantanea: lecturaDegradada, fasesConTi: 'R,S,T' },
+      })
+      expect(estimada.find('[data-test="kpi-fp-caracter"]').exists()).toBe(false)
+      const vacia = mount(LatestReadingCard, { props: { instantanea: null, energia: null } })
+      expect(vacia.find('[data-test="kpi-fp-caracter"]').exists()).toBe(false)
+    })
+  })
+
   it('muestra placeholders con datos nulos y guiones en KPIs de potencia trifásica y tabla', () => {
     const wrapper = mount(LatestReadingCard, {
       props: { instantanea: null, energia: null },

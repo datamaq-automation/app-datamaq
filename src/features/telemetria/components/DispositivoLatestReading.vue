@@ -6,6 +6,7 @@ import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
+import { caracterReactivo } from '@/shared/electrotecnia/potencia'
 import {
   esObsoleto,
   formatearEdadRelativa,
@@ -80,6 +81,19 @@ const factorPotencia = computed(() => {
     return formatearFactorPotencia(diagnostico.value.factor_potencia_estimado_simetrico)
   }
   return formatearFactorPotencia(props.instantanea?.factor_potencia_total ?? null)
+})
+
+// Carácter de la carga (convención de carga: Q + inductiva, − capacitiva). Con estimación
+// simétrica no se muestra: el signo de Q de la medición bruta no es confiable y la estimación no
+// lo trae.
+const caracterFp = computed(() => {
+  if (esEstimacionSimetricaFp.value || !props.instantanea) return null
+  const caracter = caracterReactivo(
+    props.instantanea.phi_total_grados,
+    props.instantanea.potencia_reactiva_total_VAR,
+  )
+  if (caracter === null) return null
+  return caracter === 'inductivo' ? 'Inductivo' : 'Capacitivo'
 })
 
 const factorPotenciaBruto = computed(() =>
@@ -222,6 +236,17 @@ const etiquetaEstadoFp = computed(() => {
             ⚡ Estimado
           </span>
         </div>
+        <span
+          v-if="caracterFp"
+          data-test="kpi-fp-caracter"
+          class="mt-0.5 text-[11px] font-semibold text-dm-text-muted"
+          :title="
+            caracterFp === 'Inductivo'
+              ? 'Corriente en atraso respecto de la tensión (Q > 0): cargas con motores o transformadores'
+              : 'Corriente en adelanto respecto de la tensión (Q < 0): típico de capacitores sobrecompensando'
+          "
+          >{{ caracterFp }}</span
+        >
         <div
           v-if="esEstimacionSimetricaFp"
           data-test="kpi-fp-bruto-subtitulo"
