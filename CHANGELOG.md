@@ -5,6 +5,43 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [Sin publicar]
+
+Cambios en `main` posteriores a 1.10.3 (varios ya desplegados en producción). Reconstruido desde
+el historial de git el 2026-09-24.
+
+### Agregado
+
+- **Navegación temporal del gráfico de potencia** (◀ ▶ "Ahora"): desplaza la ventana un ancho
+  completo, indicador "● En vivo" / "⏸ Histórico" y pausa del polling y del WebSocket en modo
+  histórico. Usa `hasta` y el corte de retención `X-Datos-Desde` del backend.
+- **Ventana del gráfico en la URL** (`?periodo=`, `?conta=`): los enlaces abren exactamente ese
+  período y recargar la página no lo pierde. Ver `docs/parametros-url.md`.
+- **Escala vertical fija** en el gráfico de potencia: el techo del eje Y toma la potencia de
+  referencia (P99 de 30 días, header `X-Potencia-Referencia-W`), así dos ventanas se comparan a
+  simple vista. Sin el header, el eje escala a la ventana como antes.
+- **Día de la semana** en los tooltips de potencia y de energía diaria.
+- **FP inductivo o capacitivo** en la tarjeta "Última lectura" (convención de carga: Q > 0
+  inductivo). No se muestra con FP estimado por anomalía de TI.
+- **Tensiones compuestas en MT** (R-S, S-T, T-R) y escalado dinámico de los relojes de tensión
+  según nivel (V_L en MT, V_LN en BT).
+- **Nodo agregado:** tabla de fases (R, S, T), edad de la lectura y compensación histórica.
+- **Unifilar** 100 % con la topología real (se eliminó el fixture de Garín).
+
+### Corregido
+
+- **Título de energía:** si el backend devuelve menos días que los pedidos (retención), dice
+  "N de 30 días disponibles" en lugar de "últimos 30 días".
+- **Gráficos de energía e histograma estirados en desktop:** alto responsivo y ancho máximo
+  centrado, igual que el gráfico de potencia.
+- Potencia aparente en kVA (no kW) en la telemetría agregada.
+- Desbordamiento horizontal del grafo de topología.
+
+### Cambiado
+
+- Logs de consola: se quitaron los ruidosos y los diagnósticos temporales (pico de 92 MW en nodo
+  MT) y quedaron logs estratégicos con archivo:línea de origen.
+
 ## [1.10.3] - 2026-09-16
 
 ### Corregido

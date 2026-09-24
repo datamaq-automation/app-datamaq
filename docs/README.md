@@ -14,6 +14,8 @@ graph TD
     A --> E[4. Checklist de Sincronización — ARCHIVADO]
     A --> F[5. Contrato Saliente]
     A --> G[6. Diagnóstico WebSocket]
+    A --> P[11. Parámetros de URL]
+    P --> P1[parametros-url.md]
     A --> H[7. Backlog de Backend 2026-09-07]
     A --> I[8. Máquinas / OEE]
 
@@ -43,6 +45,7 @@ graph TD
 8. [**`informe-frontend-backend-maquinas-oee.md`**](./informe-frontend-backend-maquinas-oee.md): Aviso de integración del CRUD de Máquinas (Calidad/OEE), hallazgo de aislamiento multi-tenant (✅ resuelto) y pedido de contrato futuro para Automate.
 9. [**`informe-frontend-respuesta-fix-aislamiento-maquinas.md`**](./informe-frontend-respuesta-fix-aislamiento-maquinas.md): Confirmación de frontend sobre el fix de aislamiento — sin acción pendiente.
 10. [**`informe-frontend-cierre-2026-09-10.md`**](./informe-frontend-cierre-2026-09-10.md) — **⚠️ hallazgo abierto:** el fix de aislamiento vació la demo pública de "Acceso invitado"; requiere decisión de producto/backend (asignar `invitado_global`, org demo fija, o ajustar la UI).
+11. [**`parametros-url.md`**](./parametros-url.md): Estado de la vista en la URL de la SPA (`?dispositivo=`, `?nodo=`, `?periodo=`, `?conta=`, `?visualizacion=`, modo invitado). Contrato con quien recibe un enlace: no renombrar sin alias.
 
 ---
 

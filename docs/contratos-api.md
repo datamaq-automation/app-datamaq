@@ -174,9 +174,24 @@ horaria propia; `new Date(iso)` más `toLocaleString('es-AR')` ya rinde el insta
 
 ### 3.2 `GET /api/v1/telemetria/instantaneous/{device_id}`
 
-Series temporales para el gráfico de potencias (`PowerChart.vue`).
+Series temporales para el gráfico de potencias (`PowerChart.vue`) y el histograma de consumo.
 
-- **Query Params:** `hours=2|24|168`, `limit=500`.
+- **Query Params:**
+  - `hours`: ancho de la ventana, `int` 1–720. La SPA usa 1, 8, 24 y 168 (7 días); una ventana
+    menor a 1 h se pide como 1 y se poda en el cliente.
+  - `limit`: `int` ≤ 5000 en el backend; la SPA pide como máximo 1000 (`LIMIT_TELEMETRIA_MAX`).
+  - `hasta` (opcional, desde 2026-09-24): fin de la ventana en ISO 8601 UTC **sin milisegundos**
+    (`2026-09-10T08:00:00Z`); la ventana es `[hasta - hours, hasta]`. Sin `hasta`, termina ahora
+    (modo en vivo). Ventana entera anterior al corte de retención → lista vacía con `200`.
+  - `granularity`: la SPA no lo envía; el backend usa `auto` (60 s hasta 2 h, 300 s hasta 24 h,
+    900 s por encima).
+- **Headers de respuesta** (expuestos por CORS; axios los entrega en minúsculas):
+  - `X-Datos-Desde`: fecha más antigua consultable (corte de retención), ISO 8601 UTC con `Z`.
+    Ausente o inválido → la SPA lo trata como "sin corte" y no deshabilita ◀.
+  - `X-Potencia-Referencia-W` (desde 2026-09-24): P99 de la potencia activa total de los últimos
+    30 días, en W con un decimal (`"8123.5"`). No depende de `hours` ni de `hasta`: fija el techo
+    del eje Y para que dos ventanas se puedan comparar. Se omite con menos de 24 horas con datos;
+    ausente, no numérico o ≤ 0 → la SPA escala el eje a la ventana como antes.
 
 > [!NOTE]
 > El backend responde en orden **descendente** por `registrado_en` (más reciente primero). La SPA
@@ -192,6 +207,11 @@ Series temporales para el gráfico de energía acumulada y consumo por periodo (
   - `days`: `int | null` (aplica a `raw` y `day|month`).
   - `granularity`: `raw | day | month` (default `raw`).
   - `timezone`: `str` (IANA, default `America/Argentina/Buenos_Aires`, aplica a `day|month`).
+
+> [!WARNING]
+> El backend acota `days` por el corte de retención **sin avisar** y este endpoint no envía
+> `X-Datos-Desde`. La SPA deriva el período real contando los períodos con energía
+> (`dominio/tituloEnergia.ts`: "7 de 30 días disponibles").
 
 #### Modo crudo (`granularity=raw`)
 
@@ -419,7 +439,13 @@ GET /api/v1/plantas/{planta_id}/unifilar/nodos/{nodo_id}/resumen/historico
 ```
 
 Suma la telemetría de los dispositivos aguas abajo de un nodo (real o virtual) sin duplicar
-submedición. **`factor_desplazamiento_total` no es `factor_potencia_total`** — es cos φ
+submedición.
+
+`/resumen/historico` recibe `hours` (1–720, default 24), `granularity` (default `5m`; la SPA no lo
+envía) y, desde 2026-09-24, `hasta` con la misma semántica que §3.2. Devuelve los mismos headers
+que §3.2: `X-Datos-Desde` es el corte **más reciente** entre los medidores frontera (se omite si el
+nodo no tiene medidores) y `X-Potencia-Referencia-W` es el P99 de la **serie sumada**, no la suma
+de los P99 de cada medidor. **`factor_desplazamiento_total` no es `factor_potencia_total`** — es cos φ
 recompuesto de P/Q sumados, sin THD; no usar para "el FP de la planta" ni para penalización
 tarifaria (esa sigue siendo por equipo).
 
