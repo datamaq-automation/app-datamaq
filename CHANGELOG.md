@@ -39,6 +39,14 @@ el historial de git el 2026-09-24.
 
 ### Cambiado
 
+- **Planta y selección en la ruta:** el Dashboard vive en `/plantas/:plantaId/dispositivos/:id`
+  o `/plantas/:plantaId/nodos/:id`, Cargas en `/plantas/:plantaId/dispositivos/:id/cargas` y el
+  Unifilar en `/plantas/:plantaId/unifilar`. Un enlace identifica la planta sin depender de la
+  planta activa de quien lo abre. Cambiar de medidor o de nodo agrega una entrada al historial
+  (◀ del navegador vuelve al anterior). Los enlaces viejos (`/?dispositivo=`, `/?nodo=`,
+  `/cargas?dispositivo=`, `/unifilar?nodo=`) siguen funcionando: redirigen a la ruta nueva. El
+  menú mantiene la planta actual. Ver `docs/parametros-url.md`.
+
 - Logs de consola: se quitaron los ruidosos y los diagnósticos temporales (pico de 92 MW en nodo
   MT) y quedaron logs estratégicos con archivo:línea de origen.
 

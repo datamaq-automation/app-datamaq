@@ -13,7 +13,9 @@
 > - `src/App.vue` (enlaces del menú)
 > - `src/app/views/CargasPage.vue`
 > - `src/features/telemetria/composables/useSeleccionTelemetria.ts`
-> - `src/features/telemetria/composables/usePlantaRuta.ts` (nuevo)
+> - `src/app/views/ResolverRutaLegadaPage.vue` (nuevo)
+> - `src/features/telemetria/composables/useTelemetryDashboard.ts`,
+>   `useDeviceDataLoader.ts`, `stores/dispositivos.ts`
 > - `src/features/telemetria/views/DashboardView.vue`
 > - `src/features/telemetria/views/DispositivosView.vue`
 > - `src/features/unifilar/views/UnifilarView.vue`
@@ -167,7 +169,8 @@ El orden respecto de la guarda actual es: invitado → autenticación → rol �
 - **CU-3 Enlace viejo con nodo y dispositivo:** `/?nodo=n1&dispositivo=d1` → `/plantas/<activa>/nodos/n1`.
 - **CU-4 Elegir en el selector:** de dispositivo a nodo o al revés cambia la ruta (D1), conserva
   `periodo`/`conta` y ◀ vuelve a la selección anterior.
-- **CU-5 Cambiar de planta** desde `DispositivosView`: navega a `/plantas/<nueva>` → default de esa planta.
+- **CU-5 Abrir un medidor desde `/dispositivos`:** navega a la ruta de ese medidor en su propia
+  planta (`planta_id` del catálogo). El selector de planta de esa vista solo filtra la tabla (ver §6).
 - **CU-6 Planta ajena o inexistente:** si el backend responde 404/403 → `/plantas/<activa>`, sin
   mostrar datos. Depende de la delegación de seguridad.
 - **CU-7 Invitado:** `/?guest=true` sigue entrando como invitado y termina en `/plantas/<activa>/…`.
@@ -207,3 +210,35 @@ convierten en casos de alias si prueban un enlace viejo. No se borran para ocult
 - **Gate de despliegue:** no se hace push a `main` (que despliega) hasta que el backend confirme la
   delegación de aislamiento por planta (CU-6 verificado contra el backend real con una planta de
   otra organización → 404/403).
+
+---
+
+## 6. Ajustes durante la implementación (2026-09-24)
+
+Cambios respecto de §2–§3, decididos al leer el código. Ninguno cambia D1–D3 ni el contrato de URL
+de §2.1–§2.2.
+
+- **Sin `usePlantaRuta`:** `features/unifilar` no puede importar un composable de
+  `features/telemetria` (regla FSD). `useSeleccionTelemetria` expone `plantaId` para Dashboard y
+  Cargas, y `UnifilarView` lee `route.params.plantaId` directamente.
+- **Página de entrada en vez de guarda (§2.6):** las rutas `/`, `/cargas` y `/unifilar` montan
+  `ResolverRutaLegadaPage`, que carga la planta activa (y el catálogo de la organización solo si hay
+  `?dispositivo=`) y redirige con `replace`. No bloquea la navegación con llamadas de red en
+  `beforeEach`, se puede probar como componente y muestra estados de error (con reintento) y de
+  "sin plantas". `/` conserva el nombre `dashboard`: las redirecciones de la guarda (invitado, login,
+  rol) siguen funcionando sin cambios.
+- **`/plantas/:plantaId` y `/plantas/:plantaId/cargas`** montan la vista real, que completa el
+  default con `replace`. La página de entrada no necesita calcular el primer medidor.
+- **Dispositivo de otra planta (§2.3):** dentro de las rutas nuevas, un medidor que no está en el
+  catálogo de la planta cae al default de esa planta. La corrección hacia la planta real del medidor
+  se hace solo para los enlaces viejos, que se resuelven contra el catálogo de toda la organización.
+  Hacerlo también dentro de las rutas nuevas requería un `GET /dispositivos/{id}` asíncrono en la
+  reconciliación, con más superficie de carreras que beneficio.
+- **`dispositivos.plantaCatalogo`:** el store registra con qué planta se pidió el catálogo. Dashboard
+  y Cargas no reconcilian la selección contra el catálogo de otra planta mientras se carga el nuevo;
+  sin esto, un catálogo viejo haría "corregir" la URL al medidor de la planta anterior.
+- **Menú (D3):** como las rutas con planta no se anidan, el enlace activo se calcula por nombre de
+  ruta (con `aria-current="page"`) en vez de `active-class`. El badge de planta del encabezado
+  muestra la planta de la ruta.
+- **E2E:** `tests/e2e/responsive.spec.ts` prueba el Dashboard en su ruta canónica
+  (`/plantas/planta-1/dispositivos/dev-1`), porque `/` ahora es la página de entrada.
