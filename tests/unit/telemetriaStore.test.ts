@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import {
   listarEnergiasAgregadas,
   listarInstantaneas,
+  listarVentanaInstantaneas,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
 import {
@@ -21,11 +22,18 @@ import {
 vi.mock('@/core/services/telemetry', () => ({
   listarEnergiasAgregadas: vi.fn(),
   listarInstantaneas: vi.fn(),
+  listarVentanaInstantaneas: vi.fn(),
   obtenerUltimaTelemetria: vi.fn(),
 }))
 
 const ultimaMock = vi.mocked(obtenerUltimaTelemetria)
 const instantaneasMock = vi.mocked(listarInstantaneas)
+const ventanaMock = vi.mocked(listarVentanaInstantaneas)
+
+/** Respuesta del servicio de ventana (body + corte `X-Datos-Desde`). */
+function ventana(items: (typeof lecturaInstantanea)[], datosDesde: Date | null = null) {
+  return { items, datosDesde }
+}
 const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 
 describe('features/telemetria/stores/telemetria', () => {
@@ -34,6 +42,7 @@ describe('features/telemetria/stores/telemetria', () => {
     limpiarCacheInstantaneas()
     ultimaMock.mockReset()
     instantaneasMock.mockReset()
+    ventanaMock.mockReset()
     energiasAgregadasMock.mockReset()
   })
 
@@ -46,15 +55,15 @@ describe('features/telemetria/stores/telemetria', () => {
   })
 
   it('carga instantáneas con hours por defecto', async () => {
-    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    ventanaMock.mockResolvedValue(ventana([lecturaInstantanea]))
     const store = useTelemetriaStore()
     await store.cargarInstantaneas('dev-1')
     expect(store.instantaneas).toEqual([{ ...lecturaInstantanea, origen: 'historico' }])
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 500, 24)
+    expect(ventanaMock).toHaveBeenCalledWith('dev-1', 500, 24, null)
   })
 
   it('cargarInstantaneas fija la ventana horaria activa usada luego para podar mensajes en vivo', async () => {
-    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    ventanaMock.mockResolvedValue(ventana([lecturaInstantanea]))
     const store = useTelemetriaStore()
     await store.cargarInstantaneas('dev-1', 168)
     expect(store.ventanaHorasActiva).toBe(168)
@@ -70,12 +79,12 @@ describe('features/telemetria/stores/telemetria', () => {
       ...lecturaInstantanea,
       registrado_en: '2026-08-17T11:50:00Z', // 10 min atrás respecto a 12:00
     }
-    instantaneasMock.mockResolvedValue([lVieja, lReciente])
+    ventanaMock.mockResolvedValue(ventana([lVieja, lReciente]))
     const store = useTelemetriaStore()
     await store.cargarInstantaneas('dev-1', 0.25)
 
     expect(store.ventanaHorasActiva).toBe(0.25)
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 500, 0.25)
+    expect(ventanaMock).toHaveBeenCalledWith('dev-1', 500, 0.25, null)
     expect(store.instantaneas).toHaveLength(1)
     expect(store.instantaneas[0]?.registrado_en).toBe('2026-08-17T11:50:00Z')
   })
@@ -93,7 +102,7 @@ describe('features/telemetria/stores/telemetria', () => {
       ...lecturaInstantanea,
       registrado_en: '2026-08-17T12:00:00Z',
     }
-    instantaneasMock.mockResolvedValue([l1h50m, l30m, lReciente])
+    ventanaMock.mockResolvedValue(ventana([l1h50m, l30m, lReciente]))
     const store = useTelemetriaStore()
     await store.cargarInstantaneas('dev-1', 1)
 
@@ -106,27 +115,28 @@ describe('features/telemetria/stores/telemetria', () => {
   })
 
   it('cargarInstantaneas aprovecha la caché en memoria para llamadas sucesivas al mismo rango dentro de 30s', async () => {
-    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    ventanaMock.mockResolvedValue(ventana([lecturaInstantanea]))
     const store = useTelemetriaStore()
     await store.cargarInstantaneas('dev-1', 24)
-    expect(instantaneasMock).toHaveBeenCalledTimes(1)
+    expect(ventanaMock).toHaveBeenCalledTimes(1)
 
     // Segunda llamada inmediata al mismo rango: no debe ir a red
     await store.cargarInstantaneas('dev-1', 24)
-    expect(instantaneasMock).toHaveBeenCalledTimes(1)
+    expect(ventanaMock).toHaveBeenCalledTimes(1)
     expect(store.instantaneas).toHaveLength(1)
   })
 
   it('una solicitud vieja que resuelve tarde no pisa el resultado de una solicitud más nueva', async () => {
-    let resolverVieja!: (v: (typeof lecturaInstantanea)[]) => void
-    let resolverNueva!: (v: (typeof lecturaInstantanea)[]) => void
-    const promesaVieja = new Promise<(typeof lecturaInstantanea)[]>((r) => {
+    type Ventana = ReturnType<typeof ventana>
+    let resolverVieja!: (v: Ventana) => void
+    let resolverNueva!: (v: Ventana) => void
+    const promesaVieja = new Promise<Ventana>((r) => {
       resolverVieja = r
     })
-    const promesaNueva = new Promise<(typeof lecturaInstantanea)[]>((r) => {
+    const promesaNueva = new Promise<Ventana>((r) => {
       resolverNueva = r
     })
-    instantaneasMock.mockReturnValueOnce(promesaVieja).mockReturnValueOnce(promesaNueva)
+    ventanaMock.mockReturnValueOnce(promesaVieja).mockReturnValueOnce(promesaNueva)
 
     const store = useTelemetriaStore()
     const lecturaNueva = { ...lecturaInstantanea, potencia_activa_total_W: 999 }
@@ -136,14 +146,46 @@ describe('features/telemetria/stores/telemetria', () => {
     const cargaNueva = store.cargarInstantaneas('dev-1', 168)
 
     // La solicitud más nueva (168h) resuelve primero...
-    resolverNueva([lecturaNueva])
+    resolverNueva(ventana([lecturaNueva]))
     await cargaNueva
     // ...pero la vieja (2h) resuelve después: no debe pisar el resultado ya asentado.
-    resolverVieja([lecturaInstantanea])
+    resolverVieja(ventana([lecturaInstantanea]))
     await cargaVieja
 
     expect(store.ventanaHorasActiva).toBe(168)
     expect(store.instantaneas).toEqual([{ ...lecturaNueva, origen: 'historico' }])
+  })
+
+  it('cargarInstantaneas con hasta pide esa ventana, fija el modo histórico y guarda datosDesde', async () => {
+    const hasta = new Date('2026-08-17T08:00:00Z')
+    const datosDesde = new Date('2026-08-01T00:00:00Z')
+    const dentro = { ...lecturaInstantanea, registrado_en: '2026-08-17T07:00:00Z' }
+    const fuera = { ...lecturaInstantanea, registrado_en: '2026-08-16T20:00:00Z' }
+    ventanaMock.mockResolvedValue(ventana([fuera, dentro], datosDesde))
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneas('dev-1', 8, false, hasta)
+
+    expect(ventanaMock).toHaveBeenCalledWith('dev-1', 500, 8, hasta)
+    expect(store.hastaActiva).toEqual(hasta)
+    expect(store.modoHistorico).toBe(true)
+    expect(store.datosDesdeInstantaneas).toEqual(datosDesde)
+    // La poda se ancla en `hasta`, no en la lectura más reciente.
+    expect(store.instantaneas.map((l) => l.registrado_en)).toEqual(['2026-08-17T07:00:00Z'])
+  })
+
+  it('la caché distingue la ventana en vivo de una histórica del mismo ancho', async () => {
+    ventanaMock.mockResolvedValue(ventana([lecturaInstantanea], new Date('2026-08-01T00:00:00Z')))
+    const store = useTelemetriaStore()
+    await store.cargarInstantaneas('dev-1', 24)
+    await store.cargarInstantaneas('dev-1', 24, false, new Date('2026-08-16T12:00:00Z'))
+    expect(ventanaMock).toHaveBeenCalledTimes(2)
+
+    // Volver a vivo desde la caché restaura también su datosDesde y sale del modo histórico.
+    await store.cargarInstantaneas('dev-1', 24)
+    expect(ventanaMock).toHaveBeenCalledTimes(2)
+    expect(store.hastaActiva).toBeNull()
+    expect(store.modoHistorico).toBe(false)
+    expect(store.datosDesdeInstantaneas).toEqual(new Date('2026-08-01T00:00:00Z'))
   })
 
   it('carga instantáneas del histograma con hours por defecto (168h) y limit máximo, sin etiquetar origen', async () => {
@@ -303,6 +345,19 @@ describe('features/telemetria/stores/telemetria', () => {
     }
   })
 
+  it('en modo histórico, un mensaje en vivo actualiza la última lectura pero no entra al gráfico (D5)', () => {
+    const store = useTelemetriaStore()
+    const lecturaHistorica = { ...lecturaInstantanea, registrado_en: '2026-08-10T07:00:00Z' }
+    store.instantaneas = [lecturaHistorica]
+    store.hastaActiva = new Date('2026-08-10T08:00:00Z')
+
+    const lecturaNueva = { ...lecturaInstantanea, registrado_en: '2026-08-17T12:00:00Z' }
+    store.aplicarMensajeEnVivo(lecturaNueva)
+
+    expect(store.ultima?.instantanea?.registrado_en).toBe('2026-08-17T12:00:00Z')
+    expect(store.instantaneas).toEqual([lecturaHistorica])
+  })
+
   it('no poda agresivamente con ventana de Semana (168h)', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-08-17T12:00:00Z'))
@@ -346,6 +401,7 @@ describe('features/telemetria/stores/telemetria', () => {
   it('captura rechazos no-Error en las cuatro cargas', async () => {
     ultimaMock.mockRejectedValue('plano')
     instantaneasMock.mockRejectedValue('plano')
+    ventanaMock.mockRejectedValue('plano')
     energiasAgregadasMock.mockRejectedValue('plano')
     const store = useTelemetriaStore()
     await store.cargarUltima('dev-1')
@@ -378,7 +434,7 @@ describe('features/telemetria/stores/telemetria', () => {
 
   it('mantiene flags granulares de carga y error por recurso', async () => {
     ultimaMock.mockRejectedValue(new Error('Fallo última'))
-    instantaneasMock.mockResolvedValue([lecturaInstantanea])
+    ventanaMock.mockResolvedValue(ventana([lecturaInstantanea]))
     const store = useTelemetriaStore()
 
     expect(store.cargandoUltima).toBe(false)

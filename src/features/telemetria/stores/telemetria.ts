@@ -4,6 +4,7 @@ import type { DiagnosticoFasorial } from '@/core/schemas/diagnosticoFasorial'
 import {
   listarEnergiasAgregadas,
   listarInstantaneas,
+  listarVentanaInstantaneas,
   obtenerDiagnosticoFasorial,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
@@ -33,6 +34,7 @@ const TTL_CACHE_INSTANTANEAS_MS = 30_000
 interface CacheInstantaneasEntrada {
   timestamp: number
   lecturas: LecturaConOrigen[]
+  datosDesde: Date | null
   spanMinutos: number
 }
 
@@ -67,6 +69,10 @@ export const useTelemetriaStore = defineStore('telemetria', {
     cargandoDiagnosticoFasorial: false,
     errorDiagnosticoFasorial: null as string | null,
     ventanaHorasActiva: HORAS_HISTORICO_DEFAULT as number,
+    /** Extremo derecho de la ventana del gráfico: `null` = en vivo; un `Date` = modo histórico. */
+    hastaActiva: null as Date | null,
+    /** Corte de retención del dispositivo (`X-Datos-Desde`); `null` = sin corte conocido. */
+    datosDesdeInstantaneas: null as Date | null,
   }),
   getters: {
     cargando: (state) =>
@@ -89,6 +95,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
     desconectado(): boolean {
       return useConexionStore().desconectado
     },
+    modoHistorico: (state): boolean => state.hastaActiva !== null,
     /**
      * Retorna las instantáneas agrupadas por buckets de tiempo según la granularidad
      * óptima de la ventana horaria activa (~15 a 48 puntos de densidad constante).
@@ -114,37 +121,47 @@ export const useTelemetriaStore = defineStore('telemetria', {
       deviceId: string,
       hours: number = HORAS_HISTORICO_DEFAULT,
       forzar: boolean = false,
+      hasta: Date | null = null,
     ): Promise<void> {
       const solicitudId = ++secuenciaInstantaneas
       this.ventanaHorasActiva = hours
+      this.hastaActiva = hasta
       this.errorInstantaneas = null
 
-      const cacheKey = `${deviceId}:${hours}`
+      const cacheKey = `${deviceId}:${hours}:${hasta?.toISOString() ?? 'vivo'}`
       const ahora = Date.now()
       const enCache = cacheInstantaneas.get(cacheKey)
 
       if (!forzar && enCache && ahora - enCache.timestamp < TTL_CACHE_INSTANTANEAS_MS) {
         this.instantaneas = enCache.lecturas
+        this.datosDesdeInstantaneas = enCache.datosDesde
         this.cargandoInstantaneas = false
         return
       }
 
       this.cargandoInstantaneas = true
-      logDebug('telemetria:peticion_instantaneas', { deviceId, hours })
+      logDebug('telemetria:peticion_instantaneas', { deviceId, hours, hasta })
       try {
-        const resultado = await listarInstantaneas(
+        const { items: resultado, datosDesde } = await listarVentanaInstantaneas(
           deviceId,
           limiteInstantaneasParaVentana(hours),
           hours,
+          hasta,
         )
         // Ya hay una solicitud más nueva en curso o resuelta: descartar esta respuesta tardía.
         if (solicitudId !== secuenciaInstantaneas) return
-        const lecturasVentana = podarPorVentana(resultado as LecturaConOrigen[], hours)
+        // En modo histórico la poda se ancla en `hasta`, no en la lectura más reciente.
+        const lecturasVentana = podarPorVentana(
+          resultado as LecturaConOrigen[],
+          hours,
+          hasta?.getTime(),
+        )
         const lecturasConOrigen = lecturasVentana.map((l) => ({
           ...l,
           origen: 'historico' as const,
         }))
         this.instantaneas = lecturasConOrigen
+        this.datosDesdeInstantaneas = datosDesde
 
         const primera = lecturasConOrigen[0]?.registrado_en
         const ultima = lecturasConOrigen[lecturasConOrigen.length - 1]?.registrado_en
@@ -156,6 +173,7 @@ export const useTelemetriaStore = defineStore('telemetria', {
         cacheInstantaneas.set(cacheKey, {
           timestamp: ahora,
           lecturas: lecturasConOrigen,
+          datosDesde,
           spanMinutos,
         })
 
@@ -227,6 +245,9 @@ export const useTelemetriaStore = defineStore('telemetria', {
           energia: this.ultima?.energia ?? null,
           analitica,
         }
+        // Modo histórico (D5): la última lectura sigue en vivo, pero la ventana del gráfico es un
+        // período del pasado y no recibe lecturas de "ahora".
+        if (this.hastaActiva !== null) return
         this.instantaneas = fusionarLecturaEnVivo(
           this.instantaneas,
           lectura,

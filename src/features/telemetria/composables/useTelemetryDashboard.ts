@@ -31,7 +31,8 @@ export function useTelemetryDashboard() {
 
   const { iniciarFallbackPolling, detenerFallbackPolling } = useFallbackPolling(
     () => telemetria.estadoConexion === 'conectado',
-    () => !!dispositivos.seleccionadoId,
+    // En modo histórico (D5) la ventana es un período del pasado: el fallback no la refresca.
+    () => !!dispositivos.seleccionadoId && !telemetria.modoHistorico,
     () => recargarTelemetria(),
   )
 

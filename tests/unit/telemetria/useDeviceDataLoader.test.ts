@@ -42,6 +42,9 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
     const spyAlertas = vi.spyOn(alertasStore, 'cargar').mockResolvedValue(undefined)
 
     telemetriaStore.ventanaHorasActiva = 48
+    // Cambiar de equipo en modo histórico conserva el período (comparar el mismo turno).
+    const hasta = new Date('2026-08-10T08:00:00Z')
+    telemetriaStore.hastaActiva = hasta
 
     const { cargarHistorico, idCargadoActualmente } = useDeviceDataLoader()
     expect(idCargadoActualmente.value).toBeNull()
@@ -50,7 +53,7 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
 
     expect(idCargadoActualmente.value).toBe('dev-42')
     expect(spyUltima).toHaveBeenCalledWith('dev-42')
-    expect(spyInst).toHaveBeenCalledWith('dev-42', 48, false)
+    expect(spyInst).toHaveBeenCalledWith('dev-42', 48, false, hasta)
     expect(spyHisto).toHaveBeenCalledWith('dev-42')
     expect(spyEnergias).toHaveBeenCalledWith('dev-42', 'day', 30)
     expect(spyFasorial).toHaveBeenCalledWith('dev-42')
@@ -69,7 +72,7 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
 
     await expect(cargarHistorico('dev-error', true)).resolves.not.toThrow()
     expect(idCargadoActualmente.value).toBe('dev-error')
-    expect(spyInst).toHaveBeenCalledWith('dev-error', expect.any(Number), true)
+    expect(spyInst).toHaveBeenCalledWith('dev-error', expect.any(Number), true, null)
   })
 
   it('recargarTelemetria usa el deviceId explicito cuando se le proporciona', async () => {
@@ -84,7 +87,7 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
     await recargarTelemetria('dev-explicito')
 
     expect(idCargadoActualmente.value).toBe('dev-explicito')
-    expect(spyInst).toHaveBeenCalledWith('dev-explicito', expect.any(Number), true)
+    expect(spyInst).toHaveBeenCalledWith('dev-explicito', expect.any(Number), true, null)
   })
 
   it('recargarTelemetria usa el dispositivo seleccionado en store cuando no se le pasa deviceId', async () => {
@@ -102,7 +105,7 @@ describe('features/telemetria/composables/useDeviceDataLoader', () => {
     await recargarTelemetria()
 
     expect(idCargadoActualmente.value).toBe(dispositivoValido.id)
-    expect(spyInst).toHaveBeenCalledWith(dispositivoValido.id, expect.any(Number), true)
+    expect(spyInst).toHaveBeenCalledWith(dispositivoValido.id, expect.any(Number), true, null)
   })
 
   it('recargarTelemetria no hace nada si no hay deviceId explicito ni dispositivo seleccionado (rama if targetId false)', async () => {

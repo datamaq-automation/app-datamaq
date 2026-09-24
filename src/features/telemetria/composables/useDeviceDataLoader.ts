@@ -29,7 +29,14 @@ export function useDeviceDataLoader() {
     try {
       await Promise.allSettled([
         telemetria.cargarUltima(deviceId),
-        telemetria.cargarInstantaneas(deviceId, telemetria.ventanaHorasActiva, forzar),
+        // Conserva la posición de la ventana: cambiar de equipo en modo histórico mantiene el
+        // período (comparar el mismo turno entre equipos).
+        telemetria.cargarInstantaneas(
+          deviceId,
+          telemetria.ventanaHorasActiva,
+          forzar,
+          telemetria.hastaActiva,
+        ),
         telemetria.cargarInstantaneasHistograma(deviceId),
         telemetria.cargarEnergiasAgregadas(deviceId, 'day', 30),
         telemetria.cargarDiagnosticoFasorial(deviceId),

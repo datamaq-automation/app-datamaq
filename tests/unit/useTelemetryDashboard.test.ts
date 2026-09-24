@@ -8,6 +8,7 @@ import {
   listarDispositivos,
   listarEnergiasAgregadas,
   listarInstantaneas,
+  listarVentanaInstantaneas,
   obtenerUltimaTelemetria,
 } from '@/core/services/telemetry'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
@@ -26,6 +27,7 @@ vi.mock('@/core/services/telemetry', () => ({
   listarDispositivos: vi.fn(),
   obtenerUltimaTelemetria: vi.fn(),
   listarInstantaneas: vi.fn(),
+  listarVentanaInstantaneas: vi.fn(),
   listarEnergiasAgregadas: vi.fn(),
   listarAlertas: vi.fn(),
 }))
@@ -56,6 +58,7 @@ vi.mock('@/core/services/websocket', () => ({
 const listarDispositivosMock = vi.mocked(listarDispositivos)
 const ultimaMock = vi.mocked(obtenerUltimaTelemetria)
 const instantaneasMock = vi.mocked(listarInstantaneas)
+const ventanaMock = vi.mocked(listarVentanaInstantaneas)
 const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
 const alertasMock = vi.mocked(listarAlertas)
 const extraerSubtopicoMock = vi.mocked(extraerSubtopico)
@@ -69,6 +72,10 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     listarDispositivosMock.mockReset()
     ultimaMock.mockReset()
     instantaneasMock.mockReset()
+    ventanaMock.mockReset()
+    // Ventana del gráfico de potencia (body + corte X-Datos-Desde); el histograma sigue usando
+    // `listarInstantaneas`.
+    ventanaMock.mockResolvedValue({ items: [lecturaInstantanea], datosDesde: null })
     energiasAgregadasMock.mockReset()
     alertasMock.mockReset()
     conectarMock.mockReset()
@@ -272,7 +279,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     await dashboard.recargarTelemetria()
 
     expect(ultimaMock).toHaveBeenCalledWith('dev-1')
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 500, 24)
+    expect(ventanaMock).toHaveBeenCalledWith('dev-1', 500, 24, null)
     expect(energiasAgregadasMock).toHaveBeenCalledWith('dev-1', 'day', 30, undefined)
   })
 
@@ -321,11 +328,33 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
 
     dashboard.iniciarFallbackPolling()
 
-    instantaneasMock.mockClear()
+    ventanaMock.mockClear()
     await vi.advanceTimersByTimeAsync(30_000)
 
     // El poll de respaldo no debe resetear el rango a 24h: debe repetir el rango activo.
-    expect(instantaneasMock).toHaveBeenCalledWith('dev-1', 1000, 168)
+    expect(ventanaMock).toHaveBeenCalledWith('dev-1', 1000, 168, null)
+    dashboard.detenerFallbackPolling()
+    vi.useRealTimers()
+  })
+
+  it('en modo histórico el fallback polling no recarga (D5)', async () => {
+    vi.useFakeTimers()
+    const telemetria = useTelemetriaStore()
+    telemetria.fijarEstadoConexion('desconectado')
+    telemetria.hastaActiva = new Date('2026-08-10T08:00:00Z')
+
+    const dashboard = useTelemetryDashboard()
+    dashboard.dispositivos.catalogo = [dispositivoValido]
+    dashboard.dispositivos.seleccionadoId = 'dev-1'
+    await nextTick()
+
+    dashboard.iniciarFallbackPolling()
+    ultimaMock.mockClear()
+    ventanaMock.mockClear()
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    expect(ultimaMock).not.toHaveBeenCalled()
+    expect(ventanaMock).not.toHaveBeenCalled()
     dashboard.detenerFallbackPolling()
     vi.useRealTimers()
   })
