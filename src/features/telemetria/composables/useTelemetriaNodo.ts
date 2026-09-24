@@ -5,7 +5,7 @@ import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaConOrigen } from '@/features/telemetria/dominio/ventanaTelemetria'
 import { nodoHistoricoALecturas } from '@/features/telemetria/dominio/telemetriaNodo'
 import { FALLBACK_POLL_INTERVAL_MS, HORAS_HISTORICO_DEFAULT } from '@/shared/config/constants'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 export interface TelemetriaNodo {
   resumen: Ref<NodoResumen | null>
@@ -30,21 +30,18 @@ export function useTelemetriaNodo(
   const cargando = ref(false)
   const error = ref<string | null>(null)
 
-  let cargarCount = 0
   async function recargar(): Promise<void> {
     if (!plantaId.value || !nodoId.value) {
       resumen.value = null
       lecturas.value = []
       return
     }
-    cargarCount++
     cargando.value = true
     error.value = null
-    logInfo('telemetria_nodo:cargar_iniciado', {
+    logDebug('telemetria_nodo:cargar_iniciado', {
       nodoId: nodoId.value,
       plantaId: plantaId.value,
       horas: horas.value,
-      llamadaNum: cargarCount,
     })
     try {
       const [resumenResp, historicoResp] = await Promise.all([
@@ -53,45 +50,11 @@ export function useTelemetriaNodo(
       ])
       resumen.value = resumenResp
       lecturas.value = nodoHistoricoALecturas(historicoResp, nodoId.value)
-
-      const lecturasCargadas = lecturas.value
-      let potenciaMin = Infinity
-      let potenciaMax = -Infinity
-      let potenciaSum = 0
-      let puntoCon92MW: LecturaConOrigen | null = null
-
-      for (const lectura of lecturasCargadas) {
-        const p = lectura.potencia_activa_total_W
-        if (p !== null) {
-          potenciaMin = Math.min(potenciaMin, p)
-          potenciaMax = Math.max(potenciaMax, p)
-          potenciaSum += p
-          if (p > 91_000_000 && p < 93_000_000) {
-            puntoCon92MW = lectura
-          }
-        }
-      }
-
-      const potenciaPromedio =
-        lecturasCargadas.length > 0 ? potenciaSum / lecturasCargadas.length : 0
-
-      logInfo('telemetria_nodo:datos_cargados', {
+      logDebug('telemetria_nodo:datos_cargados', {
         nodoId: nodoId.value,
         dispositivosCount: resumenResp.dispositivos_ids.length,
         puntosHistorico: historicoResp.length,
         registradoEn: resumenResp.registrado_en,
-        potencia_W: {
-          min: potenciaMin === Infinity ? null : potenciaMin,
-          max: potenciaMax === -Infinity ? null : potenciaMax,
-          promedio: Math.round(potenciaPromedio),
-        },
-        pico92MW: puntoCon92MW
-          ? {
-              registradoEn: puntoCon92MW.registrado_en,
-              potenciaW: puntoCon92MW.potencia_activa_total_W,
-              origen: puntoCon92MW.origen,
-            }
-          : null,
       })
     } catch (e) {
       // Sin esto, un fetch fallido deja pegados los datos del último nodo que sí cargó bien —
