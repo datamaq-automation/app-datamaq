@@ -207,7 +207,7 @@ const elementoActivo = computed(() => {
     </div>
 
     <!-- Contenedor del Gráfico de Barras SVG -->
-    <div class="relative h-60 w-full">
+    <div class="relative h-60 sm:h-72 md:h-80 lg:h-96 xl:max-w-6xl xl:mx-auto w-full">
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
         preserveAspectRatio="none"
