@@ -12,6 +12,8 @@ export interface TelemetriaNodo {
   lecturas: Ref<LecturaConOrigen[]>
   cargando: Ref<boolean>
   error: Ref<string | null>
+  /** Corte de retención del nodo (`X-Datos-Desde`); `null` = sin corte conocido. */
+  datosDesde: Ref<Date | null>
   recargar: () => Promise<void>
 }
 
@@ -19,21 +21,31 @@ export interface TelemetriaNodo {
  * Telemetría agregada de un nodo unifilar (real o virtual): sin WS en vivo propio (el MQTT del
  * backend publica por dispositivo, no por nodo agregado), así que se refresca por polling —
  * mismo intervalo que el fallback del dashboard por dispositivo.
+ *
+ * `hasta` fija la posición de la ventana del gráfico (`null` = en vivo). En modo histórico el
+ * polling refresca solo el resumen (la tarjeta de última lectura), no la serie (D5).
  */
 export function useTelemetriaNodo(
   plantaId: Ref<string | null>,
   nodoId: Ref<string | null>,
   horas: Ref<number> = ref(HORAS_HISTORICO_DEFAULT),
+  hasta: Ref<Date | null> = ref(null),
 ): TelemetriaNodo {
   const resumen = ref<NodoResumen | null>(null)
   const lecturas = ref<LecturaConOrigen[]>([]) as Ref<LecturaConOrigen[]>
   const cargando = ref(false)
   const error = ref<string | null>(null)
+  const datosDesde = ref<Date | null>(null)
+
+  // Token de secuencia: con ◀ ◀ rápidos, una respuesta tardía no pisa la de la ventana más nueva.
+  let secuencia = 0
 
   async function recargar(): Promise<void> {
+    const solicitudId = ++secuencia
     if (!plantaId.value || !nodoId.value) {
       resumen.value = null
       lecturas.value = []
+      datosDesde.value = null
       return
     }
     cargando.value = true
@@ -42,29 +54,44 @@ export function useTelemetriaNodo(
       nodoId: nodoId.value,
       plantaId: plantaId.value,
       horas: horas.value,
+      hasta: hasta.value,
     })
     try {
       const [resumenResp, historicoResp] = await Promise.all([
         obtenerResumenNodo(plantaId.value, nodoId.value),
-        listarResumenHistoricoNodo(plantaId.value, nodoId.value, horas.value),
+        listarResumenHistoricoNodo(plantaId.value, nodoId.value, horas.value, hasta.value),
       ])
+      if (solicitudId !== secuencia) return
       resumen.value = resumenResp
-      lecturas.value = nodoHistoricoALecturas(historicoResp, nodoId.value)
+      lecturas.value = nodoHistoricoALecturas(historicoResp.items, nodoId.value)
+      datosDesde.value = historicoResp.datosDesde
       logDebug('telemetria_nodo:datos_cargados', {
         nodoId: nodoId.value,
         dispositivosCount: resumenResp.dispositivos_ids.length,
-        puntosHistorico: historicoResp.length,
+        puntosHistorico: historicoResp.items.length,
         registradoEn: resumenResp.registrado_en,
       })
     } catch (e) {
+      if (solicitudId !== secuencia) return
       // Sin esto, un fetch fallido deja pegados los datos del último nodo que sí cargó bien —
       // la card seguiría mostrando números reales pero de otro nodo, sin ningún indicio de error.
       resumen.value = null
       lecturas.value = []
+      datosDesde.value = null
       error.value = e instanceof Error ? e.message : 'Error al cargar la telemetría del nodo'
       logError('telemetria_nodo:error_cargar', { error: error.value, nodoId: nodoId.value })
     } finally {
-      cargando.value = false
+      if (solicitudId === secuencia) cargando.value = false
+    }
+  }
+
+  /** Tick de polling en modo histórico: solo la última lectura del nodo, la serie queda fija. */
+  async function recargarResumen(): Promise<void> {
+    if (!plantaId.value || !nodoId.value) return
+    try {
+      resumen.value = await obtenerResumenNodo(plantaId.value, nodoId.value)
+    } catch (e) {
+      logError('telemetria_nodo:error_resumen', { error: String(e), nodoId: nodoId.value })
     }
   }
 
@@ -72,7 +99,7 @@ export function useTelemetriaNodo(
   function iniciarPolling(): void {
     if (timer) return
     timer = setInterval(() => {
-      void recargar()
+      void (hasta.value === null ? recargar() : recargarResumen())
     }, FALLBACK_POLL_INTERVAL_MS)
   }
   function detenerPolling(): void {
@@ -89,7 +116,7 @@ export function useTelemetriaNodo(
     },
     { immediate: true },
   )
-  watch(horas, () => {
+  watch([horas, hasta], () => {
     void recargar()
   })
 
@@ -98,5 +125,5 @@ export function useTelemetriaNodo(
     detenerPolling()
   })
 
-  return { resumen, lecturas, cargando, error, recargar }
+  return { resumen, lecturas, cargando, error, datosDesde, recargar }
 }

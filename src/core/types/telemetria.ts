@@ -23,3 +23,12 @@ export type LecturaInstantanea = z.infer<typeof LecturaInstantaneaSchema>
 export type AcumuladoEnergia = z.infer<typeof AcumuladoEnergiaSchema>
 export type EnergiaAgregada = z.infer<typeof EnergiaAgregadaSchema>
 export type TelemetriaLatest = z.infer<typeof TelemetriaLatestSchema>
+
+/**
+ * Serie histórica de una ventana `[hasta - hours, hasta]` junto con el corte de retención que
+ * informa el backend en `X-Datos-Desde` (`null` = sin corte conocido: no limita la navegación).
+ */
+export interface VentanaHistorica<T> {
+  items: T[]
+  datosDesde: Date | null
+}

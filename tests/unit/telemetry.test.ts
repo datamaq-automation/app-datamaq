@@ -7,6 +7,8 @@ import {
   listarEnergiasAgregadas,
   listarInstantaneas,
   listarPlantas,
+  listarResumenHistoricoNodo,
+  listarVentanaInstantaneas,
   obtenerUltimaTelemetria,
   resolverAlerta,
 } from '@/core/services/telemetry'
@@ -107,6 +109,70 @@ describe('core/services/telemetry', () => {
       '2026-08-17T10:00:00Z',
       '2026-08-17T12:00:00Z',
     ])
+  })
+
+  it('listarVentanaInstantaneas envía hasta en ISO UTC sin milisegundos y lee X-Datos-Desde', async () => {
+    getMock.mockResolvedValue({
+      data: [lecturaInstantanea],
+      headers: { 'x-datos-desde': '2026-08-29T10:00:00Z' },
+    })
+    const resultado = await listarVentanaInstantaneas(
+      'dev-1',
+      500,
+      8,
+      new Date('2026-09-10T08:00:00.123Z'),
+    )
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/instantaneous/dev-1', {
+      params: { limit: 500, hours: 8, hasta: '2026-09-10T08:00:00Z' },
+    })
+    expect(resultado.items).toEqual([lecturaInstantanea])
+    expect(resultado.datosDesde?.toISOString()).toBe('2026-08-29T10:00:00.000Z')
+  })
+
+  it('listarVentanaInstantaneas sin hasta no envía el param y sin header devuelve datosDesde null', async () => {
+    getMock.mockResolvedValue({ data: [] })
+    const resultado = await listarVentanaInstantaneas('dev-1', 500, 24, null)
+    expect(getMock).toHaveBeenCalledWith('/api/v1/telemetria/instantaneous/dev-1', {
+      params: { limit: 500, hours: 24 },
+    })
+    expect(resultado.datosDesde).toBeNull()
+  })
+
+  it('listarVentanaInstantaneas trata un X-Datos-Desde inválido como sin corte', async () => {
+    getMock.mockResolvedValue({ data: [], headers: { 'x-datos-desde': 'no-es-fecha' } })
+    const resultado = await listarVentanaInstantaneas('dev-1', 500, 24)
+    expect(resultado.datosDesde).toBeNull()
+  })
+
+  it('listarResumenHistoricoNodo envía hasta, ordena y lee X-Datos-Desde', async () => {
+    const punto = {
+      momento: '2026-09-10T07:00:00Z',
+      potencia_activa_total_w: 10,
+      potencia_reactiva_total_var: 1,
+      potencia_aparente_total_va: 10.05,
+      factor_desplazamiento_total: 0.99,
+      dispositivos_sin_dato: [],
+    }
+    const anterior = { ...punto, momento: '2026-09-10T06:00:00Z' }
+    getMock.mockResolvedValue({
+      data: [punto, anterior],
+      headers: { 'x-datos-desde': '2026-09-01T00:00:00Z' },
+    })
+    const resultado = await listarResumenHistoricoNodo(
+      'planta-1',
+      'nodo-1',
+      8,
+      new Date('2026-09-10T08:00:00Z'),
+    )
+    expect(getMock).toHaveBeenCalledWith(
+      '/api/v1/plantas/planta-1/unifilar/nodos/nodo-1/resumen/historico',
+      { params: { hours: 8, hasta: '2026-09-10T08:00:00Z' } },
+    )
+    expect(resultado.items.map((p) => p.momento)).toEqual([
+      '2026-09-10T06:00:00Z',
+      '2026-09-10T07:00:00Z',
+    ])
+    expect(resultado.datosDesde?.toISOString()).toBe('2026-09-01T00:00:00.000Z')
   })
 
   it('listarEnergiasAgregadas consulta con granularity=day y timezone por defecto', async () => {

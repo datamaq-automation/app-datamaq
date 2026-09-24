@@ -27,7 +27,12 @@ import type {
   NodoResumenHistoricoItem,
   PlantaUnifilar,
 } from '@/core/types/plantaUnifilar'
-import type { EnergiaAgregada, LecturaInstantanea, TelemetriaLatest } from '@/core/types/telemetria'
+import type {
+  EnergiaAgregada,
+  LecturaInstantanea,
+  TelemetriaLatest,
+  VentanaHistorica,
+} from '@/core/types/telemetria'
 import {
   LIMIT_ALERTAS_DEFAULT,
   LIMIT_ALERTAS_MAX,
@@ -44,6 +49,26 @@ import {
  */
 function ordenarCronologicamente<T extends { registrado_en: string }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en))
+}
+
+/**
+ * `hasta` en ISO 8601 UTC sin milisegundos (`2026-09-10T08:00:00Z`), el formato del contrato de
+ * los históricos de potencia.
+ */
+function serializarHasta(hasta: Date): string {
+  return hasta.toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+
+/**
+ * Corte de retención que el backend informa en `X-Datos-Desde` (axios normaliza los nombres a
+ * minúsculas). Ausente (nodo sin medidores frontera) o inválido → `null`: sin corte conocido.
+ */
+function leerDatosDesde(headers: unknown): Date | null {
+  if (typeof headers !== 'object' || headers === null) return null
+  const valor = (headers as Record<string, unknown>)['x-datos-desde']
+  if (typeof valor !== 'string') return null
+  const fecha = new Date(valor)
+  return Number.isNaN(fecha.getTime()) ? null : fecha
 }
 
 export async function listarDispositivos(plantaId?: string): Promise<Dispositivo[]> {
@@ -82,22 +107,30 @@ export async function obtenerResumenNodo(plantaId: string, nodoId: string): Prom
   return parsearSeguro(NodoResumenSchema, data, 'nodo_resumen')
 }
 
-/** Serie histórica agregada de un nodo, para el gráfico de potencia en modo nodo. */
+/**
+ * Serie histórica agregada de un nodo, para el gráfico de potencia en modo nodo. Con `hasta`, la
+ * ventana es `[hasta - hours, hasta]`; sin él, termina ahora.
+ */
 export async function listarResumenHistoricoNodo(
   plantaId: string,
   nodoId: string,
   hours?: number,
-): Promise<NodoResumenHistoricoItem[]> {
-  const params: Record<string, number> = {}
+  hasta?: Date | null,
+): Promise<VentanaHistorica<NodoResumenHistoricoItem>> {
+  const params: Record<string, number | string> = {}
   if (hours !== undefined) {
     params['hours'] = Math.max(1, Math.ceil(hours))
   }
-  const { data } = await httpClient.get<unknown>(
+  if (hasta) params['hasta'] = serializarHasta(hasta)
+  const { data, headers } = await httpClient.get<unknown>(
     `/api/v1/plantas/${plantaId}/unifilar/nodos/${nodoId}/resumen/historico`,
     { params },
   )
   const items = parsearLista(NodoResumenHistoricoItemSchema, data, 'nodo_resumen_historico')
-  return [...items].sort((a, b) => a.momento.localeCompare(b.momento))
+  return {
+    items: [...items].sort((a, b) => a.momento.localeCompare(b.momento)),
+    datosDesde: leerDatosDesde(headers),
+  }
 }
 
 export async function obtenerUltimaTelemetria(deviceId: string): Promise<TelemetriaLatest> {
@@ -105,24 +138,43 @@ export async function obtenerUltimaTelemetria(deviceId: string): Promise<Telemet
   return parsearSeguro(TelemetriaLatestSchema, data, 'telemetria/latest')
 }
 
-export async function listarInstantaneas(
+/**
+ * Ventana de instantáneas de un dispositivo para el gráfico de potencia: con `hasta`, la ventana es
+ * `[hasta - hours, hasta]` (modo histórico); sin él, termina ahora. Incluye el corte de retención.
+ */
+export async function listarVentanaInstantaneas(
   deviceId: string,
   limit?: number,
   hours?: number,
-): Promise<LecturaInstantanea[]> {
+  hasta?: Date | null,
+): Promise<VentanaHistorica<LecturaInstantanea>> {
   const limite = Math.min(limit ?? LIMIT_TELEMETRIA_DEFAULT, LIMIT_TELEMETRIA_MAX)
-  const params: Record<string, number> = { limit: limite }
+  const params: Record<string, number | string> = { limit: limite }
   if (hours !== undefined) {
     // El backend FastAPI valida hours: int >= 1 (ge=1). Para ventanas menores a 1h (ej. 15 min = 0.25h),
     // se pide 1h al backend y la capa de dominio/store de la SPA poda a la ventana requerida.
     params['hours'] = Math.max(1, Math.ceil(hours))
   }
-  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/instantaneous/${deviceId}`, {
-    params,
-  })
-  return ordenarCronologicamente(
-    parsearLista(LecturaInstantaneaSchema, data, 'telemetria/instantaneous'),
+  if (hasta) params['hasta'] = serializarHasta(hasta)
+  const { data, headers } = await httpClient.get<unknown>(
+    `/api/v1/telemetria/instantaneous/${deviceId}`,
+    { params },
   )
+  return {
+    items: ordenarCronologicamente(
+      parsearLista(LecturaInstantaneaSchema, data, 'telemetria/instantaneous'),
+    ),
+    datosDesde: leerDatosDesde(headers),
+  }
+}
+
+export async function listarInstantaneas(
+  deviceId: string,
+  limit?: number,
+  hours?: number,
+): Promise<LecturaInstantanea[]> {
+  const { items } = await listarVentanaInstantaneas(deviceId, limit, hours)
+  return items
 }
 
 export async function listarEnergiasAgregadas(
