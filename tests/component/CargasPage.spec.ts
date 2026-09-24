@@ -30,21 +30,29 @@ const nodosCargas: NodoUnifilar[] = [
   },
 ]
 
-const { queryMock, replaceMock } = vi.hoisted(() => ({
+const { queryMock, paramsMock, replaceMock, pushMock } = vi.hoisted(() => ({
   queryMock: {} as Record<string, string | string[]>,
+  paramsMock: {} as Record<string, string>,
   replaceMock: vi.fn(),
+  pushMock: vi.fn(),
 }))
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: queryMock }),
-  useRouter: () => ({ replace: replaceMock }),
+  useRoute: () => ({ name: 'cargas', params: paramsMock, query: queryMock }),
+  useRouter: () => ({ replace: replaceMock, push: pushMock }),
 }))
 
 describe('app/views/CargasPage.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     for (const clave of Object.keys(queryMock)) delete queryMock[clave]
+    for (const clave of Object.keys(paramsMock)) delete paramsMock[clave]
+    paramsMock.plantaId = 'p1'
     replaceMock.mockReset()
+    pushMock.mockReset()
+    // El catálogo que siembra cada test ya es el de la planta de la ruta: no se pide a la red.
+    useDispositivosStore().plantaCatalogo = 'p1'
+    vi.spyOn(useJerarquiaDispositivosStore(), 'cargarJerarquia').mockResolvedValue()
   })
 
   it('orquesta la carga inicial del catálogo y la selección del dispositivo sin selector plano duplicado', async () => {
@@ -84,7 +92,7 @@ describe('app/views/CargasPage.vue', () => {
     })
   })
 
-  it('si la URL trae ?dispositivo= válido, selecciona ese equipo', async () => {
+  it('si la ruta trae un medidor válido, selecciona ese equipo (T9)', async () => {
     const dispositivosStore = useDispositivosStore()
     const cargasStore = useCargasStore()
 
@@ -92,7 +100,7 @@ describe('app/views/CargasPage.vue', () => {
       dispositivoValido,
       { ...dispositivoValido, id: 'dev-2', nombre: 'Medidor 2' },
     ]
-    queryMock.dispositivo = 'dev-2'
+    paramsMock.dispositivoId = 'dev-2'
 
     vi.spyOn(cargasStore, 'cargarTodo').mockResolvedValue()
 
@@ -105,10 +113,6 @@ describe('app/views/CargasPage.vue', () => {
   it('no renderiza los chips de total agregado: /cargas no atiende "seleccionar-nodo"', async () => {
     const dispositivosStore = useDispositivosStore()
     const jerarquiaStore = useJerarquiaDispositivosStore()
-
-    // `cargarJerarquia` pegaría contra la red y dejaría la tarjeta en estado de carga/error,
-    // que es un camino distinto al que este test verifica (H-9: el control muerto).
-    vi.spyOn(jerarquiaStore, 'cargarJerarquia').mockResolvedValue()
 
     dispositivosStore.catalogo = [
       { ...dispositivoValido, id: 'dev-1', area_id: 'area-1', nodo_unifilar_id: 'nodo-1' },
@@ -131,5 +135,32 @@ describe('app/views/CargasPage.vue', () => {
     // efecto del estado de carga, sino de que /cargas no declara `permite-nodo-agregado`.
     expect(wrapper.findAll('[data-test="nombre-nodo-arbol"]')).toHaveLength(2)
     expect(wrapper.find('[data-test="btn-arbol-nodo-total"]').exists()).toBe(false)
+  })
+
+  it('sin medidor en la ruta reemplaza la URL con el default de la planta, sin escribir query (T9)', async () => {
+    const dispositivosStore = useDispositivosStore()
+    dispositivosStore.catalogo = [dispositivoValido]
+    dispositivosStore.seleccionadoId = 'dev-1'
+    vi.spyOn(useCargasStore(), 'cargarTodo').mockResolvedValue()
+
+    mount(CargasPage)
+
+    expect(replaceMock).toHaveBeenCalledWith({
+      name: 'cargas',
+      params: { plantaId: 'p1', dispositivoId: 'dev-1' },
+      query: {},
+    })
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('pide catálogo y jerarquía de la planta de la ruta si el catálogo cargado es de otra (T9)', async () => {
+    const dispositivosStore = useDispositivosStore()
+    dispositivosStore.plantaCatalogo = null
+    const spyCatalogo = vi.spyOn(dispositivosStore, 'cargarCatalogo').mockResolvedValue()
+
+    mount(CargasPage)
+
+    await vi.waitFor(() => expect(spyCatalogo).toHaveBeenCalledWith('p1'))
+    expect(useJerarquiaDispositivosStore().cargarJerarquia).toHaveBeenCalledWith('p1')
   })
 })

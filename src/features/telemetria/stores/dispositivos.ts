@@ -8,6 +8,11 @@ import { logDebug, logError, logInfo } from '@/shared/utils/logger'
 export const useDispositivosStore = defineStore('dispositivos', {
   state: () => ({
     catalogo: [] as Dispositivo[],
+    /**
+     * Planta con la que se pidió el catálogo (`null` = toda la organización). Las vistas con
+     * `:plantaId` no reconcilian la selección contra un catálogo de otra planta.
+     */
+    plantaCatalogo: null as string | null,
     plantas: [] as Planta[],
     seleccionadoId: null as string | null,
     cargando: false,
@@ -23,6 +28,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
       this.error = null
       try {
         this.catalogo = await listarDispositivos(plantaId)
+        this.plantaCatalogo = plantaId ?? null
         const seleccionadoValido = this.catalogo.some((d) => d.id === this.seleccionadoId)
         if (!seleccionadoValido) {
           this.seleccionadoId = this.catalogo[0]?.id ?? null

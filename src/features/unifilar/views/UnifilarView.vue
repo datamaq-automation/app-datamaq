@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LayoutEspacialPanel from '@/features/unifilar/components/LayoutEspacialPanel.vue'
 import SvgUnifilarCanvas from '@/features/unifilar/components/SvgUnifilarCanvas.vue'
@@ -25,8 +25,19 @@ const topologiaConfigurada = computed(() => unifilarStore.topologiaConfigurada)
 const modoVisualizacion = computed(() => unifilarStore.modoVisualizacion)
 const nodoSeleccionadoId = computed(() => unifilarStore.nodoSeleccionadoId)
 
+// Planta de la ruta (`/plantas/:plantaId/unifilar`). Se lee directo de `route.params`: esta feature
+// no puede importar el composable de selección de `telemetria` (regla FSD).
+const plantaId = computed(() => {
+  const valor = route?.params?.plantaId
+  return typeof valor === 'string' && valor !== '' ? valor : undefined
+})
+
+watch(plantaId, (nueva, anterior) => {
+  if (nueva !== anterior) void unifilarStore.cargarTopologiaReal(nueva)
+})
+
 onMounted(async () => {
-  await unifilarStore.cargarTopologiaReal()
+  await unifilarStore.cargarTopologiaReal(plantaId.value)
   if (route?.query?.nodo && typeof route.query.nodo === 'string') {
     unifilarStore.seleccionarNodo(route.query.nodo)
   }

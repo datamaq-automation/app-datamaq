@@ -33,6 +33,11 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('login')
   })
 
+  it('las rutas con planta exigen sesión', async () => {
+    await router.push('/plantas/p1/dispositivos/d1')
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+
   it('permite login sin sesión', async () => {
     await router.push('/login')
     expect(router.currentRoute.value.name).toBe('login')
@@ -72,20 +77,41 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('perfil')
   })
 
-  it('permite /unifilar y /maquinas con sesión vigente (cualquier rol); /layout redirige a /unifilar', async () => {
+  it('permite las entradas /cargas, /unifilar y /maquinas con sesión vigente; /layout redirige a /unifilar', async () => {
     useAuthStore().restaurarSesion({ usuario: 'operador', rol: 'operador' })
     await router.push('/cargas')
-    expect(router.currentRoute.value.name).toBe('cargas')
+    expect(router.currentRoute.value.name).toBe('cargas-entrada')
 
     await router.push('/maquinas')
     expect(router.currentRoute.value.name).toBe('maquinas')
 
     await router.push('/unifilar')
-    expect(router.currentRoute.value.name).toBe('unifilar')
+    expect(router.currentRoute.value.name).toBe('unifilar-entrada')
 
     await router.push('/layout')
-    expect(router.currentRoute.value.name).toBe('unifilar')
+    expect(router.currentRoute.value.name).toBe('unifilar-entrada')
     expect(router.currentRoute.value.path).toBe('/unifilar')
+  })
+
+  it('resuelve las rutas con planta en el path y sus parámetros', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'operador', rol: 'operador' })
+    const casos: [string, string, Record<string, string>][] = [
+      ['/plantas/p1', 'planta', { plantaId: 'p1' }],
+      [
+        '/plantas/p1/dispositivos/d1',
+        'dashboard-dispositivo',
+        { plantaId: 'p1', dispositivoId: 'd1' },
+      ],
+      ['/plantas/p1/nodos/n1', 'dashboard-nodo', { plantaId: 'p1', nodoId: 'n1' }],
+      ['/plantas/p1/cargas', 'cargas-planta', { plantaId: 'p1' }],
+      ['/plantas/p1/dispositivos/d1/cargas', 'cargas', { plantaId: 'p1', dispositivoId: 'd1' }],
+      ['/plantas/p1/unifilar', 'unifilar', { plantaId: 'p1' }],
+    ]
+    for (const [ruta, nombre, params] of casos) {
+      await router.push(ruta)
+      expect(router.currentRoute.value.name).toBe(nombre)
+      expect(router.currentRoute.value.params).toEqual(params)
+    }
   })
 
   it('redirige login a dashboard con sesión vigente', async () => {

@@ -15,6 +15,7 @@ const {
     dispositivos: {
       catalogo: [] as unknown[],
       seleccionadoId: null as string | null,
+      plantaCatalogo: 'p1' as string | null,
       seleccionado: null as { fases_con_ti?: string | null } | null,
       error: null as string | null,
     },
@@ -48,30 +49,52 @@ const {
 }))
 
 /**
- * `route.query` mutable y reactivo: `replaceMock` simula `router.replace` mutando este mismo
- * objeto, así `useSeleccionTelemetria` (usado por DashboardView) recalcula sus `computed` como en
- * el navegador real, en vez de quedar pegado al valor inicial.
+ * Ruta mutable y reactiva (`name`, `params`, `query`): `replaceMock`/`pushMock` simulan
+ * `router.replace`/`router.push` mutando este mismo objeto, así `useSeleccionTelemetria` y
+ * `useVentanaTemporalUrl` recalculan sus `computed` como en el navegador real. Una navegación con
+ * solo `{ query }` conserva `name` y `params`, como Vue Router.
  */
-const { queryMock, replaceMock } = vi.hoisted(() => ({
+interface DestinoMock {
+  name?: string
+  params?: Record<string, string>
+  query?: Record<string, string>
+}
+const { queryMock, paramsMock, replaceMock, pushMock } = vi.hoisted(() => ({
   queryMock: {} as Record<string, string>,
+  paramsMock: {} as Record<string, string>,
   replaceMock: vi.fn(),
+  pushMock: vi.fn(),
 }))
-
 vi.mock('vue-router', async () => {
   const { reactive } = await import('vue')
-  const query = reactive(queryMock)
+  const route = reactive({
+    name: 'planta' as string,
+    params: paramsMock,
+    query: queryMock,
+  })
+  function aplicar(to: DestinoMock): void {
+    if (to.name) route.name = to.name
+    if (to.params) {
+      for (const clave of Object.keys(route.params)) delete route.params[clave]
+      Object.assign(route.params, to.params)
+    }
+    for (const clave of Object.keys(route.query)) delete route.query[clave]
+    Object.assign(route.query, to.query ?? {})
+  }
   return {
-    useRoute: () => ({ query }),
+    useRoute: () => route,
     useRouter: () => ({
-      replace: (to: { query: Record<string, string> }) => {
+      replace: (to: DestinoMock) => {
         replaceMock(to)
-        for (const clave of Object.keys(query)) delete query[clave]
-        Object.assign(query, to.query)
+        aplicar(to)
+      },
+      push: (to: DestinoMock) => {
+        pushMock(to)
+        aplicar(to)
       },
     }),
   }
 })
-
 vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   useTelemetryDashboard: () => ({
     dispositivos: estado.dispositivos,
@@ -154,6 +177,7 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.dispositivos.error = null
     estado.dispositivos.catalogo = []
     estado.dispositivos.seleccionadoId = null
+    estado.dispositivos.plantaCatalogo = 'p1'
     estado.dispositivos.seleccionado = null
     estado.telemetria.conectado = false
     estado.telemetria.conectando = false
@@ -177,7 +201,10 @@ describe('features/telemetria/views/DashboardView', () => {
     cargarInstantaneasMock.mockReset()
     cargarEnergiasAgregadasMock.mockReset()
     for (const clave of Object.keys(queryMock)) delete queryMock[clave]
+    for (const clave of Object.keys(paramsMock)) delete paramsMock[clave]
+    paramsMock.plantaId = 'p1'
     replaceMock.mockReset()
+    pushMock.mockReset()
     nodoTelemetriaEstado.cargando = false
     nodoTelemetriaEstado.error = null
   })
@@ -362,8 +389,8 @@ describe('features/telemetria/views/DashboardView', () => {
     vi.setSystemTime(new Date('2026-09-24T12:00:00Z'))
     try {
       estado.dispositivos.seleccionadoId = 'dev-1'
+      paramsMock.dispositivoId = 'dev-1'
       Object.assign(queryMock, {
-        dispositivo: 'dev-1',
         periodo: '8h',
         conta: '2026-09-20T14:00:00Z',
       })
@@ -377,7 +404,7 @@ describe('features/telemetria/views/DashboardView', () => {
       expect(cargarInstantaneasMock).toHaveBeenLastCalledWith('dev-1', 8, false, hastaEsperado)
       await wrapper.vm.$nextTick()
       expect(replaceMock).toHaveBeenLastCalledWith({
-        query: { dispositivo: 'dev-1', periodo: '8h', conta: '2026-09-20T06:00:00Z' },
+        query: { periodo: '8h', conta: '2026-09-20T06:00:00Z' },
       })
     } finally {
       vi.useRealTimers()
@@ -596,23 +623,78 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(nodoResumen.props('errorNodo')).toBe('nodo inexistente')
   })
 
-  it('siembra la URL con el dispositivo por defecto del store cuando no hay query param', () => {
+  it('sin dispositivo en la ruta, reemplaza la URL con el default de la planta (replace, no push)', () => {
     estado.dispositivos.catalogo = [{ id: 'dev-1' }]
     estado.dispositivos.seleccionadoId = 'dev-1'
 
     shallowMount(DashboardView)
 
-    expect(replaceMock).toHaveBeenCalledWith({ query: { dispositivo: 'dev-1' } })
+    expect(replaceMock).toHaveBeenCalledWith({
+      name: 'dashboard-dispositivo',
+      params: { plantaId: 'p1', dispositivoId: 'dev-1' },
+      query: {},
+    })
+    expect(pushMock).not.toHaveBeenCalled()
   })
 
-  it('si la URL trae ?dispositivo= válido, manda sobre el default del store', () => {
+  it('si la ruta trae un dispositivo válido, manda sobre el default del store', () => {
     estado.dispositivos.catalogo = [{ id: 'dev-1' }, { id: 'dev-2' }]
     estado.dispositivos.seleccionadoId = 'dev-1'
-    queryMock.dispositivo = 'dev-2'
+    paramsMock.dispositivoId = 'dev-2'
 
     shallowMount(DashboardView)
 
     expect(seleccionarDispositivoMock).toHaveBeenCalledWith('dev-2')
+    expect(replaceMock).not.toHaveBeenCalled()
+  })
+
+  it('un dispositivo que no está en el catálogo de la planta cae al default con replace (T8)', () => {
+    estado.dispositivos.catalogo = [{ id: 'dev-1' }]
+    estado.dispositivos.seleccionadoId = 'dev-1'
+    paramsMock.dispositivoId = 'de-otra-planta'
+
+    shallowMount(DashboardView)
+
+    expect(replaceMock).toHaveBeenCalledWith({
+      name: 'dashboard-dispositivo',
+      params: { plantaId: 'p1', dispositivoId: 'dev-1' },
+      query: {},
+    })
+  })
+
+  it('no reconcilia contra un catálogo de otra planta (todavía cargando la nueva)', () => {
+    estado.dispositivos.catalogo = [{ id: 'dev-1' }]
+    estado.dispositivos.seleccionadoId = 'dev-1'
+    estado.dispositivos.plantaCatalogo = 'p-anterior'
+    paramsMock.dispositivoId = 'dev-9'
+
+    shallowMount(DashboardView)
+
+    expect(replaceMock).not.toHaveBeenCalled()
+    expect(seleccionarDispositivoMock).not.toHaveBeenCalled()
+  })
+
+  it('pide la jerarquía de la planta de la ruta (T7)', () => {
+    shallowMount(DashboardView)
+
+    expect(cargarJerarquiaMock).toHaveBeenCalledWith('p1')
+  })
+
+  it('elegir un nodo navega con push conservando la planta (D1)', async () => {
+    estado.dispositivos.catalogo = [{ id: 'dev-1' }]
+    paramsMock.dispositivoId = 'dev-1'
+    estado.dispositivos.seleccionadoId = 'dev-1'
+    const wrapper = shallowMount(DashboardView, { global: { stubs: { BaseCard: false } } })
+
+    await wrapper
+      .findComponent(SelectorJerarquicoDispositivo)
+      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'dashboard-nodo',
+      params: { plantaId: 'p1', nodoId: 'nodo-total-planta' },
+      query: {},
+    })
   })
 
   it('cablea el estado y la capacidad del selector jerárquico y reintenta su carga', async () => {

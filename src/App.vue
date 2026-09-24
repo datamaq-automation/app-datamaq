@@ -20,9 +20,15 @@ const route = useRoute()
 const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
 
+/** Planta de la ruta actual (`/plantas/:plantaId/…`), si la hay. */
+const plantaRuta = computed(() => {
+  const valor = route.params?.plantaId
+  return typeof valor === 'string' && valor !== '' ? valor : null
+})
 const plantaActiva = computed(() => {
   if (dispositivosStore.plantas.length === 0) return null
-  return dispositivosStore.plantas[0] ?? null
+  const deLaRuta = dispositivosStore.plantas.find((p) => p.id === plantaRuta.value)
+  return deLaRuta ?? dispositivosStore.plantas[0] ?? null
 })
 
 const menuMovilAbierto = ref(false)
@@ -45,16 +51,55 @@ interface EnlaceNav {
   to: string
   etiqueta: string
   dataTestMovil: string
+  /** Nombres de ruta en los que el enlace se marca activo (las rutas con planta no se anidan). */
+  rutas: string[]
 }
-
-const enlacesNav: EnlaceNav[] = [
-  { to: '/', etiqueta: 'Dashboard', dataTestMovil: 'link-movil-dashboard' },
-  { to: '/dispositivos', etiqueta: 'Dispositivos', dataTestMovil: 'link-movil-dispositivos' },
-  { to: '/maquinas', etiqueta: 'Máquinas', dataTestMovil: 'link-movil-maquinas' },
-  { to: '/cargas', etiqueta: 'Cargas', dataTestMovil: 'link-movil-cargas' },
-  { to: '/unifilar', etiqueta: 'Unifilar', dataTestMovil: 'link-movil-unifilar' },
-  { to: '/soporte', etiqueta: 'Soporte', dataTestMovil: 'link-movil-soporte' },
-]
+// Los enlaces por planta mantienen la planta actual; sin planta en la ruta van a la entrada, que
+// resuelve la planta activa (specs/planta-y-seleccion-en-path.md, D3).
+const enlacesNav = computed<EnlaceNav[]>(() => {
+  const base = plantaRuta.value ? `/plantas/${encodeURIComponent(plantaRuta.value)}` : null
+  return [
+    {
+      to: base ?? '/',
+      etiqueta: 'Dashboard',
+      dataTestMovil: 'link-movil-dashboard',
+      rutas: ['dashboard', 'planta', 'dashboard-dispositivo', 'dashboard-nodo'],
+    },
+    {
+      to: '/dispositivos',
+      etiqueta: 'Dispositivos',
+      dataTestMovil: 'link-movil-dispositivos',
+      rutas: ['dispositivos'],
+    },
+    {
+      to: '/maquinas',
+      etiqueta: 'Máquinas',
+      dataTestMovil: 'link-movil-maquinas',
+      rutas: ['maquinas'],
+    },
+    {
+      to: base ? `${base}/cargas` : '/cargas',
+      etiqueta: 'Cargas',
+      dataTestMovil: 'link-movil-cargas',
+      rutas: ['cargas-entrada', 'cargas-planta', 'cargas'],
+    },
+    {
+      to: base ? `${base}/unifilar` : '/unifilar',
+      etiqueta: 'Unifilar',
+      dataTestMovil: 'link-movil-unifilar',
+      rutas: ['unifilar-entrada', 'unifilar'],
+    },
+    {
+      to: '/soporte',
+      etiqueta: 'Soporte',
+      dataTestMovil: 'link-movil-soporte',
+      rutas: ['soporte'],
+    },
+  ]
+})
+function esEnlaceActivo(enlace: EnlaceNav): boolean {
+  return typeof route.name === 'string' && enlace.rutas.includes(route.name)
+}
 
 function alternarMenuMovil(): void {
   menuMovilAbierto.value = !menuMovilAbierto.value
@@ -184,10 +229,11 @@ const mostrarCabecera = computed(() => {
         <nav class="flex flex-col gap-1.5" aria-label="Navegación principal desktop">
           <RouterLink
             v-for="enlace in enlacesNav"
-            :key="enlace.to"
+            :key="enlace.etiqueta"
             :to="enlace.to"
             class="flex items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
-            active-class="bg-dm-primary/10 text-dm-primary font-bold"
+            :class="{ 'bg-dm-primary/10 text-dm-primary font-bold': esEnlaceActivo(enlace) }"
+            :aria-current="esEnlaceActivo(enlace) ? 'page' : undefined"
           >
             {{ enlace.etiqueta }}
           </RouterLink>
@@ -577,7 +623,7 @@ const mostrarCabecera = computed(() => {
           <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
             <RouterLink
               v-for="enlace in enlacesNav"
-              :key="enlace.to"
+              :key="enlace.etiqueta"
               :to="enlace.to"
               :data-test="enlace.dataTestMovil"
               class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"

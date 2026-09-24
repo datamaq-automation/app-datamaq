@@ -26,18 +26,31 @@ import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logDebug, logInfo } from '@/shared/utils/logger'
 
+// Planta y selección viven en la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId` o
+// `/plantas/:plantaId/nodos/:nodoId`), no en un ref local — así cualquier componente puede disparar
+// una selección sin conocer a los demás (ver useSeleccionTelemetria). Vue Router reutiliza esta
+// instancia al cambiar de params: todo lo que depende de ellos es `computed`/`watch`.
+const {
+  plantaId,
+  dispositivoSeleccionadoId,
+  nodoSeleccionadoId,
+  seleccionarDispositivo: seleccionarDispositivoEnUrl,
+  seleccionarNodo,
+} = useSeleccionTelemetria()
+
 const { dispositivos, telemetria, seleccionarDispositivo, reconectar, recargarTelemetria } =
-  useTelemetryDashboard()
+  useTelemetryDashboard(plantaId)
 
 const jerarquia = useJerarquiaDispositivosStore()
-onMounted(() => {
-  void jerarquia.cargarJerarquia()
-})
 
-/** Reintento manual del error de jerarquía que la tarjeta de selección muestra inline (H-3). */
+/** Carga (y reintento manual, H-3) de la jerarquía de la planta de la ruta. */
 function recargarJerarquia(): void {
-  void jerarquia.cargarJerarquia()
+  void jerarquia.cargarJerarquia(plantaId.value ?? undefined)
 }
+onMounted(recargarJerarquia)
+watch(plantaId, (nueva, anterior) => {
+  if (nueva !== anterior) recargarJerarquia()
+})
 
 // Ventana del gráfico de potencia: ancho (`rangoPotencia`, h) y posición (`hastaPotencia`: `null` =
 // en vivo; un `Date` = modo histórico, ventana fija `[hasta - rangoPotencia, hasta]`). Aplica a
@@ -53,16 +66,7 @@ const rangoEnergia = ref<'30d' | '12m'>('30d')
 
 // Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo
 // al dispositivo puntual, elegido desde el mismo SelectorJerarquicoDispositivo ("Σ Total").
-// La selección vive en la URL (`?dispositivo=`/`?nodo=`), no en un ref local — así cualquier
-// componente puede disparar una selección sin conocer a los demás (ver useSeleccionTelemetria).
-const {
-  dispositivoSeleccionadoId,
-  nodoSeleccionadoId,
-  seleccionarDispositivo: seleccionarDispositivoEnUrl,
-  seleccionarNodo,
-} = useSeleccionTelemetria()
-
-const plantaIdActual = computed(() => jerarquia.plantaId)
+const plantaIdActual = computed(() => plantaId.value)
 const nombreNodoSeleccionado = computed(() =>
   nodoSeleccionadoId.value ? jerarquia.nombreNodo(nodoSeleccionadoId.value) : '',
 )
@@ -101,19 +105,27 @@ function seleccionarDispositivoDesdeSelector(id: string): void {
 }
 
 // Reconciliación con el store de dispositivos (fuente del catálogo y el default automático):
-// - si la URL trae un `?dispositivo=` válido contra el catálogo, manda sobre el default del store.
-// - si no hay `dispositivo` ni `nodo` válidos en la URL, se deja que el store aplique su default
-//   (catalogo[0]) y se siembra esa selección en la URL para que el link sea compartible.
-// - con `?nodo=` activo no se toca la selección de dispositivo (quedan en paralelo, igual que
-//   antes: el nodo solo cambia qué bloque se muestra, no borra la selección de fondo).
+// - si la ruta trae un dispositivo válido contra el catálogo de la planta, manda sobre el default.
+// - si no trae dispositivo (`/plantas/:plantaId`) o no es de esta planta, se deja que el store
+//   aplique su default (catalogo[0]) y se reemplaza la URL (`replace`: no es una navegación del
+//   usuario) para que el link sea compartible.
+// - no se reconcilia contra el catálogo de otra planta (el de la nueva todavía se está cargando).
+// - con un nodo en la ruta no se toca la selección de dispositivo (quedan en paralelo: el nodo solo
+//   cambia qué bloque se muestra, no borra la selección de fondo).
 watch(
-  [() => dispositivos.catalogo, dispositivoSeleccionadoId, nodoSeleccionadoId],
-  ([catalogo, idUrl, nodoId]) => {
+  [
+    () => dispositivos.catalogo,
+    () => dispositivos.plantaCatalogo,
+    plantaId,
+    dispositivoSeleccionadoId,
+    nodoSeleccionadoId,
+  ],
+  ([catalogo, plantaCatalogo, planta, idUrl, nodoId]) => {
     if (nodoId) {
       logDebug('dashboard:modo_nodo_activo', { nodo: nodoId })
       return
     }
-    if (catalogo.length === 0) return
+    if (!planta || plantaCatalogo !== planta || catalogo.length === 0) return
     const urlValida = !!idUrl && catalogo.some((d) => d.id === idUrl)
     if (urlValida && idUrl !== dispositivos.seleccionadoId) {
       logInfo('dashboard:sincronizar_url_a_store', { dispositivo: idUrl })
@@ -122,7 +134,7 @@ watch(
     }
     if (!urlValida && dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idUrl) {
       logInfo('dashboard:sincronizar_store_a_url', { dispositivo: dispositivos.seleccionadoId })
-      seleccionarDispositivoEnUrl(dispositivos.seleccionadoId)
+      seleccionarDispositivoEnUrl(dispositivos.seleccionadoId, { reemplazar: true })
     }
   },
   { immediate: true },

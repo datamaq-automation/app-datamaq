@@ -4,6 +4,12 @@ import type { RolUsuario } from '@/core/types/auth'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
+// Las tres rutas del Dashboard comparten un único import (y la misma instancia al cambiar de
+// params: Vue Router reutiliza el componente, que observa `route.params`).
+const DashboardView = () => import('@/features/telemetria/views/DashboardView.vue')
+const CargasPage = () => import('@/app/views/CargasPage.vue')
+const ResolverRutaLegadaPage = () => import('@/app/views/ResolverRutaLegadaPage.vue')
+
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -19,10 +25,64 @@ const router = createRouter({
       component: () => import('@/features/auth/views/RestablecerContrasenaView.vue'),
       meta: { requiresAuth: false },
     },
+    // Entradas sin planta en el path (y enlaces viejos con `?dispositivo=`/`?nodo=`): averiguan la
+    // planta y redirigen a `/plantas/:plantaId/…` (specs/planta-y-seleccion-en-path.md).
     {
       path: '/',
       name: 'dashboard',
-      component: () => import('@/features/telemetria/views/DashboardView.vue'),
+      component: ResolverRutaLegadaPage,
+      props: { destino: 'dashboard' },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/cargas',
+      name: 'cargas-entrada',
+      component: ResolverRutaLegadaPage,
+      props: { destino: 'cargas' },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/unifilar',
+      name: 'unifilar-entrada',
+      component: ResolverRutaLegadaPage,
+      props: { destino: 'unifilar' },
+      meta: { requiresAuth: true },
+    },
+    { path: '/layout', redirect: '/unifilar' },
+    {
+      path: '/plantas/:plantaId',
+      name: 'planta',
+      component: DashboardView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/plantas/:plantaId/dispositivos/:dispositivoId',
+      name: 'dashboard-dispositivo',
+      component: DashboardView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/plantas/:plantaId/nodos/:nodoId',
+      name: 'dashboard-nodo',
+      component: DashboardView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/plantas/:plantaId/cargas',
+      name: 'cargas-planta',
+      component: CargasPage,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/plantas/:plantaId/dispositivos/:dispositivoId/cargas',
+      name: 'cargas',
+      component: CargasPage,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/plantas/:plantaId/unifilar',
+      name: 'unifilar',
+      component: () => import('@/app/views/UnifilarPage.vue'),
       meta: { requiresAuth: true },
     },
     {
@@ -37,19 +97,6 @@ const router = createRouter({
       component: () => import('@/app/views/MaquinasPage.vue'),
       meta: { requiresAuth: true },
     },
-    {
-      path: '/cargas',
-      name: 'cargas',
-      component: () => import('@/app/views/CargasPage.vue'),
-      meta: { requiresAuth: true },
-    },
-    {
-      path: '/unifilar',
-      name: 'unifilar',
-      component: () => import('@/app/views/UnifilarPage.vue'),
-      meta: { requiresAuth: true },
-    },
-    { path: '/layout', redirect: '/unifilar' },
     {
       path: '/perfil',
       name: 'perfil',

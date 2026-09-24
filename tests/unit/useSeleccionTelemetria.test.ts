@@ -1,89 +1,121 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { queryMock, replaceMock } = vi.hoisted(() => ({
-  queryMock: {} as Record<string, string | string[]>,
+const { rutaMock, replaceMock, pushMock } = vi.hoisted(() => ({
+  rutaMock: {
+    name: 'dashboard-dispositivo' as string,
+    params: {} as Record<string, string>,
+    query: {} as Record<string, string>,
+  },
   replaceMock: vi.fn(),
+  pushMock: vi.fn(),
 }))
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: queryMock }),
-  useRouter: () => ({ replace: replaceMock }),
+  useRoute: () => rutaMock,
+  useRouter: () => ({ replace: replaceMock, push: pushMock }),
 }))
 
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 
 describe('useSeleccionTelemetria', () => {
   beforeEach(() => {
-    for (const clave of Object.keys(queryMock)) delete queryMock[clave]
+    rutaMock.name = 'dashboard-dispositivo'
+    rutaMock.params = { plantaId: 'p1', dispositivoId: 'dev-1' }
+    rutaMock.query = {}
     replaceMock.mockReset()
+    pushMock.mockReset()
   })
 
-  it('lee dispositivoSeleccionadoId y nodoSeleccionadoId desde el query', () => {
-    queryMock.dispositivo = 'dev-1'
-    const { dispositivoSeleccionadoId, nodoSeleccionadoId } = useSeleccionTelemetria()
+  it('lee planta, dispositivo y nodo desde los parámetros de ruta (T5)', () => {
+    const { plantaId, dispositivoSeleccionadoId, nodoSeleccionadoId } = useSeleccionTelemetria()
 
+    expect(plantaId.value).toBe('p1')
     expect(dispositivoSeleccionadoId.value).toBe('dev-1')
     expect(nodoSeleccionadoId.value).toBeNull()
   })
 
-  it('seleccionarDispositivo escribe ?dispositivo= y limpia ?nodo=', () => {
-    queryMock.nodo = 'nodo-1'
+  it('en la ruta de nodo, el nodo está y el dispositivo no', () => {
+    rutaMock.name = 'dashboard-nodo'
+    rutaMock.params = { plantaId: 'p1', nodoId: 'n1' }
+    const { dispositivoSeleccionadoId, nodoSeleccionadoId } = useSeleccionTelemetria()
+
+    expect(dispositivoSeleccionadoId.value).toBeNull()
+    expect(nodoSeleccionadoId.value).toBe('n1')
+  })
+
+  it('seleccionarNodo navega con push a dashboard-nodo, misma planta y query de vista (T5, D1)', () => {
+    rutaMock.query = { periodo: '8h', conta: '2026-09-20T14:00:00Z' }
+    const { seleccionarNodo } = useSeleccionTelemetria()
+
+    seleccionarNodo('n2')
+
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'dashboard-nodo',
+      params: { plantaId: 'p1', nodoId: 'n2' },
+      query: { periodo: '8h', conta: '2026-09-20T14:00:00Z' },
+    })
+    expect(replaceMock).not.toHaveBeenCalled()
+  })
+
+  it('seleccionarDispositivo navega con push a dashboard-dispositivo (D1)', () => {
+    rutaMock.name = 'dashboard-nodo'
+    rutaMock.params = { plantaId: 'p1', nodoId: 'n1' }
     const { seleccionarDispositivo } = useSeleccionTelemetria()
 
     seleccionarDispositivo('dev-2')
 
-    expect(replaceMock).toHaveBeenCalledWith({ query: { dispositivo: 'dev-2' } })
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'dashboard-dispositivo',
+      params: { plantaId: 'p1', dispositivoId: 'dev-2' },
+      query: {},
+    })
   })
 
-  it('seleccionarNodo escribe ?nodo= y limpia ?dispositivo=', () => {
-    queryMock.dispositivo = 'dev-1'
-    const { seleccionarNodo } = useSeleccionTelemetria()
+  it('con { reemplazar: true } usa replace (default o canonicalización)', () => {
+    rutaMock.name = 'planta'
+    rutaMock.params = { plantaId: 'p1' }
+    const { seleccionarDispositivo } = useSeleccionTelemetria()
 
-    seleccionarNodo('nodo-2')
+    seleccionarDispositivo('dev-1', { reemplazar: true })
 
-    expect(replaceMock).toHaveBeenCalledWith({ query: { nodo: 'nodo-2' } })
+    expect(replaceMock).toHaveBeenCalledWith({
+      name: 'dashboard-dispositivo',
+      params: { plantaId: 'p1', dispositivoId: 'dev-1' },
+      query: {},
+    })
+    expect(pushMock).not.toHaveBeenCalled()
   })
 
-  it('si ambos coexisten en la URL, nodo gana y se normaliza sacando dispositivo', () => {
-    queryMock.dispositivo = 'dev-1'
-    queryMock.nodo = 'nodo-1'
+  it('en Cargas, seleccionarDispositivo se queda en Cargas (T6)', () => {
+    rutaMock.name = 'cargas'
+    const { seleccionarDispositivo } = useSeleccionTelemetria()
 
-    useSeleccionTelemetria()
+    seleccionarDispositivo('dev-2')
 
-    expect(replaceMock).toHaveBeenCalledWith({ query: { nodo: 'nodo-1' } })
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'cargas',
+      params: { plantaId: 'p1', dispositivoId: 'dev-2' },
+      query: {},
+    })
   })
 
-  it('sin query params, ambos ids son null y no normaliza', () => {
-    const { dispositivoSeleccionadoId, nodoSeleccionadoId } = useSeleccionTelemetria()
+  it('volver a elegir lo que ya está en la URL no navega', () => {
+    const { seleccionarDispositivo } = useSeleccionTelemetria()
 
-    expect(dispositivoSeleccionadoId.value).toBeNull()
-    expect(nodoSeleccionadoId.value).toBeNull()
+    seleccionarDispositivo('dev-1')
+
+    expect(pushMock).not.toHaveBeenCalled()
     expect(replaceMock).not.toHaveBeenCalled()
   })
 
-  it('normaliza ?dispositivos= plural a ?dispositivo= singular', () => {
-    queryMock.dispositivos = 'dev-legacy'
-    const { dispositivoSeleccionadoId } = useSeleccionTelemetria()
+  it('sin planta en la ruta no navega', () => {
+    rutaMock.params = {}
+    const { seleccionarDispositivo, seleccionarNodo } = useSeleccionTelemetria()
 
-    expect(dispositivoSeleccionadoId.value).toBe('dev-legacy')
-    expect(replaceMock).toHaveBeenCalledWith({ query: { dispositivo: 'dev-legacy' } })
-  })
+    seleccionarDispositivo('dev-2')
+    seleccionarNodo('n1')
 
-  it('si coexisten dispositivo y dispositivos, dispositivo manda y limpia dispositivos', () => {
-    queryMock.dispositivo = 'dev-real'
-    queryMock.dispositivos = 'dev-legacy'
-    const { dispositivoSeleccionadoId } = useSeleccionTelemetria()
-
-    expect(dispositivoSeleccionadoId.value).toBe('dev-real')
-    expect(replaceMock).toHaveBeenCalledWith({ query: { dispositivo: 'dev-real' } })
-  })
-
-  it('si coexisten nodo y dispositivos, nodo gana y limpia dispositivos', () => {
-    queryMock.nodo = 'nodo-1'
-    queryMock.dispositivos = 'dev-legacy'
-    const { nodoSeleccionadoId } = useSeleccionTelemetria()
-
-    expect(nodoSeleccionadoId.value).toBe('nodo-1')
-    expect(replaceMock).toHaveBeenCalledWith({ query: { nodo: 'nodo-1' } })
+    expect(pushMock).not.toHaveBeenCalled()
+    expect(replaceMock).not.toHaveBeenCalled()
   })
 })

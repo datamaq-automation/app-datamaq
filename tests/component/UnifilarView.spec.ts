@@ -7,15 +7,21 @@ import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 import UnifilarView from '@/features/unifilar/views/UnifilarView.vue'
 import { dispositivoValido } from '../fixtures'
 
-const { queryMock, replaceMock } = vi.hoisted(() => ({
+const { queryMock, rutaMock, replaceMock } = vi.hoisted(() => ({
   queryMock: {} as Record<string, string | string[]>,
+  rutaMock: { params: { plantaId: 'p1' } as Record<string, string> },
   replaceMock: vi.fn(),
 }))
 
-vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: queryMock }),
-  useRouter: () => ({ replace: replaceMock }),
-}))
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue')
+  const params = reactive(rutaMock.params)
+  rutaMock.params = params
+  return {
+    useRoute: () => ({ params, query: queryMock }),
+    useRouter: () => ({ replace: replaceMock }),
+  }
+})
 
 vi.mock('@/core/services/telemetry', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/core/services/telemetry')>()),
@@ -36,6 +42,8 @@ describe('features/telemetria/views/UnifilarView', () => {
     obtenerAreasMock.mockReset()
     obtenerAreasMock.mockResolvedValue({ planta_id: 'planta-1', superficie_total_m2: 0, areas: [] })
     for (const clave of Object.keys(queryMock)) delete queryMock[clave]
+    rutaMock.params.plantaId = 'p1'
+    vi.mocked(obtenerNodosUnifilar).mockClear()
     replaceMock.mockReset()
   })
 
@@ -138,5 +146,15 @@ describe('features/telemetria/views/UnifilarView', () => {
 
     expect(wrapper.find('[data-test="svg-unifilar-canvas"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="panel-layout-espacial"]').exists()).toBe(true)
+  })
+
+  it('carga la topología de la planta de la ruta y la recarga si cambia (T10)', async () => {
+    mount(UnifilarView, { global: { plugins: [pinia] } })
+    await flushPromises()
+    expect(obtenerNodosUnifilar).toHaveBeenLastCalledWith('p1')
+
+    rutaMock.params.plantaId = 'p2'
+    await flushPromises()
+    expect(obtenerNodosUnifilar).toHaveBeenLastCalledWith('p2')
   })
 })

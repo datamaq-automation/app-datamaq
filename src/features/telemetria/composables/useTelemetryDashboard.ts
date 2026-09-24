@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 
 import { useDeviceDataLoader } from '@/features/telemetria/composables/useDeviceDataLoader'
 import { useFallbackPolling } from '@/features/telemetria/composables/useFallbackPolling'
@@ -11,8 +11,11 @@ import { logInfo } from '@/shared/utils/logger'
 /**
  * Fachada principal del dashboard de telemetría:
  * Orquesta la carga de datos, suscripción en tiempo real y fallback periódico.
+ *
+ * `plantaId` (de la ruta `/plantas/:plantaId/…`) acota el catálogo a esa planta; cambiarla recarga
+ * el catálogo. Sin planta (`null`) se pide el de toda la organización.
  */
-export function useTelemetryDashboard() {
+export function useTelemetryDashboard(plantaId: Ref<string | null> = ref(null)) {
   const dispositivos = useDispositivosStore()
   const telemetria = useTelemetriaStore()
   const alertas = useAlertasStore()
@@ -40,18 +43,23 @@ export function useTelemetryDashboard() {
     dispositivos.seleccionar(id)
   }
 
+  async function cargarCatalogoEHistorico(): Promise<void> {
+    await cargarDispositivos(plantaId.value ?? undefined)
+    if (dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idCargadoActualmente.value) {
+      await cargarHistorico(dispositivos.seleccionadoId)
+    }
+  }
+
   onMounted(() => {
-    void (async () => {
-      await cargarDispositivos()
-      if (
-        dispositivos.seleccionadoId &&
-        dispositivos.seleccionadoId !== idCargadoActualmente.value
-      ) {
-        await cargarHistorico(dispositivos.seleccionadoId)
-      }
-    })()
+    void cargarCatalogoEHistorico()
     conectarEnVivo()
     iniciarFallbackPolling()
+  })
+
+  watch(plantaId, (nueva, anterior) => {
+    if (nueva === anterior) return
+    logInfo('telemetria:planta_cambiada', { planta: nueva ?? '(organización)' })
+    void cargarCatalogoEHistorico()
   })
 
   watch(

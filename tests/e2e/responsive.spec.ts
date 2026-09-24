@@ -78,7 +78,8 @@ for (const viewport of VIEWPORTS) {
     })
 
     test('dashboard no desborda horizontalmente', async ({ page }) => {
-      await page.goto('/')
+      // Ruta canónica del Dashboard (planta y medidor en el path); `/` solo resuelve y redirige.
+      await page.goto('/plantas/planta-1/dispositivos/dev-1')
       const desborda = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       )

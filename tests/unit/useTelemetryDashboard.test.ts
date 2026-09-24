@@ -1,4 +1,4 @@
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
@@ -443,6 +443,29 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     await flushPromises()
 
     expect(ultimaMock).toHaveBeenCalledWith('dev-1')
+    wrapper.unmount()
+  })
+
+  it('pide el catálogo de la planta de la ruta y lo recarga al cambiar de planta (T7)', async () => {
+    listarDispositivosMock.mockResolvedValue([dispositivoValido])
+    const plantaId = ref<string | null>('p1')
+
+    const TestComponent = defineComponent({
+      setup() {
+        return useTelemetryDashboard(plantaId)
+      },
+      render: () => h('div'),
+    })
+
+    const wrapper = mount(TestComponent)
+    await flushPromises()
+    expect(listarDispositivosMock).toHaveBeenLastCalledWith('p1')
+    expect(useDispositivosStore().plantaCatalogo).toBe('p1')
+
+    plantaId.value = 'p2'
+    await flushPromises()
+    expect(listarDispositivosMock).toHaveBeenLastCalledWith('p2')
+    expect(useDispositivosStore().plantaCatalogo).toBe('p2')
     wrapper.unmount()
   })
 

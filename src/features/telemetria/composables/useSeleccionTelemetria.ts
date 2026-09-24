@@ -1,79 +1,63 @@
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { logWarn } from '@/shared/utils/logger'
+
+interface OpcionesSeleccion {
+  /** `replace` en vez de `push`: para defaults y canonicalización, que no son una navegación del usuario. */
+  reemplazar?: boolean
+}
+
 /**
- * Selección de dispositivo/nodo vía query param (`?dispositivo=` / `?nodo=`), no un `ref` local.
- * Es la única pieza que toca el router para esto — así cualquier componente (árbol, diagrama,
+ * Planta y selección de dispositivo/nodo como parámetros de ruta
+ * (`/plantas/:plantaId/dispositivos/:dispositivoId`, `/plantas/:plantaId/nodos/:nodoId`), no un
+ * `ref` local. Es la única pieza que navega por esto — así cualquier componente (árbol, diagrama,
  * lo que venga) puede disparar una selección sin conocer a los demás ni a `DashboardView`.
  *
- * Exclusión mutua: elegir uno limpia el otro del query. Si por una URL vieja o editada a mano
- * quedan los dos presentes a la vez, `nodo` gana (mismo criterio que ya aplicaba el código
- * anterior) y se normaliza la URL sacando `dispositivo`.
+ * Nodo y dispositivo son rutas distintas: la exclusión mutua la garantiza la estructura. Cambiar
+ * de selección es navegar a otro recurso (`push`, ◀ vuelve al anterior); la query de vista
+ * (`periodo`, `conta`, `visualizacion`) se conserva. Los enlaces viejos con `?dispositivo=`/`?nodo=`
+ * los traduce `app/router/rutasLegadas.ts`.
  */
 export function useSeleccionTelemetria() {
   const route = useRoute()
   const router = useRouter()
 
-  const dispositivoSeleccionadoId = computed<string | null>(() => {
-    if (typeof route.query.dispositivo === 'string') return route.query.dispositivo
-    if (typeof route.query.dispositivos === 'string') return route.query.dispositivos
-    return null
-  })
+  function param(clave: string): string | null {
+    const valor = route.params[clave]
+    return typeof valor === 'string' && valor !== '' ? valor : null
+  }
 
-  const nodoSeleccionadoId = computed<string | null>(() =>
-    typeof route.query.nodo === 'string' ? route.query.nodo : null,
-  )
+  const plantaId = computed(() => param('plantaId'))
+  const dispositivoSeleccionadoId = computed(() => param('dispositivoId'))
+  const nodoSeleccionadoId = computed(() => param('nodoId'))
 
-  function seleccionarDispositivo(id: string): void {
-    const query = { ...route.query }
-    delete query.nodo
-    delete query.dispositivos
-    query.dispositivo = id
-    void router.replace({ query })
+  function navegar(name: string, params: Record<string, string>, reemplazar = false): void {
+    if (!plantaId.value) {
+      logWarn('seleccion:sin_planta_en_ruta', { ruta: String(route.name ?? '') })
+      return
+    }
+    const destino = { name, params: { plantaId: plantaId.value, ...params }, query: route.query }
+    void (reemplazar ? router.replace(destino) : router.push(destino))
+  }
+
+  function seleccionarDispositivo(id: string, opciones: OpcionesSeleccion = {}): void {
+    if (id === dispositivoSeleccionadoId.value) return
+    const enCargas = route.name === 'cargas' || route.name === 'cargas-planta'
+    navegar(
+      enCargas ? 'cargas' : 'dashboard-dispositivo',
+      { dispositivoId: id },
+      opciones.reemplazar,
+    )
   }
 
   function seleccionarNodo(nodoId: string): void {
-    const query = { ...route.query }
-    delete query.dispositivo
-    delete query.dispositivos
-    query.nodo = nodoId
-    void router.replace({ query })
+    if (nodoId === nodoSeleccionadoId.value) return
+    navegar('dashboard-nodo', { nodoId })
   }
 
-  watch(
-    () => [route.query.dispositivo, route.query.dispositivos, route.query.nodo] as const,
-    ([dispositivo, dispositivos, nodo]) => {
-      let modificado = false
-      const query = { ...route.query }
-
-      if (typeof nodo === 'string') {
-        if (typeof dispositivo === 'string') {
-          delete query.dispositivo
-          modificado = true
-        }
-        if (typeof dispositivos === 'string') {
-          delete query.dispositivos
-          modificado = true
-        }
-      } else {
-        if (typeof dispositivo === 'string' && typeof dispositivos === 'string') {
-          delete query.dispositivos
-          modificado = true
-        } else if (typeof dispositivos === 'string' && typeof dispositivo !== 'string') {
-          query.dispositivo = dispositivos
-          delete query.dispositivos
-          modificado = true
-        }
-      }
-
-      if (modificado) {
-        void router.replace({ query })
-      }
-    },
-    { immediate: true },
-  )
-
   return {
+    plantaId,
     dispositivoSeleccionadoId,
     nodoSeleccionadoId,
     seleccionarDispositivo,

@@ -28,14 +28,27 @@ function alCambiarPlanta(evento: Event): void {
   void dispositivos.cargarCatalogo(objetivo.value || undefined)
 }
 
+/**
+ * Ruta del medidor en su propia planta (el selector de esta vista solo filtra la tabla). Sin
+ * `planta_id` se usa la entrada vieja con `?dispositivo=`, que resuelve la planta.
+ */
+function rutaDelDispositivo(id: string, destino: 'dashboard' | 'cargas') {
+  const plantaId = dispositivos.catalogo.find((d) => d.id === id)?.planta_id
+  if (!plantaId) {
+    return { path: destino === 'cargas' ? '/cargas' : '/', query: { dispositivo: id } }
+  }
+  return {
+    name: destino === 'cargas' ? 'cargas' : 'dashboard-dispositivo',
+    params: { plantaId, dispositivoId: id },
+  }
+}
 function abrirDispositivo(id: string): void {
   dispositivos.seleccionar(id)
-  void router.push({ name: 'dashboard' })
+  void router.push(rutaDelDispositivo(id, 'dashboard'))
 }
-
 function abrirCargas(id: string): void {
   dispositivos.seleccionar(id)
-  void router.push({ name: 'cargas' })
+  void router.push(rutaDelDispositivo(id, 'cargas'))
 }
 
 function abrirConfiguracion(dispositivo: Dispositivo): void {

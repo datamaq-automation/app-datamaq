@@ -13,41 +13,48 @@ const auth = useAuthStore()
 const dispositivos = useDispositivosStore()
 const cargas = useCargasStore()
 const jerarquia = useJerarquiaDispositivosStore()
-const { dispositivoSeleccionadoId, seleccionarDispositivo: seleccionarDispositivoEnUrl } =
-  useSeleccionTelemetria()
+// Planta y medidor vienen de la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId/cargas`);
+// `/plantas/:plantaId/cargas` sin medidor se completa con el default de la planta.
+const {
+  plantaId,
+  dispositivoSeleccionadoId,
+  seleccionarDispositivo: seleccionarDispositivoEnUrl,
+} = useSeleccionTelemetria()
 
-onMounted(async () => {
-  if (dispositivos.catalogo.length === 0) {
-    await dispositivos.cargarCatalogo()
+async function cargarPlanta(): Promise<void> {
+  if (!plantaId.value) return
+  void jerarquia.cargarJerarquia(plantaId.value)
+  if (dispositivos.plantaCatalogo !== plantaId.value || dispositivos.catalogo.length === 0) {
+    await dispositivos.cargarCatalogo(plantaId.value)
   }
-  const idUrlValido =
-    dispositivoSeleccionadoId.value &&
-    dispositivos.catalogo.some((d) => d.id === dispositivoSeleccionadoId.value)
-      ? dispositivoSeleccionadoId.value
-      : null
-  const idInicial = idUrlValido ?? dispositivos.seleccionadoId
+  if (dispositivos.seleccionadoId && dispositivos.seleccionadoId !== cargas.deviceId) {
+    await cargas.cargarTodo(dispositivos.seleccionadoId)
+  }
+}
 
-  if (idInicial) {
-    dispositivos.seleccionar(idInicial)
-    if (dispositivoSeleccionadoId.value !== idInicial) {
-      seleccionarDispositivoEnUrl(idInicial)
-    }
-    await cargas.cargarTodo(idInicial)
-  }
-  void jerarquia.cargarJerarquia()
+onMounted(() => void cargarPlanta())
+watch(plantaId, (nueva, anterior) => {
+  if (nueva !== anterior) void cargarPlanta()
 })
 
+// Reconciliación ruta ↔ store, contra el catálogo de esta planta (ver DashboardView): un medidor
+// válido en la ruta manda; si falta o no es de la planta, se reemplaza la URL por el default.
 watch(
-  [() => dispositivos.catalogo, dispositivoSeleccionadoId],
-  ([catalogo, idUrl]) => {
-    if (!catalogo || catalogo.length === 0) return
+  [
+    () => dispositivos.catalogo,
+    () => dispositivos.plantaCatalogo,
+    plantaId,
+    dispositivoSeleccionadoId,
+  ],
+  ([catalogo, plantaCatalogo, planta, idUrl]) => {
+    if (!planta || plantaCatalogo !== planta || catalogo.length === 0) return
     const urlValida = !!idUrl && catalogo.some((d) => d.id === idUrl)
     if (urlValida && idUrl !== dispositivos.seleccionadoId) {
       dispositivos.seleccionar(idUrl)
       return
     }
     if (!urlValida && dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idUrl) {
-      seleccionarDispositivoEnUrl(dispositivos.seleccionadoId)
+      seleccionarDispositivoEnUrl(dispositivos.seleccionadoId, { reemplazar: true })
     }
   },
   { immediate: true },
@@ -69,7 +76,7 @@ function seleccionarDispositivo(id: string): void {
 
 /** Reintento manual del error de jerarquía que la tarjeta de selección muestra inline (H-3). */
 function recargarJerarquia(): void {
-  void jerarquia.cargarJerarquia()
+  void jerarquia.cargarJerarquia(plantaId.value ?? undefined)
 }
 </script>
 

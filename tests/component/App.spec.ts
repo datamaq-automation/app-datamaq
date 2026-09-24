@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { cerrarSesionMock, routeState } = vi.hoisted(() => ({
   cerrarSesionMock: vi.fn(),
-  routeState: { name: 'dashboard' as string | symbol | null | undefined },
+  routeState: {
+    name: 'dashboard' as string | symbol | null | undefined,
+    params: {} as Record<string, string>,
+  },
 }))
 
 vi.mock('@/features/auth/composables/useLogin', () => ({
@@ -30,8 +33,9 @@ const stubs = {
   RouterView: true,
   RouterLink: defineComponent({
     props: { to: { type: [String, Object], default: undefined } },
-    setup(_props, { slots }) {
-      return () => h('a', null, slots.default?.())
+    setup(props, { slots }) {
+      return () =>
+        h('a', { href: typeof props.to === 'string' ? props.to : undefined }, slots.default?.())
     },
   }),
 }
@@ -42,6 +46,7 @@ describe('App', () => {
     localStorage.clear()
     cerrarSesionMock.mockReset()
     routeState.name = 'dashboard'
+    routeState.params = {}
   })
 
   it('no muestra cabecera sin sesión', () => {
@@ -224,5 +229,43 @@ describe('App', () => {
     await botonMenu.trigger('click')
     const linkSoporte = wrapper.find('[data-test="link-movil-soporte"]')
     expect(linkSoporte.exists()).toBe(true)
+  })
+
+  function destinosNav(wrapper: ReturnType<typeof mount>): Record<string, string | undefined> {
+    const nav = wrapper.find('nav[aria-label="Navegación principal desktop"]')
+    return Object.fromEntries(nav.findAll('a').map((a) => [a.text(), a.attributes('href')]))
+  }
+
+  it('en una ruta con planta, Dashboard, Cargas y Unifilar mantienen esa planta (T11, D3)', () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    routeState.name = 'dashboard-dispositivo'
+    routeState.params = { plantaId: 'pB', dispositivoId: 'd1' }
+    const destinos = destinosNav(mount(App, { global: { stubs } }))
+
+    expect(destinos.Dashboard).toBe('/plantas/pB')
+    expect(destinos.Cargas).toBe('/plantas/pB/cargas')
+    expect(destinos.Unifilar).toBe('/plantas/pB/unifilar')
+    expect(destinos.Dispositivos).toBe('/dispositivos')
+  })
+
+  it('sin planta en la ruta, los enlaces van a las entradas que resuelven la planta activa', () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    routeState.name = 'dispositivos'
+    const destinos = destinosNav(mount(App, { global: { stubs } }))
+
+    expect(destinos.Dashboard).toBe('/')
+    expect(destinos.Cargas).toBe('/cargas')
+    expect(destinos.Unifilar).toBe('/unifilar')
+  })
+
+  it('marca activo Dashboard en cualquiera de sus rutas con planta', () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    routeState.name = 'dashboard-nodo'
+    routeState.params = { plantaId: 'pB', nodoId: 'n1' }
+    const wrapper = mount(App, { global: { stubs } })
+    const nav = wrapper.find('nav[aria-label="Navegación principal desktop"]')
+    const activos = nav.findAll('[aria-current="page"]').map((a) => a.text())
+
+    expect(activos).toEqual(['Dashboard'])
   })
 })

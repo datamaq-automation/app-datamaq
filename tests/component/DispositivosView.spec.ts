@@ -52,22 +52,28 @@ describe('features/telemetria/views/DispositivosView', () => {
 
   it('fija la selección y navega al dashboard al elegir un dispositivo', async () => {
     plantasMock.mockResolvedValue([plantaValida])
-    listarMock.mockResolvedValue([dispositivoValido])
+    listarMock.mockResolvedValue([{ ...dispositivoValido, planta_id: 'planta-1' }])
     const wrapper = mount(DispositivosView)
     await flushPromises()
     await wrapper.find('tbody tr').trigger('click')
     expect(useDispositivosStore().seleccionadoId).toBe('dev-1')
-    expect(pushMock).toHaveBeenCalledWith({ name: 'dashboard' })
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'dashboard-dispositivo',
+      params: { plantaId: 'planta-1', dispositivoId: 'dev-1' },
+    })
   })
 
   it('fija la selección y navega a cargas al elegir "Ver cargas"', async () => {
     plantasMock.mockResolvedValue([plantaValida])
-    listarMock.mockResolvedValue([dispositivoValido])
+    listarMock.mockResolvedValue([{ ...dispositivoValido, planta_id: 'planta-1' }])
     const wrapper = mount(DispositivosView)
     await flushPromises()
     await wrapper.find('[data-test="btn-cargas-dispositivo"]').trigger('click')
     expect(useDispositivosStore().seleccionadoId).toBe('dev-1')
-    expect(pushMock).toHaveBeenCalledWith({ name: 'cargas' })
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'cargas',
+      params: { plantaId: 'planta-1', dispositivoId: 'dev-1' },
+    })
   })
 
   it('muestra un mensaje de error cuando el store falla al cargar', async () => {
@@ -109,5 +115,14 @@ describe('features/telemetria/views/DispositivosView', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-test="btn-configurar-dispositivo"]').exists()).toBe(false)
+  })
+
+  it('un medidor sin planta navega a la entrada con ?dispositivo=, que resuelve la planta', async () => {
+    plantasMock.mockResolvedValue([plantaValida])
+    listarMock.mockResolvedValue([{ ...dispositivoValido, planta_id: null }])
+    const wrapper = mount(DispositivosView)
+    await flushPromises()
+    await wrapper.find('tbody tr').trigger('click')
+    expect(pushMock).toHaveBeenCalledWith({ path: '/', query: { dispositivo: 'dev-1' } })
   })
 })
