@@ -52,11 +52,8 @@ export function useLiveTelemetryConnection(
             if (enrutado.razon === 'parseo_invalido') {
               logWarn('telemetria:ws_inst_parseo_invalido', enrutado.detalle)
             } else if (enrutado.razon === 'dispositivo_inactivo') {
-              const clave = String(enrutado.detalle?.deviceIdMensaje ?? '')
-              if (!dispositivosIgnoradosReportados.has(clave)) {
-                dispositivosIgnoradosReportados.add(clave)
-                logDebug('telemetria:ws_inst_ignorado_dispositivo_inactivo', enrutado.detalle)
-              }
+              // Dispositivos inactivos ignorados: ruido en logs, no requiere logging
+            }
             } else if (enrutado.razon === 'alerta_invalida') {
               logWarn('telemetria:ws_alerta_invalida', enrutado.detalle)
             } else if (enrutado.razon === 'excepcion') {

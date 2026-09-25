@@ -62,6 +62,11 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
         this.areas = areasResp.areas
         this.nodos = unifilarResp.nodos
         this.plantaId = unifilarResp.planta_id
+        console.log('[datamaq] dashboard:planta_cargada', {
+          plantaId: this.plantaId,
+          nodosEnPlanta: this.nodos.length,
+          nodosRaiz: this.nodos.filter((n) => !n.parent_id).length,
+        })
       } catch (e) {
         const mensaje = e instanceof Error ? e.message : 'Error al cargar la jerarquía de planta'
         const es404 = e instanceof ApiError && e.status === 404

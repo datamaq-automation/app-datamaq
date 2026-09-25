@@ -62,6 +62,10 @@ export const useDispositivosStore = defineStore('dispositivos', {
       this.error = null
       try {
         this.plantas = await listarPlantas(organizacionId)
+        console.log('[datamaq] dispositivos:plantas_cargadas', {
+          cantidad: this.plantas.length,
+          plantas: this.plantas.map((p) => ({ id: p.id, nombre: p.nombre })),
+        })
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar plantas'
         logError('dispositivos:error_cargar_plantas', { error: this.error })

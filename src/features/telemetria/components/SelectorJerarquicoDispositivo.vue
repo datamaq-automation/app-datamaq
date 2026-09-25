@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
@@ -73,6 +73,21 @@ const contextoActivo = computed(() => {
   }
   return null
 })
+
+watch(
+  [() => props.dispositivos, () => props.nodos],
+  ([disp, nodos]) => {
+    // Log solo cuando hay cambio real en cantidad (no en cada re-render)
+    if (disp.length > 0 || nodos.length > 0) {
+      console.log('[datamaq] selector_jerarquico:estado', {
+        dispositivos: disp.length,
+        nodos: nodos.length,
+        seleccionado: props.seleccionadoId || props.nodoSeleccionadoId || 'ninguno',
+      })
+    }
+  },
+  { immediate: false }, // No log en mount inicial
+)
 </script>
 
 <template>
