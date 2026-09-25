@@ -52,16 +52,6 @@ const estadoCosPhiNodo = computed(() =>
   clasificarFactorPotencia(props.resumenNodo?.factor_desplazamiento_total ?? null),
 )
 
-const edadTexto = computed(() =>
-  formatearEdadRelativa(props.resumenNodo?.registrado_en ?? null, now.value),
-)
-
-const obsoleto = computed(() =>
-  esObsoleto(props.resumenNodo?.registrado_en ?? null, now.value, EDAD_LECTURA_OBSOLETA_MS),
-)
-
-const fechaLectura = computed(() => formatearFecha(props.resumenNodo?.registrado_en ?? null))
-
 const cantidadDispositivosNodo = computed(() => props.resumenNodo?.dispositivos_ids.length ?? 0)
 const dispositivosSinDatoNodo = computed(() => props.resumenNodo?.dispositivos_sin_dato.length ?? 0)
 
