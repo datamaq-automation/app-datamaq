@@ -27,6 +27,7 @@ vi.mock('vue-router', () => ({
 
 import App from '@/App.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { TEMA_STORAGE_KEY } from '@/shared/config/constants'
 
 const stubs = {
@@ -267,5 +268,31 @@ describe('App', () => {
     const activos = nav.findAll('[aria-current="page"]').map((a) => a.text())
 
     expect(activos).toEqual(['Dashboard'])
+  })
+
+  it('muestra el selector de planta a invitado_global con más de una planta', () => {
+    useAuthStore().restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
+    const dispositivos = useDispositivosStore()
+    dispositivos.plantas = [
+      { id: 'p1', slug: 'pA', nombre: 'Planta A' },
+      { id: 'p2', slug: 'pB', nombre: 'Planta B' },
+    ] as never
+
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('[data-test="selector-planta"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-planta-activa"]').exists()).toBe(false)
+  })
+
+  it('no muestra el selector de planta a un operador con más de una planta (sin permiso)', () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const dispositivos = useDispositivosStore()
+    dispositivos.plantas = [
+      { id: 'p1', slug: 'pA', nombre: 'Planta A' },
+      { id: 'p2', slug: 'pB', nombre: 'Planta B' },
+    ] as never
+
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('[data-test="selector-planta"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="badge-planta-activa"]').exists()).toBe(true)
   })
 })

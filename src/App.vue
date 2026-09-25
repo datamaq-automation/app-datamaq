@@ -222,7 +222,9 @@ const mostrarCabecera = computed(() => {
           </span>
 
           <SelectorPlanta
-            v-if="auth.esSuperAdmin && dispositivosStore.plantas.length > 1"
+            v-if="
+              (auth.esSuperAdmin || auth.esInvitadoGlobal) && dispositivosStore.plantas.length > 1
+            "
             :plantas="dispositivosStore.plantas"
             :planta-activa-id="plantaActiva?.slug ?? null"
             data-test="selector-planta"
