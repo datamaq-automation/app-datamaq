@@ -27,6 +27,11 @@ Criterio: el **path** identifica el recurso (planta, y dentro de ella un medidor
 La selección la leen y escriben `features/telemetria/composables/useSeleccionTelemetria.ts`
 (Dashboard y Cargas) y `UnifilarView.vue` (planta del unifilar).
 
+`:plantaId` acepta el **slug** de la planta (`upp-gaarin`) o su **UUID** (alias permanente que
+nunca deja de resolver) — ver `specs/slugs-legibles-en-url.md`. La SPA genera enlaces nuevos con
+slug cuando ya resolvió la planta contra el catálogo (`useDispositivosStore.plantaPorSlugOId`);
+sin catálogo cargado, cae al UUID sin romper la navegación.
+
 Reglas:
 
 - Elegir otro medidor o nodo es navegar a otro recurso: usa `router.push`, y ◀ del navegador
