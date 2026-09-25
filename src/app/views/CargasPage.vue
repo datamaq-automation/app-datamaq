@@ -16,17 +16,17 @@ const jerarquia = useJerarquiaDispositivosStore()
 // Planta y medidor vienen de la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId/cargas`);
 // `/plantas/:plantaId/cargas` sin medidor se completa con el default de la planta.
 const {
-  plantaId,
+  plantaIdReal,
   dispositivoSeleccionadoId,
   seleccionarDispositivo: seleccionarDispositivoEnUrl,
   irAPlantaActiva,
 } = useSeleccionTelemetria()
 
 async function cargarPlanta(): Promise<void> {
-  if (!plantaId.value) return
-  void jerarquia.cargarJerarquia(plantaId.value)
-  if (dispositivos.plantaCatalogo !== plantaId.value || dispositivos.catalogo.length === 0) {
-    await dispositivos.cargarCatalogo(plantaId.value)
+  if (!plantaIdReal.value) return
+  void jerarquia.cargarJerarquia(plantaIdReal.value)
+  if (dispositivos.plantaCatalogo !== plantaIdReal.value || dispositivos.catalogo.length === 0) {
+    await dispositivos.cargarCatalogo(plantaIdReal.value)
   }
   if (dispositivos.seleccionadoId && dispositivos.seleccionadoId !== cargas.deviceId) {
     await cargas.cargarTodo(dispositivos.seleccionadoId)
@@ -41,7 +41,7 @@ watch(
     if (noPermitida) irAPlantaActiva()
   },
 )
-watch(plantaId, (nueva, anterior) => {
+watch(plantaIdReal, (nueva, anterior) => {
   if (nueva !== anterior) void cargarPlanta()
 })
 
@@ -51,7 +51,7 @@ watch(
   [
     () => dispositivos.catalogo,
     () => dispositivos.plantaCatalogo,
-    plantaId,
+    plantaIdReal,
     dispositivoSeleccionadoId,
   ],
   ([catalogo, plantaCatalogo, planta, idUrl]) => {
@@ -84,7 +84,7 @@ function seleccionarDispositivo(id: string): void {
 
 /** Reintento manual del error de jerarquía que la tarjeta de selección muestra inline (H-3). */
 function recargarJerarquia(): void {
-  void jerarquia.cargarJerarquia(plantaId.value ?? undefined)
+  void jerarquia.cargarJerarquia(plantaIdReal.value ?? undefined)
 }
 </script>
 
