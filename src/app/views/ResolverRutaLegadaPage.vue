@@ -34,6 +34,7 @@ async function resolver(): Promise<void> {
   const destino = resolverRutaLegada(props.destino, route.query, {
     catalogo: dispositivos.catalogo,
     plantaActivaId: jerarquia.plantaId || null,
+    slugDePlanta: (plantaId) => dispositivos.plantaPorSlugOId(plantaId)?.slug ?? null,
   })
   if (destino) {
     logInfo('router:ruta_legada_resuelta', { desde: route.fullPath, hacia: destino.name })

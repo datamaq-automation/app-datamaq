@@ -7,6 +7,11 @@ export interface ContextoRutaLegada {
   /** Catálogo de toda la organización: permite ubicar la planta real de un `?dispositivo=`. */
   catalogo: ReadonlyArray<{ id: string; planta_id: string | null }>
   plantaActivaId: string | null
+  /**
+   * `slug` de una planta por UUID, si el catálogo de plantas ya cargó (`specs/slugs-legibles-en-url.md`).
+   * Sin resolver (catálogo no cargado todavía) el path cae al UUID — sigue siendo válido como alias.
+   */
+  slugDePlanta?: (plantaId: string) => string | null
 }
 
 export interface RutaResuelta {
@@ -40,18 +45,27 @@ export function resolverRutaLegada(
 ): RutaResuelta | null {
   const vista = queryDeVista(query)
   const activa = ctx.plantaActivaId
+  const paramPlanta = (plantaId: string): string => ctx.slugDePlanta?.(plantaId) ?? plantaId
 
   if (destino === 'unifilar') {
     const nodo = texto(query.nodo)
     return activa
-      ? { name: 'unifilar', params: { plantaId: activa }, query: nodo ? { ...vista, nodo } : vista }
+      ? {
+          name: 'unifilar',
+          params: { plantaId: paramPlanta(activa) },
+          query: nodo ? { ...vista, nodo } : vista,
+        }
       : null
   }
 
   const nodo = texto(query.nodo)
   if (destino === 'dashboard' && nodo) {
     return activa
-      ? { name: 'dashboard-nodo', params: { plantaId: activa, nodoId: nodo }, query: vista }
+      ? {
+          name: 'dashboard-nodo',
+          params: { plantaId: paramPlanta(activa), nodoId: nodo },
+          query: vista,
+        }
       : null
   }
 
@@ -60,7 +74,7 @@ export function resolverRutaLegada(
   if (dispositivo?.planta_id) {
     return {
       name: destino === 'cargas' ? 'cargas' : 'dashboard-dispositivo',
-      params: { plantaId: dispositivo.planta_id, dispositivoId: dispositivo.id },
+      params: { plantaId: paramPlanta(dispositivo.planta_id), dispositivoId: dispositivo.id },
       query: vista,
     }
   }
@@ -68,7 +82,7 @@ export function resolverRutaLegada(
   if (!activa) return null
   return {
     name: destino === 'cargas' ? 'cargas-planta' : 'planta',
-    params: { plantaId: activa },
+    params: { plantaId: paramPlanta(activa) },
     query: vista,
   }
 }

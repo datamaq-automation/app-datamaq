@@ -101,4 +101,26 @@ describe('resolverRutaLegada', () => {
       query: {},
     })
   })
+
+  it('usa el slug de la planta cuando el catálogo de plantas ya resolvió (slugs-legibles-en-url T8)', () => {
+    const ctxConSlug = { ...ctx, slugDePlanta: (id: string) => (id === 'p1' ? 'upp-gaarin' : null) }
+    expect(resolverRutaLegada('dashboard', {}, ctxConSlug)).toEqual({
+      name: 'planta',
+      params: { plantaId: 'upp-gaarin' },
+      query: {},
+    })
+    expect(resolverRutaLegada('dashboard', { dispositivo: 'd2' }, ctxConSlug)).toEqual({
+      name: 'dashboard-dispositivo',
+      params: { plantaId: 'p2', dispositivoId: 'd2' },
+      query: {},
+    })
+  })
+
+  it('sin slugDePlanta o sin resolver cae al UUID (slugs-legibles-en-url T6)', () => {
+    expect(resolverRutaLegada('dashboard', {}, ctx)).toEqual({
+      name: 'planta',
+      params: { plantaId: 'p1' },
+      query: {},
+    })
+  })
 })
