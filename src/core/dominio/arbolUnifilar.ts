@@ -100,3 +100,30 @@ export function ramaContieneSeleccion(
   if (dispositivoId && rama.dispositivos.some((d) => d.id === dispositivoId)) return true
   return rama.hijos.some((hijo) => ramaContieneSeleccion(hijo, dispositivoId, nodoId))
 }
+
+/** Busca el nodo de MT más cercano a la acometida en el árbol unifilar. */
+export function obtenerNodoMTCercaAcometida(arbol: ArbolUnifilar): NodoUnifilar | null {
+  let nodoMT: NodoUnifilar | null = null
+
+  function buscar(rama: NodoArbol): void {
+    // Primera vez que encontramos un MT, es el más cercano a la acometida
+    if (!nodoMT && rama.nodo.nivel_tension === 'MT') {
+      nodoMT = rama.nodo
+      return
+    }
+    // Si ya encontramos MT, no buscar más (es el más cercano)
+    if (nodoMT) return
+    // Seguir buscando en los hijos
+    for (const hijo of rama.hijos) {
+      buscar(hijo)
+      if (nodoMT) return
+    }
+  }
+
+  for (const raiz of arbol.raices) {
+    buscar(raiz)
+    if (nodoMT) return nodoMT
+  }
+
+  return nodoMT
+}

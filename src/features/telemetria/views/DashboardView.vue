@@ -22,6 +22,7 @@ import {
 } from '@/features/telemetria/dominio/navegacionTemporal'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { tituloEnergia as calcularTituloEnergia } from '@/features/telemetria/dominio/tituloEnergia'
+import { construirArbolUnifilar, obtenerNodoMTCercaAcometida } from '@/core/dominio/arbolUnifilar'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logDebug, logInfo } from '@/shared/utils/logger'
@@ -147,6 +148,24 @@ watch(
   },
   { immediate: true },
 )
+
+// Seleccionar automáticamente nodo MT si no hay dispositivo ni nodo seleccionado
+const arbolUnifilar = computed(() => construirArbolUnifilar(jerarquia.nodos, dispositivos.catalogo))
+watch(
+  [arbolUnifilar, plantaId, dispositivoSeleccionadoId, nodoSeleccionadoId],
+  ([arbol, planta, dispositivo, nodo]) => {
+    // Solo si no hay dispositivo ni nodo seleccionado y la jerarquía está cargada
+    if (dispositivo || nodo || !planta || !arbol.raices.length) return
+
+    const nodoMT = obtenerNodoMTCercaAcometida(arbol)
+    if (nodoMT) {
+      logInfo('dashboard:auto_seleccionar_nodo_mt', { nodoMt: nodoMT.id })
+      seleccionarNodo(nodoMT.id)
+    }
+  },
+  { immediate: true },
+)
+
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
 const {
