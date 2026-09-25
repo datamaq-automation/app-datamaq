@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import PlanEstadoBadge from '@/features/auth/components/PlanEstadoBadge.vue'
+import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useThemeStore } from '@/app/stores/theme'
@@ -18,6 +19,7 @@ const auth = useAuthStore()
 const dispositivosStore = useDispositivosStore()
 const alertasStore = useAlertasStore()
 const route = useRoute()
+const router = useRouter()
 const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
 
@@ -132,6 +134,10 @@ function manejarKeydown(evento: KeyboardEvent): void {
   }
 }
 
+function seleccionarPlanta(plantaId: string): void {
+  router.push({ name: 'planta', params: { plantaId } })
+}
+
 onMounted(() => {
   theme.aplicarAlDom()
 
@@ -215,8 +221,16 @@ const mostrarCabecera = computed(() => {
             <span class="truncate">{{ auth.contextoOrganizacion }}</span>
           </span>
 
+          <SelectorPlanta
+            v-if="auth.esSuperAdmin && dispositivosStore.plantas.length > 1"
+            :plantas="dispositivosStore.plantas"
+            :planta-activa-id="plantaRuta"
+            data-test="selector-planta"
+            @seleccionar="seleccionarPlanta"
+          />
+
           <span
-            v-if="plantaActiva"
+            v-else-if="plantaActiva"
             data-test="badge-planta-activa"
             class="inline-flex items-center gap-2 rounded-lg border border-dm-accent/30 bg-dm-accent/10 px-3 py-1.5 text-xs font-semibold text-dm-accent"
             :title="`Planta activa: ${plantaActiva.nombre}`"
