@@ -122,6 +122,40 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
     expect(store.error).toBeNull()
   })
 
+  it('una respuesta tardía de una planta anterior no pisa la carga de la planta vigente', async () => {
+    let resolverPlantaVieja: (v: {
+      planta_id: string
+      nombre_planta: string
+      nodos: never[]
+    }) => void = () => {}
+    obtenerAreasMock.mockImplementation((plantaId) =>
+      Promise.resolve({
+        planta_id: plantaId ?? 'p',
+        superficie_total_m2: 0,
+        areas: [],
+      }),
+    )
+    obtenerNodosMock.mockImplementation((plantaId) => {
+      if (plantaId === 'planta-vieja') {
+        return new Promise((resolve) => {
+          resolverPlantaVieja = resolve
+        })
+      }
+      return Promise.resolve({ planta_id: plantaId ?? 'p', nombre_planta: 'P', nodos: [] })
+    })
+
+    const store = useJerarquiaDispositivosStore()
+    const cargaVieja = store.cargarJerarquia('planta-vieja')
+    await store.cargarJerarquia('planta-nueva')
+    expect(store.plantaId).toBe('planta-nueva')
+
+    resolverPlantaVieja({ planta_id: 'planta-vieja', nombre_planta: 'Vieja', nodos: [] })
+    await cargaVieja
+
+    expect(store.plantaId).toBe('planta-nueva')
+    expect(store.cargando).toBe(false)
+  })
+
   it('dispositivosPorArea y dispositivosPorNodo filtran el catálogo real de dispositivos', () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [

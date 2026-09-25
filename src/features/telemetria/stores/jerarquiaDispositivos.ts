@@ -22,6 +22,8 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
      * inexistente): la vista redirige a la planta activa. No es lo mismo que "sin plantas".
      */
     plantaNoPermitida: false,
+    /** Token de secuencia: con cambios de planta rápidos, una respuesta tardía no pisa la vigente. */
+    _secuencia: 0,
   }),
   getters: {
     /** Dispositivos de un área (o sin asignar, si `areaId` es `null`/`undefined`). */
@@ -50,6 +52,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
   },
   actions: {
     async cargarJerarquia(plantaId?: string): Promise<void> {
+      const solicitudId = ++this._secuencia
       this.cargando = true
       this.error = null
       this.sinPlantasConfiguradas = false
@@ -59,6 +62,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
           obtenerAreasPlanta(plantaId),
           obtenerNodosUnifilar(plantaId),
         ])
+        if (solicitudId !== this._secuencia) return
         this.areas = areasResp.areas
         this.nodos = unifilarResp.nodos
         this.plantaId = unifilarResp.planta_id
@@ -68,6 +72,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
           nodosRaiz: this.nodos.filter((n) => !n.parent_id).length,
         })
       } catch (e) {
+        if (solicitudId !== this._secuencia) return
         const mensaje = e instanceof Error ? e.message : 'Error al cargar la jerarquía de planta'
         const es404 = e instanceof ApiError && e.status === 404
         if (es404 && plantaId) {
@@ -86,7 +91,7 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
           logError('jerarquia_dispositivos:error_cargar', { error: this.error })
         }
       } finally {
-        this.cargando = false
+        if (solicitudId === this._secuencia) this.cargando = false
       }
     },
   },
