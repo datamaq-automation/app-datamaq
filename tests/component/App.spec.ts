@@ -295,4 +295,39 @@ describe('App', () => {
     expect(wrapper.find('[data-test="selector-planta"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="badge-planta-activa"]').exists()).toBe(true)
   })
+
+  it('muestra el selector de planta también en el menú móvil, con un id distinto al del desktop', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
+    const dispositivos = useDispositivosStore()
+    dispositivos.plantas = [
+      { id: 'p1', slug: 'pA', nombre: 'Planta A' },
+      { id: 'p2', slug: 'pB', nombre: 'Planta B' },
+    ] as never
+
+    const wrapper = mount(App, { global: { stubs } })
+    await wrapper.find('[data-test="boton-menu-movil"]').trigger('click')
+
+    const selectorMovil = wrapper.find('[data-test="selector-planta-movil"]')
+    expect(selectorMovil.exists()).toBe(true)
+    expect(wrapper.find('[data-test="badge-planta-activa-movil"]').exists()).toBe(false)
+
+    const idDesktop = wrapper.find('[data-test="selector-planta"] select').attributes('id')
+    const idMovil = selectorMovil.find('select').attributes('id')
+    expect(idMovil).not.toBe(idDesktop)
+  })
+
+  it('no muestra el selector de planta a un operador en el menú móvil (sin permiso)', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const dispositivos = useDispositivosStore()
+    dispositivos.plantas = [
+      { id: 'p1', slug: 'pA', nombre: 'Planta A' },
+      { id: 'p2', slug: 'pB', nombre: 'Planta B' },
+    ] as never
+
+    const wrapper = mount(App, { global: { stubs } })
+    await wrapper.find('[data-test="boton-menu-movil"]').trigger('click')
+
+    expect(wrapper.find('[data-test="selector-planta-movil"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="badge-planta-activa-movil"]').exists()).toBe(true)
+  })
 })

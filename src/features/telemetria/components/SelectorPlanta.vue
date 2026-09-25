@@ -4,9 +4,11 @@ import type { Planta } from '@/core/types/planta'
 interface SelectorPlantaProps {
   plantas: Planta[]
   plantaActivaId: string | null
+  /** Distingue el `id` del `<select>` cuando conviven dos instancias en el DOM (desktop + móvil). */
+  idSelect?: string
 }
 
-defineProps<SelectorPlantaProps>()
+withDefaults(defineProps<SelectorPlantaProps>(), { idSelect: 'selector-planta' })
 
 const emit = defineEmits<{ (e: 'seleccionar', id: string): void }>()
 
@@ -18,9 +20,9 @@ function alCambiar(evento: Event): void {
 
 <template>
   <div class="flex items-center gap-2">
-    <label for="selector-planta" class="text-sm font-semibold text-dm-text-muted"> Planta </label>
+    <label :for="idSelect" class="text-sm font-semibold text-dm-text-muted"> Planta </label>
     <select
-      id="selector-planta"
+      :id="idSelect"
       :value="plantaActivaId ?? ''"
       class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition-all duration-150 ease-out cursor-pointer hover:border-dm-border-1 focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50 touch-manipulation"
       @change="alCambiar"

@@ -643,6 +643,34 @@ const mostrarCabecera = computed(() => {
             <span>{{ auth.contextoOrganizacion }}</span>
           </div>
 
+          <SelectorPlanta
+            v-if="
+              (auth.esSuperAdmin || auth.esInvitadoGlobal) && dispositivosStore.plantas.length > 1
+            "
+            :plantas="dispositivosStore.plantas"
+            :planta-activa-id="plantaActiva?.slug ?? null"
+            id-select="selector-planta-movil"
+            data-test="selector-planta-movil"
+            class="mb-3"
+            @seleccionar="seleccionarPlanta"
+          />
+
+          <span
+            v-else-if="plantaActiva"
+            data-test="badge-planta-activa-movil"
+            class="mb-3 inline-flex items-center gap-2 rounded-lg border border-dm-accent/30 bg-dm-accent/10 px-3 py-1.5 text-xs font-semibold text-dm-accent"
+            :title="`Planta activa: ${plantaActiva.nombre}`"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span class="truncate">{{ plantaActiva.nombre }}</span>
+          </span>
+
           <nav class="flex flex-col gap-2" aria-label="Navegación móvil">
             <RouterLink
               v-for="enlace in enlacesNav"
