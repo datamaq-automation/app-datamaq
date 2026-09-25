@@ -32,7 +32,7 @@ import { logDebug, logInfo } from '@/shared/utils/logger'
 // una selección sin conocer a los demás (ver useSeleccionTelemetria). Vue Router reutiliza esta
 // instancia al cambiar de params: todo lo que depende de ellos es `computed`/`watch`.
 const {
-  plantaId,
+  plantaIdReal,
   dispositivoSeleccionadoId,
   nodoSeleccionadoId,
   seleccionarDispositivo: seleccionarDispositivoEnUrl,
@@ -41,16 +41,16 @@ const {
 } = useSeleccionTelemetria()
 
 const { dispositivos, telemetria, seleccionarDispositivo, reconectar, recargarTelemetria } =
-  useTelemetryDashboard(plantaId)
+  useTelemetryDashboard(plantaIdReal)
 
 const jerarquia = useJerarquiaDispositivosStore()
 
 /** Carga (y reintento manual, H-3) de la jerarquía de la planta de la ruta. */
 function recargarJerarquia(): void {
-  void jerarquia.cargarJerarquia(plantaId.value ?? undefined)
+  void jerarquia.cargarJerarquia(plantaIdReal.value ?? undefined)
 }
 onMounted(recargarJerarquia)
-watch(plantaId, (nueva, anterior) => {
+watch(plantaIdReal, (nueva, anterior) => {
   if (nueva !== anterior) recargarJerarquia()
 })
 // Planta ajena o inexistente (404 `planta_no_encontrada`): a la planta activa, sin mostrar datos.
@@ -75,7 +75,7 @@ const rangoEnergia = ref<'30d' | '12m'>('30d')
 
 // Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo
 // al dispositivo puntual, elegido desde el mismo SelectorJerarquicoDispositivo ("Σ Total").
-const plantaIdActual = computed(() => plantaId.value)
+const plantaIdActual = computed(() => plantaIdReal.value)
 const nombreNodoSeleccionado = computed(() =>
   nodoSeleccionadoId.value ? jerarquia.nombreNodo(nodoSeleccionadoId.value) : '',
 )
@@ -125,7 +125,7 @@ watch(
   [
     () => dispositivos.catalogo,
     () => dispositivos.plantaCatalogo,
-    plantaId,
+    plantaIdReal,
     dispositivoSeleccionadoId,
     nodoSeleccionadoId,
   ],
@@ -152,7 +152,7 @@ watch(
 // Seleccionar automáticamente nodo MT si no hay dispositivo ni nodo seleccionado
 const arbolUnifilar = computed(() => construirArbolUnifilar(jerarquia.nodos, dispositivos.catalogo))
 watch(
-  [arbolUnifilar, plantaId, dispositivoSeleccionadoId, nodoSeleccionadoId],
+  [arbolUnifilar, plantaIdReal, dispositivoSeleccionadoId, nodoSeleccionadoId],
   ([arbol, planta, dispositivo, nodo]) => {
     // Solo si no hay dispositivo ni nodo seleccionado y la jerarquía está cargada
     if (dispositivo || nodo || !planta || !arbol.raices.length) return

@@ -96,6 +96,14 @@ vi.mock('vue-router', async () => {
     }),
   }
 })
+// `useSeleccionTelemetria` resuelve slug/UUID de planta contra este store
+// (`specs/slugs-legibles-en-url.md`); sin plantas cargadas, cae al valor crudo de la ruta.
+vi.mock('@/features/telemetria/stores/dispositivos', () => ({
+  useDispositivosStore: () => ({
+    plantas: [],
+    plantaPorSlugOId: () => null,
+  }),
+}))
 vi.mock('@/features/telemetria/composables/useTelemetryDashboard', () => ({
   useTelemetryDashboard: () => ({
     dispositivos: estado.dispositivos,
