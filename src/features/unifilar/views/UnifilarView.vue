@@ -11,11 +11,17 @@ import {
   useAvisoRedireccion,
 } from '@/shared/composables/useAvisoRedireccion'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     totalDispositivos?: number
+    /**
+     * UUID real de la planta, ya resuelto desde el slug o UUID de la ruta
+     * (`app/views/UnifilarPage.vue`, `specs/slugs-legibles-en-url.md`) — esta feature no puede
+     * importar el store de `telemetria` para resolverlo acá (regla FSD).
+     */
+    plantaId?: string | null
   }>(),
-  { totalDispositivos: 0 },
+  { totalDispositivos: 0, plantaId: null },
 )
 
 const unifilarStore = useUnifilarStore()
@@ -30,12 +36,7 @@ const topologiaConfigurada = computed(() => unifilarStore.topologiaConfigurada)
 const modoVisualizacion = computed(() => unifilarStore.modoVisualizacion)
 const nodoSeleccionadoId = computed(() => unifilarStore.nodoSeleccionadoId)
 
-// Planta de la ruta (`/plantas/:plantaId/unifilar`). Se lee directo de `route.params`: esta feature
-// no puede importar el composable de selección de `telemetria` (regla FSD).
-const plantaId = computed(() => {
-  const valor = route?.params?.plantaId
-  return typeof valor === 'string' && valor !== '' ? valor : undefined
-})
+const plantaId = computed(() => props.plantaId ?? undefined)
 
 watch(plantaId, (nueva, anterior) => {
   if (nueva !== anterior) void unifilarStore.cargarTopologiaReal(nueva)
