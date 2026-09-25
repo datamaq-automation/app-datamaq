@@ -53,7 +53,6 @@ export function useLiveTelemetryConnection(
               logWarn('telemetria:ws_inst_parseo_invalido', enrutado.detalle)
             } else if (enrutado.razon === 'dispositivo_inactivo') {
               // Dispositivos inactivos ignorados: ruido en logs, no requiere logging
-            }
             } else if (enrutado.razon === 'alerta_invalida') {
               logWarn('telemetria:ws_alerta_invalida', enrutado.detalle)
             } else if (enrutado.razon === 'excepcion') {
