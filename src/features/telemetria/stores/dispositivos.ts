@@ -3,7 +3,14 @@ import { defineStore } from 'pinia'
 import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
-import { logDebug, logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
+
+const REGEX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Distingue un UUID (id interno de planta) de un slug legible en la URL. */
+export function esUuid(valor: string): boolean {
+  return REGEX_UUID.test(valor)
+}
 
 export const useDispositivosStore = defineStore('dispositivos', {
   state: () => ({
@@ -21,6 +28,22 @@ export const useDispositivosStore = defineStore('dispositivos', {
   getters: {
     seleccionado: (state): Dispositivo | null =>
       state.catalogo.find((d) => d.id === state.seleccionadoId) ?? null,
+    /**
+     * Resuelve `:plantaId` de la ruta (slug o UUID, `specs/slugs-legibles-en-url.md`) a la planta
+     * real usando el catálogo ya cargado. El slug es único por organización, no global: si el
+     * catálogo trae plantas de más de una organización (superadmin, `SelectorPlanta.vue`) y dos
+     * comparten slug, se toma la primera y se loguea — caso extremo que no bloquea la resolución.
+     */
+    plantaPorSlugOId:
+      (state) =>
+      (valor: string): Planta | null => {
+        if (esUuid(valor)) return state.plantas.find((p) => p.id === valor) ?? null
+        const coincidencias = state.plantas.filter((p) => p.slug === valor)
+        if (coincidencias.length > 1) {
+          logWarn('plantas:slug_ambiguo', { slug: valor, cantidad: coincidencias.length })
+        }
+        return coincidencias[0] ?? null
+      },
   },
   actions: {
     async cargarCatalogo(plantaId?: string): Promise<void> {

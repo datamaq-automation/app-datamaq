@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
-import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { esUuid, useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { dispositivoValido, plantaValida } from '../fixtures'
 
 vi.mock('@/core/services/telemetry', () => ({
@@ -145,5 +145,44 @@ describe('features/telemetria/stores/dispositivos', () => {
 
     await store.actualizarConfiguracion('dev-1', { nombre: 'Nombre Fallback' })
     expect(store.catalogo[0]?.nombre).toBe('Nombre Fallback')
+  })
+
+  describe('esUuid (slugs-legibles-en-url T3)', () => {
+    it('reconoce un UUID', () => {
+      expect(esUuid('00000000-0000-4000-8000-000000000001')).toBe(true)
+    })
+
+    it('rechaza un slug', () => {
+      expect(esUuid('upp-gaarin')).toBe(false)
+      expect(esUuid('planta-1')).toBe(false)
+    })
+  })
+
+  describe('plantaPorSlugOId (slugs-legibles-en-url T1/T2/T4/T7)', () => {
+    it('resuelve por slug', () => {
+      const store = useDispositivosStore()
+      store.plantas = [plantaValida]
+      expect(store.plantaPorSlugOId('planta-cordoba')).toEqual(plantaValida)
+    })
+
+    it('resuelve por UUID', () => {
+      const store = useDispositivosStore()
+      const plantaUuid = { ...plantaValida, id: '00000000-0000-4000-8000-000000000001' }
+      store.plantas = [plantaUuid]
+      expect(store.plantaPorSlugOId('00000000-0000-4000-8000-000000000001')).toEqual(plantaUuid)
+    })
+
+    it('devuelve null si no encuentra coincidencia', () => {
+      const store = useDispositivosStore()
+      store.plantas = [plantaValida]
+      expect(store.plantaPorSlugOId('no-existe')).toBeNull()
+    })
+
+    it('con slugs colisionados entre organizaciones, resuelve a la primera sin lanzar', () => {
+      const store = useDispositivosStore()
+      const otraOrg = { ...plantaValida, id: 'planta-2', organizacion_id: 'org-2' }
+      store.plantas = [plantaValida, otraOrg]
+      expect(store.plantaPorSlugOId('planta-cordoba')).toEqual(plantaValida)
+    })
   })
 })
