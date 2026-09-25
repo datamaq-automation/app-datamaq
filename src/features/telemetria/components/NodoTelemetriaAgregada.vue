@@ -11,7 +11,6 @@ import {
 import {
   formatearAmperaje,
   formatearFactorPotencia,
-  formatearFecha,
   formatearPotencia,
   formatearPotenciaAparente,
   formatearPotenciaReactiva,
@@ -28,9 +27,7 @@ const props = defineProps<{
   errorNodo?: string | null
 }>()
 
-const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(
-  () => props.resumenNodo?.registrado_en,
-)
+const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.resumenNodo?.registrado_en)
 
 const potenciaActivaNodo = computed(() =>
   formatearPotencia(props.resumenNodo?.potencia_activa_total_w ?? null),

@@ -18,7 +18,7 @@ export interface HandlersLiveTelemetry {
 /**
  * Composable que gestiona la conexión en vivo vía WebSocket, suscripción y despacho de eventos.
  */
-/** Dispositivos ya reportados como ignorados: el MQTT del otro medidor llega cada pocos segundos. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const dispositivosIgnoradosReportados = new Set<string>()
 
 export function useLiveTelemetryConnection(
@@ -52,7 +52,7 @@ export function useLiveTelemetryConnection(
             if (enrutado.razon === 'parseo_invalido') {
               logWarn('telemetria:ws_inst_parseo_invalido', enrutado.detalle)
             } else if (enrutado.razon === 'dispositivo_inactivo') {
-              // Dispositivos inactivos ignorados: ruido en logs, no requiere logging
+              logDebug('telemetria:ws_dispositivo_inactivo', enrutado.detalle)
             } else if (enrutado.razon === 'alerta_invalida') {
               logWarn('telemetria:ws_alerta_invalida', enrutado.detalle)
             } else if (enrutado.razon === 'excepcion') {

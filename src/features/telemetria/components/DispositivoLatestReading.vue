@@ -6,7 +6,7 @@ import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
 import { caracterReactivo } from '@/shared/electrotecnia/potencia'
-import { formatearFactorPotencia, formatearFecha, formatearPotencia } from '@/shared/utils/format'
+import { formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
 
 const props = defineProps<{
@@ -16,9 +16,7 @@ const props = defineProps<{
   resumenNodo?: NodoResumen | null
 }>()
 
-const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(
-  () => props.instantanea?.registrado_en,
-)
+const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.instantanea?.registrado_en)
 
 const diagnostico = computed(() => props.instantanea?.diagnostico_instalacion ?? null)
 

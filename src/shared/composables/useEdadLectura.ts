@@ -1,4 +1,12 @@
-import { computed, onMounted, onUnmounted, ref, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
+import {
+  computed,
+  onMounted,
+  onUnmounted,
+  ref,
+  toValue,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+} from 'vue'
 
 import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import { esObsoleto, formatearEdadRelativa, formatearFecha } from '@/shared/utils/format'
@@ -25,9 +33,7 @@ import { esObsoleto, formatearEdadRelativa, formatearFecha } from '@/shared/util
  * )
  * ```
  */
-export function useEdadLectura(
-  fuenteRegistradoEn: MaybeRefOrGetter<string | null | undefined>,
-): {
+export function useEdadLectura(fuenteRegistradoEn: MaybeRefOrGetter<string | null | undefined>): {
   edadTexto: ComputedRef<string>
   obsoleto: ComputedRef<boolean>
   fechaLectura: ComputedRef<string>
