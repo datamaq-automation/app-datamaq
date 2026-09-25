@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 
 const { rutaMock, replaceMock, pushMock } = vi.hoisted(() => ({
   rutaMock: {
@@ -23,6 +24,7 @@ import {
 
 describe('useSeleccionTelemetria', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     rutaMock.name = 'dashboard-dispositivo'
     rutaMock.params = { plantaId: 'p1', dispositivoId: 'dev-1' }
     rutaMock.query = {}

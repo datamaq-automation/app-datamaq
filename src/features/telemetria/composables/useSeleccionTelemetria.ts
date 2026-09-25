@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { logWarn } from '@/shared/utils/logger'
 import {
   DELAY_AVISO_REDIRECCION_MS,
@@ -26,6 +27,7 @@ interface OpcionesSeleccion {
 export function useSeleccionTelemetria() {
   const route = useRoute()
   const router = useRouter()
+  const dispositivos = useDispositivosStore()
   const { mostrar: mostrarAviso, limpiar: limpiarAviso } = useAvisoRedireccion()
 
   function param(clave: string): string | null {
@@ -33,7 +35,14 @@ export function useSeleccionTelemetria() {
     return typeof valor === 'string' && valor !== '' ? valor : null
   }
 
+  /** `:plantaId` tal como viene en la URL: slug o UUID (`specs/slugs-legibles-en-url.md`). */
   const plantaId = computed(() => param('plantaId'))
+  /** Planta resuelta contra el catálogo cargado, o `null` si todavía no se pudo resolver. */
+  const plantaActiva = computed(() =>
+    plantaId.value ? dispositivos.plantaPorSlugOId(plantaId.value) : null,
+  )
+  /** UUID real de la planta, para pasar a los composables que hablan con el backend. */
+  const plantaIdReal = computed(() => plantaActiva.value?.id ?? plantaId.value)
   const dispositivoSeleccionadoId = computed(() => param('dispositivoId'))
   const nodoSeleccionadoId = computed(() => param('nodoId'))
 
@@ -44,7 +53,7 @@ export function useSeleccionTelemetria() {
     }
     const destino = {
       name,
-      params: { plantaId: plantaId.value, ...params },
+      params: { plantaId: plantaActiva.value?.slug ?? plantaId.value, ...params },
       query: { ...route.query },
     }
     void (reemplazar ? router.replace(destino) : router.push(destino))
@@ -90,6 +99,7 @@ export function useSeleccionTelemetria() {
 
   return {
     plantaId,
+    plantaIdReal,
     dispositivoSeleccionadoId,
     nodoSeleccionadoId,
     seleccionarDispositivo,
