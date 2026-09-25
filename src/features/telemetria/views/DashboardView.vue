@@ -156,10 +156,21 @@ watch(
   ([arbol, planta, dispositivo, nodo]) => {
     // Solo si no hay dispositivo ni nodo seleccionado y la jerarquía está cargada
     if (dispositivo || nodo || !planta || !arbol.raices.length) return
+    // `jerarquia.nodos` puede seguir siendo el de la planta anterior mientras la nueva todavía
+    // está en vuelo (la carga es async, este watch dispara antes de que resuelva): sin este
+    // chequeo, `arbol` trae nodos ajenos y `seleccionarNodo` navega con un id que el backend
+    // rechaza en la planta vigente (404 "el nodo no existe en el unifilar de la planta").
+    if (jerarquia.plantaId !== planta) {
+      logDebug('dashboard:auto_seleccionar_nodo_mt_esperando_planta', {
+        plantaEnRuta: planta,
+        plantaEnJerarquia: jerarquia.plantaId,
+      })
+      return
+    }
 
     const nodoMT = obtenerNodoMTCercaAcometida(arbol)
     if (nodoMT) {
-      logInfo('dashboard:auto_seleccionar_nodo_mt', { nodoMt: nodoMT.id })
+      logInfo('dashboard:auto_seleccionar_nodo_mt', { nodoMt: nodoMT.id, planta })
       seleccionarNodo(nodoMT.id)
     }
   },

@@ -118,6 +118,31 @@ describe('features/telemetria/composables/useLiveTelemetryConnection', () => {
     }
   })
 
+  it('loguea "dispositivo_inactivo" una sola vez por deviceId, no en cada mensaje', () => {
+    const clienteWs = crearClienteWsFake()
+    const handlers = {
+      obtenerDispositivoSeleccionado: vi.fn(() => null),
+      alRecibirInstantanea: vi.fn(),
+      alRecibirAlerta: vi.fn(),
+      alCambiarEstadoConexion: vi.fn(),
+    }
+    const { conectarEnVivo } = useLiveTelemetryConnection(handlers, clienteWs)
+    conectarEnVivo()
+    ;(logDebug as unknown as ReturnType<typeof vi.fn>).mockClear()
+
+    vi.spyOn(enrutadorTelemetria, 'enrutarMensajeTelemetria').mockReturnValue({
+      tipo: 'ignorado',
+      razon: 'dispositivo_inactivo',
+      detalle: { deviceIdMensaje: 'dev-x' },
+    })
+
+    clienteWs.emitirMensaje(mensajeBase)
+    clienteWs.emitirMensaje(mensajeBase)
+    clienteWs.emitirMensaje(mensajeBase)
+
+    expect(logDebug).toHaveBeenCalledTimes(1)
+  })
+
   it('captura excepciones lanzadas durante el enrutamiento y las loguea', () => {
     const clienteWs = crearClienteWsFake()
     const handlers = {

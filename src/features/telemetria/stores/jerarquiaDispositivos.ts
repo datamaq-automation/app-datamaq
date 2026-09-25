@@ -6,7 +6,7 @@ import type { Dispositivo } from '@/core/types/dispositivo'
 import type { AreaPlanta } from '@/core/types/plantaAreas'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { logError, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logWarn } from '@/shared/utils/logger'
 
 export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos', {
   state: () => ({
@@ -66,7 +66,8 @@ export const useJerarquiaDispositivosStore = defineStore('jerarquiaDispositivos'
         this.areas = areasResp.areas
         this.nodos = unifilarResp.nodos
         this.plantaId = unifilarResp.planta_id
-        console.log('[datamaq] dashboard:planta_cargada', {
+        logDebug('jerarquia_dispositivos:planta_cargada', {
+          plantaSolicitada: plantaId ?? '(activa)',
           plantaId: this.plantaId,
           nodosEnPlanta: this.nodos.length,
           nodosRaiz: this.nodos.filter((n) => !n.parent_id).length,

@@ -18,13 +18,14 @@ export interface HandlersLiveTelemetry {
 /**
  * Composable que gestiona la conexión en vivo vía WebSocket, suscripción y despacho de eventos.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const dispositivosIgnoradosReportados = new Set<string>()
-
 export function useLiveTelemetryConnection(
   handlers: HandlersLiveTelemetry,
   clienteWs: WebSocketClient = new WebSocketClient(),
 ) {
+  // Dedupe del log de "dispositivo inactivo": sin esto, cada mensaje WS de cada dispositivo no
+  // seleccionado (varios por segundo, todos menos el activo) generaba una línea, ahogando la consola.
+  const dispositivosIgnoradosReportados = new Set<string>()
+
   function conectarEnVivo(): void {
     logDebug('liveConnection:conectando', {
       dispositivoSeleccionado: handlers.obtenerDispositivoSeleccionado()?.id ?? 'ninguno',
@@ -52,7 +53,11 @@ export function useLiveTelemetryConnection(
             if (enrutado.razon === 'parseo_invalido') {
               logWarn('telemetria:ws_inst_parseo_invalido', enrutado.detalle)
             } else if (enrutado.razon === 'dispositivo_inactivo') {
-              logDebug('telemetria:ws_dispositivo_inactivo', enrutado.detalle)
+              const deviceId = String(enrutado.detalle?.deviceIdMensaje ?? '')
+              if (!dispositivosIgnoradosReportados.has(deviceId)) {
+                dispositivosIgnoradosReportados.add(deviceId)
+                logDebug('telemetria:ws_dispositivo_inactivo', enrutado.detalle)
+              }
             } else if (enrutado.razon === 'alerta_invalida') {
               logWarn('telemetria:ws_alerta_invalida', enrutado.detalle)
             } else if (enrutado.razon === 'excepcion') {

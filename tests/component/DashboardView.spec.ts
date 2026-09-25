@@ -129,19 +129,37 @@ const jerarquiaEstado = vi.hoisted(() => ({
   cargando: false,
   error: null as string | null,
 }))
-/** Marca reactiva de "planta no permitida" (la crea el mock con `reactive` de Vue). */
-const jerarquiaReactiva = vi.hoisted(() => ({ estado: { plantaNoPermitida: false } }))
+/**
+ * Marca reactiva de "planta no permitida" y del par (`plantaId`, `nodos`) que devuelve el
+ * backend para la jerarquía vigente — separado de `plantaId` en la ruta para poder simular que
+ * la jerarquía todavía es la de la planta anterior (la carga es async).
+ */
+const jerarquiaReactiva = vi.hoisted(() => ({
+  estado: {
+    plantaNoPermitida: false,
+    plantaId: 'planta-1' as string | null,
+    nodos: [] as unknown[],
+  },
+}))
 vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', async () => {
   const { reactive } = await import('vue')
-  jerarquiaReactiva.estado = reactive({ plantaNoPermitida: false })
+  jerarquiaReactiva.estado = reactive({
+    plantaNoPermitida: false,
+    plantaId: 'planta-1',
+    nodos: [],
+  })
   return {
     useJerarquiaDispositivosStore: () => ({
       get plantaNoPermitida() {
         return jerarquiaReactiva.estado.plantaNoPermitida
       },
       areas: [],
-      nodos: [],
-      plantaId: 'planta-1',
+      get nodos() {
+        return jerarquiaReactiva.estado.nodos
+      },
+      get plantaId() {
+        return jerarquiaReactiva.estado.plantaId
+      },
       cargando: jerarquiaEstado.cargando,
       error: jerarquiaEstado.error,
       nombreNodo: (id: string) => (id === 'nodo-total-planta' ? 'Total Planta' : id),
@@ -211,6 +229,8 @@ describe('features/telemetria/views/DashboardView', () => {
     jerarquiaEstado.error = null
     cargarJerarquiaMock.mockReset()
     jerarquiaReactiva.estado.plantaNoPermitida = false
+    jerarquiaReactiva.estado.plantaId = 'planta-1'
+    jerarquiaReactiva.estado.nodos = []
     penalizacion.visible = false
     penalizacion.datos = null
     penalizacion.argumentos = []
@@ -747,5 +767,39 @@ describe('features/telemetria/views/DashboardView', () => {
 
     expect(replaceMock).toHaveBeenCalledWith({ name: 'dashboard', query: { periodo: '8h' } })
     vi.useRealTimers()
+  })
+
+  it('no auto-selecciona un nodo MT mientras la jerarquía cargada es todavía la de la planta anterior', async () => {
+    // La ruta ya pasó a "p1", pero la jerarquía en el store sigue siendo la de "planta-vieja"
+    // (fetch async en vuelo): sin el guard, `arbolUnifilar` usaría esos nodos ajenos.
+    jerarquiaReactiva.estado.plantaId = 'planta-vieja'
+    jerarquiaReactiva.estado.nodos = [
+      {
+        id: 'nodo-mt-vieja',
+        parent_id: null,
+        nombre: 'MT',
+        tipo: 'acometida',
+        nivel_tension: 'MT',
+      },
+    ]
+    shallowMount(DashboardView)
+    await Promise.resolve()
+
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('auto-selecciona el nodo MT una vez que la jerarquía corresponde a la planta de la ruta', async () => {
+    jerarquiaReactiva.estado.plantaId = 'p1'
+    jerarquiaReactiva.estado.nodos = [
+      { id: 'nodo-mt-p1', parent_id: null, nombre: 'MT', tipo: 'acometida', nivel_tension: 'MT' },
+    ]
+    shallowMount(DashboardView)
+    await Promise.resolve()
+
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'dashboard-nodo',
+      params: { plantaId: 'p1', nodoId: 'nodo-mt-p1' },
+      query: {},
+    })
   })
 })
