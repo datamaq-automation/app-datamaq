@@ -30,7 +30,7 @@ const plantaRuta = computed(() => {
 })
 const plantaActiva = computed(() => {
   if (dispositivosStore.plantas.length === 0) return null
-  const deLaRuta = dispositivosStore.plantas.find((p) => p.id === plantaRuta.value)
+  const deLaRuta = plantaRuta.value ? dispositivosStore.plantaPorSlugOId(plantaRuta.value) : null
   return deLaRuta ?? dispositivosStore.plantas[0] ?? null
 })
 
@@ -224,7 +224,7 @@ const mostrarCabecera = computed(() => {
           <SelectorPlanta
             v-if="auth.esSuperAdmin && dispositivosStore.plantas.length > 1"
             :plantas="dispositivosStore.plantas"
-            :planta-activa-id="plantaRuta"
+            :planta-activa-id="plantaActiva?.slug ?? null"
             data-test="selector-planta"
             @seleccionar="seleccionarPlanta"
           />

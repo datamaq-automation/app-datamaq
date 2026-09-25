@@ -26,7 +26,7 @@ function alCambiar(evento: Event): void {
       @change="alCambiar"
     >
       <option v-if="plantas.length === 0" value="" disabled>Sin plantas</option>
-      <option v-for="planta in plantas" :key="planta.id" :value="planta.id">
+      <option v-for="planta in plantas" :key="planta.id" :value="planta.slug">
         {{ planta.nombre }}
       </option>
     </select>
