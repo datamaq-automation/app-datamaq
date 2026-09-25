@@ -103,6 +103,7 @@ export const plantaValida: Planta = {
   id: 'planta-1',
   organizacion_id: 'org-1',
   nombre: 'Planta Córdoba',
+  slug: 'planta-cordoba',
   direccion: 'Av. Siempre Viva 742',
   latitud: -31.4201,
   longitud: -64.1888,

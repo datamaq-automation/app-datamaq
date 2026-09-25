@@ -4,6 +4,7 @@ export const PlantaSchema = z.object({
   id: z.string(),
   organizacion_id: z.string(),
   nombre: z.string(),
+  slug: z.string(),
   direccion: z.string().nullable(),
   latitud: z.number().nullable(),
   longitud: z.number().nullable(),
