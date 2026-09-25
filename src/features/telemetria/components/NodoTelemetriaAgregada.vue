@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
@@ -9,9 +9,7 @@ import {
   resolverNominalAplicable,
 } from '@/features/telemetria/dominio/tensionCanonica'
 import {
-  esObsoleto,
   formatearAmperaje,
-  formatearEdadRelativa,
   formatearFactorPotencia,
   formatearFecha,
   formatearPotencia,
@@ -20,8 +18,8 @@ import {
   formatearTension,
 } from '@/shared/utils/format'
 import type { CompensacionHistorica } from '@/core/types/plantaUnifilar'
-import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import { useVoltageScaling } from '@/shared/composables/useVoltageScaling'
+import { useEdadLectura } from '@/shared/composables/useEdadLectura'
 
 const props = defineProps<{
   nombreNodo?: string
@@ -30,21 +28,9 @@ const props = defineProps<{
   errorNodo?: string | null
 }>()
 
-const now = ref(new Date())
-let timerId: ReturnType<typeof setInterval> | null = null
-
-onMounted(() => {
-  timerId = setInterval(() => {
-    now.value = new Date()
-  }, EDAD_LECTURA_TICK_MS)
-})
-
-onUnmounted(() => {
-  if (timerId !== null) {
-    clearInterval(timerId)
-    timerId = null
-  }
-})
+const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(
+  () => props.resumenNodo?.registrado_en,
+)
 
 const potenciaActivaNodo = computed(() =>
   formatearPotencia(props.resumenNodo?.potencia_activa_total_w ?? null),

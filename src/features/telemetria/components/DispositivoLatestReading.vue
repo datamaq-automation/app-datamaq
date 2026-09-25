@@ -1,19 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
-import { EDAD_LECTURA_OBSOLETA_MS, EDAD_LECTURA_TICK_MS } from '@/shared/config/constants'
 import { caracterReactivo } from '@/shared/electrotecnia/potencia'
-import {
-  esObsoleto,
-  formatearEdadRelativa,
-  formatearFactorPotencia,
-  formatearFecha,
-  formatearPotencia,
-} from '@/shared/utils/format'
+import { formatearFactorPotencia, formatearFecha, formatearPotencia } from '@/shared/utils/format'
+import { useEdadLectura } from '@/shared/composables/useEdadLectura'
 
 const props = defineProps<{
   instantanea?: LecturaInstantanea | null
@@ -22,31 +16,9 @@ const props = defineProps<{
   resumenNodo?: NodoResumen | null
 }>()
 
-const now = ref(new Date())
-let timerId: ReturnType<typeof setInterval> | null = null
-
-onMounted(() => {
-  timerId = setInterval(() => {
-    now.value = new Date()
-  }, EDAD_LECTURA_TICK_MS)
-})
-
-onUnmounted(() => {
-  if (timerId !== null) {
-    clearInterval(timerId)
-    timerId = null
-  }
-})
-
-const edadTexto = computed(() =>
-  formatearEdadRelativa(props.instantanea?.registrado_en ?? null, now.value),
+const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(
+  () => props.instantanea?.registrado_en,
 )
-
-const obsoleto = computed(() =>
-  esObsoleto(props.instantanea?.registrado_en ?? null, now.value, EDAD_LECTURA_OBSOLETA_MS),
-)
-
-const fechaLectura = computed(() => formatearFecha(props.instantanea?.registrado_en ?? null))
 
 const diagnostico = computed(() => props.instantanea?.diagnostico_instalacion ?? null)
 
