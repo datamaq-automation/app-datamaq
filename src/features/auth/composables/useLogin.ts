@@ -7,13 +7,14 @@ import {
   entrarComoInvitado as entrarComoInvitadoService,
   login,
   logout,
+  obtenerUsuarioActual,
   restablecerContrasena as restablecerContrasenaService,
   solicitarRecuperacionContrasena as solicitarRecuperacionContrasenaService,
   verificar2FA as verificar2FAService,
 } from '@/core/services/auth'
 import type { LoginRequest } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 function mensajeDeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -43,6 +44,22 @@ export function useLogin() {
   const cargando = ref(false)
   const error = ref<string | null>(null)
 
+  /**
+   * El login (y el 2FA) solo devuelven la cookie y `expira_en`: rol, organización y plan salen de
+   * `GET /api/auth/me`. Sin esto el rol queda `null` hasta recargar o entrar a /perfil, y todo lo
+   * que depende del rol (p. ej. el selector de planta del superadmin) no se muestra.
+   */
+  async function hidratarPerfil(): Promise<void> {
+    const expiraEnMs = auth.sesion?.expiraEnMs ?? null
+    try {
+      const me = await obtenerUsuarioActual()
+      auth.restaurarSesion(me, expiraEnMs)
+      logInfo('auth:login:perfil_hidratado', { usuario: me.usuario, rol: me.rol })
+    } catch (e) {
+      // La sesión sigue siendo válida (la cookie existe); solo falta el rol.
+      logWarn('auth:login:perfil_no_hidratado', metadatosDeError(e))
+    }
+  }
   async function iniciarSesion(credenciales: LoginRequest): Promise<boolean> {
     cargando.value = true
     error.value = null
@@ -57,6 +74,7 @@ export function useLogin() {
       }
       auth.iniciarSesion(validas.usuario, respuesta)
       logInfo('auth:login:ok', { usuario: validas.usuario })
+      await hidratarPerfil()
       await router.push('/')
       return true
     } catch (e) {
@@ -80,6 +98,7 @@ export function useLogin() {
       })
       auth.iniciarSesion(auth.mfaPendiente.usuario, respuesta)
       logInfo('auth:2fa:ok', { usuario: auth.usuario, recordar: recordarDispositivo })
+      await hidratarPerfil()
       await router.push('/')
       return true
     } catch (e) {

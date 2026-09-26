@@ -79,11 +79,12 @@ export const useAuthStore = defineStore('auth', {
         this.sesion.totpHabilitado = habilitado
       }
     },
-    restaurarSesion(me: MeResponse): void {
+    /** `expiraEnMs` solo se conoce tras un login (lo devuelve `expira_en`); `/me` no lo trae. */
+    restaurarSesion(me: MeResponse, expiraEnMs: number | null = null): void {
       this.sesion = {
         usuario: me.usuario,
         rol: me.rol,
-        expiraEnMs: null,
+        expiraEnMs,
         totpHabilitado: me.totp_enabled ?? false,
         organizationId: me.organization_id ?? null,
         organizacionNombre: me.organizacion_nombre ?? null,

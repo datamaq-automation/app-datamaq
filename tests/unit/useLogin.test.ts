@@ -13,6 +13,7 @@ const {
   verificar2FAMock,
   solicitarRecuperacionMock,
   restablecerContrasenaMock,
+  meMock,
 } = vi.hoisted(() => ({
   loginMock: vi.fn(),
   logoutMock: vi.fn(),
@@ -21,6 +22,7 @@ const {
   verificar2FAMock: vi.fn(),
   solicitarRecuperacionMock: vi.fn(),
   restablecerContrasenaMock: vi.fn(),
+  meMock: vi.fn(),
 }))
 
 vi.mock('vue-router', () => ({
@@ -34,6 +36,7 @@ vi.mock('@/core/services/auth', () => ({
   verificar2FA: verificar2FAMock,
   solicitarRecuperacionContrasena: solicitarRecuperacionMock,
   restablecerContrasena: restablecerContrasenaMock,
+  obtenerUsuarioActual: meMock,
 }))
 
 describe('features/auth/composables/useLogin', () => {
@@ -47,6 +50,46 @@ describe('features/auth/composables/useLogin', () => {
     verificar2FAMock.mockReset()
     solicitarRecuperacionMock.mockReset()
     restablecerContrasenaMock.mockReset()
+    meMock.mockReset()
+    meMock.mockRejectedValue(new ApiError('no autenticado', 401))
+  })
+
+  it('tras el login hidrata rol y organización desde /me, conservando la expiración', async () => {
+    loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    meMock.mockResolvedValue({ usuario: 'root@datamaq.com.ar', rol: 'superadmin' })
+    const { iniciarSesion } = useLogin()
+
+    await iniciarSesion({ usuario: 'root@datamaq.com.ar', contrasena: 'secreto' })
+
+    const auth = useAuthStore()
+    expect(auth.esSuperAdmin).toBe(true)
+    expect(auth.sesion?.expiraEnMs).toBe(Date.parse('2099-01-01T00:00:00Z'))
+    expect(meMock.mock.invocationCallOrder[0]).toBeLessThan(pushMock.mock.invocationCallOrder[0]!)
+  })
+
+  it('si /me falla tras el login, la sesión sigue abierta sin rol y navega igual', async () => {
+    loginMock.mockResolvedValue({ token: 'jwt' })
+    meMock.mockRejectedValue(new ApiError('error interno', 500))
+    const { iniciarSesion } = useLogin()
+
+    const ok = await iniciarSesion({ usuario: 'root@datamaq.com.ar', contrasena: 'secreto' })
+
+    expect(ok).toBe(true)
+    expect(useAuthStore().estaAutenticado).toBe(true)
+    expect(useAuthStore().rol).toBeNull()
+    expect(pushMock).toHaveBeenCalledWith('/')
+  })
+
+  it('tras el 2FA también hidrata el rol desde /me', async () => {
+    verificar2FAMock.mockResolvedValue({ token: 'jwt' })
+    meMock.mockResolvedValue({ usuario: 'root@datamaq.com.ar', rol: 'superadmin' })
+    const auth = useAuthStore()
+    auth.setMfaPendiente('root@datamaq.com.ar', 'mfa')
+    const { verificarCodigo2FA } = useLogin()
+
+    await verificarCodigo2FA('123456')
+
+    expect(auth.esSuperAdmin).toBe(true)
   })
 
   it('inicia sesión con el servicio y navega al dashboard', async () => {
