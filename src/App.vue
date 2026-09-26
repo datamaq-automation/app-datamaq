@@ -11,6 +11,7 @@ import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
+import { logDebug } from '@/shared/utils/logger'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import ToastAviso from '@/shared/ui/ToastAviso.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
@@ -33,6 +34,24 @@ const plantaActiva = computed(() => {
   const deLaRuta = plantaRuta.value ? dispositivosStore.plantaPorSlugOId(plantaRuta.value) : null
   return deLaRuta ?? dispositivosStore.plantas[0] ?? null
 })
+
+/** Solo los roles multi-organización eligen planta; el resto ve la planta activa como badge. */
+const mostrarSelectorPlanta = computed(
+  () => (auth.esSuperAdmin || auth.esInvitadoGlobal) && dispositivosStore.plantas.length > 1,
+)
+// Diagnóstico (activar con localStorage.datamaq_debug = 'true'): por qué el selector está oculto.
+watch(
+  mostrarSelectorPlanta,
+  (visible) => {
+    logDebug('nav:selector_planta:visibilidad', {
+      visible,
+      rol: auth.rol ?? '(sin rol: perfil no hidratado)',
+      plantas: dispositivosStore.plantas.length,
+      ruta: route.name ?? null,
+    })
+  },
+  { immediate: true },
+)
 
 const menuMovilAbierto = ref(false)
 const filtroBuzon = ref<'sin_leer' | 'historial'>('sin_leer')
@@ -222,9 +241,7 @@ const mostrarCabecera = computed(() => {
           </span>
 
           <SelectorPlanta
-            v-if="
-              (auth.esSuperAdmin || auth.esInvitadoGlobal) && dispositivosStore.plantas.length > 1
-            "
+            v-if="mostrarSelectorPlanta"
             :plantas="dispositivosStore.plantas"
             :planta-activa-id="plantaActiva?.slug ?? null"
             data-test="selector-planta"
@@ -644,9 +661,7 @@ const mostrarCabecera = computed(() => {
           </div>
 
           <SelectorPlanta
-            v-if="
-              (auth.esSuperAdmin || auth.esInvitadoGlobal) && dispositivosStore.plantas.length > 1
-            "
+            v-if="mostrarSelectorPlanta"
             :plantas="dispositivosStore.plantas"
             :planta-activa-id="plantaActiva?.slug ?? null"
             id-select="selector-planta-movil"

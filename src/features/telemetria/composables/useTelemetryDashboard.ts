@@ -6,7 +6,7 @@ import { useLiveTelemetryConnection } from '@/features/telemetria/composables/us
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { logInfo } from '@/shared/utils/logger'
+import { logDebug, logInfo } from '@/shared/utils/logger'
 
 /**
  * Fachada principal del dashboard de telemetría:
@@ -66,7 +66,7 @@ export function useTelemetryDashboard(plantaId: Ref<string | null> = ref(null)) 
     () => dispositivos.seleccionadoId,
     (nuevoId) => {
       if (nuevoId && nuevoId !== idCargadoActualmente.value) {
-        logInfo('telemetria:dispositivo_historico_cargando', {
+        logDebug('telemetria:dispositivo_historico_cargando', {
           dispositivo: nuevoId,
           anterior: idCargadoActualmente.value ?? '(ninguno)',
         })

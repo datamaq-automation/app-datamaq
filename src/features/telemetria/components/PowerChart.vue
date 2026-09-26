@@ -102,7 +102,7 @@ watch(
   () => props.cargando,
   (cargando) => {
     if (!cargando && props.lecturas.length > 0) {
-      logInfo('power_chart:carga_completada', {
+      logDebug('power_chart:carga_completada', {
         cantidad: props.lecturas.length,
         rango: props.rangoHoras,
       })
