@@ -137,4 +137,16 @@ describe('app/router — guarda de sesión', () => {
     await router.push('/solo-admin')
     expect(router.currentRoute.value.name).toBe('solo-admin')
   })
+
+  it('redirige a dashboard si /suscripcion se navega con una organización cooperativa', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: true })
+    await router.push('/suscripcion')
+    expect(router.currentRoute.value.name).toBe('dashboard')
+  })
+
+  it('permite /suscripcion con rol admin y organización no cooperativa', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
+    await router.push('/suscripcion')
+    expect(router.currentRoute.value.name).toBe('suscripcion')
+  })
 })

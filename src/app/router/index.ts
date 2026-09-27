@@ -162,6 +162,7 @@ router.beforeEach(async (to) => {
   if (requiereAuth && !auth.estaAutenticado) return { name: 'login' }
   if (requiereAuth && !tieneRolRequerido(to.meta.requiereRol, auth.rol))
     return { name: 'dashboard' }
+  if (to.name === 'suscripcion' && auth.esCooperativa) return { name: 'dashboard' }
   if (to.name === 'login' && auth.estaAutenticado) return { name: 'dashboard' }
   return true
 })

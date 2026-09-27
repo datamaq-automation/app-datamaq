@@ -483,7 +483,7 @@ const mostrarCabecera = computed(() => {
               Mi cuenta
             </RouterLink>
             <RouterLink
-              v-if="auth.esAdmin"
+              v-if="auth.esAdmin && !auth.esCooperativa"
               to="/suscripcion"
               role="menuitem"
               class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 no-underline transition-colors hover:bg-dm-surface-2"
