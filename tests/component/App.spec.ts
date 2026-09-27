@@ -95,6 +95,20 @@ describe('App', () => {
     expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).toContain('Mi cuenta')
   })
 
+  it('un admin de organización no cooperativa ve el enlace Facturación en el menu de cuenta', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
+    const wrapper = mount(App, { global: { stubs } })
+    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
+    expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).toContain('Facturación')
+  })
+
+  it('un admin de organización cooperativa no ve el enlace Facturación en el menu de cuenta', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'coop-admin', rol: 'admin', es_cooperativa: true })
+    const wrapper = mount(App, { global: { stubs } })
+    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
+    expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).not.toContain('Facturación')
+  })
+
   it('llama cerrarSesion al pulsar Salir dentro del menu de cuenta', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
