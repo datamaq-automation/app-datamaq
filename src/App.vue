@@ -213,17 +213,17 @@ const mostrarCabecera = computed(() => {
           <span
             v-if="auth.contextoOrganizacion"
             data-test="badge-organizacion"
-            class="inline-flex items-center gap-2 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-3 py-1.5 text-xs font-semibold text-dm-primary"
+            class="flex w-full min-w-0 items-center gap-2 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-3 py-1.5 text-xs font-semibold text-dm-primary"
             :title="`Organización: ${auth.contextoOrganizacion}`"
           >
-            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
               <path
                 fill-rule="evenodd"
                 d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z"
                 clip-rule="evenodd"
               />
             </svg>
-            <span class="truncate">{{ auth.contextoOrganizacion }}</span>
+            <span class="min-w-0 truncate">{{ auth.contextoOrganizacion }}</span>
           </span>
 
           <SelectorPlanta

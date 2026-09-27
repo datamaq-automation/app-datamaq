@@ -236,6 +236,22 @@ describe('App', () => {
     expect(badge.text()).toContain('Vajillas Durax S.A.')
   })
 
+  it('el badge de organización trunca un nombre largo sin desbordar el ancho fijo del sidebar', () => {
+    const auth = useAuthStore()
+    auth.restaurarSesion({
+      usuario: 'coop-admin',
+      rol: 'admin',
+      organizacion_nombre: 'Cooperativa de Trabajo Cristal Avellaneda (Vajillas Durax)',
+    })
+    const wrapper = mount(App, { global: { stubs } })
+    const badge = wrapper.find('[data-test="badge-organizacion"]')
+    expect(badge.classes()).toContain('min-w-0')
+    const nombreSpan = badge.find('span.truncate')
+    expect(nombreSpan.exists()).toBe(true)
+    expect(nombreSpan.classes()).toContain('min-w-0')
+    expect(badge.text()).toContain('Cooperativa de Trabajo Cristal Avellaneda (Vajillas Durax)')
+  })
+
   it('renderiza el enlace de navegacion a /soporte', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
