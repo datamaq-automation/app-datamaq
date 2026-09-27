@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { resolverRutaLegada, type DestinoLegado } from '@/app/router/rutasLegadas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import { logInfo } from '@/shared/utils/logger'
 
@@ -12,13 +11,16 @@ import { logInfo } from '@/shared/utils/logger'
  * Entrada sin planta en el path (`/`, `/cargas`, `/unifilar` y los enlaces viejos con
  * `?dispositivo=`/`?nodo=`): averigua la planta y redirige con `replace` a la ruta
  * `/plantas/:plantaId/…` (ver `app/router/rutasLegadas.ts`).
+ *
+ * Solo necesita el id de la planta activa (la primera de `dispositivos.plantas`, igual que
+ * `App.vue`) — no la jerarquía completa. Pedirla acá con `jerarquia.cargarJerarquia()` duplicaba
+ * el fetch de áreas+unifilar que `DashboardView` vuelve a hacer con el id real tras la redirección.
  */
 const props = defineProps<{ destino: DestinoLegado }>()
 
 const route = useRoute()
 const router = useRouter()
 const dispositivos = useDispositivosStore()
-const jerarquia = useJerarquiaDispositivosStore()
 
 const estado = ref<'resolviendo' | 'sin-planta' | 'error'>('resolviendo')
 
@@ -28,12 +30,12 @@ async function resolver(): Promise<void> {
     typeof route.query.dispositivo === 'string' || typeof route.query.dispositivos === 'string'
   // Solo un `?dispositivo=` necesita el catálogo de toda la organización (para hallar su planta).
   await Promise.all([
-    jerarquia.cargarJerarquia(),
+    dispositivos.plantas.length === 0 ? dispositivos.cargarPlantas() : Promise.resolve(),
     traeDispositivo ? dispositivos.cargarCatalogo() : Promise.resolve(),
   ])
   const destino = resolverRutaLegada(props.destino, route.query, {
     catalogo: dispositivos.catalogo,
-    plantaActivaId: jerarquia.plantaId || null,
+    plantaActivaId: dispositivos.plantas[0]?.id ?? null,
     slugDePlanta: (plantaId) => dispositivos.plantaPorSlugOId(plantaId)?.slug ?? null,
   })
   if (destino) {
@@ -41,7 +43,7 @@ async function resolver(): Promise<void> {
     await router.replace(destino)
     return
   }
-  estado.value = jerarquia.error ? 'error' : 'sin-planta'
+  estado.value = dispositivos.error ? 'error' : 'sin-planta'
 }
 
 onMounted(() => void resolver())
@@ -58,7 +60,7 @@ onMounted(() => void resolver())
       data-test="error-ruta"
       class="flex flex-wrap items-center gap-3 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-4 py-3 text-sm text-dm-danger"
     >
-      <span>{{ jerarquia.error }}</span>
+      <span>{{ dispositivos.error }}</span>
       <BaseButton data-test="reintentar-ruta" @click="resolver">Reintentar</BaseButton>
     </div>
     <p

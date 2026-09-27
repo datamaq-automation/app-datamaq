@@ -38,11 +38,9 @@ export function logWarn(contexto: string, metadatos: Metadatos = {}): void {
   console.warn(`[datamaq] ${extraerOrigenDelLog()}`, contexto, metadatos)
 }
 
+/** Silenciado por defecto (incluso en `npm run dev`): activar con `localStorage.datamaq_debug = 'true'`. */
 export function logDebug(contexto: string, metadatos: Metadatos = {}): void {
-  if (
-    import.meta.env.DEV ||
-    (typeof localStorage !== 'undefined' && localStorage.getItem('datamaq_debug') === 'true')
-  ) {
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('datamaq_debug') === 'true') {
     console.debug(`[datamaq] ${extraerOrigenDelLog()}`, contexto, metadatos)
   }
 }

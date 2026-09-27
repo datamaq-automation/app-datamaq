@@ -43,12 +43,21 @@ describe('shared/utils/logger', () => {
     expect(spy).toHaveBeenCalledWith(expect.any(String), 'auth:advertencia', { intentos: 2 })
   })
 
-  it('logDebug llama console.debug con prefijo+archivo, contexto y metadatos', () => {
+  it('logDebug no llama console.debug si el flag datamaq_debug no está activo', () => {
     const spy = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    localStorage.removeItem('datamaq_debug')
+    logDebug('ws:mensaje_crudo', { topic: 'test' })
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('logDebug llama console.debug con prefijo+archivo, contexto y metadatos si datamaq_debug=true', () => {
+    const spy = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    localStorage.setItem('datamaq_debug', 'true')
     logDebug('ws:mensaje_crudo', { topic: 'test' })
     expect(spy.mock.calls.length).toBeGreaterThan(0)
     const [primerArg] = spy.mock.calls[0]!
     expect(primerArg).toMatch(/\[datamaq\].*:\d+/)
     expect(spy).toHaveBeenCalledWith(expect.any(String), 'ws:mensaje_crudo', { topic: 'test' })
+    localStorage.removeItem('datamaq_debug')
   })
 })

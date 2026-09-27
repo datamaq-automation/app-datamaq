@@ -4,8 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ResolverRutaLegadaPage from '@/app/views/ResolverRutaLegadaPage.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
-import { dispositivoValido } from '../fixtures'
+import { dispositivoValido, plantaValida } from '../fixtures'
 
 const { rutaMock, replaceMock } = vi.hoisted(() => ({
   rutaMock: { fullPath: '/', query: {} as Record<string, string> },
@@ -25,16 +24,15 @@ describe('app/views/ResolverRutaLegadaPage.vue', () => {
   })
 
   function prepararStores(plantaActiva: string | null, error: string | null = null) {
-    const jerarquia = useJerarquiaDispositivosStore()
     const dispositivos = useDispositivosStore()
-    const cargarJerarquia = vi.spyOn(jerarquia, 'cargarJerarquia').mockImplementation(async () => {
-      jerarquia.plantaId = plantaActiva
-      jerarquia.error = error
+    const cargarPlantas = vi.spyOn(dispositivos, 'cargarPlantas').mockImplementation(async () => {
+      dispositivos.plantas = plantaActiva ? [{ ...plantaValida, id: plantaActiva }] : []
+      dispositivos.error = error
     })
     const cargarCatalogo = vi.spyOn(dispositivos, 'cargarCatalogo').mockImplementation(async () => {
       dispositivos.catalogo = [{ ...dispositivoValido, id: 'd2', planta_id: 'p2' }]
     })
-    return { cargarJerarquia, cargarCatalogo }
+    return { cargarPlantas, cargarCatalogo }
   }
 
   it('/?dispositivo= carga el catálogo de la organización y redirige a la planta del medidor (CU-2)', async () => {
@@ -77,7 +75,7 @@ describe('app/views/ResolverRutaLegadaPage.vue', () => {
   })
 
   it('con error de red muestra el error y reintenta', async () => {
-    const { cargarJerarquia } = prepararStores(null, 'Sin conexión')
+    const { cargarPlantas } = prepararStores(null, 'Sin conexión')
 
     const wrapper = mount(ResolverRutaLegadaPage, { props: { destino: 'dashboard' } })
     await flushPromises()
@@ -85,6 +83,6 @@ describe('app/views/ResolverRutaLegadaPage.vue', () => {
 
     await wrapper.find('[data-test="reintentar-ruta"]').trigger('click')
     await flushPromises()
-    expect(cargarJerarquia).toHaveBeenCalledTimes(2)
+    expect(cargarPlantas).toHaveBeenCalledTimes(2)
   })
 })
