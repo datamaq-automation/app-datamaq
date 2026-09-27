@@ -8,17 +8,18 @@ import BaseBadge from '@/shared/ui/BaseBadge.vue'
 
 const auth = useAuthStore()
 
-const etiqueta = computed(() =>
-  auth.modoFree
+const etiqueta = computed(() => {
+  if (auth.esCooperativa) return 'Cooperativa — histórico ilimitado'
+  return auth.modoFree
     ? `Plan Free — histórico de ${auth.retentionDays} días`
-    : `Plan ${auth.planNombre ?? 'PRO'}`,
-)
+    : `Plan ${auth.planNombre ?? 'PRO'}`
+})
 </script>
 
 <template>
   <BaseBadge
     data-test="plan-estado-badge"
     :etiqueta="etiqueta"
-    :variante="auth.modoFree ? 'neutro' : 'exito'"
+    :variante="auth.esCooperativa || !auth.modoFree ? 'exito' : 'neutro'"
   />
 </template>

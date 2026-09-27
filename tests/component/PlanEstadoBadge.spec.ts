@@ -40,4 +40,20 @@ describe('shared/ui/PlanEstadoBadge', () => {
     const wrapper = mount(PlanEstadoBadge)
     expect(wrapper.text()).toBe('Plan Free — histórico de 30 días')
   })
+
+  it('una organización cooperativa no ve "Plan Free" (su retención real es ilimitada, no 7 días)', () => {
+    useAuthStore().restaurarSesion({
+      usuario: 'coop-admin',
+      rol: 'admin',
+      es_cooperativa: true,
+      // El backend hoy no ajusta modo_free/retention_days para cooperativas
+      // (_resolver_estado_plan no considera es_cooperativa): llegan como si fuera
+      // free con 7 días, que es incorrecto. El frontend no debe propagar ese dato.
+      modo_free: true,
+      retention_days: 7,
+    })
+
+    const wrapper = mount(PlanEstadoBadge)
+    expect(wrapper.text()).toBe('Cooperativa — histórico ilimitado')
+  })
 })
