@@ -37,6 +37,8 @@ export interface SesionUsuario {
   modoFree?: boolean
   retentionDays?: number
   notificacionesHabilitadas?: boolean
+  /** Cooperativa (sin fines de lucro): sin suscripción, retención ilimitada. */
+  esCooperativa?: boolean
 }
 
 /** Respuesta de `GET /api/auth/me` (D-01). */
@@ -54,6 +56,8 @@ export interface MeResponse {
   modo_free?: boolean
   retention_days?: number
   notificaciones_habilitadas?: boolean
+  /** Cooperativa (sin fines de lucro): sin suscripción, retención ilimitada. Backend §es_cooperativa. */
+  es_cooperativa?: boolean
 }
 
 /** Indica si la sesión ya venció. `expiraEnMs: null` representa sesión restaurada sin marca local. */

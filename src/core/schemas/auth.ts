@@ -63,6 +63,7 @@ export const MeResponseSchema = z.preprocess(
     modo_free: z.boolean().optional(),
     retention_days: z.number().optional(),
     notificaciones_habilitadas: z.boolean().optional(),
+    es_cooperativa: z.boolean().optional(),
   }),
 )
 

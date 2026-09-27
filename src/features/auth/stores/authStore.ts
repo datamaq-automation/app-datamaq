@@ -35,6 +35,7 @@ export const useAuthStore = defineStore('auth', {
     planNombre: (state): string | null => state.sesion?.planNombre ?? null,
     retentionDays: (state): number => state.sesion?.retentionDays ?? 7,
     notificacionesHabilitadas: (state): boolean => state.sesion?.notificacionesHabilitadas ?? false,
+    esCooperativa: (state): boolean => state.sesion?.esCooperativa ?? false,
     contextoOrganizacion: (state): string | null => {
       if (state.sesion?.organizacionNombre) return state.sesion.organizacionNombre
       if (state.sesion?.organizationId !== undefined && state.sesion?.organizationId !== null) {
@@ -92,6 +93,7 @@ export const useAuthStore = defineStore('auth', {
         modoFree: me.modo_free ?? true,
         retentionDays: me.retention_days ?? 7,
         notificacionesHabilitadas: me.notificaciones_habilitadas ?? false,
+        esCooperativa: me.es_cooperativa ?? false,
       }
     },
   },

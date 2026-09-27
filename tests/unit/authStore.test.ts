@@ -192,4 +192,24 @@ describe('features/auth/stores/authStore', () => {
     expect(store.modoFree).toBe(true)
     expect(store.notificacionesHabilitadas).toBe(false)
   })
+
+  it('esCooperativa cae a false sin sesión o cuando /me no manda el campo (backend viejo)', () => {
+    const store = useAuthStore()
+    expect(store.esCooperativa).toBe(false)
+
+    store.restaurarSesion({ usuario: 'admin', rol: 'admin' })
+    expect(store.esCooperativa).toBe(false)
+  })
+
+  it('restaura esCooperativa=true desde /me para una organización cooperativa', () => {
+    const store = useAuthStore()
+    store.restaurarSesion({ usuario: 'coop-admin', rol: 'admin', es_cooperativa: true })
+    expect(store.esCooperativa).toBe(true)
+  })
+
+  it('restaura esCooperativa=false desde /me para una organización no cooperativa', () => {
+    const store = useAuthStore()
+    store.restaurarSesion({ usuario: 'empresa-admin', rol: 'admin', es_cooperativa: false })
+    expect(store.esCooperativa).toBe(false)
+  })
 })

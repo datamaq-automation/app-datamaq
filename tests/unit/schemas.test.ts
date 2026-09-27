@@ -305,6 +305,33 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 
+  it('MeResponseSchema acepta es_cooperativa boolean y rechaza tipos no booleanos', () => {
+    expect(MeResponseSchema.parse({ usuario: 'coop', rol: 'admin', es_cooperativa: true })).toEqual(
+      {
+        usuario: 'coop',
+        rol: 'admin',
+        totp_enabled: false,
+        es_cooperativa: true,
+      },
+    )
+    expect(
+      MeResponseSchema.parse({ usuario: 'empresa', rol: 'admin', es_cooperativa: false }),
+    ).toEqual({
+      usuario: 'empresa',
+      rol: 'admin',
+      totp_enabled: false,
+      es_cooperativa: false,
+    })
+    expect(MeResponseSchema.parse({ usuario: 'operador', rol: 'operador' })).toEqual({
+      usuario: 'operador',
+      rol: 'operador',
+      totp_enabled: false,
+    })
+    expect(() =>
+      MeResponseSchema.parse({ usuario: 'operador', rol: 'operador', es_cooperativa: 'true' }),
+    ).toThrow()
+  })
+
   it('AnaliticaCalidadEnergiaSchema valida el DTO de analítica del backend', () => {
     expect(AnaliticaCalidadEnergiaSchema.parse(analiticaValida)).toEqual(analiticaValida)
     expect(EstadoFactorPotenciaSchema.parse('OPTIMO')).toBe('OPTIMO')
