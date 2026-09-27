@@ -21,6 +21,7 @@ build aplicaría el mismo comportamiento a todas.
 cualquier cambio de copy/marketing (`www-datamaq`, Fase 4, sesión posterior).
 
 **Certezas verificadas en este repo:**
+
 - `src/core/types/auth.ts` — `MeResponse` (respuesta cruda de `/me`) y `SesionUsuario`
   (estado normalizado del store) ya seguían el patrón exacto a replicar: comentario
   `/** Estado comercial (Fase 5 del plan de billing) — ausente si el backend todavía no lo manda. */`
@@ -71,9 +72,11 @@ export interface SesionUsuario {
 ### Schema: `MeResponseSchema` (`src/core/schemas/auth.ts`)
 
 Campo opcional, mismo estilo que `modo_free`:
+
 ```ts
 es_cooperativa: z.boolean().optional(),
 ```
+
 Sin `.default()` en el schema (igual que el resto de los opcionales) — el default vive en el
 store, como ya hace `modoFree: (state) => state.sesion?.modoFree ?? true`.
 
@@ -97,9 +100,11 @@ No hay nuevos casos de uso ni llamadas HTTP — el dato viaja en la respuesta de
 consume en `restaurarSesion`. Dos puntos de consumo del getter `auth.esCooperativa`:
 
 1. **`src/App.vue`** — condición del `RouterLink` a `/suscripcion`:
+
    ```vue
    <RouterLink v-if="auth.esAdmin && !auth.esCooperativa" to="/suscripcion" ...>
    ```
+
    (mantiene el chequeo de rol existente; agrega el de cooperativa)
 
 2. **`src/app/router/index.ts`, guard `beforeEach`** — rechazo de navegación directa:
@@ -114,14 +119,14 @@ consume en `restaurarSesion`. Dos puntos de consumo del getter `auth.esCooperati
 
 ## 4. Matriz de Pruebas (RED Suite)
 
-| # | Caso | Input | Esperado |
-|---|---|---|---|
-| T1 | `/me` sin `es_cooperativa` (backend viejo) | `MeResponse` sin el campo | `auth.esCooperativa === false`, comportamiento actual sin cambios |
-| T2 | `/me` con `es_cooperativa: false` | admin de organización no-cooperativa | Link "Facturación" visible; `/suscripcion` navegable |
-| T3 | `/me` con `es_cooperativa: true` | admin de organización cooperativa | Link "Facturación" **no** renderizado en el DOM (`v-if`, no `v-show`) |
-| T4 | Navegación directa a `/suscripcion` con `es_cooperativa: true` | `router.push({ name: 'suscripcion' })` | Redirige a `{ name: 'dashboard' }`, nunca monta `SuscripcionPage.vue` |
-| T5 | Navegación directa a `/suscripcion` con `es_cooperativa: false` y rol admin | `router.push({ name: 'suscripcion' })` | Navega normalmente (sin regresión del chequeo de rol existente) |
-| T6 | Schema Zod | payload con `es_cooperativa: "true"` (string) | `MeResponseSchema.safeParse` falla (tipo estricto boolean, sin coerción) |
+| #   | Caso                                                                        | Input                                         | Esperado                                                                 |
+| --- | --------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------ |
+| T1  | `/me` sin `es_cooperativa` (backend viejo)                                  | `MeResponse` sin el campo                     | `auth.esCooperativa === false`, comportamiento actual sin cambios        |
+| T2  | `/me` con `es_cooperativa: false`                                           | admin de organización no-cooperativa          | Link "Facturación" visible; `/suscripcion` navegable                     |
+| T3  | `/me` con `es_cooperativa: true`                                            | admin de organización cooperativa             | Link "Facturación" **no** renderizado en el DOM (`v-if`, no `v-show`)    |
+| T4  | Navegación directa a `/suscripcion` con `es_cooperativa: true`              | `router.push({ name: 'suscripcion' })`        | Redirige a `{ name: 'dashboard' }`, nunca monta `SuscripcionPage.vue`    |
+| T5  | Navegación directa a `/suscripcion` con `es_cooperativa: false` y rol admin | `router.push({ name: 'suscripcion' })`        | Navega normalmente (sin regresión del chequeo de rol existente)          |
+| T6  | Schema Zod                                                                  | payload con `es_cooperativa: "true"` (string) | `MeResponseSchema.safeParse` falla (tipo estricto boolean, sin coerción) |
 
 Implementado en: `tests/unit/authStore.test.ts` (T1-T3 store), `tests/unit/router.test.ts`
 (T4-T5), `tests/unit/schemas.test.ts` (T6).
