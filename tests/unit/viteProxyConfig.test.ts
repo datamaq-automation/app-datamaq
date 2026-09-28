@@ -40,7 +40,7 @@ describe('resolverProxyConfig', () => {
 
     expect(proxy['/api']?.target).toBe('https://api.datamaq.com.ar')
     expect(proxy['/api']?.changeOrigin).toBe(true)
-    expect(proxy['/api']?.cookieDomainRewrite).toBe('localhost')
+    expect(proxy['/api']?.cookieDomainRewrite).toBe('')
     expect(proxy['/api']?.secure).toBe(true)
 
     expect(proxy['/ws']?.target).toBe('wss://api.datamaq.com.ar')

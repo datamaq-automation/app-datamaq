@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 
-import { resolverMarca } from './src/shared/config/marcas'
+import { MARCA_POLITICO, resolverMarca } from './src/shared/config/marcas'
 import { configurarPWA } from './vite.pwa'
 import { resolverProxyConfig } from './vite.proxy'
 import { inyectarTituloDeMarca } from './vite.titulo'
@@ -40,7 +40,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: 5173,
+      port: marca === MARCA_POLITICO ? 5174 : 5173,
       proxy: resolverProxyConfig(mode, env),
     },
   }

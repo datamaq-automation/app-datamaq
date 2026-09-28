@@ -28,7 +28,7 @@ export function resolverProxyConfig(
       target: apiTarget,
       changeOrigin: true,
       secure: esProdBackend,
-      cookieDomainRewrite: 'localhost',
+      cookieDomainRewrite: '',
       configure: (proxy) => {
         proxy.on('proxyRes', (proxyRes) => {
           const setCookie = proxyRes.headers['set-cookie']
