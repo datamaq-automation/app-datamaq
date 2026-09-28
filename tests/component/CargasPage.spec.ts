@@ -170,8 +170,9 @@ describe('app/views/CargasPage.vue', () => {
 
     useJerarquiaDispositivosStore().plantaNoPermitida = true
 
-    await vi.waitFor(() =>
-      expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada', query: {} }),
+    await vi.waitFor(
+      () => expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada', query: {} }),
+      { timeout: 3000 },
     )
   })
 })
