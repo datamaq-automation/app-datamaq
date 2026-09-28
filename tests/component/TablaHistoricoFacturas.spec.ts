@@ -1,16 +1,16 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import TablaHistoricoFacturas from '@/features/facturas/components/TablaHistoricoFacturas.vue'
 
-function factura(periodo: string): FacturaDistribuidoraDTO {
+function factura(periodo: string): FacturaPeriodoDTO {
   return {
     id: `fac-${periodo}`,
     plantaId: 'planta-1',
     periodo,
-    distribuidora: 'EDELAP',
-    numeroFactura: '0001-00012345',
+    proveedorEnergia: 'CAMMESA',
+    proveedorPotencia: 'EDELAP',
     tarifa: 'T5M12',
     diasFacturados: 31,
     energiaActivaPuntaKwh: 4000,
@@ -51,5 +51,30 @@ describe('features/facturas/components/TablaHistoricoFacturas.vue', () => {
     const wrapper = mount(TablaHistoricoFacturas, { props: { facturas: [factura('2026-08')] } })
 
     expect(wrapper.text()).toContain('80.0 kW / 95.0 kW')
+  })
+
+  it('muestra los dos proveedores del período cuando energía y potencia vienen de distribuidoras distintas', () => {
+    const wrapper = mount(TablaHistoricoFacturas, { props: { facturas: [factura('2026-08')] } })
+
+    expect(wrapper.text()).toContain('CAMMESA / EDELAP')
+  })
+
+  it('un período sin documento de potencia muestra "—" en vez de 0 kW (no es lo mismo sin dato que cero)', () => {
+    const facturaSoloEnergia: FacturaPeriodoDTO = {
+      ...factura('2026-09'),
+      proveedorPotencia: null,
+      potenciaContratadaPuntaKw: null,
+      potenciaContratadaFueraPuntaKw: null,
+      potenciaAdquiridaPuntaKw: null,
+      potenciaAdquiridaFueraPuntaKw: null,
+      potenciaExcedidaPuntaKw: null,
+      potenciaExcedidaFueraPuntaKw: null,
+      importePotenciaArs: null,
+    }
+    const wrapper = mount(TablaHistoricoFacturas, { props: { facturas: [facturaSoloEnergia] } })
+
+    expect(wrapper.text()).toContain('CAMMESA')
+    expect(wrapper.text()).toContain('— / —')
+    expect(wrapper.text()).not.toContain('0.0 kW')
   })
 })

@@ -1,16 +1,16 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import GraficoEnergiaFactura from '@/features/facturas/components/GraficoEnergiaFactura.vue'
 import GraficoPotenciaFactura from '@/features/facturas/components/GraficoPotenciaFactura.vue'
 
-const facturaMock: FacturaDistribuidoraDTO = {
+const facturaMock: FacturaPeriodoDTO = {
   id: 'fac-1',
   plantaId: 'planta-1',
   periodo: '2026-08',
-  distribuidora: 'EDELAP',
-  numeroFactura: '0001-00012345',
+  proveedorEnergia: 'CAMMESA',
+  proveedorPotencia: 'EDELAP',
   tarifa: 'T5M12',
   diasFacturados: 31,
   energiaActivaPuntaKwh: 4000,
@@ -42,7 +42,28 @@ describe('features/facturas/components/GraficoEnergiaFactura.vue', () => {
   })
 })
 
+const facturaSoloEnergia: FacturaPeriodoDTO = {
+  ...facturaMock,
+  id: 'fac-2',
+  periodo: '2026-09',
+  proveedorPotencia: null,
+  potenciaContratadaPuntaKw: null,
+  potenciaContratadaFueraPuntaKw: null,
+  potenciaAdquiridaPuntaKw: null,
+  potenciaAdquiridaFueraPuntaKw: null,
+  potenciaExcedidaPuntaKw: null,
+  potenciaExcedidaFueraPuntaKw: null,
+  importePotenciaArs: null,
+}
+
 describe('features/facturas/components/GraficoPotenciaFactura.vue', () => {
+  it('un período sin documento de potencia no rompe (barras en 0, no NaN)', () => {
+    const wrapper = mount(GraficoPotenciaFactura, {
+      props: { facturas: [facturaMock, facturaSoloEnergia], franja: 'punta' },
+    })
+    expect(wrapper.html()).not.toContain('NaN')
+  })
+
   it('muestra MensajeSinDatos sin facturas', () => {
     const wrapper = mount(GraficoPotenciaFactura, {
       props: { facturas: [], franja: 'punta' },

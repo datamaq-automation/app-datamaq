@@ -1,22 +1,33 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import { formatearEnergia, formatearMonedaARS } from '@/shared/utils/format'
 
 const props = defineProps<{
-  facturas: FacturaDistribuidoraDTO[]
+  facturas: FacturaPeriodoDTO[]
 }>()
 
 // Lectura: más reciente primero. Los gráficos, en cambio, trazan cronológicamente ascendente.
 const filas = computed(() => [...props.facturas].sort((a, b) => b.periodo.localeCompare(a.periodo)))
 
-function formatearKw(valor: number): string {
-  return `${valor.toFixed(1)} kW`
+const GUION = '—'
+
+function formatearKw(valor: number | null): string {
+  return valor === null ? GUION : `${valor.toFixed(1)} kW`
 }
 
-function formatearParPuntaFueraPunta(punta: number, fueraPunta: number): string {
+function formatearParPuntaFueraPunta(punta: number | null, fueraPunta: number | null): string {
   return `${formatearKw(punta)} / ${formatearKw(fueraPunta)}`
+}
+
+// Potencia y energía pueden venir facturadas por proveedores distintos en el mismo período (ej.
+// UPP: EDELAP potencia, CAMMESA energía) — se muestran los dos, o el único presente.
+function formatearProveedores(factura: FacturaPeriodoDTO): string {
+  const proveedores = [factura.proveedorEnergia, factura.proveedorPotencia].filter(
+    (p): p is string => p !== null,
+  )
+  return proveedores.length > 0 ? proveedores.join(' / ') : GUION
 }
 </script>
 
@@ -43,8 +54,8 @@ function formatearParPuntaFueraPunta(punta: number, fueraPunta: number): string 
           class="border-b border-dm-text-0/5 text-dm-text-0"
         >
           <td class="py-2 pr-3 font-medium">{{ factura.periodo }}</td>
-          <td class="py-2 pr-3">{{ factura.distribuidora }}</td>
-          <td class="py-2 pr-3">{{ factura.tarifa }}</td>
+          <td class="py-2 pr-3">{{ formatearProveedores(factura) }}</td>
+          <td class="py-2 pr-3">{{ factura.tarifa ?? GUION }}</td>
           <td class="py-2 pr-3">{{ formatearEnergia(factura.energiaFacturadaKwh) }}</td>
           <td class="py-2 pr-3">
             {{

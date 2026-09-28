@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import {
   calcularBarrasPorSlot,
   marcasEquiespaciadas,
@@ -16,7 +16,7 @@ import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 import { formatearEnergia } from '@/shared/utils/format'
 
 const props = defineProps<{
-  facturas: FacturaDistribuidoraDTO[]
+  facturas: FacturaPeriodoDTO[]
 }>()
 
 // Cronológico ascendente para trazar de izquierda a derecha (mismo criterio que EnergyChart).
@@ -43,7 +43,7 @@ const PADDING_RIGHT = layout.paddingRight
 const PLOT_HEIGHT = layout.plotHeight
 
 const valorMaximo = computed(() => {
-  const max = Math.max(...facturasOrdenadas.value.map((f) => f.energiaFacturadaKwh), 0)
+  const max = Math.max(...facturasOrdenadas.value.map((f) => f.energiaFacturadaKwh ?? 0), 0)
   return redondearMaximoLimpio(max, 100)
 })
 
@@ -55,7 +55,7 @@ const barrasSvg = computed(() =>
   calcularBarrasPorSlot(
     facturasOrdenadas.value,
     layout,
-    (item) => (item.energiaFacturadaKwh / valorMaximo.value) * layout.plotHeight,
+    (item) => ((item.energiaFacturadaKwh ?? 0) / valorMaximo.value) * layout.plotHeight,
     { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 2 },
   ),
 )

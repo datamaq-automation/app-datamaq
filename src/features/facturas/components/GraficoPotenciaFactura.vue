@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import {
   marcasEquiespaciadas,
   nivelesLinealesY,
@@ -15,7 +15,7 @@ import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 // La tarifa de media tensión discrimina potencia Punta / Fuera de Punta (dos franjas horarias
 // distintas): un solo gráfico con 3 series ya no alcanza, se instancia una vez por franja.
 const props = defineProps<{
-  facturas: FacturaDistribuidoraDTO[]
+  facturas: FacturaPeriodoDTO[]
   franja: 'punta' | 'fueraPunta'
 }>()
 
@@ -29,21 +29,23 @@ const facturasOrdenadas = computed(() =>
 
 const tieneDatos = computed(() => facturasOrdenadas.value.length > 0)
 
-function valores(factura: FacturaDistribuidoraDTO): {
+// null = todavía no se cargó el documento de potencia de este período: 0 en el gráfico (sin
+// barra), nunca se inventa un valor.
+function valores(factura: FacturaPeriodoDTO): {
   adquirida: number
   contratada: number
   excedida: number
 } {
   return props.franja === 'punta'
     ? {
-        adquirida: factura.potenciaAdquiridaPuntaKw,
-        contratada: factura.potenciaContratadaPuntaKw,
-        excedida: factura.potenciaExcedidaPuntaKw,
+        adquirida: factura.potenciaAdquiridaPuntaKw ?? 0,
+        contratada: factura.potenciaContratadaPuntaKw ?? 0,
+        excedida: factura.potenciaExcedidaPuntaKw ?? 0,
       }
     : {
-        adquirida: factura.potenciaAdquiridaFueraPuntaKw,
-        contratada: factura.potenciaContratadaFueraPuntaKw,
-        excedida: factura.potenciaExcedidaFueraPuntaKw,
+        adquirida: factura.potenciaAdquiridaFueraPuntaKw ?? 0,
+        contratada: factura.potenciaContratadaFueraPuntaKw ?? 0,
+        excedida: factura.potenciaExcedidaFueraPuntaKw ?? 0,
       }
 }
 

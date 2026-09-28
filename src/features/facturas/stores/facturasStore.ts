@@ -2,12 +2,12 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { listarFacturas } from '@/core/services/facturasService'
-import type { FacturaDistribuidoraDTO } from '@/core/types/facturas'
+import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import { logError } from '@/shared/utils/logger'
 
 export const useFacturasStore = defineStore('facturas', () => {
   const plantaId = ref<string | null>(null)
-  const facturas = ref<FacturaDistribuidoraDTO[]>([])
+  const facturas = ref<FacturaPeriodoDTO[]>([])
   const cargando = ref(false)
   const error = ref<string | null>(null)
 
