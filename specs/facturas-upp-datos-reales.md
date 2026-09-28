@@ -1,0 +1,122 @@
+# SPEC: Gráficos de facturas con los datos reales de UPP (sin energía, con huecos)
+
+> **Documento:** `specs/facturas-upp-datos-reales.md`
+> **Estado:** `aprobado` (2026-09-28, pedido del dueño: "Aprobar e implementar")
+> **Fecha:** 2026-09-28
+> **Origen:** mensaje de la sesión `datamaq-telemetry` (2026-09-28) tras corregir los datos de UPP.
+> **Módulos:**
+>
+> - `src/core/dominio/serieMensual.ts` (nuevo)
+> - `src/features/facturas/components/GraficoEnergiaFactura.vue`
+> - `src/features/facturas/components/GraficoPotenciaFactura.vue`
+> - `src/core/schemas/facturas.ts` (solo docstring)
+> - `src/core/dominio/agruparFacturas.ts` (solo docstring: mismo ejemplo "UPP: EDELAP + CAMMESA")
+> - `tests/unit/dominio/agruparFacturas.test.ts` (solo identificadores del fixture)
+
+---
+
+## 1. Objetivo y Contexto
+
+**Objetivo:** que la página de Facturas diga la verdad con los datos reales de UPP: sin barras falsas de
+energía cuando no hay factura de energía, y con el mes faltante visible en el eje en vez de oculto.
+
+**Contexto (certezas verificadas 2026-09-28):**
+
+- El contrato de `GET /api/v1/sge/plantas/{plantaId}/facturas-distribuidora` **no cambió**. Cambiaron
+  los datos de UPP: se quitó el par falso "2026-08" (EDELAP mal fechada + CAMMESA inventada). Ahora hay
+  11 documentos, todos `tipoDato: "potencia"`, `proveedor: "EDELAP"`, períodos 2023-12, 2024-01 y
+  2024-03…2024-11 (**falta 2024-02**), con `importeTotalArs` real. **Ningún documento de energía.**
+- `GraficoEnergiaFactura.vue:24`: `tieneDatos = facturasOrdenadas.length > 0`. La altura usa
+  `energiaFacturadaKwh ?? 0` y `calcularBarrasPorSlot(..., { minHeight: 2 })`
+  (`shared/charts/escalas.ts:105`). Con UPP dibuja 11 barras de 2 px bajo el título "Energía
+  facturada", que se leen como "consumo ≈ 0 kWh". **Un `null` (sin documento) se dibuja igual que un
+  0**: es un error, porque "no sabemos" se muestra como si fuera "no se consumió".
+- `marcasEquiespaciadas` y `calcularBarrasPorSlot` asignan un slot por elemento. Como el faltante no
+  está en la lista, el eje de ambos gráficos pasa de 2024-01 a 2024-03 con la misma separación que entre
+  meses consecutivos. Así se lee mal la tendencia.
+- `GraficoPotenciaFactura.vue` ya trata `null` como "sin barra" (comentario línea 32). Tiene el mismo
+  problema de hueco en el eje X.
+- `TablaHistoricoFacturas.vue` muestra "—" en energía (correcto). `formatearMonedaARS`
+  (`shared/utils/format.ts:60`) usa `toLocaleString('es-AR')`: 8 cifras → `$ 12.345.678,90`. Es
+  correcto; no se toca.
+- `core/schemas/facturas.ts:7-8` (docstring de `FacturaDistribuidoraDocumentoSchema`) dice que en
+  producción UPP tiene EDELAP + CAMMESA en el mismo período. Ya no es así.
+- `tests/unit/dominio/agruparFacturas.test.ts` usa `id: 'upp-2026-08-…'` y `plantaId: 'upp'`, con
+  `0020-01988580` (Nº real de la EDELAP 2024-11) y `CAM-2026-08-00312` / 315810 kWh (inventados). Como
+  caso de contrato es válido: dos documentos del mismo período pueden existir. Pero los identificadores
+  lo presentan como si fuera UPP real. `facturasService.test.ts` y `facturasSchemas.test.ts` usan
+  `CAM-2026-08-1`, que es claramente sintético, y no se tocan.
+
+**Alcance:**
+
+1. Energía: `tieneDatos` = hay al menos un período con `energiaFacturadaKwh !== null`. Si no hay
+   ninguno, se muestra el estado vacío "Sin factura de energía cargada". Un período con `null` no
+   dibuja barra, pero conserva su slot.
+2. Ambos gráficos: la serie es **mensual y continua** entre el primer y el último período. El mes
+   faltante tiene slot y etiqueta en el eje, sin barra.
+3. Corregir el docstring del schema y neutralizar los identificadores del fixture de
+   `agruparFacturas`.
+
+**Fuera de alcance:**
+
+- Tarjeta de costo estimado (`GET .../costo-estimado`). No se consume todavía. **Nota para su futura
+  spec:** en UPP devuelve `valorEnergiaArsKwhPromedio: null` y `costoEnergiaArs: null`. "s/d" es el
+  caso principal, no un caso borde.
+- Filas de meses faltantes en la tabla. La tabla lista documentos, no una serie temporal.
+- Que `calcularBarrasPorSlot` ubique `y` con la altura sin clamp (`y` = base − altura, pero `height` =
+  máx(altura, minH)). Con altura 0, la barra se dibuja 2 px por debajo de la base. Es compartido con
+  `EnergyChart` y `PowerHistogramChart`; va aparte.
+
+---
+
+## 2. Dominio & Puertos
+
+`core/dominio/serieMensual.ts` (puro, sin Vue):
+
+| Función                           | Contrato                                                                                                                                                                                                                                                                                                                           |
+| :-------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serieMensualContinua(elementos)` | Genérica sobre `T extends { periodo: string }` (`"YYYY-MM"`). Devuelve `{ periodo: string; dato: T \| null }[]`, en orden ascendente, con un elemento por mes desde el mínimo hasta el máximo, ambos inclusive. Los meses sin elemento traen `dato: null`. Lista vacía → `[]`. Cruza años (2023-12 → 2024-01). No muta la entrada. |
+
+---
+
+## 3. Casos de Uso & DTOs
+
+Sin cambios de DTO ni de contrato.
+
+- **CU-1 (UPP hoy):** 11 períodos de potencia, sin energía. El gráfico de energía muestra solo "Sin
+  factura de energía cargada", sin barras. El texto dice qué falta: una factura, no un consumo.
+  Principio: correspondencia entre el sistema y el mundo real (Nielsen #2). Un "0" dibujado afirma un
+  consumo que nadie midió.
+- **CU-2:** algunos períodos con energía y otros sin ella. Solo se dibujan barras donde hay
+  `energiaFacturadaKwh` numérico (incluido `0`, que sí es un dato). El eje conserva todos los slots.
+- **CU-3 (hueco):** 2024-01 y 2024-03 con dato, sin 2024-02. Ambos gráficos tienen 3 slots y el eje
+  muestra `2024-02` sin barra. Principio: visibilidad del estado del sistema (Nielsen #1). La ausencia
+  se ve en lugar de quedar escondida por un eje comprimido.
+- **CU-4:** sin facturas. Estado vacío "Sin datos", como hoy.
+
+---
+
+## 4. Matriz de Pruebas (RED Suite)
+
+| #   | Archivo                                    | Caso                                                                                                             |
+| :-- | :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| T1  | `tests/unit/dominio/serieMensual.test.ts`  | `[]` → `[]`.                                                                                                     |
+| T2  | idem                                       | 2024-01, 2024-03 (desordenados) → 3 elementos: 2024-01 (dato), 2024-02 (`null`), 2024-03 (dato).                 |
+| T3  | idem                                       | Cruce de año 2023-12 → 2024-01: 2 elementos, sin meses espurios.                                                 |
+| T4  | idem                                       | Un solo período → 1 elemento con su dato.                                                                        |
+| T5  | `tests/component/GraficosFacturas.spec.ts` | Energía: todas las facturas con `energiaFacturadaKwh: null` → texto "Sin factura de energía cargada" y 0 `rect`. |
+| T6  | idem                                       | Energía: una con 12500 kWh y otra `null` → 1 `rect`.                                                             |
+| T7  | idem                                       | Energía: `energiaFacturadaKwh: 0` → 1 `rect` (el 0 es un dato).                                                  |
+| T8  | idem                                       | Energía: 2024-01 y 2024-03 → el eje contiene la etiqueta `2024-02`; 2 `rect`.                                    |
+| T9  | idem                                       | Potencia: 2024-01 y 2024-03 → el eje contiene `2024-02`; 6 `rect` (3 por período con dato), sin `NaN`.           |
+| T10 | idem (existentes)                          | "Sin datos" con `[]` y "una barra por factura" siguen pasando.                                                   |
+
+---
+
+## 5. Criterios del Gauntlet
+
+- `npm run gauntlet` en verde (pre-push). En el commit: T1–T10, `vue-tsc` y ESLint de los archivos
+  tocados.
+- `test_architecture.mjs`: `core/dominio/serieMensual.ts` no importa nada de `features/`.
+- Ningún test existente se relaja ni se borra. En `agruparFacturas.test.ts` solo cambian `id`,
+  `plantaId` y `numeroFactura` a valores sintéticos. Las aserciones de negocio no cambian.

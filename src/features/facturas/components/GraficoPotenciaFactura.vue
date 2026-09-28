@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { serieMensualContinua } from '@/core/dominio/serieMensual'
 import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import {
   marcasEquiespaciadas,
@@ -23,11 +24,9 @@ function formatearKw(valor: number): string {
   return `${valor.toFixed(0)} kW`
 }
 
-const facturasOrdenadas = computed(() =>
-  [...props.facturas].sort((a, b) => a.periodo.localeCompare(b.periodo)),
-)
-
-const tieneDatos = computed(() => facturasOrdenadas.value.length > 0)
+// Serie mensual continua: un mes sin factura conserva su slot y su etiqueta en el eje, sin barras.
+const serie = computed(() => serieMensualContinua(props.facturas))
+const tieneDatos = computed(() => serie.value.length > 0)
 
 // null = todavía no se cargó el documento de potencia de este período: 0 en el gráfico (sin
 // barra), nunca se inventa un valor.
@@ -67,8 +66,9 @@ const PLOT_HEIGHT = layout.plotHeight
 
 const valorMaximo = computed(() => {
   const max = Math.max(
-    ...facturasOrdenadas.value.flatMap((f) => {
-      const v = valores(f)
+    ...serie.value.flatMap(({ dato }) => {
+      if (dato === null) return []
+      const v = valores(dato)
       return [v.adquirida, v.contratada, v.excedida]
     }),
     0,
@@ -79,7 +79,7 @@ const valorMaximo = computed(() => {
 const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearKw))
 
 const marcasX = computed(() =>
-  marcasEquiespaciadas(facturasOrdenadas.value, layout, (item) => item.periodo, 12, 5),
+  marcasEquiespaciadas(serie.value, layout, (item) => item.periodo, 12, 5),
 )
 
 interface SubBarra {
@@ -98,7 +98,7 @@ interface GrupoBarras {
 // Tres sub-barras (adquirida/contratada/excedida) por slot de período: calcularBarrasPorSlot solo
 // posiciona una barra por slot, así que el slot se subdivide en 3 columnas manualmente.
 const gruposBarras = computed<GrupoBarras[]>(() => {
-  const n = facturasOrdenadas.value.length
+  const n = serie.value.length
   if (n === 0) return []
 
   const slotWidth = layout.plotWidth / n
@@ -112,7 +112,8 @@ const gruposBarras = computed<GrupoBarras[]>(() => {
     excedida: 'var(--color-dm-danger)',
   }
 
-  return facturasOrdenadas.value.map((factura, i) => {
+  return serie.value.flatMap(({ dato: factura }, i) => {
+    if (factura === null) return []
     const slotX = layout.paddingLeft + i * slotWidth + (slotWidth - anchoGrupo) / 2
     const v = valores(factura)
 

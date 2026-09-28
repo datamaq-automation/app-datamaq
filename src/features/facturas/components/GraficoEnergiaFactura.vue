@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { serieMensualContinua } from '@/core/dominio/serieMensual'
 import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import {
   calcularBarrasPorSlot,
@@ -19,12 +20,18 @@ const props = defineProps<{
   facturas: FacturaPeriodoDTO[]
 }>()
 
-// Cronológico ascendente para trazar de izquierda a derecha (mismo criterio que EnergyChart).
-const facturasOrdenadas = computed(() =>
-  [...props.facturas].sort((a, b) => a.periodo.localeCompare(b.periodo)),
-)
+// Serie mensual continua (cronológica, izquierda a derecha como EnergyChart): un mes sin factura
+// conserva su slot y su etiqueta en el eje, sin barra.
+const serie = computed(() => serieMensualContinua(props.facturas))
 
-const tieneDatos = computed(() => facturasOrdenadas.value.length > 0)
+// null = no hay documento de energía de ese período: no se dibuja barra (un 0 afirmaría un consumo
+// que nadie facturó). Un 0 real sí se dibuja.
+const tieneDatos = computed(() =>
+  serie.value.some((s) => s.dato !== null && s.dato.energiaFacturadaKwh !== null),
+)
+const textoSinDatos = computed(() =>
+  props.facturas.length > 0 ? 'Sin factura de energía cargada' : 'Sin datos',
+)
 
 const layout = crearLayoutGrafico({
   ancho: 600,
@@ -43,7 +50,7 @@ const PADDING_RIGHT = layout.paddingRight
 const PLOT_HEIGHT = layout.plotHeight
 
 const valorMaximo = computed(() => {
-  const max = Math.max(...facturasOrdenadas.value.map((f) => f.energiaFacturadaKwh ?? 0), 0)
+  const max = Math.max(...serie.value.map((s) => s.dato?.energiaFacturadaKwh ?? 0), 0)
   return redondearMaximoLimpio(max, 100)
 })
 
@@ -53,15 +60,15 @@ const nivelesY = computed(() =>
 
 const barrasSvg = computed(() =>
   calcularBarrasPorSlot(
-    facturasOrdenadas.value,
+    serie.value,
     layout,
-    (item) => ((item.energiaFacturadaKwh ?? 0) / valorMaximo.value) * layout.plotHeight,
+    (item) => ((item.dato?.energiaFacturadaKwh ?? 0) / valorMaximo.value) * layout.plotHeight,
     { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 2 },
-  ),
+  ).filter((barra) => barra.dato !== null && barra.dato.energiaFacturadaKwh !== null),
 )
 
 const marcasX = computed(() =>
-  marcasEquiespaciadas(facturasOrdenadas.value, layout, (item) => item.periodo, 12, 5),
+  marcasEquiespaciadas(serie.value, layout, (item) => item.periodo, 12, 5),
 )
 </script>
 
@@ -93,7 +100,7 @@ const marcasX = computed(() =>
       <g v-if="tieneDatos">
         <rect
           v-for="barra in barrasSvg"
-          :key="barra.id"
+          :key="barra.periodo"
           :x="barra.x"
           :y="barra.y"
           :width="barra.width"
@@ -103,7 +110,12 @@ const marcasX = computed(() =>
           fill="url(#grad-energia-factura)"
         />
       </g>
-      <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
+      <MensajeSinDatos
+        :tiene-datos="tieneDatos"
+        :ancho="ANCHO"
+        :alto="ALTO"
+        :texto="textoSinDatos"
+      />
     </svg>
   </div>
 </template>

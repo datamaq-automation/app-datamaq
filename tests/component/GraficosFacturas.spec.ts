@@ -40,6 +40,51 @@ describe('features/facturas/components/GraficoEnergiaFactura.vue', () => {
     const wrapper = mount(GraficoEnergiaFactura, { props: { facturas: [facturaMock] } })
     expect(wrapper.findAll('rect')).toHaveLength(1)
   })
+
+  it('sin ninguna factura de energía muestra el estado vacío, no barras en 0 (T5)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: {
+        facturas: [
+          { ...facturaMock, id: 'a', periodo: '2024-10', energiaFacturadaKwh: null },
+          { ...facturaMock, id: 'b', periodo: '2024-11', energiaFacturadaKwh: null },
+        ],
+      },
+    })
+    expect(wrapper.text()).toContain('Sin factura de energía cargada')
+    expect(wrapper.findAll('rect')).toHaveLength(0)
+  })
+
+  it('un período sin energía no dibuja barra: null no es 0 (T6)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: {
+        facturas: [
+          { ...facturaMock, id: 'a', periodo: '2024-10' },
+          { ...facturaMock, id: 'b', periodo: '2024-11', energiaFacturadaKwh: null },
+        ],
+      },
+    })
+    expect(wrapper.findAll('rect')).toHaveLength(1)
+  })
+
+  it('un consumo facturado de 0 kWh sí es un dato y se dibuja (T7)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: { facturas: [{ ...facturaMock, energiaFacturadaKwh: 0 }] },
+    })
+    expect(wrapper.findAll('rect')).toHaveLength(1)
+  })
+
+  it('marca en el eje el mes faltante sin dibujarle barra (T8)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: {
+        facturas: [
+          { ...facturaMock, id: 'a', periodo: '2024-01' },
+          { ...facturaMock, id: 'b', periodo: '2024-03' },
+        ],
+      },
+    })
+    expect(wrapper.text()).toContain('2024-02')
+    expect(wrapper.findAll('rect')).toHaveLength(2)
+  })
 })
 
 const facturaSoloEnergia: FacturaPeriodoDTO = {
@@ -84,5 +129,20 @@ describe('features/facturas/components/GraficoPotenciaFactura.vue', () => {
       props: { facturas: [facturaMock], franja: 'fueraPunta' },
     })
     expect(wrapper.findAll('rect')).toHaveLength(3)
+  })
+
+  it('marca en el eje el mes faltante sin dibujarle barras (T9)', () => {
+    const wrapper = mount(GraficoPotenciaFactura, {
+      props: {
+        facturas: [
+          { ...facturaMock, id: 'a', periodo: '2024-01' },
+          { ...facturaMock, id: 'b', periodo: '2024-03' },
+        ],
+        franja: 'punta',
+      },
+    })
+    expect(wrapper.text()).toContain('2024-02')
+    expect(wrapper.findAll('rect')).toHaveLength(6)
+    expect(wrapper.html()).not.toContain('NaN')
   })
 })
