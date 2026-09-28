@@ -9,10 +9,11 @@ describe('shared/config/marcas — resolverMarca (build-time y runtime comparten
     expect(resolverMarca('algo-inexistente')).toEqual(MARCA_COMERCIAL)
   })
 
-  it('"politico" resuelve a SYNCO/cybersyn.com.ar', () => {
+  it('"politico" o "cybersyn" resuelve a SYNCO/cybersyn.com.ar', () => {
     expect(resolverMarca('politico')).toEqual(MARCA_POLITICO)
+    expect(resolverMarca('cybersyn')).toEqual(MARCA_POLITICO)
     expect(MARCA_POLITICO.nombreCorto).toBe('SYNCO')
-    expect(MARCA_POLITICO.nombreCompleto).toBe('Proyecto SYNCO - Cibersyb - Sinergia Cibernética')
+    expect(MARCA_POLITICO.nombreCompleto).toBe('Proyecto SYNCO - Cybersyn - Sinergia Cibernética')
     expect(MARCA_POLITICO.sitioUrl).toBe('https://cybersyn.com.ar')
   })
 })

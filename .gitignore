@@ -3,6 +3,7 @@ node_modules/
 
 # Build
 dist/
+dist-cybersyn/
 dist-ssr/
 
 # Entorno local (NUNCA se commitea)

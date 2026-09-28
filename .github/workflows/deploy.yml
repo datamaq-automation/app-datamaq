@@ -28,19 +28,34 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Build
+      - name: Build DataMaq
         env:
           # Por defecto la SPA usa URLs relativas (mismo origen). Ajustar por
           # variables de entorno del repo si se despliega en otro dominio.
           VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
           VITE_WS_URL: ${{ vars.VITE_WS_URL || '/ws/live' }}
+          VITE_MARCA: comercial
         run: npm run build
 
-      - name: Publicar artefacto dist/
+      - name: Build Cybersyn
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
+          VITE_WS_URL: ${{ vars.VITE_WS_URL || '/ws/live' }}
+          VITE_MARCA: cybersyn
+        run: npm run build:cybersyn
+
+      - name: Publicar artefacto dist-datamaq
         uses: actions/upload-artifact@v4
         with:
-          name: dist
+          name: dist-datamaq
           path: dist/
+          retention-days: 1
+
+      - name: Publicar artefacto dist-cybersyn
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-cybersyn
+          path: dist-cybersyn/
           retention-days: 1
 
   deploy:
@@ -52,11 +67,17 @@ jobs:
       group: deploy-app
       cancel-in-progress: false
     steps:
-      - name: Descargar artefacto dist/
+      - name: Descargar artefacto dist-datamaq
         uses: actions/download-artifact@v4
         with:
-          name: dist
-          path: dist/
+          name: dist-datamaq
+          path: dist-datamaq/
+
+      - name: Descargar artefacto dist-cybersyn
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-cybersyn
+          path: dist-cybersyn/
 
       - name: Setup SSH
         uses: webfactory/ssh-agent@v0.9.0
@@ -72,7 +93,7 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -p "$DEPLOY_SSH_PORT" -H "$DEPLOY_SSH_HOST" >> ~/.ssh/known_hosts
 
-      - name: Sincronizar dist/ al VPS
+      - name: Sincronizar DataMaq al VPS
         env:
           DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
           DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
@@ -83,7 +104,20 @@ jobs:
             "mkdir -p '$DEPLOY_REMOTE_DIR'"
           rsync -az --delete \
             -e "ssh -p $DEPLOY_SSH_PORT" \
-            dist/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR/"
+            dist-datamaq/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR/"
+
+      - name: Sincronizar Cybersyn al VPS
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          DEPLOY_REMOTE_DIR_CYBERSYN: ${{ vars.DEPLOY_REMOTE_DIR_CYBERSYN || '/var/www/app-cybersyn/dist' }}
+        run: |
+          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "mkdir -p '$DEPLOY_REMOTE_DIR_CYBERSYN'"
+          rsync -az --delete \
+            -e "ssh -p $DEPLOY_SSH_PORT" \
+            dist-cybersyn/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR_CYBERSYN/"
 
       - name: Verificar despliegue
         env:
@@ -91,6 +125,9 @@ jobs:
           DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
           DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
           DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq/dist' }}
+          DEPLOY_REMOTE_DIR_CYBERSYN: ${{ vars.DEPLOY_REMOTE_DIR_CYBERSYN || '/var/www/app-cybersyn/dist' }}
         run: |
           ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-            "test -f '$DEPLOY_REMOTE_DIR/index.html' && echo 'Deploy OK: index.html presente'"
+            "test -f '$DEPLOY_REMOTE_DIR/index.html' && echo 'Deploy OK: DataMaq index.html presente'"
+          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "test -f '$DEPLOY_REMOTE_DIR_CYBERSYN/index.html' && echo 'Deploy OK: Cybersyn index.html presente'"

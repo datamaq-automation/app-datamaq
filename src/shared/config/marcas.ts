@@ -29,12 +29,12 @@ export const MARCA_COMERCIAL: ConfiguracionMarca = {
 // que rebote.
 export const MARCA_POLITICO: ConfiguracionMarca = {
   nombreCorto: 'SYNCO',
-  nombreCompleto: 'Proyecto SYNCO - Cibersyb - Sinergia Cibernética',
+  nombreCompleto: 'Proyecto SYNCO - Cybersyn - Sinergia Cibernética',
   sitioUrl: 'https://cybersyn.com.ar',
   emailContacto: MARCA_COMERCIAL.emailContacto,
   emailPrivacidad: MARCA_COMERCIAL.emailPrivacidad,
 }
 
 export function resolverMarca(valor: string | undefined): ConfiguracionMarca {
-  return valor === 'politico' ? MARCA_POLITICO : MARCA_COMERCIAL
+  return valor === 'politico' || valor === 'cybersyn' ? MARCA_POLITICO : MARCA_COMERCIAL
 }

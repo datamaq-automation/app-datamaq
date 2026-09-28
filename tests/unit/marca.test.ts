@@ -18,4 +18,11 @@ describe('shared/config/marca — MARCA resuelto desde import.meta.env.VITE_MARC
     expect(MARCA.nombreCorto).toBe('SYNCO')
     expect(MARCA.sitioUrl).toBe('https://cybersyn.com.ar')
   })
+
+  it('VITE_MARCA=cybersyn resuelve a SYNCO', async () => {
+    vi.stubEnv('VITE_MARCA', 'cybersyn')
+    const { MARCA } = await import('@/shared/config/marca')
+    expect(MARCA.nombreCorto).toBe('SYNCO')
+    expect(MARCA.sitioUrl).toBe('https://cybersyn.com.ar')
+  })
 })
