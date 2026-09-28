@@ -3,26 +3,34 @@ import { z } from 'zod'
 /** "YYYY-MM" — período de facturación tal como lo declara la distribuidora (confirmado con datamaq-telemetry). */
 export const PeriodoFacturaSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
 
-export const FacturaDistribuidoraSchema = z.object({
+/**
+ * Un documento de facturación (potencia O energía, nunca ambos): confirmado contra el DTO real
+ * de datamaq-telemetry (`FacturaDistribuidoraResponseDTO`, src/application/dtos/sge_dto.py) y el
+ * dato real en producción (UPP: EDELAP factura potencia, CAMMESA factura energía, mismo período,
+ * dos documentos). Los campos que no aplican al tipo de documento vienen `null`, no ausentes.
+ */
+export const FacturaDistribuidoraDocumentoSchema = z.object({
   id: z.string(),
   plantaId: z.string(),
   periodo: PeriodoFacturaSchema,
-  distribuidora: z.string(),
+  proveedor: z.string(),
+  tipoDato: z.enum(['energia', 'potencia']),
   numeroFactura: z.string(),
-  tarifa: z.string(),
-  diasFacturados: z.number(),
-  energiaActivaPuntaKwh: z.number(),
-  energiaActivaRestoKwh: z.number(),
-  energiaActivaValleKwh: z.number(),
-  energiaFacturadaKwh: z.number(),
-  potenciaContratadaPuntaKw: z.number(),
-  potenciaContratadaFueraPuntaKw: z.number(),
-  potenciaAdquiridaPuntaKw: z.number(),
-  potenciaAdquiridaFueraPuntaKw: z.number(),
-  potenciaExcedidaPuntaKw: z.number(),
-  potenciaExcedidaFueraPuntaKw: z.number(),
-  importePotenciaArs: z.number(),
-  importeEnergiaArs: z.number(),
   importeTotalArs: z.number(),
-  valorEnergiaArsKwhPromedio: z.number(),
+  tarifa: z.string().nullable().default(null),
+  diasFacturados: z.number().nullable().default(null),
+  energiaActivaPuntaKwh: z.number().nullable().default(null),
+  energiaActivaRestoKwh: z.number().nullable().default(null),
+  energiaActivaValleKwh: z.number().nullable().default(null),
+  energiaActivaTotalKwh: z.number().nullable().default(null),
+  energiaFacturadaKwh: z.number().nullable().default(null),
+  potenciaContratadaPuntaKw: z.number().nullable().default(null),
+  potenciaContratadaFueraPuntaKw: z.number().nullable().default(null),
+  potenciaAdquiridaPuntaKw: z.number().nullable().default(null),
+  potenciaAdquiridaFueraPuntaKw: z.number().nullable().default(null),
+  potenciaExcedidaPuntaKw: z.number().nullable().default(null),
+  potenciaExcedidaFueraPuntaKw: z.number().nullable().default(null),
+  importePotenciaArs: z.number().nullable().default(null),
+  importeEnergiaArs: z.number().nullable().default(null),
+  valorEnergiaArsKwhPromedio: z.number().nullable().default(null),
 })

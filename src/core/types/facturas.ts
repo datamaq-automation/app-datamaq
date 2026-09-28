@@ -1,29 +1,66 @@
 /**
- * Contrato real de `datamaq-telemetry` (reconciliado 2026-09-24, ver specs/factura-distribuidora.md
- * §2.2 de este repo y el bloque `datamaq-telemetry` de la spec del padre). Reemplaza el DTO
- * provisorio: la potencia y su valor vienen discriminados Punta / Fuera de Punta (tarifa de media
- * tensión), no como escalar único, y la energía facturada viene en kWh, no en MWh.
+ * Contrato real de `datamaq-telemetry` (reconciliado 2026-09-27, ver
+ * specs/factura-distribuidora.md §3 del repo backend). Un documento por proveedor: la potencia
+ * (Punta/Fuera de Punta) y la energía (Punta/Resto/Valle) pueden venir facturadas por
+ * distribuidoras distintas en el mismo período (ej. UPP: EDELAP potencia, CAMMESA energía) — dos
+ * documentos con el mismo `periodo`, `tipoDato` distinto, campos del otro tipo en `null`.
  */
-export interface FacturaDistribuidoraDTO {
+export type TipoDatoFactura = 'energia' | 'potencia'
+
+export interface FacturaDistribuidoraDocumentoDTO {
   id: string
   plantaId: string
   periodo: string
-  distribuidora: string
+  proveedor: string
+  tipoDato: TipoDatoFactura
   numeroFactura: string
-  tarifa: string
-  diasFacturados: number
-  energiaActivaPuntaKwh: number
-  energiaActivaRestoKwh: number
-  energiaActivaValleKwh: number
-  energiaFacturadaKwh: number
-  potenciaContratadaPuntaKw: number
-  potenciaContratadaFueraPuntaKw: number
-  potenciaAdquiridaPuntaKw: number
-  potenciaAdquiridaFueraPuntaKw: number
-  potenciaExcedidaPuntaKw: number
-  potenciaExcedidaFueraPuntaKw: number
-  importePotenciaArs: number
-  importeEnergiaArs: number
   importeTotalArs: number
-  valorEnergiaArsKwhPromedio: number
+  tarifa: string | null
+  diasFacturados: number | null
+  energiaActivaPuntaKwh: number | null
+  energiaActivaRestoKwh: number | null
+  energiaActivaValleKwh: number | null
+  energiaActivaTotalKwh: number | null
+  energiaFacturadaKwh: number | null
+  potenciaContratadaPuntaKw: number | null
+  potenciaContratadaFueraPuntaKw: number | null
+  potenciaAdquiridaPuntaKw: number | null
+  potenciaAdquiridaFueraPuntaKw: number | null
+  potenciaExcedidaPuntaKw: number | null
+  potenciaExcedidaFueraPuntaKw: number | null
+  importePotenciaArs: number | null
+  importeEnergiaArs: number | null
+  valorEnergiaArsKwhPromedio: number | null
+}
+
+/**
+ * Vista agregada por período para la UI: combina el documento de energía y el de potencia de un
+ * mismo período en una sola fila/barra (un período = un punto en los gráficos y la tabla, igual
+ * que antes de conocer el modelo real de dos documentos). Cualquier campo puede faltar si ese
+ * período todavía no tiene cargado el documento correspondiente.
+ */
+export interface FacturaPeriodoDTO {
+  id: string
+  plantaId: string
+  periodo: string
+  proveedorEnergia: string | null
+  proveedorPotencia: string | null
+  tarifa: string | null
+  diasFacturados: number | null
+  energiaActivaPuntaKwh: number | null
+  energiaActivaRestoKwh: number | null
+  energiaActivaValleKwh: number | null
+  energiaFacturadaKwh: number | null
+  potenciaContratadaPuntaKw: number | null
+  potenciaContratadaFueraPuntaKw: number | null
+  potenciaAdquiridaPuntaKw: number | null
+  potenciaAdquiridaFueraPuntaKw: number | null
+  potenciaExcedidaPuntaKw: number | null
+  potenciaExcedidaFueraPuntaKw: number | null
+  importePotenciaArs: number | null
+  importeEnergiaArs: number | null
+  /** Suma del importe total de los documentos presentes en este período (cada documento trae su
+   * propio total de factura completo, no solo la porción de energía/potencia). */
+  importeTotalArs: number
+  valorEnergiaArsKwhPromedio: number | null
 }
