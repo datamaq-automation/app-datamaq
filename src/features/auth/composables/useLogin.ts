@@ -14,6 +14,8 @@ import {
 } from '@/core/services/auth'
 import type { LoginRequest } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { MARCA } from '@/shared/config/marca'
+import { MARCA_COMERCIAL } from '@/shared/config/marcas'
 import { logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 function mensajeDeError(error: unknown): string {
@@ -75,6 +77,12 @@ export function useLogin() {
       auth.iniciarSesion(validas.usuario, respuesta)
       logInfo('auth:login:ok', { usuario: validas.usuario })
       await hidratarPerfil()
+      if (MARCA.soloCooperativas && !auth.esCooperativa) {
+        auth.cerrarSesion()
+        await logout().catch(() => {})
+        error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.sitioUrl}.`
+        return false
+      }
       await router.push('/')
       return true
     } catch (e) {
@@ -99,6 +107,12 @@ export function useLogin() {
       auth.iniciarSesion(auth.mfaPendiente.usuario, respuesta)
       logInfo('auth:2fa:ok', { usuario: auth.usuario, recordar: recordarDispositivo })
       await hidratarPerfil()
+      if (MARCA.soloCooperativas && !auth.esCooperativa) {
+        auth.cerrarSesion()
+        await logout().catch(() => {})
+        error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.sitioUrl}.`
+        return false
+      }
       await router.push('/')
       return true
     } catch (e) {
@@ -142,6 +156,10 @@ export function useLogin() {
   }
 
   async function entrarComoInvitado(): Promise<boolean> {
+    if (MARCA.soloCooperativas) {
+      error.value = 'El modo invitado no está disponible en este portal.'
+      return false
+    }
     cargando.value = true
     error.value = null
     try {

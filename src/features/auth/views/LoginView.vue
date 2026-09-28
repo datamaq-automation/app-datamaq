@@ -13,9 +13,16 @@ const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
     class="flex h-screen items-start justify-center overflow-hidden bg-dm-bg-0 p-3 pt-16 sm:items-center sm:p-4 sm:pt-4"
   >
     <div class="w-full max-w-sm">
-      <h1 class="mb-3 text-center text-xl font-bold text-dm-text-0 sm:mb-6 sm:text-3xl">
+      <h1 class="mb-1 text-center text-xl font-bold text-dm-text-0 sm:mb-2 sm:text-3xl">
         {{ MARCA.nombreCorto }}
       </h1>
+      <p
+        v-if="MARCA.soloCooperativas"
+        class="mb-3 text-center text-xs font-medium text-dm-primary sm:mb-4"
+        data-test="aviso-solo-cooperativas"
+      >
+        Portal exclusivo para cooperativas y empresas autogestionadas
+      </p>
       <LoginForm />
       <p class="mt-4 text-center text-xs text-dm-text-muted">
         Al ingresar, aceptas los

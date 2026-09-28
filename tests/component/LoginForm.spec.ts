@@ -30,6 +30,10 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
   }),
 }))
 
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: {} }),
+}))
+
 import LoginForm from '@/features/auth/components/LoginForm.vue'
 
 describe('features/auth/components/LoginForm', () => {

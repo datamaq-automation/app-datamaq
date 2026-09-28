@@ -14,6 +14,8 @@ export interface ConfiguracionMarca {
   sitioUrl: string
   emailContacto: string
   emailPrivacidad: string
+  /** Si es true, el acceso a la plataforma está restringido exclusivamente a cooperativas. */
+  soloCooperativas: boolean
 }
 
 export const MARCA_COMERCIAL: ConfiguracionMarca = {
@@ -22,6 +24,7 @@ export const MARCA_COMERCIAL: ConfiguracionMarca = {
   sitioUrl: 'https://datamaq.com.ar',
   emailContacto: 'contacto@datamaq.com.ar',
   emailPrivacidad: 'info@datamaq.com.ar',
+  soloCooperativas: false,
 }
 
 // TODO(marca-politico): confirmar si contacto@/info@cybersyn.com.ar ya existen como casillas
@@ -33,6 +36,7 @@ export const MARCA_POLITICO: ConfiguracionMarca = {
   sitioUrl: 'https://cybersyn.com.ar',
   emailContacto: MARCA_COMERCIAL.emailContacto,
   emailPrivacidad: MARCA_COMERCIAL.emailPrivacidad,
+  soloCooperativas: true,
 }
 
 export function resolverMarca(valor: string | undefined): ConfiguracionMarca {

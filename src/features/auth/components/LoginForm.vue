@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { SITIO_URL } from '@/shared/config/constants'
+import { MARCA } from '@/shared/config/marca'
+import { MARCA_COMERCIAL } from '@/shared/config/marcas'
 
 const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
+
+const route = useRoute()
 
 const auth = useAuthStore()
 const usuario = ref('')
@@ -28,6 +33,10 @@ const {
   solicitarRecuperacion,
   entrarComoInvitado,
 } = useLogin()
+
+if (route?.query?.bloqueo === 'no_cooperativa') {
+  error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.sitioUrl}.`
+}
 
 async function enviar(): Promise<void> {
   await iniciarSesion({ usuario: usuario.value, contrasena: contrasena.value })
@@ -194,6 +203,7 @@ async function entrarInvitado(): Promise<void> {
       </BaseButton>
 
       <BaseButton
+        v-if="!MARCA.soloCooperativas"
         tipo="button"
         variante="secundario"
         :deshabilitado="cargando"

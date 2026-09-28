@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RolUsuario } from '@/core/types/auth'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { MARCA } from '@/shared/config/marca'
 
 // Las tres rutas del Dashboard comparten un único import (y la misma instancia al cambiar de
 // params: Vue Router reutiliza el componente, que observa `route.params`).
@@ -147,11 +148,12 @@ router.beforeEach(async (to) => {
   const requiereAuth = to.meta.requiresAuth === true
 
   const esModoInvitado =
-    to.query.guest === 'true' ||
-    to.query.guest === '1' ||
-    to.query.demo === 'true' ||
-    to.query.invitado === 'true' ||
-    to.path === '/demo'
+    !MARCA.soloCooperativas &&
+    (to.query.guest === 'true' ||
+      to.query.guest === '1' ||
+      to.query.demo === 'true' ||
+      to.query.invitado === 'true' ||
+      to.path === '/demo')
 
   if (esModoInvitado && !auth.estaAutenticado) {
     const { entrarComoInvitado } = useLogin()
@@ -160,10 +162,20 @@ router.beforeEach(async (to) => {
   }
 
   if (requiereAuth && !auth.estaAutenticado) return { name: 'login' }
+  if (requiereAuth && MARCA.soloCooperativas && !auth.esCooperativa) {
+    auth.cerrarSesion()
+    return { name: 'login', query: { bloqueo: 'no_cooperativa' } }
+  }
   if (requiereAuth && !tieneRolRequerido(to.meta.requiereRol, auth.rol))
     return { name: 'dashboard' }
   if (to.name === 'suscripcion' && auth.esCooperativa) return { name: 'dashboard' }
-  if (to.name === 'login' && auth.estaAutenticado) return { name: 'dashboard' }
+  if (to.name === 'login' && auth.estaAutenticado) {
+    if (MARCA.soloCooperativas && !auth.esCooperativa) {
+      auth.cerrarSesion()
+      return true
+    }
+    return { name: 'dashboard' }
+  }
   return true
 })
 router.onError((error, to) => {
