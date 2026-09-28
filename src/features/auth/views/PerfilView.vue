@@ -9,7 +9,7 @@ import { useAuthStore } from '@/features/auth/stores/authStore'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
-import { CONTACTO_PRIVACIDAD_EMAIL, LEGAL_URL } from '@/shared/config/constants'
+import { CONTACTO_PRIVACIDAD_EMAIL, LEGAL_URL, SITIO_URL } from '@/shared/config/constants'
 import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 const auth = useAuthStore()
@@ -20,6 +20,7 @@ const modalDesactivarAbierto = ref(false)
 const cargandoPerfil = ref(false)
 
 const totpHabilitado = computed(() => auth.totpHabilitado)
+const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
 
 async function cargarEstadoPerfil(): Promise<void> {
   cargandoPerfil.value = true
@@ -200,7 +201,7 @@ async function on2FADesactivado(): Promise<void> {
           >
             Términos y Condiciones y Política de Privacidad institucional
           </a>
-          en datamaq.com.ar.
+          en {{ dominioSitio }}.
         </p>
       </div>
     </BaseCard>

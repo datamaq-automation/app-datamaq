@@ -10,6 +10,7 @@ import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
+import { MARCA } from '@/shared/config/marca'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import ToastAviso from '@/shared/ui/ToastAviso.vue'
@@ -186,7 +187,7 @@ const mostrarCabecera = computed(() => {
         <a
           :href="SITIO_URL"
           class="inline-flex items-center gap-3 font-extrabold tracking-wide text-dm-text-0 no-underline px-2 py-1"
-          aria-label="DataMaq, sitio institucional"
+          :aria-label="`${MARCA.nombreCorto}, sitio institucional`"
         >
           <span
             class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-dm-accent/15 text-dm-accent"
@@ -205,7 +206,7 @@ const mostrarCabecera = computed(() => {
               />
             </svg>
           </span>
-          <span class="text-lg">DataMaq</span>
+          <span class="text-lg">{{ MARCA.nombreCorto }}</span>
         </a>
 
         <!-- Contexto de Organización y Planta -->
@@ -568,7 +569,7 @@ const mostrarCabecera = computed(() => {
               />
             </svg>
           </span>
-          <span>DataMaq</span>
+          <span>{{ MARCA.nombreCorto }}</span>
         </a>
 
         <div class="flex items-center gap-2">
@@ -717,7 +718,7 @@ const mostrarCabecera = computed(() => {
       >
         <div class="mx-auto max-w-7xl px-4 text-center">
           <p class="text-xs text-dm-text-muted">
-            <span class="font-bold text-dm-text-0">DataMaq</span>
+            <span class="font-bold text-dm-text-0">{{ MARCA.nombreCorto }}</span>
             <span class="opacity-60"> · © 2026</span>
           </p>
         </div>

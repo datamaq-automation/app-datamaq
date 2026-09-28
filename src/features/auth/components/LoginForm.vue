@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { SITIO_URL } from '@/shared/config/constants'
+
+const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 
@@ -143,7 +146,7 @@ async function entrarInvitado(): Promise<void> {
           type="email"
           required
           autocomplete="username"
-          placeholder="ejemplo@datamaq.com.ar"
+          :placeholder="`ejemplo@${dominioSitio}`"
           class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-1.5 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
         />
       </div>
@@ -235,7 +238,7 @@ async function entrarInvitado(): Promise<void> {
               type="email"
               required
               class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-1.5 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              placeholder="tu-correo@datamaq.com.ar"
+              :placeholder="`tu-correo@${dominioSitio}`"
             />
           </div>
 

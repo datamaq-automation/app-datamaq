@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 import { activar2FA, setup2FA } from '@/core/services/auth'
 import type { Setup2FAResponse } from '@/core/types/auth'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import { MARCA } from '@/shared/config/marca'
 import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 const props = defineProps<{
@@ -88,12 +89,12 @@ async function copiarCodigos(): Promise<void> {
 function descargarCodigos(): void {
   if (!datosSetup.value) return
   try {
-    const contenido = `DATAMAQ - CÓDIGOS DE RESPALDO 2FA\n\nGuardá estos códigos en un lugar seguro. Cada uno es de un solo uso.\n\n${datosSetup.value.backup_codes.join('\n')}\n`
+    const contenido = `${MARCA.nombreCorto.toUpperCase()} - CÓDIGOS DE RESPALDO 2FA\n\nGuardá estos códigos en un lugar seguro. Cada uno es de un solo uso.\n\n${datosSetup.value.backup_codes.join('\n')}\n`
     const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'datamaq-codigos-respaldo-2fa.txt'
+    a.download = `${MARCA.nombreCorto.toLowerCase()}-codigos-respaldo-2fa.txt`
     a.click()
     URL.revokeObjectURL(url)
     logDebug('auth:2fa:codigos_descargados_txt')

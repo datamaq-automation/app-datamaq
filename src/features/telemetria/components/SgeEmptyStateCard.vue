@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import { MARCA } from '@/shared/config/marca'
+
 defineProps<{
   mensaje?: string
 }>()
 
 function contactarSoporte() {
+  const cuerpo = encodeURIComponent(
+    `Hola equipo ${MARCA.nombreCorto}, deseamos iniciar la caracterización energética e implementación del SGEn ISO 50001 en nuestra planta.`,
+  )
   window.open(
-    'mailto:contacto@datamaq.com.ar?subject=Solicitud%20de%20Asesoramiento%20SGEn%20ISO%2050001&body=Hola%20equipo%20DataMaq,%20deseamos%20iniciar%20la%20caracterizaci%C3%B3n%20energ%C3%A9tica%20e%20implementaci%C3%B3n%20del%20SGEn%20ISO%2050001%20en%20nuestra%20planta.',
+    `mailto:${MARCA.emailContacto}?subject=Solicitud%20de%20Asesoramiento%20SGEn%20ISO%2050001&body=${cuerpo}`,
     '_blank',
   )
 }
@@ -53,7 +58,7 @@ function contactarSoporte() {
       class="rounded-lg border border-dm-border bg-dm-bg/60 p-3 text-xs text-dm-text-2 space-y-2"
     >
       <p class="font-semibold text-dm-text-0">
-        💡 ¿Cómo iniciar la transición hacia la ISO 50001 con DataMaq?
+        💡 ¿Cómo iniciar la transición hacia la ISO 50001 con {{ MARCA.nombreCorto }}?
       </p>
       <div class="space-y-1.5 text-dm-text-1">
         <p>

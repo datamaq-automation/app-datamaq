@@ -1,4 +1,5 @@
 import type { SgeDocArticle } from '@/core/types/sgeDocs'
+import { MARCA } from '@/shared/config/marca'
 
 /**
  * Catálogo genérico de guías SGE (Sistema de Gestión de la Energía, ISO 50001) usado como
@@ -91,7 +92,7 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
       'Preparación de evidencias para auditorías de seguimiento ISO 50001.',
     ],
     accionesInmediatas: [
-      'Auditar mensualmente las facturas eléctricas contra las mediciones acumuladas del sistema DataMaq.',
+      `Auditar mensualmente las facturas eléctricas contra las mediciones acumuladas del sistema ${MARCA.nombreCorto}.`,
       'Revisar el cumplimiento del plan de acción energético de la organización.',
     ],
     referenciaIso: 'Cláusula 9.1 - Seguimiento, Medición, Análisis y Evaluación',

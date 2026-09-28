@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+import { MARCA } from '@/shared/config/marca'
+
 export interface MensajeCopilot {
   id: string
   rol: 'usuario' | 'asistente'
@@ -13,8 +15,7 @@ export const useCopilotStore = defineStore('copilot', () => {
     {
       id: 'init-1',
       rol: 'asistente',
-      texto:
-        '¡Hola! Soy tu asistente de diagnóstico electrotécnico DataMaq. ¿En qué puedo ayudarte hoy?',
+      texto: `¡Hola! Soy tu asistente de diagnóstico electrotécnico ${MARCA.nombreCorto}. ¿En qué puedo ayudarte hoy?`,
       timestamp: new Date().toISOString(),
     },
   ])
@@ -60,8 +61,7 @@ export const useCopilotStore = defineStore('copilot', () => {
       {
         id: 'init-1',
         rol: 'asistente',
-        texto:
-          '¡Hola! Soy tu asistente de diagnóstico electrotécnico DataMaq. ¿En qué puedo ayudarte hoy?',
+        texto: `¡Hola! Soy tu asistente de diagnóstico electrotécnico ${MARCA.nombreCorto}. ¿En qué puedo ayudarte hoy?`,
         timestamp: new Date().toISOString(),
       },
     ]

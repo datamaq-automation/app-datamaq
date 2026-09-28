@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, watch } from 'vue'
 
 import { CRITERIOS_NORMATIVOS } from '@/features/telemetria/content/criteriosNormativos'
+import { MARCA } from '@/shared/config/marca'
 
 const props = defineProps<{
   abierto: boolean
@@ -91,7 +92,8 @@ onUnmounted(() => {
               Criterios y Normativas Electrotécnicas
             </h2>
             <p class="text-xs text-dm-text-muted">
-              Fundamentos normativos y umbrales de disparo aplicados en la plataforma DataMaq
+              Fundamentos normativos y umbrales de disparo aplicados en la plataforma
+              {{ MARCA.nombreCorto }}
             </p>
           </div>
         </div>

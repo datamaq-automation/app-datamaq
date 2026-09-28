@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useCopilotStore } from '@/features/copilot/stores/copilotStore'
+import { MARCA } from '@/shared/config/marca'
 
 const props = withDefaults(
   defineProps<{
@@ -57,7 +58,7 @@ async function alEnviar() {
       <div class="flex items-center justify-between border-b border-dm-text-0/10 pb-3 mb-3">
         <div class="flex items-center gap-2">
           <span class="text-base">🤖</span>
-          <h3 class="text-sm font-bold text-dm-text-0">DataMaq Co-Pilot</h3>
+          <h3 class="text-sm font-bold text-dm-text-0">{{ MARCA.nombreCorto }} Co-Pilot</h3>
         </div>
         <button
           type="button"

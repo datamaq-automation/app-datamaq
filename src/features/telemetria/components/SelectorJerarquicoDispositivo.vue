@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MARCA } from '@/shared/config/marca'
 import { computed } from 'vue'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
@@ -117,7 +118,8 @@ const contextoActivo = computed(() => {
       </p>
       <p class="max-w-xs text-xs text-dm-text-muted">
         Aún no se ha dado de alta ninguna planta de telemetría para tu cuenta. Comunicate con el
-        administrador de DataMaq para vincular tus medidores y comenzar el monitoreo.
+        administrador de {{ MARCA.nombreCorto }} para vincular tus medidores y comenzar el
+        monitoreo.
       </p>
     </div>
 
