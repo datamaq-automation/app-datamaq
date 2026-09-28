@@ -85,6 +85,21 @@ describe('features/facturas/components/GraficoEnergiaFactura.vue', () => {
     expect(wrapper.text()).toContain('2024-02')
     expect(wrapper.findAll('rect')).toHaveLength(2)
   })
+
+  it('rotula s/f el mes sin factura de energía, con tooltip (T11)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: {
+        facturas: [
+          { ...facturaMock, id: 'a', periodo: '2024-01' },
+          { ...facturaMock, id: 'b', periodo: '2024-03' },
+        ],
+      },
+    })
+    const marcas = wrapper.findAll('[data-testid="marca-sin-factura"]')
+    expect(marcas).toHaveLength(1)
+    expect(marcas[0]!.text()).toContain('s/f')
+    expect(marcas[0]!.find('title').text()).toBe('Sin factura de energía cargada (2024-02)')
+  })
 })
 
 const facturaSoloEnergia: FacturaPeriodoDTO = {
@@ -144,5 +159,15 @@ describe('features/facturas/components/GraficoPotenciaFactura.vue', () => {
     expect(wrapper.text()).toContain('2024-02')
     expect(wrapper.findAll('rect')).toHaveLength(6)
     expect(wrapper.html()).not.toContain('NaN')
+  })
+
+  it('un período sin documento de potencia no dibuja barras y se rotula s/f (T12)', () => {
+    const wrapper = mount(GraficoPotenciaFactura, {
+      props: { facturas: [facturaMock, facturaSoloEnergia], franja: 'punta' },
+    })
+    expect(wrapper.findAll('rect')).toHaveLength(3)
+    const marcas = wrapper.findAll('[data-testid="marca-sin-factura"]')
+    expect(marcas).toHaveLength(1)
+    expect(marcas[0]!.find('title').text()).toBe('Sin factura de potencia cargada (2026-09)')
   })
 })

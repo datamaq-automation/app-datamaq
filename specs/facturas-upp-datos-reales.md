@@ -7,6 +7,7 @@
 > **Módulos:**
 >
 > - `src/core/dominio/serieMensual.ts` (nuevo)
+> - `src/features/facturas/components/MarcasSinFactura.vue` (nuevo, CU-5)
 > - `src/features/facturas/components/GraficoEnergiaFactura.vue`
 > - `src/features/facturas/components/GraficoPotenciaFactura.vue`
 > - `src/core/schemas/facturas.ts` (solo docstring)
@@ -93,29 +94,38 @@ Sin cambios de DTO ni de contrato.
   muestra `2024-02` sin barra. Principio: visibilidad del estado del sistema (Nielsen #1). La ausencia
   se ve en lugar de quedar escondida por un eje comprimido.
 - **CU-4:** sin facturas. Estado vacío "Sin datos", como hoy.
+- **CU-5 (ampliación 2026-09-28, pedido del dueño):** un slot sin el documento que ese gráfico
+  representa muestra la marca `s/f` sobre la base, con el tooltip "Sin factura de energía cargada
+  (AAAA-MM)" o "Sin factura de potencia cargada (AAAA-MM)", y no dibuja barras. En energía, eso pasa
+  cuando `energiaFacturadaKwh === null`; en potencia, cuando no hay documento de potencia
+  (`proveedorPotencia === null`). Antes, un período con solo energía dibujaba barras de potencia de
+  1 px. Un slot vacío sin rótulo se lee como "0" (Nielsen #2); la marca dice qué falta: la factura,
+  no la magnitud. Componente compartido: `features/facturas/components/MarcasSinFactura.vue`.
 
 ---
 
 ## 4. Matriz de Pruebas (RED Suite)
 
-| #   | Archivo                                    | Caso                                                                                                             |
-| :-- | :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| T1  | `tests/unit/dominio/serieMensual.test.ts`  | `[]` → `[]`.                                                                                                     |
-| T2  | idem                                       | 2024-01, 2024-03 (desordenados) → 3 elementos: 2024-01 (dato), 2024-02 (`null`), 2024-03 (dato).                 |
-| T3  | idem                                       | Cruce de año 2023-12 → 2024-01: 2 elementos, sin meses espurios.                                                 |
-| T4  | idem                                       | Un solo período → 1 elemento con su dato.                                                                        |
-| T5  | `tests/component/GraficosFacturas.spec.ts` | Energía: todas las facturas con `energiaFacturadaKwh: null` → texto "Sin factura de energía cargada" y 0 `rect`. |
-| T6  | idem                                       | Energía: una con 12500 kWh y otra `null` → 1 `rect`.                                                             |
-| T7  | idem                                       | Energía: `energiaFacturadaKwh: 0` → 1 `rect` (el 0 es un dato).                                                  |
-| T8  | idem                                       | Energía: 2024-01 y 2024-03 → el eje contiene la etiqueta `2024-02`; 2 `rect`.                                    |
-| T9  | idem                                       | Potencia: 2024-01 y 2024-03 → el eje contiene `2024-02`; 6 `rect` (3 por período con dato), sin `NaN`.           |
-| T10 | idem (existentes)                          | "Sin datos" con `[]` y "una barra por factura" siguen pasando.                                                   |
+| #   | Archivo                                    | Caso                                                                                                                                  |
+| :-- | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| T1  | `tests/unit/dominio/serieMensual.test.ts`  | `[]` → `[]`.                                                                                                                          |
+| T2  | idem                                       | 2024-01, 2024-03 (desordenados) → 3 elementos: 2024-01 (dato), 2024-02 (`null`), 2024-03 (dato).                                      |
+| T3  | idem                                       | Cruce de año 2023-12 → 2024-01: 2 elementos, sin meses espurios.                                                                      |
+| T4  | idem                                       | Un solo período → 1 elemento con su dato.                                                                                             |
+| T5  | `tests/component/GraficosFacturas.spec.ts` | Energía: todas las facturas con `energiaFacturadaKwh: null` → texto "Sin factura de energía cargada" y 0 `rect`.                      |
+| T6  | idem                                       | Energía: una con 12500 kWh y otra `null` → 1 `rect`.                                                                                  |
+| T7  | idem                                       | Energía: `energiaFacturadaKwh: 0` → 1 `rect` (el 0 es un dato).                                                                       |
+| T8  | idem                                       | Energía: 2024-01 y 2024-03 → el eje contiene la etiqueta `2024-02`; 2 `rect`.                                                         |
+| T9  | idem                                       | Potencia: 2024-01 y 2024-03 → el eje contiene `2024-02`; 6 `rect` (3 por período con dato), sin `NaN`.                                |
+| T10 | idem (existentes)                          | "Sin datos" con `[]` y "una barra por factura" siguen pasando.                                                                        |
+| T11 | idem                                       | Energía: 2024-01 y 2024-03 → 1 marca `s/f` con el tooltip "Sin factura de energía cargada (2024-02)".                                 |
+| T12 | idem                                       | Potencia: un período con dato y otro solo de energía → 3 `rect` y 1 marca `s/f` con el tooltip "Sin factura de potencia cargada (…)". |
 
 ---
 
 ## 5. Criterios del Gauntlet
 
-- `npm run gauntlet` en verde (pre-push). En el commit: T1–T10, `vue-tsc` y ESLint de los archivos
+- `npm run gauntlet` en verde (pre-push). En el commit: T1–T12, `vue-tsc` y ESLint de los archivos
   tocados.
 - `test_architecture.mjs`: `core/dominio/serieMensual.ts` no importa nada de `features/`.
 - Ningún test existente se relaja ni se borra. En `agruparFacturas.test.ts` solo cambian `id`,

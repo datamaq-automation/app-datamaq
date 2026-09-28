@@ -16,6 +16,8 @@ import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 import { formatearEnergia } from '@/shared/utils/format'
 
+import MarcasSinFactura from '@/features/facturas/components/MarcasSinFactura.vue'
+
 const props = defineProps<{
   facturas: FacturaPeriodoDTO[]
 }>()
@@ -26,9 +28,7 @@ const serie = computed(() => serieMensualContinua(props.facturas))
 
 // null = no hay documento de energía de ese período: no se dibuja barra (un 0 afirmaría un consumo
 // que nadie facturó). Un 0 real sí se dibuja.
-const tieneDatos = computed(() =>
-  serie.value.some((s) => s.dato !== null && s.dato.energiaFacturadaKwh !== null),
-)
+const tieneDatos = computed(() => serie.value.some(tieneEnergia))
 const textoSinDatos = computed(() =>
   props.facturas.length > 0 ? 'Sin factura de energía cargada' : 'Sin datos',
 )
@@ -58,13 +58,25 @@ const nivelesY = computed(() =>
   nivelesLinealesY(valorMaximo.value, layout, (v) => formatearEnergia(v)),
 )
 
-const barrasSvg = computed(() =>
+const barrasPorSlot = computed(() =>
   calcularBarrasPorSlot(
     serie.value,
     layout,
     (item) => ((item.dato?.energiaFacturadaKwh ?? 0) / valorMaximo.value) * layout.plotHeight,
     { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 2 },
-  ).filter((barra) => barra.dato !== null && barra.dato.energiaFacturadaKwh !== null),
+  ),
+)
+
+function tieneEnergia(slot: { dato: FacturaPeriodoDTO | null }): boolean {
+  return slot.dato !== null && slot.dato.energiaFacturadaKwh !== null
+}
+
+const barrasSvg = computed(() => barrasPorSlot.value.filter(tieneEnergia))
+
+const marcasSinFactura = computed(() =>
+  barrasPorSlot.value
+    .filter((slot) => !tieneEnergia(slot))
+    .map((slot) => ({ x: slot.slotX + slot.slotWidth / 2, periodo: slot.periodo })),
 )
 
 const marcasX = computed(() =>
@@ -108,6 +120,11 @@ const marcasX = computed(() =>
           rx="2"
           ry="2"
           fill="url(#grad-energia-factura)"
+        />
+        <MarcasSinFactura
+          :marcas="marcasSinFactura"
+          :y-base="PADDING_TOP + PLOT_HEIGHT"
+          tipo="energía"
         />
       </g>
       <MensajeSinDatos

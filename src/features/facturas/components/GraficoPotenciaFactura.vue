@@ -13,6 +13,8 @@ import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 
+import MarcasSinFactura from '@/features/facturas/components/MarcasSinFactura.vue'
+
 // La tarifa de media tensión discrimina potencia Punta / Fuera de Punta (dos franjas horarias
 // distintas): un solo gráfico con 3 series ya no alcanza, se instancia una vez por franja.
 const props = defineProps<{
@@ -27,6 +29,12 @@ function formatearKw(valor: number): string {
 // Serie mensual continua: un mes sin factura conserva su slot y su etiqueta en el eje, sin barras.
 const serie = computed(() => serieMensualContinua(props.facturas))
 const tieneDatos = computed(() => serie.value.length > 0)
+
+// Sin documento de potencia en el período (mes faltante o solo factura de energía): sin barras y
+// rotulado s/f, nunca barras en 0.
+function facturaConPotencia(dato: FacturaPeriodoDTO | null): dato is FacturaPeriodoDTO {
+  return dato !== null && dato.proveedorPotencia !== null
+}
 
 // null = todavía no se cargó el documento de potencia de este período: 0 en el gráfico (sin
 // barra), nunca se inventa un valor.
@@ -67,7 +75,7 @@ const PLOT_HEIGHT = layout.plotHeight
 const valorMaximo = computed(() => {
   const max = Math.max(
     ...serie.value.flatMap(({ dato }) => {
-      if (dato === null) return []
+      if (!facturaConPotencia(dato)) return []
       const v = valores(dato)
       return [v.adquirida, v.contratada, v.excedida]
     }),
@@ -113,7 +121,7 @@ const gruposBarras = computed<GrupoBarras[]>(() => {
   }
 
   return serie.value.flatMap(({ dato: factura }, i) => {
-    if (factura === null) return []
+    if (!facturaConPotencia(factura)) return []
     const slotX = layout.paddingLeft + i * slotWidth + (slotWidth - anchoGrupo) / 2
     const v = valores(factura)
 
@@ -128,15 +136,26 @@ const gruposBarras = computed<GrupoBarras[]>(() => {
       }
     }
 
-    return {
-      id: factura.id,
-      barras: [
-        subBarra(v.adquirida, 0, colores.adquirida),
-        subBarra(v.contratada, 1, colores.contratada),
-        subBarra(v.excedida, 2, colores.excedida),
-      ],
-    }
+    return [
+      {
+        id: factura.id,
+        barras: [
+          subBarra(v.adquirida, 0, colores.adquirida),
+          subBarra(v.contratada, 1, colores.contratada),
+          subBarra(v.excedida, 2, colores.excedida),
+        ],
+      },
+    ]
   })
+})
+
+const marcasSinFactura = computed(() => {
+  const slotWidth = layout.plotWidth / Math.max(serie.value.length, 1)
+  return serie.value.flatMap(({ periodo, dato }, i) =>
+    facturaConPotencia(dato)
+      ? []
+      : [{ x: layout.paddingLeft + i * slotWidth + slotWidth / 2, periodo }],
+  )
 })
 </script>
 
@@ -191,6 +210,11 @@ const gruposBarras = computed<GrupoBarras[]>(() => {
               :fill="barra.color"
             />
           </g>
+          <MarcasSinFactura
+            :marcas="marcasSinFactura"
+            :y-base="PADDING_TOP + PLOT_HEIGHT"
+            tipo="potencia"
+          />
         </g>
         <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
       </svg>
