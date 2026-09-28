@@ -80,7 +80,7 @@ export function useLogin() {
       if (MARCA.soloCooperativas && !auth.esCooperativa) {
         auth.cerrarSesion()
         await logout().catch(() => {})
-        error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.sitioUrl}.`
+        error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
         return false
       }
       await router.push('/')
@@ -110,7 +110,7 @@ export function useLogin() {
       if (MARCA.soloCooperativas && !auth.esCooperativa) {
         auth.cerrarSesion()
         await logout().catch(() => {})
-        error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.sitioUrl}.`
+        error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
         return false
       }
       await router.push('/')

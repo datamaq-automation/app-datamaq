@@ -35,7 +35,7 @@ const {
 } = useLogin()
 
 if (route?.query?.bloqueo === 'no_cooperativa') {
-  error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.sitioUrl}.`
+  error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
 }
 
 async function enviar(): Promise<void> {

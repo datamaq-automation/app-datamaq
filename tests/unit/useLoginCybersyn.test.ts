@@ -60,7 +60,7 @@ describe('features/auth/composables/useLogin — restricción Cybersyn soloCoope
 
     expect(ok).toBe(false)
     expect(error.value).toContain('Acceso exclusivo para cooperativas')
-    expect(error.value).toContain('https://datamaq.com.ar')
+    expect(error.value).toContain('https://app.datamaq.com.ar')
     expect(useAuthStore().estaAutenticado).toBe(false)
     expect(mockPush).not.toHaveBeenCalledWith('/')
   })

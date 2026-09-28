@@ -12,6 +12,7 @@ export interface ConfiguracionMarca {
   /** Nombre completo: pantalla de login, PWA name/description. */
   nombreCompleto: string
   sitioUrl: string
+  appUrl: string
   emailContacto: string
   emailPrivacidad: string
   /** Si es true, el acceso a la plataforma está restringido exclusivamente a cooperativas. */
@@ -22,6 +23,7 @@ export const MARCA_COMERCIAL: ConfiguracionMarca = {
   nombreCorto: 'DataMaq',
   nombreCompleto: 'DataMaq',
   sitioUrl: 'https://datamaq.com.ar',
+  appUrl: 'https://app.datamaq.com.ar',
   emailContacto: 'contacto@datamaq.com.ar',
   emailPrivacidad: 'info@datamaq.com.ar',
   soloCooperativas: false,
@@ -34,6 +36,7 @@ export const MARCA_POLITICO: ConfiguracionMarca = {
   nombreCorto: 'SYNCO',
   nombreCompleto: 'Proyecto SYNCO - Cybersyn - Sinergia Cibernética',
   sitioUrl: 'https://cybersyn.com.ar',
+  appUrl: 'https://app.cybersyn.com.ar',
   emailContacto: MARCA_COMERCIAL.emailContacto,
   emailPrivacidad: MARCA_COMERCIAL.emailPrivacidad,
   soloCooperativas: true,
