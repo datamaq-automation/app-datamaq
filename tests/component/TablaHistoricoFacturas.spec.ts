@@ -11,6 +11,8 @@ function factura(periodo: string): FacturaPeriodoDTO {
     periodo,
     proveedorEnergia: 'CAMMESA',
     proveedorPotencia: 'EDELAP',
+    numeroFacturaEnergia: 'CAM-SINTETICA-1',
+    numeroFacturaPotencia: '0000-00000001',
     tarifa: 'T5M12',
     diasFacturados: 31,
     energiaActivaPuntaKwh: 4000,
@@ -76,5 +78,18 @@ describe('features/facturas/components/TablaHistoricoFacturas.vue', () => {
     expect(wrapper.text()).toContain('CAMMESA')
     expect(wrapper.text()).toContain('— / —')
     expect(wrapper.text()).not.toContain('0.0 kW')
+  })
+})
+
+describe('TablaHistoricoFacturas — selección de período', () => {
+  it('el período es un botón que emite seleccionar una sola vez y marca la fila (T8)', async () => {
+    const wrapper = mount(TablaHistoricoFacturas, {
+      props: { facturas: [factura('2024-08'), factura('2024-09')], seleccionado: '2024-09' },
+    })
+    const botones = wrapper.findAll('[data-test="factura-periodo"]')
+    // Más reciente primero: 2024-09, 2024-08.
+    expect(botones.map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false'])
+    await botones[1]!.trigger('click')
+    expect(wrapper.emitted('seleccionar')).toEqual([['2024-08']])
   })
 })

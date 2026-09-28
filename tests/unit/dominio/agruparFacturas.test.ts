@@ -84,6 +84,17 @@ describe('features/facturas/dominio/agruparFacturasPorPeriodo', () => {
     })
   })
 
+  it('conserva el Nº de factura de cada documento; sin documento de un tipo, su Nº es null (T1)', () => {
+    const combinado = agruparFacturasPorPeriodo([documentoPotencia(), documentoEnergia()])
+    expect(combinado[0]).toMatchObject({
+      numeroFacturaPotencia: '0000-00000001',
+      numeroFacturaEnergia: 'CAM-SINTETICA-1',
+    })
+
+    const soloEnergia = agruparFacturasPorPeriodo([documentoEnergia({ periodo: '2026-09' })])
+    expect(soloEnergia[0]!.numeroFacturaPotencia).toBeNull()
+  })
+
   it('suma el importeTotalArs de ambos documentos (cada uno es una factura completa, no una porción)', () => {
     const resultado = agruparFacturasPorPeriodo([documentoPotencia(), documentoEnergia()])
     expect(resultado[0]!.importeTotalArs).toBeCloseTo(21031736.78 + 638572.35, 2)

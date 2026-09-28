@@ -1,16 +1,41 @@
 <script setup lang="ts">
+import { computed, watchEffect } from 'vue'
+
+import DetalleFacturaPeriodo from '@/features/facturas/components/DetalleFacturaPeriodo.vue'
 import FormularioSubidaFactura from '@/features/facturas/components/FormularioSubidaFactura.vue'
 import GraficoEnergiaFactura from '@/features/facturas/components/GraficoEnergiaFactura.vue'
 import GraficoPotenciaFactura from '@/features/facturas/components/GraficoPotenciaFactura.vue'
 import TablaHistoricoFacturas from '@/features/facturas/components/TablaHistoricoFacturas.vue'
+import { useFacturaSeleccionadaUrl } from '@/features/facturas/composables/useFacturaSeleccionadaUrl'
+import { vecinosPeriodo } from '@/features/facturas/dominio/navegacionFactura'
 import { useFacturasStore } from '@/features/facturas/stores/facturasStore'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 
-defineProps<{
+const props = defineProps<{
   plantaId: string
 }>()
 
 const facturas = useFacturasStore()
+const { seleccionado, presenteEnUrl, seleccionar, mover, cerrar } = useFacturaSeleccionadaUrl()
+
+const facturaSeleccionada = computed(
+  () => facturas.facturasOrdenadas.find((f) => f.periodo === seleccionado.value) ?? null,
+)
+const vecinos = computed(() =>
+  seleccionado.value
+    ? vecinosPeriodo(
+        facturas.facturasOrdenadas.map((f) => f.periodo),
+        seleccionado.value,
+      )
+    : { anterior: null, siguiente: null },
+)
+
+// `?factura=` que no corresponde a ninguna factura de esta planta (mal formada o de un mes sin
+// factura): se limpia, pero solo con el histórico de esta planta ya cargado.
+watchEffect(() => {
+  const historicoListo = !facturas.cargando && facturas.plantaId === props.plantaId
+  if (presenteEnUrl.value && historicoListo && facturaSeleccionada.value === null) cerrar()
+})
 </script>
 
 <template>
@@ -18,25 +43,46 @@ const facturas = useFacturasStore()
     <BaseCard titulo="Subir factura">
       <FormularioSubidaFactura />
     </BaseCard>
-
     <p v-if="facturas.error" data-test="facturas-error" class="text-sm text-dm-danger">
       {{ facturas.error }}
     </p>
-
+    <DetalleFacturaPeriodo
+      v-if="facturaSeleccionada"
+      :factura="facturaSeleccionada"
+      :anterior="vecinos.anterior"
+      :siguiente="vecinos.siguiente"
+      @mover="mover"
+      @cerrar="cerrar"
+    />
     <BaseCard titulo="Potencia — Punta">
-      <GraficoPotenciaFactura :facturas="facturas.facturasOrdenadas" franja="punta" />
+      <GraficoPotenciaFactura
+        :facturas="facturas.facturasOrdenadas"
+        franja="punta"
+        :seleccionado="seleccionado"
+        @seleccionar="seleccionar"
+      />
     </BaseCard>
-
     <BaseCard titulo="Potencia — Fuera de Punta">
-      <GraficoPotenciaFactura :facturas="facturas.facturasOrdenadas" franja="fueraPunta" />
+      <GraficoPotenciaFactura
+        :facturas="facturas.facturasOrdenadas"
+        franja="fueraPunta"
+        :seleccionado="seleccionado"
+        @seleccionar="seleccionar"
+      />
     </BaseCard>
-
     <BaseCard titulo="Energía facturada">
-      <GraficoEnergiaFactura :facturas="facturas.facturasOrdenadas" />
+      <GraficoEnergiaFactura
+        :facturas="facturas.facturasOrdenadas"
+        :seleccionado="seleccionado"
+        @seleccionar="seleccionar"
+      />
     </BaseCard>
-
     <BaseCard titulo="Histórico de facturas">
-      <TablaHistoricoFacturas :facturas="facturas.facturasOrdenadas" />
+      <TablaHistoricoFacturas
+        :facturas="facturas.facturasOrdenadas"
+        :seleccionado="seleccionado"
+        @seleccionar="seleccionar"
+      />
     </BaseCard>
   </div>
 </template>

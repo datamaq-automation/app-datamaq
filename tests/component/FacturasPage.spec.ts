@@ -15,7 +15,8 @@ const { paramsMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ name: 'facturas', params: paramsMock }),
+  useRoute: () => ({ name: 'facturas', params: paramsMock, query: {} }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }))
 
 describe('app/views/FacturasPage.vue', () => {

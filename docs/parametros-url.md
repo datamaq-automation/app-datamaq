@@ -67,6 +67,17 @@ de la planta `p1` en las 8 h que terminan el 20/09 a las 14:00 UTC (11:00 en Arg
 | :-------- | :----------------------------------- | :----------------------------------------- |
 | `nodo`    | id del nodo resaltado en el diagrama | `features/unifilar/views/UnifilarView.vue` |
 
+## Query de Facturas
+
+| Parámetro | Valores                                                  | Código                                                       |
+| :-------- | :------------------------------------------------------- | :----------------------------------------------------------- |
+| `factura` | `YYYY-MM`: período cuya factura se muestra en el detalle | `features/facturas/composables/useFacturaSeleccionadaUrl.ts` |
+
+- No se llama `periodo` porque en el Dashboard `periodo` es el ancho de la ventana (`1h`, `8h`…).
+- Abrir el detalle usa `push`: ◀ del navegador lo cierra. ◀ ▶ del panel y ✕ usan `replace`.
+- Si el valor está mal formado o no corresponde a ninguna factura de la planta (por ejemplo, un mes
+  s/f), se limpia de la URL cuando termina de cargar el histórico, sin mostrar un error.
+
 ## Enlaces anteriores (alias)
 
 Las entradas sin planta averiguan la planta y redirigen con `replace` a la ruta nueva,

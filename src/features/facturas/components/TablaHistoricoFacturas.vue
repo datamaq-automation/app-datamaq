@@ -6,7 +6,10 @@ import { formatearEnergia, formatearMonedaARS } from '@/shared/utils/format'
 
 const props = defineProps<{
   facturas: FacturaPeriodoDTO[]
+  seleccionado?: string | null
 }>()
+
+const emit = defineEmits<{ seleccionar: [periodo: string] }>()
 
 // Lectura: más reciente primero. Los gráficos, en cambio, trazan cronológicamente ascendente.
 const filas = computed(() => [...props.facturas].sort((a, b) => b.periodo.localeCompare(a.periodo)))
@@ -51,9 +54,22 @@ function formatearProveedores(factura: FacturaPeriodoDTO): string {
           v-for="factura in filas"
           :key="factura.id"
           data-test="factura-fila"
-          class="border-b border-dm-text-0/5 text-dm-text-0"
+          class="cursor-pointer border-b border-dm-text-0/5 text-dm-text-0 transition-colors hover:bg-dm-text-0/5"
+          :class="factura.periodo === seleccionado ? 'bg-dm-primary/10' : ''"
+          @click="emit('seleccionar', factura.periodo)"
         >
-          <td class="py-2 pr-3 font-medium">{{ factura.periodo }}</td>
+          <td class="py-2 pr-3 font-medium">
+            <!-- El botón es el camino por teclado (Enter/Espacio); su click burbujea a la fila. -->
+            <button
+              type="button"
+              data-test="factura-periodo"
+              :aria-pressed="factura.periodo === seleccionado"
+              :aria-label="`Ver detalle de la factura ${factura.periodo}`"
+              class="rounded underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-dm-primary"
+            >
+              {{ factura.periodo }}
+            </button>
+          </td>
           <td class="py-2 pr-3">{{ formatearProveedores(factura) }}</td>
           <td class="py-2 pr-3">{{ factura.tarifa ?? GUION }}</td>
           <td class="py-2 pr-3">{{ formatearEnergia(factura.energiaFacturadaKwh) }}</td>

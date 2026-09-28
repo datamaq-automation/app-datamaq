@@ -28,6 +28,8 @@ export function agruparFacturasPorPeriodo(
       periodo,
       proveedorEnergia: energia?.proveedor ?? null,
       proveedorPotencia: potencia?.proveedor ?? null,
+      numeroFacturaEnergia: energia?.numeroFactura ?? null,
+      numeroFacturaPotencia: potencia?.numeroFactura ?? null,
       tarifa: potencia?.tarifa ?? energia?.tarifa ?? null,
       diasFacturados: potencia?.diasFacturados ?? energia?.diasFacturados ?? null,
       energiaActivaPuntaKwh: energia?.energiaActivaPuntaKwh ?? null,

@@ -11,6 +11,8 @@ const facturaMock: FacturaPeriodoDTO = {
   periodo: '2026-08',
   proveedorEnergia: 'CAMMESA',
   proveedorPotencia: 'EDELAP',
+  numeroFacturaEnergia: 'CAM-SINTETICA-1',
+  numeroFacturaPotencia: '0000-00000001',
   tarifa: 'T5M12',
   diasFacturados: 31,
   energiaActivaPuntaKwh: 4000,
@@ -169,5 +171,34 @@ describe('features/facturas/components/GraficoPotenciaFactura.vue', () => {
     const marcas = wrapper.findAll('[data-testid="marca-sin-factura"]')
     expect(marcas).toHaveLength(1)
     expect(marcas[0]!.find('title').text()).toBe('Sin factura de potencia cargada (2026-09)')
+  })
+})
+
+describe('selección de período en los gráficos', () => {
+  const dosMeses = [
+    { ...facturaMock, id: 'a', periodo: '2024-01' },
+    { ...facturaMock, id: 'b', periodo: '2024-03' },
+  ]
+
+  it('click en un slot emite seleccionar; el mes s/f no es seleccionable; los rect no cambian (T6)', async () => {
+    const wrapper = mount(GraficoPotenciaFactura, {
+      props: { facturas: dosMeses, franja: 'punta' },
+    })
+    const slots = wrapper.findAll('[data-testid="slot-periodo"]')
+    expect(slots).toHaveLength(3)
+    await slots[2]!.trigger('click')
+    expect(wrapper.emitted('seleccionar')).toEqual([['2024-03']])
+    expect(slots[1]!.attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('rect')).toHaveLength(6)
+  })
+
+  it('el período seleccionado queda resaltado (T7)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: { facturas: dosMeses, seleccionado: '2024-03' },
+    })
+    const marcados = wrapper
+      .findAll('[data-testid="slot-periodo"]')
+      .map((s) => s.attributes('data-seleccionado'))
+    expect(marcados).toEqual(['false', 'false', 'true'])
   })
 })

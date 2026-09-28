@@ -17,10 +17,14 @@ import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 import { formatearEnergia } from '@/shared/utils/format'
 
 import MarcasSinFactura from '@/features/facturas/components/MarcasSinFactura.vue'
+import SlotsSeleccionables from '@/features/facturas/components/SlotsSeleccionables.vue'
 
 const props = defineProps<{
   facturas: FacturaPeriodoDTO[]
+  seleccionado?: string | null
 }>()
+
+const emit = defineEmits<{ seleccionar: [periodo: string] }>()
 
 // Serie mensual continua (cronológica, izquierda a derecha como EnergyChart): un mes sin factura
 // conserva su slot y su etiqueta en el eje, sin barra.
@@ -79,6 +83,11 @@ const marcasSinFactura = computed(() =>
     .map((slot) => ({ x: slot.slotX + slot.slotWidth / 2, periodo: slot.periodo })),
 )
 
+// Se puede abrir el detalle de cualquier mes con factura (aunque sea solo de potencia).
+const slotsSeleccionables = computed(() =>
+  serie.value.map((s) => ({ periodo: s.periodo, seleccionable: s.dato !== null })),
+)
+
 const marcasX = computed(() =>
   marcasEquiespaciadas(serie.value, layout, (item) => item.periodo, 12, 5),
 )
@@ -134,5 +143,14 @@ const marcasX = computed(() =>
         :texto="textoSinDatos"
       />
     </svg>
+    <SlotsSeleccionables
+      v-if="tieneDatos"
+      :periodos="slotsSeleccionables"
+      :seleccionado="seleccionado ?? null"
+      :padding-left="PADDING_LEFT"
+      :padding-right="PADDING_RIGHT"
+      :ancho="ANCHO"
+      @seleccionar="emit('seleccionar', $event)"
+    />
   </div>
 </template>

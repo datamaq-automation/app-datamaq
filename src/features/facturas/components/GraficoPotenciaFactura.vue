@@ -14,13 +14,17 @@ import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
 
 import MarcasSinFactura from '@/features/facturas/components/MarcasSinFactura.vue'
+import SlotsSeleccionables from '@/features/facturas/components/SlotsSeleccionables.vue'
 
 // La tarifa de media tensión discrimina potencia Punta / Fuera de Punta (dos franjas horarias
 // distintas): un solo gráfico con 3 series ya no alcanza, se instancia una vez por franja.
 const props = defineProps<{
   facturas: FacturaPeriodoDTO[]
   franja: 'punta' | 'fueraPunta'
+  seleccionado?: string | null
 }>()
+
+const emit = defineEmits<{ seleccionar: [periodo: string] }>()
 
 function formatearKw(valor: number): string {
   return `${valor.toFixed(0)} kW`
@@ -85,6 +89,11 @@ const valorMaximo = computed(() => {
 })
 
 const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearKw))
+
+// Se puede abrir el detalle de cualquier mes con factura (aunque sea solo de energía).
+const slotsSeleccionables = computed(() =>
+  serie.value.map((s) => ({ periodo: s.periodo, seleccionable: s.dato !== null })),
+)
 
 const marcasX = computed(() =>
   marcasEquiespaciadas(serie.value, layout, (item) => item.periodo, 12, 5),
@@ -218,6 +227,15 @@ const marcasSinFactura = computed(() => {
         </g>
         <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
       </svg>
+      <SlotsSeleccionables
+        v-if="tieneDatos"
+        :periodos="slotsSeleccionables"
+        :seleccionado="seleccionado ?? null"
+        :padding-left="PADDING_LEFT"
+        :padding-right="PADDING_RIGHT"
+        :ancho="ANCHO"
+        @seleccionar="emit('seleccionar', $event)"
+      />
     </div>
   </div>
 </template>

@@ -2,7 +2,7 @@
  * Contrato real de `datamaq-telemetry` (reconciliado 2026-09-27, ver
  * specs/factura-distribuidora.md §3 del repo backend). Un documento por proveedor: la potencia
  * (Punta/Fuera de Punta) y la energía (Punta/Resto/Valle) pueden venir facturadas por
- * distribuidoras distintas en el mismo período (ej. UPP: EDELAP potencia, CAMMESA energía) — dos
+ * distribuidoras distintas en el mismo período (ej. distribuidora potencia, CAMMESA energía) — dos
  * documentos con el mismo `periodo`, `tipoDato` distinto, campos del otro tipo en `null`.
  */
 export type TipoDatoFactura = 'energia' | 'potencia'
@@ -45,6 +45,8 @@ export interface FacturaPeriodoDTO {
   periodo: string
   proveedorEnergia: string | null
   proveedorPotencia: string | null
+  numeroFacturaEnergia: string | null
+  numeroFacturaPotencia: string | null
   tarifa: string | null
   diasFacturados: number | null
   energiaActivaPuntaKwh: number | null
