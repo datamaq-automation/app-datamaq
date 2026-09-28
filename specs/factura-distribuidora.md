@@ -12,6 +12,19 @@
 > el formulario de subida queda **deshabilitado con aviso** (ver §2.5) porque la carga real es un
 > flujo GitOps (script CLI + commit humano), no un endpoint — si el dueño invierte esa decisión,
 > reabrir esta spec.
+> **Corregido 2026-09-27:** el contrato de §2.2 (`FacturaDistribuidoraDTO` combinado, campos
+> requeridos, campo `distribuidora`) quedó desactualizado — el backend real
+> (`FacturaDistribuidoraResponseDTO`, `sge_dto.py:128`) entrega **un documento por proveedor**
+> (potencia O energía, campos del otro tipo en `null`; ej. UPP factura potencia por EDELAP y
+> energía por CAMMESA en el mismo período). El schema viejo descartaba en silencio esos
+> documentos reales (`parsearLista` solo loguea, no rompe) — la página de Facturas de UPP
+> quedaba sin datos pese a haber 2 facturas reales cargadas. Corregido: `core/types/facturas.ts`
+> ahora tiene `FacturaDistribuidoraDocumentoDTO` (el documento crudo, fiel al backend) y
+> `FacturaPeriodoDTO` (la vista agregada por período que consume la UI, sin cambiar su forma
+> `.vue`), con `agruparFacturasPorPeriodo` en `core/dominio/agruparFacturas.ts`. Commits
+> `e97ccaa`, `e761fa9`. El resto de esta spec (§1, §3-§5: rutas, formulario deshabilitado,
+> gráficos) sigue vigente sin cambios.
+>
 > **Módulos:**
 >
 > - `src/core/types/facturas.ts` (nuevo)
