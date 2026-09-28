@@ -5,9 +5,10 @@ export const PeriodoFacturaSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
 
 /**
  * Un documento de facturación (potencia O energía, nunca ambos): confirmado contra el DTO real
- * de datamaq-telemetry (`FacturaDistribuidoraResponseDTO`, src/application/dtos/sge_dto.py) y el
- * dato real en producción (UPP: EDELAP factura potencia, CAMMESA factura energía, mismo período,
- * dos documentos). Los campos que no aplican al tipo de documento vienen `null`, no ausentes.
+ * de datamaq-telemetry (`FacturaDistribuidoraResponseDTO`, src/application/dtos/sge_dto.py). Un
+ * período puede tener dos documentos de proveedores distintos (potencia de la distribuidora, energía
+ * de CAMMESA) o uno solo: UPP en producción tiene solo documentos de potencia de EDELAP. Los campos
+ * que no aplican al tipo de documento vienen `null`, no ausentes.
  */
 export const FacturaDistribuidoraDocumentoSchema = z.object({
   id: z.string(),

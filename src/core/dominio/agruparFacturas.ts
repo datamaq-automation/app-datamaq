@@ -1,8 +1,8 @@
 import type { FacturaDistribuidoraDocumentoDTO, FacturaPeriodoDTO } from '@/core/types/facturas'
 
 /**
- * Combina los documentos de energía y potencia de un mismo período (dos proveedores distintos,
- * ej. UPP: EDELAP potencia + CAMMESA energía) en una sola fila por período para la UI. Un período
+ * Combina los documentos de energía y potencia de un mismo período (pueden ser dos proveedores
+ * distintos, ej. distribuidora potencia + CAMMESA energía) en una sola fila por período para la UI. Un período
  * con un solo documento cargado queda con los campos del otro tipo en `null`, nunca en `0`
  * (0 kW/kWh sería un dato falso, no la ausencia del dato).
  */

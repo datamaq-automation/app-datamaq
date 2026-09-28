@@ -3,16 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { agruparFacturasPorPeriodo } from '@/core/dominio/agruparFacturas'
 import type { FacturaDistribuidoraDocumentoDTO } from '@/core/types/facturas'
 
+// Caso de contrato sintético (dos proveedores, un mismo período): no es un dato de producción.
+
 function documentoPotencia(
   overrides: Partial<FacturaDistribuidoraDocumentoDTO> = {},
 ): FacturaDistribuidoraDocumentoDTO {
   return {
-    id: 'upp-2026-08-potencia',
-    plantaId: 'upp',
+    id: 'planta-1-2026-08-potencia',
+    plantaId: 'planta-1',
     periodo: '2026-08',
     proveedor: 'EDELAP',
     tipoDato: 'potencia',
-    numeroFactura: '0020-01988580',
+    numeroFactura: '0000-00000001',
     importeTotalArs: 21031736.78,
     tarifa: 'T5M12',
     diasFacturados: 30,
@@ -38,12 +40,12 @@ function documentoEnergia(
   overrides: Partial<FacturaDistribuidoraDocumentoDTO> = {},
 ): FacturaDistribuidoraDocumentoDTO {
   return {
-    id: 'upp-2026-08-energia',
-    plantaId: 'upp',
+    id: 'planta-1-2026-08-energia',
+    plantaId: 'planta-1',
     periodo: '2026-08',
     proveedor: 'CAMMESA',
     tipoDato: 'energia',
-    numeroFactura: 'CAM-2026-08-00312',
+    numeroFactura: 'CAM-SINTETICA-1',
     importeTotalArs: 638572.35,
     tarifa: null,
     diasFacturados: 30,

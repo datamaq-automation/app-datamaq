@@ -18,7 +18,8 @@
 > (potencia O energía, campos del otro tipo en `null`; ej. UPP factura potencia por EDELAP y
 > energía por CAMMESA en el mismo período). El schema viejo descartaba en silencio esos
 > documentos reales (`parsearLista` solo loguea, no rompe) — la página de Facturas de UPP
-> quedaba sin datos pese a haber 2 facturas reales cargadas. Corregido: `core/types/facturas.ts`
+> quedaba sin datos pese a haber 2 facturas cargadas (**corrección 2026-09-28:** ese par "2026-08"
+> resultó falso y el backend lo quitó; ver `specs/facturas-upp-datos-reales.md`). Corregido: `core/types/facturas.ts`
 > ahora tiene `FacturaDistribuidoraDocumentoDTO` (el documento crudo, fiel al backend) y
 > `FacturaPeriodoDTO` (la vista agregada por período que consume la UI, sin cambiar su forma
 > `.vue`), con `agruparFacturasPorPeriodo` en `core/dominio/agruparFacturas.ts`. Commits
