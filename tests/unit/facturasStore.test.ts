@@ -75,4 +75,37 @@ describe('features/facturas/stores/facturasStore', () => {
     expect(store.tieneFacturas).toBe(true)
     expect(store.facturasOrdenadas.map((f) => f.periodo)).toEqual(['2026-07', '2026-08'])
   })
+
+  it('una respuesta vieja de otra planta no pisa la de la planta actual (T5)', async () => {
+    let resolverA: (v: (typeof factura0808)[]) => void = () => {}
+    listarFacturasMock
+      .mockImplementationOnce(() => new Promise((r) => (resolverA = r)))
+      .mockResolvedValueOnce([factura0708])
+    const store = useFacturasStore()
+
+    const cargaA = store.cargarHistorico('planta-a')
+    await store.cargarHistorico('planta-b')
+    resolverA([factura0808])
+    await cargaA
+
+    expect(store.plantaId).toBe('planta-b')
+    expect(store.facturas.map((f) => f.id)).toEqual(['fac-julio'])
+  })
+
+  it('un error tardío de otra planta no pisa el estado de la actual (T6)', async () => {
+    let rechazarA: (e: Error) => void = () => {}
+    listarFacturasMock
+      .mockImplementationOnce(() => new Promise((_, rej) => (rechazarA = rej)))
+      .mockResolvedValueOnce([factura0708])
+    const store = useFacturasStore()
+
+    const cargaA = store.cargarHistorico('planta-a')
+    await store.cargarHistorico('planta-b')
+    rechazarA(new Error('404'))
+    await cargaA
+
+    expect(store.error).toBeNull()
+    expect(store.cargando).toBe(false)
+    expect(store.facturas.map((f) => f.id)).toEqual(['fac-julio'])
+  })
 })

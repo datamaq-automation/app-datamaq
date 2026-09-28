@@ -120,6 +120,20 @@ describe('features/telemetria/stores/dispositivos', () => {
     expect(store.cargando).toBe(false)
   })
 
+  it('plantasCargadas pasa a true tras cargar plantas, con éxito o con error (T7)', async () => {
+    const store = useDispositivosStore()
+    expect(store.plantasCargadas).toBe(false)
+    plantasMock.mockResolvedValue([plantaValida])
+    await store.cargarPlantas()
+    expect(store.plantasCargadas).toBe(true)
+
+    const otro = useDispositivosStore()
+    otro.$reset()
+    plantasMock.mockRejectedValue(new Error('fallo'))
+    await otro.cargarPlantas()
+    expect(otro.plantasCargadas).toBe(true)
+  })
+
   it('cargarPlantas captura rechazo no-Error', async () => {
     plantasMock.mockRejectedValue('fallo plano')
     const store = useDispositivosStore()

@@ -21,6 +21,11 @@ export const useDispositivosStore = defineStore('dispositivos', {
      */
     plantaCatalogo: null as string | null,
     plantas: [] as Planta[],
+    /**
+     * `cargarPlantas()` ya terminó (con o sin error). El guard del router espera al catálogo solo
+     * una vez para resolver un slug en la URL (`specs/slug-planta-entrada-en-frio.md`).
+     */
+    plantasCargadas: false,
     seleccionadoId: null as string | null,
     cargando: false,
     error: null as string | null,
@@ -91,6 +96,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
         logError('dispositivos:error_cargar_plantas', { error: this.error })
       } finally {
         this.cargando = false
+        this.plantasCargadas = true
       }
     },
     async actualizarConfiguracion(id: string, cambios: Partial<Dispositivo>): Promise<void> {
