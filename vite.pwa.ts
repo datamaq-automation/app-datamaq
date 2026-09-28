@@ -1,6 +1,8 @@
 import { VitePWA } from 'vite-plugin-pwa'
 import type { Plugin } from 'vite'
 
+import type { ConfiguracionMarca } from './src/shared/config/marcas'
+
 /**
  * Configuración de PWA (Fase 0 del plan Android — TWA/Trusted Web Activity).
  *
@@ -10,14 +12,14 @@ import type { Plugin } from 'vite'
  * llamadas a `/api` y al WebSocket `/ws` nunca pasan por caché — la
  * telemetría siempre debe leerse en vivo del backend (regla Thin Client).
  */
-export function configurarPWA(): Plugin[] {
+export function configurarPWA(marca: ConfiguracionMarca): Plugin[] {
   return VitePWA({
     registerType: 'autoUpdate',
     injectRegister: 'auto',
     manifest: {
       id: '/',
-      name: 'DataMaq — Telemetría Industrial',
-      short_name: 'DataMaq',
+      name: `${marca.nombreCorto} — Telemetría Industrial`,
+      short_name: marca.nombreCorto,
       description: 'Monitoreo de telemetría eléctrica industrial en tiempo real.',
       lang: 'es-AR',
       start_url: '/',
@@ -28,9 +30,9 @@ export function configurarPWA(): Plugin[] {
       theme_color: '#ff6a00',
       icons: [
         // PNG maskable generados con `npm run icons:generate` a partir de
-        // scripts/assets/pwa-icon.svg (isotipo DataMaq, zona segura al 80%).
-        // "any maskable" cubre tanto el ícono adaptativo de Android/Play
-        // Store como el uso normal en escritorio/otros navegadores.
+        // scripts/assets/pwa-icon.svg (isotipo abstracto, sin texto — mismo ícono en ambos
+        // builds de marca por ahora). "any maskable" cubre tanto el ícono adaptativo de
+        // Android/Play Store como el uso normal en escritorio/otros navegadores.
         {
           src: '/icons/pwa-192.png',
           sizes: '192x192',

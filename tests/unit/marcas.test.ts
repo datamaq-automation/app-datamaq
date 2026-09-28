@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+
+import { MARCA_COMERCIAL, MARCA_POLITICO, resolverMarca } from '@/shared/config/marcas'
+
+describe('shared/config/marcas — resolverMarca (build-time y runtime comparten esta lógica)', () => {
+  it('sin valor (o cualquier valor que no sea "politico"), resuelve a comercial (DataMaq)', () => {
+    expect(resolverMarca(undefined)).toEqual(MARCA_COMERCIAL)
+    expect(resolverMarca('')).toEqual(MARCA_COMERCIAL)
+    expect(resolverMarca('algo-inexistente')).toEqual(MARCA_COMERCIAL)
+  })
+
+  it('"politico" resuelve a SYNCO/cybersyn.com.ar', () => {
+    expect(resolverMarca('politico')).toEqual(MARCA_POLITICO)
+    expect(MARCA_POLITICO.nombreCorto).toBe('SYNCO')
+    expect(MARCA_POLITICO.nombreCompleto).toBe('Proyecto SYNCO - Cibersyb - Sinergia Cibernética')
+    expect(MARCA_POLITICO.sitioUrl).toBe('https://cybersyn.com.ar')
+  })
+})

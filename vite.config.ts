@@ -5,8 +5,10 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 
+import { resolverMarca } from './src/shared/config/marcas'
 import { configurarPWA } from './vite.pwa'
 import { resolverProxyConfig } from './vite.proxy'
+import { inyectarTituloDeMarca } from './vite.titulo'
 
 function obtenerCommitGit(): string {
   try {
@@ -18,9 +20,15 @@ function obtenerCommitGit(): string {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  const marca = resolverMarca(env.VITE_MARCA)
 
   return {
-    plugins: [vue(), tailwindcss(), ...configurarPWA()],
+    plugins: [
+      vue(),
+      tailwindcss(),
+      inyectarTituloDeMarca(marca.nombreCorto),
+      ...configurarPWA(marca),
+    ],
     define: {
       __APP_VERSION__: JSON.stringify(obtenerCommitGit()),
       __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString()),

@@ -1,13 +1,15 @@
 /** Constantes públicas de configuración de UI e integración. */
+import { MARCA } from '@/shared/config/marca'
 
-/** Sitio institucional de marca (flujo bidireccional sitio ⇄ app, FR-08). */
-export const SITIO_URL = 'https://datamaq.com.ar'
+/** Sitio institucional de marca (flujo bidireccional sitio ⇄ app, FR-08). Depende del build de
+ * marca (VITE_MARCA): datamaq.com.ar en el build comercial, cybersyn.com.ar en el político. */
+export const SITIO_URL = MARCA.sitioUrl
 
 /** Marco legal y de privacidad institucional (Ley 25.326 / ISO 27001). */
 export const LEGAL_URL = `${SITIO_URL}/legal`
 export const TERMINOS_URL = `${SITIO_URL}/legal#terminos`
 export const PRIVACIDAD_URL = `${SITIO_URL}/legal#privacidad`
-export const CONTACTO_PRIVACIDAD_EMAIL = 'info@datamaq.com.ar'
+export const CONTACTO_PRIVACIDAD_EMAIL = MARCA.emailPrivacidad
 
 export const API_URL = import.meta.env.VITE_API_URL ?? ''
 export const WS_URL = import.meta.env.VITE_WS_URL ?? '/ws/live'
