@@ -36,13 +36,14 @@ function formatearProveedores(factura: FacturaPeriodoDTO): string {
 
 <template>
   <div class="overflow-x-auto">
-    <table v-if="filas.length > 0" class="w-full min-w-[820px] text-left text-sm">
+    <table v-if="filas.length > 0" class="w-full min-w-[980px] text-left text-sm">
       <thead>
         <tr class="border-b border-dm-text-0/10 text-xs font-semibold text-dm-text-muted">
           <th class="py-2 pr-3">Período</th>
           <th class="py-2 pr-3">Distribuidora</th>
           <th class="py-2 pr-3">Tarifa</th>
-          <th class="py-2 pr-3">Energía</th>
+          <th class="py-2 pr-3">Energía facturada</th>
+          <th class="py-2 pr-3">Energía registrada (medidor distrib.)</th>
           <th class="py-2 pr-3">Contratada (Punta / F.P.)</th>
           <th class="py-2 pr-3">Adquirida (Punta / F.P.)</th>
           <th class="py-2 pr-3">Excedida (Punta / F.P.)</th>
@@ -73,6 +74,9 @@ function formatearProveedores(factura: FacturaPeriodoDTO): string {
           <td class="py-2 pr-3">{{ formatearProveedores(factura) }}</td>
           <td class="py-2 pr-3">{{ factura.tarifa ?? GUION }}</td>
           <td class="py-2 pr-3">{{ formatearEnergia(factura.energiaFacturadaKwh) }}</td>
+          <td data-test="energia-registrada" class="py-2 pr-3">
+            {{ formatearEnergia(factura.energiaRegistradaTotalKwh) }}
+          </td>
           <td class="py-2 pr-3">
             {{
               formatearParPuntaFueraPunta(

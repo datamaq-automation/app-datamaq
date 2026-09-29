@@ -32,6 +32,13 @@ function documentoPotencia(
     importePotenciaArs: 7664856.62,
     importeEnergiaArs: null,
     valorEnergiaArsKwhPromedio: null,
+    energiaRegistradaPuntaKwh: null,
+    energiaRegistradaRestoKwh: null,
+    energiaRegistradaValleKwh: null,
+    energiaRegistradaTotalKwh: null,
+    energiaReactivaPuntaKvarh: null,
+    energiaReactivaRestoKvarh: null,
+    energiaReactivaValleKvarh: null,
     ...overrides,
   }
 }
@@ -63,6 +70,13 @@ function documentoEnergia(
     importePotenciaArs: null,
     importeEnergiaArs: 638572.35,
     valorEnergiaArsKwhPromedio: 2.022,
+    energiaRegistradaPuntaKwh: null,
+    energiaRegistradaRestoKwh: null,
+    energiaRegistradaValleKwh: null,
+    energiaRegistradaTotalKwh: null,
+    energiaReactivaPuntaKvarh: null,
+    energiaReactivaRestoKvarh: null,
+    energiaReactivaValleKvarh: null,
     ...overrides,
   }
 }
@@ -81,6 +95,13 @@ describe('features/facturas/dominio/agruparFacturasPorPeriodo', () => {
       potenciaExcedidaPuntaKw: 249,
       energiaFacturadaKwh: 315810,
       valorEnergiaArsKwhPromedio: 2.022,
+      energiaRegistradaPuntaKwh: null,
+      energiaRegistradaRestoKwh: null,
+      energiaRegistradaValleKwh: null,
+      energiaRegistradaTotalKwh: null,
+      energiaReactivaPuntaKvarh: null,
+      energiaReactivaRestoKvarh: null,
+      energiaReactivaValleKvarh: null,
     })
   })
 
@@ -123,5 +144,43 @@ describe('features/facturas/dominio/agruparFacturasPorPeriodo', () => {
 
   it('sin documentos, devuelve una lista vacía', () => {
     expect(agruparFacturasPorPeriodo([])).toEqual([])
+  })
+
+  it('registrada (potencia) y facturada (energía) del mismo período no se mezclan ni se suman (T2)', () => {
+    const [periodo] = agruparFacturasPorPeriodo([
+      documentoPotencia({ energiaRegistradaTotalKwh: 315810, energiaRegistradaPuntaKwh: 68310 }),
+      documentoEnergia({ energiaFacturadaKwh: 300000 }),
+    ])
+    expect(periodo!.energiaRegistradaTotalKwh).toBe(315810)
+    expect(periodo!.energiaRegistradaPuntaKwh).toBe(68310)
+    expect(periodo!.energiaFacturadaKwh).toBe(300000)
+  })
+
+  it('solo potencia con registrada: la facturada y la activa por franja quedan en null (T3)', () => {
+    const [periodo] = agruparFacturasPorPeriodo([
+      documentoPotencia({
+        energiaRegistradaPuntaKwh: 68310,
+        energiaRegistradaRestoKwh: 187506,
+        energiaRegistradaValleKwh: 59994,
+        energiaRegistradaTotalKwh: 315810,
+        energiaReactivaPuntaKvarh: 29538,
+        energiaReactivaRestoKvarh: 83304,
+        energiaReactivaValleKvarh: 23202,
+      }),
+    ])
+    expect(periodo!.energiaRegistradaTotalKwh).toBe(315810)
+    expect(periodo!.energiaReactivaPuntaKvarh).toBe(29538)
+    expect(periodo!.energiaFacturadaKwh).toBeNull()
+    expect(periodo!.energiaActivaPuntaKwh).toBeNull()
+    expect(periodo!.energiaActivaRestoKwh).toBeNull()
+    expect(periodo!.energiaActivaValleKwh).toBeNull()
+  })
+
+  it('la registrada sale solo del documento de potencia, no del de energía (T4)', () => {
+    const [periodo] = agruparFacturasPorPeriodo([
+      documentoEnergia({ energiaRegistradaTotalKwh: 999, energiaReactivaPuntaKvarh: 1 }),
+    ])
+    expect(periodo!.energiaRegistradaTotalKwh).toBeNull()
+    expect(periodo!.energiaReactivaPuntaKvarh).toBeNull()
   })
 })

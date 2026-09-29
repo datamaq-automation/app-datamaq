@@ -29,6 +29,13 @@ function factura(periodo: string): FacturaPeriodoDTO {
     importeEnergiaArs: 450000,
     importeTotalArs: 600000,
     valorEnergiaArsKwhPromedio: 36,
+    energiaRegistradaPuntaKwh: null,
+    energiaRegistradaRestoKwh: null,
+    energiaRegistradaValleKwh: null,
+    energiaRegistradaTotalKwh: null,
+    energiaReactivaPuntaKvarh: null,
+    energiaReactivaRestoKvarh: null,
+    energiaReactivaValleKvarh: null,
   }
 }
 
@@ -91,5 +98,30 @@ describe('TablaHistoricoFacturas — selección de período', () => {
     expect(botones.map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false'])
     await botones[1]!.trigger('click')
     expect(wrapper.emitted('seleccionar')).toEqual([['2024-08']])
+  })
+})
+
+describe('TablaHistoricoFacturas — energía registrada', () => {
+  it('columna propia, separada de la facturada (T10)', () => {
+    const wrapper = mount(TablaHistoricoFacturas, {
+      props: {
+        facturas: [
+          {
+            ...factura('2024-11'),
+            proveedorEnergia: null,
+            energiaFacturadaKwh: null,
+            energiaRegistradaTotalKwh: 315810,
+          },
+        ],
+      },
+    })
+    const encabezados = wrapper.findAll('th').map((th) => th.text())
+    expect(encabezados).toContain('Energía facturada')
+    expect(encabezados).toContain('Energía registrada (medidor distrib.)')
+    const celdas = wrapper.get('[data-test="factura-fila"]').findAll('td')
+    const iFacturada = encabezados.indexOf('Energía facturada')
+    const iRegistrada = encabezados.indexOf('Energía registrada (medidor distrib.)')
+    expect(celdas[iFacturada]!.text()).toBe('—')
+    expect(celdas[iRegistrada]!.text()).toBe('315.81 MWh')
   })
 })

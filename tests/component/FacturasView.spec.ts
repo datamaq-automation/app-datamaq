@@ -52,6 +52,13 @@ function factura(periodo: string): FacturaPeriodoDTO {
     importeEnergiaArs: null,
     importeTotalArs: 2000,
     valorEnergiaArsKwhPromedio: null,
+    energiaRegistradaPuntaKwh: null,
+    energiaRegistradaRestoKwh: null,
+    energiaRegistradaValleKwh: null,
+    energiaRegistradaTotalKwh: null,
+    energiaReactivaPuntaKvarh: null,
+    energiaReactivaRestoKvarh: null,
+    energiaReactivaValleKvarh: null,
   }
 }
 

@@ -34,4 +34,13 @@ export const FacturaDistribuidoraDocumentoSchema = z.object({
   importePotenciaArs: z.number().nullable().default(null),
   importeEnergiaArs: z.number().nullable().default(null),
   valorEnergiaArsKwhPromedio: z.number().nullable().default(null),
+  // Energía que midió el medidor de la distribuidora: viene en el documento de potencia y no es
+  // energía facturada. `default(null)` para no romper contra un backend anterior a estos campos.
+  energiaRegistradaPuntaKwh: z.number().nullable().default(null),
+  energiaRegistradaRestoKwh: z.number().nullable().default(null),
+  energiaRegistradaValleKwh: z.number().nullable().default(null),
+  energiaRegistradaTotalKwh: z.number().nullable().default(null),
+  energiaReactivaPuntaKvarh: z.number().nullable().default(null),
+  energiaReactivaRestoKvarh: z.number().nullable().default(null),
+  energiaReactivaValleKvarh: z.number().nullable().default(null),
 })

@@ -5,6 +5,8 @@ import type { FacturaPeriodoDTO } from '@/core/types/facturas'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import { formatearEnergia, formatearMonedaARS } from '@/shared/utils/format'
 
+import { formatearEnergiaReactiva } from '@/features/facturas/dominio/formatoFactura'
+
 const props = defineProps<{
   factura: FacturaPeriodoDTO
   anterior: string | null
@@ -43,6 +45,25 @@ const filasEnergia = computed(() => [
   { franja: 'Valle', valor: props.factura.energiaActivaValleKwh },
   { franja: 'Facturada', valor: props.factura.energiaFacturadaKwh },
 ])
+
+// Registrada = lo que midió el medidor de la distribuidora (documento de potencia). Bloque propio:
+// nunca se muestra bajo "facturada" ni se suma con ella (D5).
+const filasRegistrada = computed(() => [
+  { franja: 'Punta', valor: props.factura.energiaRegistradaPuntaKwh },
+  { franja: 'Resto', valor: props.factura.energiaRegistradaRestoKwh },
+  { franja: 'Valle', valor: props.factura.energiaRegistradaValleKwh },
+  { franja: 'Total', valor: props.factura.energiaRegistradaTotalKwh },
+])
+
+const filasReactiva = computed(() => [
+  { franja: 'Punta', valor: props.factura.energiaReactivaPuntaKvarh },
+  { franja: 'Resto', valor: props.factura.energiaReactivaRestoKvarh },
+  { franja: 'Valle', valor: props.factura.energiaReactivaValleKvarh },
+])
+
+const tieneRegistrada = computed(() =>
+  [...filasRegistrada.value, ...filasReactiva.value].some((f) => f.valor !== null),
+)
 
 const valorKwh = computed(() => {
   const v = props.factura.valorEnergiaArsKwhPromedio
@@ -161,7 +182,7 @@ watch(() => props.factura.periodo, enfocar)
     </div>
 
     <div>
-      <h3 class="mb-1 text-sm font-semibold text-dm-text-0">Energía activa</h3>
+      <h3 class="mb-1 text-sm font-semibold text-dm-text-0">Energía facturada</h3>
       <dl v-if="tieneEnergia" class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
         <div v-for="fila in filasEnergia" :key="fila.franja" class="flex flex-col">
           <dt class="text-dm-text-muted">{{ fila.franja }}</dt>
@@ -169,6 +190,29 @@ watch(() => props.factura.periodo, enfocar)
         </div>
       </dl>
       <p v-else class="text-sm text-dm-text-muted">Sin factura de energía cargada</p>
+    </div>
+
+    <div v-if="tieneRegistrada" data-test="detalle-energia-registrada">
+      <h3 class="text-sm font-semibold text-dm-text-0">
+        Energía registrada (medidor distribuidora)
+      </h3>
+      <p class="mb-1 text-xs text-dm-text-muted">
+        Medida en media tensión, antes del transformador; no es la energía facturada.
+      </p>
+      <p class="text-xs font-semibold text-dm-text-muted">Activa</p>
+      <dl class="mb-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+        <div v-for="fila in filasRegistrada" :key="fila.franja" class="flex flex-col">
+          <dt class="text-dm-text-muted">{{ fila.franja }}</dt>
+          <dd class="text-dm-text-0">{{ formatearEnergia(fila.valor) }}</dd>
+        </div>
+      </dl>
+      <p class="text-xs font-semibold text-dm-text-muted">Reactiva</p>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+        <div v-for="fila in filasReactiva" :key="fila.franja" class="flex flex-col">
+          <dt class="text-dm-text-muted">{{ fila.franja }}</dt>
+          <dd class="text-dm-text-0">{{ formatearEnergiaReactiva(fila.valor) }}</dd>
+        </div>
+      </dl>
     </div>
 
     <div>

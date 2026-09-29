@@ -29,6 +29,13 @@ const facturaMock: FacturaPeriodoDTO = {
   importeEnergiaArs: 450000,
   importeTotalArs: 600000,
   valorEnergiaArsKwhPromedio: 36,
+  energiaRegistradaPuntaKwh: null,
+  energiaRegistradaRestoKwh: null,
+  energiaRegistradaValleKwh: null,
+  energiaRegistradaTotalKwh: null,
+  energiaReactivaPuntaKvarh: null,
+  energiaReactivaRestoKvarh: null,
+  energiaReactivaValleKvarh: null,
 }
 
 describe('features/facturas/components/GraficoEnergiaFactura.vue', () => {
@@ -200,5 +207,48 @@ describe('selección de período en los gráficos', () => {
       .findAll('[data-testid="slot-periodo"]')
       .map((s) => s.attributes('data-seleccionado'))
     expect(marcados).toEqual(['false', 'false', 'true'])
+  })
+})
+
+describe('GraficoEnergiaFactura — energía registrada (medidor distribuidora)', () => {
+  const soloRegistrada = (periodo: string, total: number | null): FacturaPeriodoDTO => ({
+    ...facturaMock,
+    id: `fac-${periodo}`,
+    periodo,
+    proveedorEnergia: null,
+    energiaFacturadaKwh: null,
+    energiaRegistradaTotalKwh: total,
+  })
+
+  it('solo registrada: una barra por mes, rotulada registrada y nunca facturada (T6)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: { facturas: [soloRegistrada('2024-10', 300000), soloRegistrada('2024-11', 315810)] },
+    })
+    expect(wrapper.text()).not.toContain('Sin factura de energía cargada')
+    expect(wrapper.findAll('rect[data-serie="registrada"]')).toHaveLength(2)
+    expect(wrapper.findAll('rect[data-serie="facturada"]')).toHaveLength(0)
+    const leyenda = wrapper.findAll('[data-testid="leyenda-energia"]').map((l) => l.text())
+    expect(leyenda).toEqual(['Registrada (medidor distribuidora)'])
+    expect(wrapper.text()).not.toContain('Facturada')
+  })
+
+  it('las dos en el mismo mes: dos barras, facturada a la izquierda (T7)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: { facturas: [{ ...facturaMock, energiaRegistradaTotalKwh: 13000 }] },
+    })
+    const facturada = wrapper.get('rect[data-serie="facturada"]')
+    const registrada = wrapper.get('rect[data-serie="registrada"]')
+    expect(wrapper.findAll('rect')).toHaveLength(2)
+    expect(Number(facturada.attributes('x'))).toBeLessThan(Number(registrada.attributes('x')))
+    expect(wrapper.findAll('[data-testid="leyenda-energia"]')).toHaveLength(2)
+  })
+
+  it('s/f solo en el mes sin facturada ni registrada (T8)', () => {
+    const wrapper = mount(GraficoEnergiaFactura, {
+      props: { facturas: [soloRegistrada('2024-10', 300000), soloRegistrada('2024-11', null)] },
+    })
+    const marcas = wrapper.findAll('[data-testid="marca-sin-factura"]')
+    expect(marcas).toHaveLength(1)
+    expect(marcas[0]!.text()).toContain('2024-11')
   })
 })

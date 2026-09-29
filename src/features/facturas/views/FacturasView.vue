@@ -70,7 +70,7 @@ watchEffect(() => {
         @seleccionar="seleccionar"
       />
     </BaseCard>
-    <BaseCard titulo="Energía facturada">
+    <BaseCard titulo="Energía">
       <GraficoEnergiaFactura
         :facturas="facturas.facturasOrdenadas"
         :seleccionado="seleccionado"

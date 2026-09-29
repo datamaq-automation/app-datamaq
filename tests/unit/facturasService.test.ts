@@ -45,6 +45,13 @@ describe('core/services/facturasService', () => {
     energiaFacturadaKwh: 12500,
     importeEnergiaArs: 450000,
     valorEnergiaArsKwhPromedio: 36,
+    energiaRegistradaPuntaKwh: null,
+    energiaRegistradaRestoKwh: null,
+    energiaRegistradaValleKwh: null,
+    energiaRegistradaTotalKwh: null,
+    energiaReactivaPuntaKvarh: null,
+    energiaReactivaRestoKvarh: null,
+    energiaReactivaValleKvarh: null,
   }
 
   beforeEach(() => {

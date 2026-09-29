@@ -36,6 +36,13 @@ describe('core/schemas/facturas', () => {
     energiaFacturadaKwh: 12500,
     importeEnergiaArs: 450000,
     valorEnergiaArsKwhPromedio: 36,
+    energiaRegistradaPuntaKwh: null,
+    energiaRegistradaRestoKwh: null,
+    energiaRegistradaValleKwh: null,
+    energiaRegistradaTotalKwh: null,
+    energiaReactivaPuntaKvarh: null,
+    energiaReactivaRestoKvarh: null,
+    energiaReactivaValleKvarh: null,
   }
 
   it('acepta un documento de potencia (campos de energía ausentes)', () => {
@@ -55,6 +62,29 @@ describe('core/schemas/facturas', () => {
       potenciaExcedidaPuntaKw: null,
     })
     expect(resultado.success).toBe(true)
+  })
+
+  it('conserva la energía registrada del documento de potencia (T1)', () => {
+    const doc = FacturaDistribuidoraDocumentoSchema.parse({
+      ...documentoPotencia,
+      energiaRegistradaPuntaKwh: 68310,
+      energiaRegistradaRestoKwh: 187506,
+      energiaRegistradaValleKwh: 59994,
+      energiaRegistradaTotalKwh: 315810,
+      energiaReactivaPuntaKvarh: 29538,
+      energiaReactivaRestoKvarh: 83304,
+      energiaReactivaValleKvarh: 23202,
+    })
+    expect(doc.energiaRegistradaTotalKwh).toBe(315810)
+    expect(doc.energiaReactivaRestoKvarh).toBe(83304)
+    expect(doc.energiaFacturadaKwh).toBeNull()
+  })
+
+  it('un backend anterior sin los campos de registrada los parsea en null (T1)', () => {
+    const doc = FacturaDistribuidoraDocumentoSchema.parse(documentoPotencia)
+    expect(doc.energiaRegistradaPuntaKwh).toBeNull()
+    expect(doc.energiaRegistradaTotalKwh).toBeNull()
+    expect(doc.energiaReactivaValleKvarh).toBeNull()
   })
 
   it('rechaza tipoDato fuera de "energia" | "potencia"', () => {

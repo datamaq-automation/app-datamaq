@@ -28,6 +28,13 @@ const soloPotencia: FacturaPeriodoDTO = {
   importeEnergiaArs: null,
   importeTotalArs: 21031736.78,
   valorEnergiaArsKwhPromedio: null,
+  energiaRegistradaPuntaKwh: null,
+  energiaRegistradaRestoKwh: null,
+  energiaRegistradaValleKwh: null,
+  energiaRegistradaTotalKwh: null,
+  energiaReactivaPuntaKvarh: null,
+  energiaReactivaRestoKvarh: null,
+  energiaReactivaValleKvarh: null,
 }
 
 describe('features/facturas/components/DetalleFacturaPeriodo.vue', () => {
@@ -53,5 +60,43 @@ describe('features/facturas/components/DetalleFacturaPeriodo.vue', () => {
     await wrapper.get('[data-test="detalle-cerrar"]').trigger('click')
     expect(wrapper.emitted('mover')).toEqual([['2024-10']])
     expect(wrapper.emitted('cerrar')).toHaveLength(1)
+  })
+})
+
+describe('DetalleFacturaPeriodo — energía registrada', () => {
+  it('bloque propio con activa por franja y total, y reactiva en kVArh (T11)', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: {
+        factura: {
+          ...soloPotencia,
+          energiaRegistradaPuntaKwh: 68310,
+          energiaRegistradaRestoKwh: 187506,
+          energiaRegistradaValleKwh: 59994,
+          energiaRegistradaTotalKwh: 315810,
+          energiaReactivaPuntaKvarh: 29538,
+          energiaReactivaRestoKvarh: 83304,
+          energiaReactivaValleKvarh: 23202,
+        },
+        anterior: null,
+        siguiente: null,
+      },
+    })
+    const bloque = wrapper.get('[data-test="detalle-energia-registrada"]').text()
+    expect(bloque).toContain('Energía registrada (medidor distribuidora)')
+    expect(bloque).toContain('68.31 MWh')
+    expect(bloque).toContain('187.51 MWh')
+    expect(bloque).toContain('59.99 MWh')
+    expect(bloque).toContain('315.81 MWh')
+    expect(bloque).toContain('29.54 MVArh')
+    expect(bloque).toContain('83.30 MVArh')
+    expect(bloque).toContain('23.20 MVArh')
+    expect(wrapper.text()).toContain('Sin factura de energía cargada')
+  })
+
+  it('sin registrada, el bloque no existe (T12)', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: soloPotencia, anterior: null, siguiente: null },
+    })
+    expect(wrapper.find('[data-test="detalle-energia-registrada"]').exists()).toBe(false)
   })
 })

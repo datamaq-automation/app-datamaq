@@ -30,11 +30,43 @@ const emit = defineEmits<{ seleccionar: [periodo: string] }>()
 // conserva su slot y su etiqueta en el eje, sin barra.
 const serie = computed(() => serieMensualContinua(props.facturas))
 
-// null = no hay documento de energía de ese período: no se dibuja barra (un 0 afirmaría un consumo
-// que nadie facturó). Un 0 real sí se dibuja.
-const tieneDatos = computed(() => serie.value.some(tieneEnergia))
+// Dos series que nunca se suman ni se apilan (D5): la facturada (documento de energía) y la
+// registrada por el medidor de la distribuidora (documento de potencia). null = sin barra (un 0
+// afirmaría un consumo que nadie informó); un 0 real sí se dibuja.
+type Serie = 'facturada' | 'registrada'
+
+const SERIES: { id: Serie; rotulo: string; color: string; gradiente: string }[] = [
+  {
+    id: 'facturada',
+    rotulo: 'Facturada',
+    color: 'var(--color-dm-success)',
+    gradiente: 'grad-energia-factura',
+  },
+  {
+    id: 'registrada',
+    rotulo: 'Registrada (medidor distribuidora)',
+    color: 'var(--color-dm-info)',
+    gradiente: 'grad-energia-registrada',
+  },
+]
+
+function valorSerie(dato: FacturaPeriodoDTO | null, serie: Serie): number | null {
+  if (dato === null) return null
+  return serie === 'facturada' ? dato.energiaFacturadaKwh : dato.energiaRegistradaTotalKwh
+}
+
+const seriesPresentes = computed(() =>
+  SERIES.filter((s) => serie.value.some((slot) => valorSerie(slot.dato, s.id) !== null)),
+)
+
+const tieneDatos = computed(() => seriesPresentes.value.length > 0)
 const textoSinDatos = computed(() =>
   props.facturas.length > 0 ? 'Sin factura de energía cargada' : 'Sin datos',
+)
+const ariaLabel = computed(() =>
+  seriesPresentes.value.length > 0
+    ? `Gráfico de energía por período: ${seriesPresentes.value.map((s) => s.rotulo.toLowerCase()).join(' y ')}`
+    : 'Gráfico de energía por período',
 )
 
 const layout = crearLayoutGrafico({
@@ -53,8 +85,12 @@ const PADDING_LEFT = layout.paddingLeft
 const PADDING_RIGHT = layout.paddingRight
 const PLOT_HEIGHT = layout.plotHeight
 
+// Escala común: las dos series están en kWh.
 const valorMaximo = computed(() => {
-  const max = Math.max(...serie.value.map((s) => s.dato?.energiaFacturadaKwh ?? 0), 0)
+  const max = Math.max(
+    ...serie.value.flatMap(({ dato }) => SERIES.map((s) => valorSerie(dato, s.id) ?? 0)),
+    0,
+  )
   return redondearMaximoLimpio(max, 100)
 })
 
@@ -62,24 +98,39 @@ const nivelesY = computed(() =>
   nivelesLinealesY(valorMaximo.value, layout, (v) => formatearEnergia(v)),
 )
 
-const barrasPorSlot = computed(() =>
-  calcularBarrasPorSlot(
-    serie.value,
-    layout,
-    (item) => ((item.dato?.energiaFacturadaKwh ?? 0) / valorMaximo.value) * layout.plotHeight,
-    { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 2 },
-  ),
-)
+const OPCIONES_BARRA = { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 2 }
 
-function tieneEnergia(slot: { dato: FacturaPeriodoDTO | null }): boolean {
-  return slot.dato !== null && slot.dato.energiaFacturadaKwh !== null
-}
-
-const barrasSvg = computed(() => barrasPorSlot.value.filter(tieneEnergia))
+// Con una sola serie en el rango, una barra centrada por slot (como antes). Con las dos, el ancho
+// de la barra se parte en dos columnas fijas (facturada a la izquierda, registrada a la derecha):
+// la posición las distingue además del color.
+const barrasSvg = computed(() => {
+  const presentes = seriesPresentes.value
+  return presentes.flatMap((s, indice) =>
+    calcularBarrasPorSlot(
+      serie.value,
+      layout,
+      (item) => ((valorSerie(item.dato, s.id) ?? 0) / valorMaximo.value) * layout.plotHeight,
+      OPCIONES_BARRA,
+    )
+      .filter((slot) => valorSerie(slot.dato, s.id) !== null)
+      .map((slot) => {
+        const ancho = slot.width / presentes.length
+        return {
+          clave: `${slot.periodo}-${s.id}`,
+          serie: s.id,
+          x: slot.x + indice * ancho,
+          y: slot.y,
+          width: presentes.length > 1 ? Math.max(ancho - 1, 1) : ancho,
+          height: slot.height,
+          fill: `url(#${s.gradiente})`,
+        }
+      }),
+  )
+})
 
 const marcasSinFactura = computed(() =>
-  barrasPorSlot.value
-    .filter((slot) => !tieneEnergia(slot))
+  calcularBarrasPorSlot(serie.value, layout, () => 0, OPCIONES_BARRA)
+    .filter((slot) => SERIES.every((s) => valorSerie(slot.dato, s.id) === null))
     .map((slot) => ({ x: slot.slotX + slot.slotWidth / 2, periodo: slot.periodo })),
 )
 
@@ -94,63 +145,78 @@ const marcasX = computed(() =>
 </script>
 
 <template>
-  <div class="relative h-52 w-full sm:h-64">
-    <svg
-      :viewBox="`0 0 ${ANCHO} ${ALTO}`"
-      preserveAspectRatio="none"
-      class="h-full w-full select-none"
-      role="img"
-      aria-label="Gráfico de energía facturada por período"
-    >
-      <GradienteBarras id="grad-energia-factura" color-var="var(--color-dm-success)" />
-      <GrillaEjeY
-        :niveles="nivelesY"
-        :padding-left="PADDING_LEFT"
-        :ancho-grafico="ANCHO"
-        :padding-right="PADDING_RIGHT"
-      />
-      <EjeX
-        :marcas="marcasX"
-        :padding-left="PADDING_LEFT"
-        :padding-right="PADDING_RIGHT"
-        :ancho-grafico="ANCHO"
-        :y-base="PADDING_TOP + PLOT_HEIGHT"
-        :y-texto="ALTO - 8"
-        :tiene-datos="tieneDatos"
-      />
-      <g v-if="tieneDatos">
-        <rect
-          v-for="barra in barrasSvg"
-          :key="barra.periodo"
-          :x="barra.x"
-          :y="barra.y"
-          :width="barra.width"
-          :height="barra.height"
-          rx="2"
-          ry="2"
-          fill="url(#grad-energia-factura)"
+  <div class="flex flex-col gap-2">
+    <div v-if="tieneDatos" class="flex flex-wrap gap-3 px-1 text-[11px] text-dm-text-muted">
+      <span
+        v-for="s in seriesPresentes"
+        :key="s.id"
+        data-testid="leyenda-energia"
+        class="inline-flex items-center gap-1"
+      >
+        <span class="h-2 w-2 rounded-sm" :style="{ background: s.color }"></span>
+        {{ s.rotulo }}
+      </span>
+    </div>
+    <div class="relative h-52 w-full sm:h-64">
+      <svg
+        :viewBox="`0 0 ${ANCHO} ${ALTO}`"
+        preserveAspectRatio="none"
+        class="h-full w-full select-none"
+        role="img"
+        :aria-label="ariaLabel"
+      >
+        <GradienteBarras id="grad-energia-factura" color-var="var(--color-dm-success)" />
+        <GradienteBarras id="grad-energia-registrada" color-var="var(--color-dm-info)" />
+        <GrillaEjeY
+          :niveles="nivelesY"
+          :padding-left="PADDING_LEFT"
+          :ancho-grafico="ANCHO"
+          :padding-right="PADDING_RIGHT"
         />
-        <MarcasSinFactura
-          :marcas="marcasSinFactura"
+        <EjeX
+          :marcas="marcasX"
+          :padding-left="PADDING_LEFT"
+          :padding-right="PADDING_RIGHT"
+          :ancho-grafico="ANCHO"
           :y-base="PADDING_TOP + PLOT_HEIGHT"
-          tipo="energía"
+          :y-texto="ALTO - 8"
+          :tiene-datos="tieneDatos"
         />
-      </g>
-      <MensajeSinDatos
-        :tiene-datos="tieneDatos"
+        <g v-if="tieneDatos">
+          <rect
+            v-for="barra in barrasSvg"
+            :key="barra.clave"
+            :data-serie="barra.serie"
+            :x="barra.x"
+            :y="barra.y"
+            :width="barra.width"
+            :height="barra.height"
+            rx="2"
+            ry="2"
+            :fill="barra.fill"
+          />
+          <MarcasSinFactura
+            :marcas="marcasSinFactura"
+            :y-base="PADDING_TOP + PLOT_HEIGHT"
+            tipo="energía"
+          />
+        </g>
+        <MensajeSinDatos
+          :tiene-datos="tieneDatos"
+          :ancho="ANCHO"
+          :alto="ALTO"
+          :texto="textoSinDatos"
+        />
+      </svg>
+      <SlotsSeleccionables
+        v-if="tieneDatos"
+        :periodos="slotsSeleccionables"
+        :seleccionado="seleccionado ?? null"
+        :padding-left="PADDING_LEFT"
+        :padding-right="PADDING_RIGHT"
         :ancho="ANCHO"
-        :alto="ALTO"
-        :texto="textoSinDatos"
+        @seleccionar="emit('seleccionar', $event)"
       />
-    </svg>
-    <SlotsSeleccionables
-      v-if="tieneDatos"
-      :periodos="slotsSeleccionables"
-      :seleccionado="seleccionado ?? null"
-      :padding-left="PADDING_LEFT"
-      :padding-right="PADDING_RIGHT"
-      :ancho="ANCHO"
-      @seleccionar="emit('seleccionar', $event)"
-    />
+    </div>
   </div>
 </template>

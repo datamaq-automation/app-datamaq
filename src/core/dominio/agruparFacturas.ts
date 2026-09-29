@@ -46,6 +46,14 @@ export function agruparFacturasPorPeriodo(
       importeEnergiaArs: energia?.importeEnergiaArs ?? null,
       importeTotalArs: docs.reduce((suma, d) => suma + d.importeTotalArs, 0),
       valorEnergiaArsKwhPromedio: energia?.valorEnergiaArsKwhPromedio ?? null,
+      // La registrada sale solo del documento de potencia y nunca rellena la facturada.
+      energiaRegistradaPuntaKwh: potencia?.energiaRegistradaPuntaKwh ?? null,
+      energiaRegistradaRestoKwh: potencia?.energiaRegistradaRestoKwh ?? null,
+      energiaRegistradaValleKwh: potencia?.energiaRegistradaValleKwh ?? null,
+      energiaRegistradaTotalKwh: potencia?.energiaRegistradaTotalKwh ?? null,
+      energiaReactivaPuntaKvarh: potencia?.energiaReactivaPuntaKvarh ?? null,
+      energiaReactivaRestoKvarh: potencia?.energiaReactivaRestoKvarh ?? null,
+      energiaReactivaValleKvarh: potencia?.energiaReactivaValleKvarh ?? null,
     }
   })
 }
