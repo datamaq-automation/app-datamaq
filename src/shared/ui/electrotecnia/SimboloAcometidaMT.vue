@@ -14,7 +14,12 @@ withDefaults(
     frecuenciaHz?: number
     activo?: boolean
   }>(),
-  { nombre: 'Acometida Red Externa MT', tensionV: undefined, frecuenciaHz: undefined, activo: false },
+  {
+    nombre: 'Acometida Red Externa MT',
+    tensionV: undefined,
+    frecuenciaHz: undefined,
+    activo: false,
+  },
 )
 
 const emit = defineEmits<{
