@@ -15,7 +15,7 @@ withDefaults(
     info?: TrafoInfo
     activo?: boolean
   }>(),
-  { nombre: 'Transformador' },
+  { nombre: 'Transformador', info: undefined, activo: false },
 )
 
 const emit = defineEmits<{
