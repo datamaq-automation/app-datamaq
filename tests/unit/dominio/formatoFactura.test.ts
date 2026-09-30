@@ -8,7 +8,7 @@ describe('features/facturas/dominio/formatearEnergiaReactiva', () => {
   })
 
   it('menos de 1000 en kVArh, desde 1000 en MVArh (T5)', () => {
-    expect(formatearEnergiaReactiva(950)).toBe('950.00 kVArh')
-    expect(formatearEnergiaReactiva(83304)).toBe('83.30 MVArh')
+    expect(formatearEnergiaReactiva(950)).toBe('950,00 kVArh')
+    expect(formatearEnergiaReactiva(83304)).toBe('83,30 MVArh')
   })
 })

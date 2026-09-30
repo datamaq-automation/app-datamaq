@@ -122,6 +122,6 @@ describe('TablaHistoricoFacturas — energía registrada', () => {
     const iFacturada = encabezados.indexOf('Energía facturada')
     const iRegistrada = encabezados.indexOf('Energía registrada (medidor distrib.)')
     expect(celdas[iFacturada]!.text()).toBe('—')
-    expect(celdas[iRegistrada]!.text()).toBe('315.81 MWh')
+    expect(celdas[iRegistrada]!.text()).toBe('315,81 MWh')
   })
 })

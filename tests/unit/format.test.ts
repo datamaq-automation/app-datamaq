@@ -29,8 +29,8 @@ describe('shared/utils/format', () => {
 
   it('formatearEnergia maneja null y magnitudes', () => {
     expect(formatearEnergia(null)).toBe('—')
-    expect(formatearEnergia(50)).toBe('50.00 kWh')
-    expect(formatearEnergia(2_000)).toBe('2.00 MWh')
+    expect(formatearEnergia(50)).toBe('50,00 kWh')
+    expect(formatearEnergia(2_000)).toBe('2,00 MWh')
   })
 
   it('formatearFactorPotencia maneja null y valor', () => {

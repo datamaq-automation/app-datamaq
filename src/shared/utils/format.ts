@@ -26,8 +26,9 @@ export function formatearPotenciaAparente(va: number | null): string {
 
 export function formatearEnergia(kwh: number | null): string {
   if (kwh === null) return GUION
-  if (kwh >= 1_000) return `${(kwh / 1_000).toFixed(2)} MWh`
-  return `${kwh.toFixed(2)} kWh`
+  if (kwh >= 1_000)
+    return `${(kwh / 1_000).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MWh`
+  return `${kwh.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kWh`
 }
 
 export function formatearFactorPotencia(valor: number | null): string {
