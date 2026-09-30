@@ -98,7 +98,7 @@ const nivelesY = computed(() =>
   nivelesLinealesY(valorMaximo.value, layout, (v) => formatearEnergia(v)),
 )
 
-const OPCIONES_BARRA = { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 2 }
+const OPCIONES_BARRA = { anchoBarraRatio: 0.6, minBarWidth: 6, maxBarWidth: 40, minHeight: 0 }
 
 // Con una sola serie en el rango, una barra centrada por slot (como antes). Con las dos, el ancho
 // de la barra se parte en dos columnas fijas (facturada a la izquierda, registrada a la derecha):
