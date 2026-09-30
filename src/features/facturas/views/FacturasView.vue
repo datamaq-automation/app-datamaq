@@ -5,6 +5,7 @@ import DetalleFacturaPeriodo from '@/features/facturas/components/DetalleFactura
 import FormularioSubidaFactura from '@/features/facturas/components/FormularioSubidaFactura.vue'
 import GraficoEnergiaFactura from '@/features/facturas/components/GraficoEnergiaFactura.vue'
 import GraficoPotenciaFactura from '@/features/facturas/components/GraficoPotenciaFactura.vue'
+import TarjetaCostoEnergia from '@/features/facturas/components/TarjetaCostoEnergia.vue'
 import TablaHistoricoFacturas from '@/features/facturas/components/TablaHistoricoFacturas.vue'
 import { useFacturaSeleccionadaUrl } from '@/features/facturas/composables/useFacturaSeleccionadaUrl'
 import { vecinosPeriodo } from '@/features/facturas/dominio/navegacionFactura'
@@ -42,6 +43,9 @@ watchEffect(() => {
   <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 sm:px-6">
     <BaseCard titulo="Subir factura">
       <FormularioSubidaFactura />
+    </BaseCard>
+    <BaseCard titulo="Costo de energía">
+      <TarjetaCostoEnergia :planta-id="plantaId" />
     </BaseCard>
     <p v-if="facturas.error" data-test="facturas-error" class="text-sm text-dm-danger">
       {{ facturas.error }}

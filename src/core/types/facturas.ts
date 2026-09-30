@@ -84,3 +84,15 @@ export interface FacturaPeriodoDTO {
   energiaReactivaRestoKvarh: number | null
   energiaReactivaValleKvarh: number | null
 }
+
+export interface CostoEstimadoDTO {
+  plantaId: string
+  periodoActual: string
+  kwhConsumidoPeriodoActual: number | null
+  valorEnergiaArsKwhPromedio: number | null
+  costoEnergiaArs: number | null
+  periodoFacturaOrigen: string | null
+  avisoTarifaDesactualizada: boolean
+  costoPotenciaArs: number | null
+  motivoPotenciaSinDato: string | null
+}

@@ -4,6 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/core/services/facturasService', () => ({
   listarFacturas: vi.fn().mockResolvedValue([]),
+  obtenerCostoEstimado: vi.fn().mockResolvedValue({
+    plantaId: 'planta-1',
+    periodoActual: '2024-10',
+    kwhConsumidoPeriodoActual: null,
+    valorEnergiaArsKwhPromedio: null,
+    costoEnergiaArs: null,
+    periodoFacturaOrigen: null,
+    avisoTarifaDesactualizada: false,
+    costoPotenciaArs: null,
+    motivoPotenciaSinDato: null,
+  }),
   subirFactura: vi.fn(),
 }))
 

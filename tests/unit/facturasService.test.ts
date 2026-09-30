@@ -7,7 +7,7 @@ vi.mock('@/core/http/client', () => ({
 }))
 
 import { httpClient } from '@/core/http/client'
-import { listarFacturas } from '@/core/services/facturasService'
+import { listarFacturas, obtenerCostoEstimado } from '@/core/services/facturasService'
 
 const getMock = vi.mocked(httpClient.get)
 
@@ -92,5 +92,70 @@ describe('core/services/facturasService', () => {
     getMock.mockResolvedValueOnce({ data: { no: 'es una lista' } })
 
     await expect(listarFacturas('planta-1')).rejects.toThrow()
+  })
+})
+
+describe('core/services/facturasService - obtenerCostoEstimado', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('obtenerCostoEstimado retorna el costo estimado con los campos esperados', async () => {
+    const plantaId = 'planta-1'
+    getMock.mockResolvedValueOnce({
+      data: {
+        plantaId,
+        periodoActual: '2024-10',
+        kwhConsumidoPeriodoActual: 5000,
+        valorEnergiaArsKwhPromedio: 10.358,
+        costoEnergiaArs: 51790,
+        periodoFacturaOrigen: '2024-09',
+        avisoTarifaDesactualizada: false,
+        costoPotenciaArs: null,
+        motivoPotenciaSinDato: 'demanda_maxima_no_disponible',
+      },
+    })
+
+    const resultado = await obtenerCostoEstimado(plantaId)
+
+    expect(resultado).toMatchObject({
+      plantaId,
+      periodoActual: '2024-10',
+      kwhConsumidoPeriodoActual: 5000,
+      valorEnergiaArsKwhPromedio: 10.358,
+      costoEnergiaArs: 51790,
+    })
+    expect(getMock).toHaveBeenCalledWith('/api/v1/sge/plantas/planta-1/costo-estimado')
+  })
+
+  it('obtenerCostoEstimado encodeURIComponent el plantaId', async () => {
+    const plantaId = 'planta con espacios'
+    getMock.mockResolvedValueOnce({
+      data: {
+        plantaId,
+        periodoActual: '2024-10',
+        kwhConsumidoPeriodoActual: null,
+        valorEnergiaArsKwhPromedio: null,
+        costoEnergiaArs: null,
+        periodoFacturaOrigen: null,
+        avisoTarifaDesactualizada: false,
+        costoPotenciaArs: null,
+        motivoPotenciaSinDato: null,
+      },
+    })
+
+    await obtenerCostoEstimado(plantaId)
+
+    expect(getMock).toHaveBeenCalledWith(
+      '/api/v1/sge/plantas/planta%20con%20espacios/costo-estimado',
+    )
+  })
+
+  it('obtenerCostoEstimado propaga el error si la respuesta es inválida', async () => {
+    getMock.mockResolvedValueOnce({
+      data: { no: 'tiene plantaId' },
+    })
+
+    await expect(obtenerCostoEstimado('planta-1')).rejects.toThrow()
   })
 })

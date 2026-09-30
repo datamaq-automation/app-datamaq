@@ -1,7 +1,7 @@
 import { httpClient } from '@/core/http/client'
-import { FacturaDistribuidoraDocumentoSchema } from '@/core/schemas/facturas'
+import { CostoEstimadoSchema, FacturaDistribuidoraDocumentoSchema } from '@/core/schemas/facturas'
 import { parsearLista } from '@/core/schemas/parseo'
-import type { FacturaPeriodoDTO } from '@/core/types/facturas'
+import type { CostoEstimadoDTO, FacturaPeriodoDTO } from '@/core/types/facturas'
 import { agruparFacturasPorPeriodo } from '@/core/dominio/agruparFacturas'
 
 /**
@@ -24,4 +24,11 @@ export async function listarFacturas(plantaId: string): Promise<FacturaPeriodoDT
     'sge/plantas/facturas-distribuidora',
   )
   return agruparFacturasPorPeriodo(documentos)
+}
+
+export async function obtenerCostoEstimado(plantaId: string): Promise<CostoEstimadoDTO> {
+  const { data } = await httpClient.get<unknown>(
+    `/api/v1/sge/plantas/${encodeURIComponent(plantaId)}/costo-estimado`,
+  )
+  return CostoEstimadoSchema.parse(data)
 }

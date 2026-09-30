@@ -44,3 +44,15 @@ export const FacturaDistribuidoraDocumentoSchema = z.object({
   energiaReactivaRestoKvarh: z.number().nullable().default(null),
   energiaReactivaValleKvarh: z.number().nullable().default(null),
 })
+
+export const CostoEstimadoSchema = z.object({
+  plantaId: z.string(),
+  periodoActual: PeriodoFacturaSchema,
+  kwhConsumidoPeriodoActual: z.number().nullable().default(null),
+  valorEnergiaArsKwhPromedio: z.number().nullable().default(null),
+  costoEnergiaArs: z.number().nullable().default(null),
+  periodoFacturaOrigen: PeriodoFacturaSchema.nullable().default(null),
+  avisoTarifaDesactualizada: z.boolean().default(false),
+  costoPotenciaArs: z.number().nullable().default(null),
+  motivoPotenciaSinDato: z.string().nullable().default(null),
+})
