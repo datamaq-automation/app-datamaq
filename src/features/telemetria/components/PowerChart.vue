@@ -45,6 +45,10 @@ const props = withDefaults(
     datosDesde?: Date | null
     /** Techo de referencia del eje Y (`X-Potencia-Referencia-W`, W); `null` = escalar a la ventana. */
     potenciaReferenciaW?: number | null
+    /** Potencia contratada en horario de punta (18 a 23h) en Watts; `null` = sin umbral de punta. */
+    umbralPuntaW?: number | null
+    /** Potencia contratada en horario fuera de punta en Watts; `null` = sin umbral fuera de punta. */
+    umbralFueraPuntaW?: number | null
   }>(),
   {
     rangoHoras: 24,
@@ -56,6 +60,8 @@ const props = withDefaults(
     hasta: null,
     datosDesde: null,
     potenciaReferenciaW: null,
+    umbralPuntaW: null,
+    umbralFueraPuntaW: null,
   },
 )
 
@@ -475,6 +481,36 @@ function calcularY(valor: number | null): number {
   return PADDING_TOP + PLOT_HEIGHT - (v / valorMaximo.value) * PLOT_HEIGHT
 }
 
+// Líneas de referencia para Potencia Contratada (Punta y Fuera de Punta)
+const hayUmbrales = computed(
+  () =>
+    (props.umbralPuntaW != null && props.umbralPuntaW > 0) ||
+    (props.umbralFueraPuntaW != null && props.umbralFueraPuntaW > 0),
+)
+
+const posicionYPunta = computed(() => {
+  if (props.umbralPuntaW == null || props.umbralPuntaW <= 0) return null
+  return calcularY(props.umbralPuntaW)
+})
+
+const umbralPuntaVisible = computed(() => {
+  if (posicionYPunta.value === null) return false
+  return posicionYPunta.value >= PADDING_TOP && posicionYPunta.value <= PADDING_TOP + PLOT_HEIGHT
+})
+
+const posicionYFueraPunta = computed(() => {
+  if (props.umbralFueraPuntaW == null || props.umbralFueraPuntaW <= 0) return null
+  return calcularY(props.umbralFueraPuntaW)
+})
+
+const umbralFueraPuntaVisible = computed(() => {
+  if (posicionYFueraPunta.value === null) return false
+  return (
+    posicionYFueraPunta.value >= PADDING_TOP &&
+    posicionYFueraPunta.value <= PADDING_TOP + PLOT_HEIGHT
+  )
+})
+
 // Posición del punto pulsante "en vivo": siempre el último punto de la lista ordenada,
 // mostrado sólo cuando hay al menos un punto de origen 'vivo'.
 const ultimaLectura = computed(
@@ -503,6 +539,29 @@ const posicionVivoX = computed(() =>
         </span>
         En vivo
       </span>
+
+      <!-- Badge / Tooltip pedagógico de Potencia Contratada y Demanda Cuarto-Horaria -->
+      <div
+        v-if="hayUmbrales"
+        data-test="tooltip-demanda-pedagogica"
+        class="group relative inline-flex items-center gap-1.5 rounded-lg border border-dm-warning/40 bg-dm-warning/10 px-2 py-1 text-[11px] text-dm-warning cursor-help"
+        :class="{ 'mr-auto': !hayTramoVivo }"
+        tabindex="0"
+        role="note"
+        aria-label="Información sobre penalización por potencia contratada"
+      >
+        <span>⚡ Límite contratado</span>
+        <span class="text-xs font-semibold text-dm-warning" aria-hidden="true">ⓘ</span>
+        <div
+          class="absolute left-0 sm:left-1/2 bottom-full mb-1.5 hidden sm:-translate-x-1/2 w-64 rounded-lg border border-dm-surface-2 bg-dm-surface-0 p-2.5 text-[11px] leading-relaxed text-dm-text-0 shadow-xl group-hover:block group-focus:block z-30 pointer-events-none"
+        >
+          <p class="font-semibold text-dm-warning mb-1">Control de Demanda Cuarto-Horaria</p>
+          <p class="text-dm-text-muted">
+            La penalización comercial por exceso aplica sobre la potencia media integrada en bloques
+            de 15 minutos (cuarto de hora), no sobre picos instantáneos breves de muestreo.
+          </p>
+        </div>
+      </div>
 
       <button
         type="button"
@@ -621,6 +680,56 @@ const posicionVivoX = computed(() =>
           :y-texto="ALTO - 10"
           :tiene-datos="tieneDatos"
         />
+
+        <!-- Líneas de referencia horizontal para Potencia Contratada (Punta y Fuera de Punta) -->
+        <g v-if="tieneDatos && hayUmbrales" data-test="grupo-umbrales-contratados">
+          <!-- Umbral Fuera de Punta -->
+          <g
+            v-if="umbralFueraPuntaVisible && posicionYFueraPunta !== null"
+            data-test="umbral-fuera-punta"
+          >
+            <line
+              :x1="PADDING_LEFT"
+              :x2="ANCHO - PADDING_RIGHT"
+              :y1="posicionYFueraPunta"
+              :y2="posicionYFueraPunta"
+              stroke="var(--color-dm-text-muted, #94a3b8)"
+              stroke-width="1.5"
+              stroke-dasharray="6 4"
+              stroke-opacity="0.8"
+            />
+            <text
+              :x="ANCHO - PADDING_RIGHT - 6"
+              :y="posicionYFueraPunta - 4"
+              text-anchor="end"
+              class="fill-dm-text-muted text-[10px] font-semibold tracking-wider select-none pointer-events-none"
+            >
+              Fuera de Punta: {{ formatearPotencia(props.umbralFueraPuntaW) }}
+            </text>
+          </g>
+
+          <!-- Umbral Punta -->
+          <g v-if="umbralPuntaVisible && posicionYPunta !== null" data-test="umbral-punta">
+            <line
+              :x1="PADDING_LEFT"
+              :x2="ANCHO - PADDING_RIGHT"
+              :y1="posicionYPunta"
+              :y2="posicionYPunta"
+              stroke="var(--color-dm-warning, #f59e0b)"
+              stroke-width="1.5"
+              stroke-dasharray="6 4"
+              stroke-opacity="0.9"
+            />
+            <text
+              :x="ANCHO - PADDING_RIGHT - 6"
+              :y="posicionYPunta - 4"
+              text-anchor="end"
+              class="fill-dm-warning text-[10px] font-bold tracking-wider select-none pointer-events-none"
+            >
+              Punta (18-23h): {{ formatearPotencia(props.umbralPuntaW) }}
+            </text>
+          </g>
+        </g>
 
         <!-- Líneas de series multilínea estilo Google Charts con colores IRAM dinámicos -->
         <g v-if="tieneDatos">

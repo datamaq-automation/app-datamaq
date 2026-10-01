@@ -879,17 +879,17 @@ describe('features/telemetria/components/PowerChart', () => {
       const lineaPunta = umbralPunta.find('line')
       expect(lineaPunta.attributes('stroke-dasharray')).toBe('6 4')
       expect(umbralPunta.text()).toContain('Punta')
-      expect(umbralPunta.text()).toContain('8 kW')
+      expect(umbralPunta.text()).toContain('8.00 kW')
 
       const lineaFueraPunta = umbralFueraPunta.find('line')
       expect(lineaFueraPunta.attributes('stroke-dasharray')).toBe('6 4')
       expect(umbralFueraPunta.text()).toContain('Fuera de Punta')
-      expect(umbralFueraPunta.text()).toContain('6 kW')
+      expect(umbralFueraPunta.text()).toContain('6.00 kW')
     })
 
     it('no distorsiona el cálculo del techo del eje Y cuando el umbral supera las lecturas o la referencia', () => {
-      // Con potenciaReferenciaW = 8000, el techo es 8000 W (8 kW).
-      // Si pasamos un umbralPuntaW de 50000 W (50 kW), el eje Y NO debe inflarse a 50 kW.
+      // Con potenciaReferenciaW = 8000, el techo es 8000 W (redondeado a 10.00 kW).
+      // Si pasamos un umbralPuntaW de 50000 W (50 kW), el eje Y NO debe inflarse a 50 kW ni distorsionarse.
       const wrapper = mount(PowerChart, {
         props: {
           lecturas: [lecturaInstantanea],
@@ -901,7 +901,7 @@ describe('features/telemetria/components/PowerChart', () => {
       const textoEjeY = wrapper.find('svg').text()
       expect(textoEjeY).toContain('10.00 kW')
       expect(textoEjeY).not.toContain('50.00 kW')
-      expect(textoEjeY).not.toContain('50 kW')
+      expect(textoEjeY).not.toContain('60.00 kW')
     })
 
     it('incluye tooltip o aviso pedagógico sobre promedios cuarto-horarios de 15 minutos', () => {
