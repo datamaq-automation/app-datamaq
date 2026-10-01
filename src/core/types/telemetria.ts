@@ -2,6 +2,7 @@ import type { z } from 'zod'
 
 import type {
   AcumuladoEnergiaSchema,
+  AnaliticaBancoCapacitoresPlantaSchema,
   AnaliticaCalidadEnergiaSchema,
   DiagnosticoInstalacionSchema,
   EnergiaAgregadaSchema,
@@ -18,6 +19,7 @@ export type EstadoTension = z.infer<typeof EstadoTensionSchema>
 export type EstadoMetrologicoLectura = z.infer<typeof EstadoMetrologicoLecturaSchema>
 export type DiagnosticoInstalacion = z.infer<typeof DiagnosticoInstalacionSchema>
 export type AnaliticaCalidadEnergia = z.infer<typeof AnaliticaCalidadEnergiaSchema>
+export type AnaliticaBancoCapacitoresPlanta = z.infer<typeof AnaliticaBancoCapacitoresPlantaSchema>
 export type MedicionFase = z.infer<typeof MedicionFaseSchema>
 export type LecturaInstantanea = z.infer<typeof LecturaInstantaneaSchema>
 export type AcumuladoEnergia = z.infer<typeof AcumuladoEnergiaSchema>

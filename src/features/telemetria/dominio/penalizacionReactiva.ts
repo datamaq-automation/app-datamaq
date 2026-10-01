@@ -42,7 +42,8 @@ export function esVeredictoPenalizacion(
     analitica !== null &&
     analitica !== undefined &&
     analitica.requiere_compensacion &&
-    analitica.penalizacion_estimada_ars !== null
+    analitica.penalizacion_estimada_ars !== null &&
+    !analitica.razon_no_recomendacion
   )
 }
 

@@ -35,6 +35,35 @@ export const AnaliticaCalidadEnergiaSchema = z.object({
   estado_fp: EstadoFactorPotenciaSchema,
   estado_tension: EstadoTensionSchema,
   motivo_abstencion: z.string().nullable().optional(),
+  // Dimensionador de compensación (v1.9.0 / decisión 2026-09-21)
+  razon_no_recomendacion: z.string().nullable().optional(),
+  pendiente_30_dias: z.boolean().optional(),
+  banco_comercial_sugerido_kvar: numeroNullable.optional(),
+  fp_promedio: numeroNullable.optional(),
+  factor_potencia: numeroNullable.optional(),
+  periodo_dias: z.number().nullable().optional(),
+  periodo_dias_analizado: z.number().nullable().optional(),
+  dias_faltantes: z.number().nullable().optional(),
+  sobrecompensacion_sostenida: z.boolean().optional(),
+})
+
+export const AnaliticaBancoCapacitoresPlantaSchema = z.object({
+  planta_id: z.string(),
+  periodo_dias: z.number().default(30),
+  periodo_dias_analizado: z.number().default(30),
+  potencia_activa_promedio_kw: numeroNullable,
+  potencia_reactiva_promedio_kvar: numeroNullable,
+  potencia_reactiva_max_kvar: numeroNullable,
+  fp_promedio: numeroNullable,
+  fp_objetivo: z.number().default(0.96),
+  qc_necesaria_kvar: numeroNullable,
+  banco_comercial_sugerido_kvar: numeroNullable,
+  escalones_sugeridos_kvar: z.array(z.number()).default([]),
+  sobrecompensacion_sostenida: z.boolean().default(false),
+  razon_no_recomendacion: z.string().nullable().optional(),
+  pendiente_30_dias: z.boolean().default(false),
+  dias_faltantes: z.number().nullable().optional(),
+  fecha_calculo: z.string(),
 })
 
 export const EstadoMetrologicoLecturaSchema = z

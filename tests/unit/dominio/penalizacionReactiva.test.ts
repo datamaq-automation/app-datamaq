@@ -90,6 +90,15 @@ describe('features/telemetria/dominio/penalizacionReactiva', () => {
     expect(estado.visible).toBe(false)
   })
 
+  it('trata como negativa una analítica con razon_no_recomendacion presente', () => {
+    const conRazon: AnaliticaCalidadEnergia = {
+      ...analiticaValida,
+      razon_no_recomendacion: 'FP superior a 0.95',
+    }
+    const estado = aplicar(estadoInicialPenalizacion(), conRazon, MUESTRAS_PARA_ENCENDER)
+    expect(estado.visible).toBe(false)
+  })
+
   it('actualiza los datos visibles cuando llega una analítica positiva más nueva', () => {
     const masNueva: AnaliticaCalidadEnergia = {
       ...analiticaValida,

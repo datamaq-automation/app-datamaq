@@ -17,6 +17,7 @@ import { PlanSchema, VisibilidadPlanSchema } from '@/core/schemas/plan'
 import { PlantaSchema } from '@/core/schemas/planta'
 import {
   AcumuladoEnergiaSchema,
+  AnaliticaBancoCapacitoresPlantaSchema,
   AnaliticaCalidadEnergiaSchema,
   EnergiaAgregadaSchema,
   EstadoFactorPotenciaSchema,
@@ -359,5 +360,35 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       ...analiticaValida,
       estado_fp: 'SIN_DATOS',
     })
+  })
+
+  it('AnaliticaBancoCapacitoresPlantaSchema valida el DTO SSOT de banco de capacitores de planta', () => {
+    const dtoPlanta = {
+      planta_id: 'planta-1',
+      periodo_dias: 30,
+      periodo_dias_analizado: 11,
+      potencia_activa_promedio_kw: 258.6,
+      potencia_reactiva_promedio_kvar: 24.0,
+      potencia_reactiva_max_kvar: 35.0,
+      fp_promedio: 0.996,
+      fp_objetivo: 0.96,
+      qc_necesaria_kvar: null,
+      banco_comercial_sugerido_kvar: null,
+      escalones_sugeridos_kvar: [],
+      sobrecompensacion_sostenida: false,
+      razon_no_recomendacion: 'Factor de potencia superior a 0.95 (sin penalización ENRE)',
+      pendiente_30_dias: true,
+      dias_faltantes: 19,
+      fecha_calculo: '2026-10-01T12:00:00Z',
+    }
+
+    const resultado = AnaliticaBancoCapacitoresPlantaSchema.parse(dtoPlanta)
+    expect(resultado.planta_id).toBe('planta-1')
+    expect(resultado.fp_promedio).toBe(0.996)
+    expect(resultado.banco_comercial_sugerido_kvar).toBeNull()
+    expect(resultado.razon_no_recomendacion).toBe(
+      'Factor de potencia superior a 0.95 (sin penalización ENRE)',
+    )
+    expect(resultado.pendiente_30_dias).toBe(true)
   })
 })

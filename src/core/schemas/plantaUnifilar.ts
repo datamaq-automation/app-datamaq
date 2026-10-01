@@ -78,6 +78,8 @@ export const CompensacionHistoricaSchema = z.object({
   factor_potencia_promedio: numeroNullable,
   banco_recomendado: BancoRecomendadoSchema.nullable(),
   sobrecompensacion_sostenida: z.boolean().default(false),
+  razon_no_recomendacion: z.string().nullable().optional(),
+  pendiente_30_dias: z.boolean().optional(),
 })
 
 /**
