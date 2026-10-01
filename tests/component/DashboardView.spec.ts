@@ -171,6 +171,7 @@ vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', async () => {
 const nodoTelemetriaEstado = vi.hoisted(() => ({
   cargando: false,
   error: null as string | null,
+  resumen: null as unknown,
   /** Argumentos con los que DashboardView invocó el composable (para verificar `hasta`). */
   argumentos: [] as unknown[],
 }))
@@ -180,7 +181,7 @@ vi.mock('@/features/telemetria/composables/useTelemetriaNodo', async () => {
     useTelemetriaNodo: (...args: unknown[]) => {
       nodoTelemetriaEstado.argumentos = args
       return {
-        resumen: ref(null),
+        resumen: ref(nodoTelemetriaEstado.resumen),
         lecturas: ref([]),
         cargando: ref(nodoTelemetriaEstado.cargando),
         error: ref(nodoTelemetriaEstado.error),
@@ -246,6 +247,7 @@ describe('features/telemetria/views/DashboardView', () => {
     pushMock.mockReset()
     nodoTelemetriaEstado.cargando = false
     nodoTelemetriaEstado.error = null
+    nodoTelemetriaEstado.resumen = null
   })
 
   it('muestra estado Desconectado y botón de reconexión por defecto', () => {
@@ -660,6 +662,35 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(nodoResumen.props('modo')).toBe('nodo')
     expect(nodoResumen.props('cargandoNodo')).toBe(true)
     expect(nodoResumen.props('errorNodo')).toBe('nodo inexistente')
+  })
+
+  it('renderiza DemandaMensualCard y pasa umbrales a PowerChart cuando el nodo posee configuración de demanda', async () => {
+    nodoTelemetriaEstado.resumen = {
+      planta_id: 'p1',
+      nodo_id: 'nodo-total-planta',
+      es_virtual: true,
+      dispositivos_ids: ['dev-1', 'dev-2'],
+      potencia_activa_total_w: 120000,
+      dispositivos_sin_dato: [],
+      potencia_contratada_punta_kw: 150,
+      potencia_contratada_fuera_punta_kw: 180,
+      potencia_adquirida_punta_en_curso_kw: 130,
+      potencia_adquirida_fuera_punta_en_curso_kw: 160,
+    }
+
+    estado.dispositivos.catalogo = [{ id: 'dev-1' }]
+    const wrapper = shallowMount(DashboardView, {
+      global: { stubs: { BaseCard: false } },
+    })
+    await wrapper
+      .findComponent(SelectorJerarquicoDispositivo)
+      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+
+    expect(wrapper.find('[data-test="contenedor-demanda-mensual"]').exists()).toBe(true)
+
+    const powerChart = wrapper.findComponent(PowerChart)
+    expect(powerChart.props('umbralPuntaW')).toBe(150000)
+    expect(powerChart.props('umbralFueraPuntaW')).toBe(180000)
   })
 
   it('sin dispositivo en la ruta, reemplaza la URL con el default de la planta (replace, no push)', () => {

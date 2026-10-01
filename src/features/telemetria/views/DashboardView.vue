@@ -8,6 +8,7 @@ import LatestReadingCard from '@/features/telemetria/components/LatestReadingCar
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
+import DemandaMensualCard from '@/features/telemetria/components/DemandaMensualCard.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
@@ -87,6 +88,27 @@ const {
   datosDesde: datosDesdeNodo,
   potenciaReferenciaW: potenciaReferenciaNodo,
 } = useTelemetriaNodo(plantaIdActual, nodoSeleccionadoId, rangoPotencia, hastaPotencia)
+
+const umbralPuntaNodo = computed(() => {
+  const kw = resumenNodo.value?.potencia_contratada_punta_kw
+  return kw != null && kw > 0 ? kw * 1000 : null
+})
+
+const umbralFueraPuntaNodo = computed(() => {
+  const kw = resumenNodo.value?.potencia_contratada_fuera_punta_kw
+  return kw != null && kw > 0 ? kw * 1000 : null
+})
+
+const tieneDemandaMensual = computed(() => {
+  const r = resumenNodo.value
+  if (!r) return false
+  return (
+    r.potencia_contratada_punta_kw != null ||
+    r.potencia_contratada_fuera_punta_kw != null ||
+    r.potencia_adquirida_punta_en_curso_kw != null ||
+    r.potencia_adquirida_fuera_punta_en_curso_kw != null
+  )
+})
 
 // Si el nodo seleccionado tiene solo 1 dispositivo, cargar sus datos instantáneos
 const dispositivoDelNodo = computed(() => {
@@ -468,12 +490,37 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :hasta="hastaPotencia"
               :datos-desde="datosDesdeNodo"
               :potencia-referencia-w="potenciaReferenciaNodo"
+              :umbral-punta-w="umbralPuntaNodo"
+              :umbral-fuera-punta-w="umbralFueraPuntaNodo"
               sin-fases
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"
               @volver-ahora="alVolverAhora"
             />
           </BaseCard>
+        </div>
+
+        <!-- 4. Control de Demanda Mensual Cuarto-Horaria (Punta vs. Fuera de Punta) -->
+        <div
+          v-if="tieneDemandaMensual"
+          data-test="contenedor-demanda-mensual"
+          class="order-4 lg:order-4 lg:col-span-3"
+        >
+          <DemandaMensualCard
+            :potencia-contratada-punta-kw="resumenNodo?.potencia_contratada_punta_kw"
+            :potencia-contratada-fuera-punta-kw="resumenNodo?.potencia_contratada_fuera_punta_kw"
+            :potencia-adquirida-punta-en-curso-kw="
+              resumenNodo?.potencia_adquirida_punta_en_curso_kw
+            "
+            :potencia-adquirida-fuera-punta-en-curso-kw="
+              resumenNodo?.potencia_adquirida_fuera_punta_en_curso_kw
+            "
+            :ultima-potencia-adquirida-punta-kw="resumenNodo?.ultima_potencia_adquirida_punta_kw"
+            :ultima-potencia-adquirida-fuera-punta-kw="
+              resumenNodo?.ultima_potencia_adquirida_fuera_punta_kw
+            "
+            :cargando="cargandoNodo"
+          />
         </div>
       </template>
 
