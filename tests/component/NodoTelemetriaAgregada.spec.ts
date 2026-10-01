@@ -74,4 +74,89 @@ describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
     expect(wrapper.get('[data-test="nodo-fase-r"]').text()).toBe('R')
     expect(wrapper.get('[data-test="nodo-fase-r-tension"]').text()).toBe('7808.8 V')
   })
+
+  it('Caso A: nodo inductivo normal renderiza recomendación de banco y justificación', () => {
+    const resumenConBanco: NodoResumen = {
+      ...resumenMtLinea,
+      compensacion_historica: {
+        periodo_dias: 30,
+        fecha_calculo: '2026-10-01T12:00:00Z',
+        potencia_reactiva_promedio_kvar: 42.5,
+        potencia_reactiva_max_kvar: 85.0,
+        potencia_reactiva_min_kvar: 12.0,
+        factor_potencia_promedio: 0.88,
+        banco_recomendado: {
+          tipo: 'banco',
+          potencia_kvar: 50.0,
+          tension_instalacion_v: 13200.0,
+          justificacion: 'Compensación estimada para alcanzar FP 0.96 con Q_max=85.0 kVAr',
+        },
+        sobrecompensacion_sostenida: false,
+      },
+    }
+
+    const wrapper = mount(NodoTelemetriaAgregada, {
+      props: { resumenNodo: resumenConBanco, nombreNodo: 'Acometida MT' },
+    })
+
+    expect(wrapper.find('[data-test="alerta-sobrecompensacion"]').exists()).toBe(false)
+    const bancoElem = wrapper.get('[data-test="banco-recomendado"]')
+    expect(bancoElem.text()).toContain('50.00 kVAR @ 13.2 kV')
+    expect(bancoElem.text()).toContain(
+      'Compensación estimada para alcanzar FP 0.96 con Q_max=85.0 kVAr',
+    )
+    expect(wrapper.text()).toContain('Histórico 30 días')
+  })
+
+  it('Caso B: nodo con sobrecompensacion_sostenida renderiza advertencia e inhibe recomendación de banco', () => {
+    const resumenSobrecompensado: NodoResumen = {
+      ...resumenMtLinea,
+      compensacion_historica: {
+        periodo_dias: 30,
+        fecha_calculo: '2026-10-01T12:00:00Z',
+        potencia_reactiva_promedio_kvar: -15.2,
+        potencia_reactiva_max_kvar: -2.0,
+        potencia_reactiva_min_kvar: -35.0,
+        factor_potencia_promedio: 0.91,
+        banco_recomendado: null,
+        sobrecompensacion_sostenida: true,
+      },
+    }
+
+    const wrapper = mount(NodoTelemetriaAgregada, {
+      props: { resumenNodo: resumenSobrecompensado, nombreNodo: 'Acometida MT' },
+    })
+
+    const alerta = wrapper.get('[data-test="alerta-sobrecompensacion"]')
+    expect(alerta.text()).toContain('Sobrecompensación Reactiva Sostenida (Régimen Capacitivo)')
+    expect(alerta.text()).toContain(
+      'La instalación opera de forma sostenida en régimen capacitivo (Q ≤ 0 kVAr). No debe instalarse banco de capacitores por riesgo de sobretensión interna y penalizaciones de distribuidora.',
+    )
+    expect(wrapper.find('[data-test="banco-recomendado"]').exists()).toBe(false)
+  })
+
+  it('Caso C: nodo óptimo sin sobrecompensación ni banco renderiza parámetros en norma sin alerta ni banco', () => {
+    const resumenOptimo: NodoResumen = {
+      ...resumenMtLinea,
+      compensacion_historica: {
+        periodo_dias: 30,
+        fecha_calculo: '2026-10-01T12:00:00Z',
+        potencia_reactiva_promedio_kvar: 5.0,
+        potencia_reactiva_max_kvar: 10.0,
+        potencia_reactiva_min_kvar: 1.0,
+        factor_potencia_promedio: 0.98,
+        banco_recomendado: null,
+        sobrecompensacion_sostenida: false,
+      },
+    }
+
+    const wrapper = mount(NodoTelemetriaAgregada, {
+      props: { resumenNodo: resumenOptimo, nombreNodo: 'Acometida MT' },
+    })
+
+    expect(wrapper.find('[data-test="alerta-sobrecompensacion"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="banco-recomendado"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Histórico 30 días')
+    expect(wrapper.text()).toContain('5.00 kVAR')
+  })
 })

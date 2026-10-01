@@ -77,6 +77,7 @@ export const CompensacionHistoricaSchema = z.object({
   potencia_reactiva_min_kvar: numeroNullable,
   factor_potencia_promedio: numeroNullable,
   banco_recomendado: BancoRecomendadoSchema.nullable(),
+  sobrecompensacion_sostenida: z.boolean().default(false),
 })
 
 /**

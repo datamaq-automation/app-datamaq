@@ -100,9 +100,14 @@ export async function obtenerNodosUnifilar(plantaId?: string): Promise<PlantaUni
  * abajo, sin duplicar submedición. Ver `NodoResumenSchema` para el detalle del contrato y la
  * advertencia sobre `factor_desplazamiento_total`.
  */
-export async function obtenerResumenNodo(plantaId: string, nodoId: string): Promise<NodoResumen> {
+export async function obtenerResumenNodo(
+  plantaId: string,
+  nodoId: string,
+  periodoDias: number = 30,
+): Promise<NodoResumen> {
   const { data } = await httpClient.get<unknown>(
     `/api/v1/plantas/${plantaId}/unifilar/nodos/${nodoId}/resumen`,
+    { params: { periodo_dias: periodoDias } },
   )
   return parsearSeguro(NodoResumenSchema, data, 'nodo_resumen')
 }

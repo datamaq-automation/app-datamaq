@@ -406,9 +406,28 @@ const tensionFilaT = computed(() =>
           >
         </div>
 
+        <!-- Alerta de Sobrecompensación Reactiva Sostenida (Régimen Capacitivo) -->
+        <div
+          v-if="compensacion?.sobrecompensacion_sostenida"
+          data-test="alerta-sobrecompensacion"
+          class="mb-2.5 rounded-lg border border-dm-warning/30 bg-dm-warning/10 p-2.5"
+          role="alert"
+        >
+          <div class="flex items-center gap-1.5 text-xs font-semibold text-dm-warning">
+            <span>⚠️</span>
+            <span>Sobrecompensación Reactiva Sostenida (Régimen Capacitivo)</span>
+          </div>
+          <p class="mt-1.5 text-[11px] leading-relaxed text-dm-text-muted">
+            La instalación opera de forma sostenida en régimen capacitivo (Q ≤ 0 kVAr). No debe
+            instalarse banco de capacitores por riesgo de sobretensión interna y penalizaciones de
+            distribuidora.
+          </p>
+        </div>
+
         <!-- Banco Recomendado (KPI principal) -->
         <div
-          v-if="compensacion?.banco_recomendado"
+          v-else-if="compensacion?.banco_recomendado"
+          data-test="banco-recomendado"
           class="mb-2.5 rounded-lg border border-dm-success/30 bg-dm-success/10 p-2.5"
         >
           <span class="text-[11px] font-semibold text-dm-text-muted">Banco Recomendado</span>

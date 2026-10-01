@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   AgregadoPorFaseSchema,
+  CompensacionHistoricaSchema,
   NodoResumenSchema,
   PlantaUnifilarSchema,
 } from '@/core/schemas/plantaUnifilar'
@@ -261,6 +262,72 @@ describe('schemas Zod — NodoResumen y tensiones compuestas', () => {
     expect(resultado.success).toBe(true)
     if (resultado.success) {
       expect(resultado.data.magnitud_tension_canonica).toBeUndefined()
+    }
+  })
+})
+
+describe('schemas Zod — CompensacionHistoricaSchema', () => {
+  it('parsea correctamente un caso de sobrecompensacion_sostenida (Q_max <= 0)', () => {
+    const payload = {
+      periodo_dias: 30,
+      fecha_calculo: '2026-10-01T12:00:00Z',
+      potencia_reactiva_promedio_kvar: -15.2,
+      potencia_reactiva_max_kvar: -2.0,
+      potencia_reactiva_min_kvar: -35.0,
+      factor_potencia_promedio: 0.91,
+      banco_recomendado: null,
+      sobrecompensacion_sostenida: true,
+    }
+
+    const resultado = CompensacionHistoricaSchema.safeParse(payload)
+    expect(resultado.success).toBe(true)
+    if (resultado.success) {
+      expect(resultado.data.periodo_dias).toBe(30)
+      expect(resultado.data.sobrecompensacion_sostenida).toBe(true)
+      expect(resultado.data.banco_recomendado).toBeNull()
+    }
+  })
+
+  it('parsea caso inductivo normal con banco_recomendado y sobrecompensacion_sostenida false', () => {
+    const payload = {
+      periodo_dias: 30,
+      fecha_calculo: '2026-10-01T12:00:00Z',
+      potencia_reactiva_promedio_kvar: 42.5,
+      potencia_reactiva_max_kvar: 85.0,
+      potencia_reactiva_min_kvar: 12.0,
+      factor_potencia_promedio: 0.88,
+      banco_recomendado: {
+        tipo: 'banco',
+        potencia_kvar: 50.0,
+        tension_instalacion_v: 13200.0,
+        justificacion: 'Compensación estimada para alcanzar FP 0.96 con Q_max=85.0 kVAr',
+      },
+      sobrecompensacion_sostenida: false,
+    }
+
+    const resultado = CompensacionHistoricaSchema.safeParse(payload)
+    expect(resultado.success).toBe(true)
+    if (resultado.success) {
+      expect(resultado.data.sobrecompensacion_sostenida).toBe(false)
+      expect(resultado.data.banco_recomendado?.potencia_kvar).toBe(50.0)
+    }
+  })
+
+  it('asigna por defecto false a sobrecompensacion_sostenida si el backend no lo envía', () => {
+    const payload = {
+      periodo_dias: 7,
+      fecha_calculo: '2026-10-01T12:00:00Z',
+      potencia_reactiva_promedio_kvar: 20.0,
+      potencia_reactiva_max_kvar: 40.0,
+      potencia_reactiva_min_kvar: 5.0,
+      factor_potencia_promedio: 0.92,
+      banco_recomendado: null,
+    }
+
+    const resultado = CompensacionHistoricaSchema.safeParse(payload)
+    expect(resultado.success).toBe(true)
+    if (resultado.success) {
+      expect(resultado.data.sobrecompensacion_sostenida).toBe(false)
     }
   })
 })

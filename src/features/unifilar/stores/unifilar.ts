@@ -178,7 +178,7 @@ export const useUnifilarStore = defineStore('unifilar', () => {
     }
     cargandoResumen.value = true
     try {
-      resumenNodoSeleccionado.value = await obtenerResumenNodo(plantaIdActual.value, id)
+      resumenNodoSeleccionado.value = await obtenerResumenNodo(plantaIdActual.value, id, 30)
     } catch {
       resumenNodoSeleccionado.value = null
     } finally {
