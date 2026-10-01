@@ -858,4 +858,63 @@ describe('features/telemetria/components/PowerChart', () => {
       expect(cx).toBeCloseTo(55 + anchoUtil * 0.25, 0)
     })
   })
+
+  describe('líneas de umbral de potencia contratada y demanda cuarto-horaria (D1, D5)', () => {
+    it('renderiza líneas de referencia horizontales discontinuas para Punta y Fuera de Punta', () => {
+      const wrapper = mount(PowerChart, {
+        props: {
+          lecturas: [lecturaInstantanea],
+          potenciaReferenciaW: 10000,
+          umbralPuntaW: 8000,
+          umbralFueraPuntaW: 6000,
+        },
+      })
+
+      const umbralPunta = wrapper.find('[data-test="umbral-punta"]')
+      const umbralFueraPunta = wrapper.find('[data-test="umbral-fuera-punta"]')
+
+      expect(umbralPunta.exists()).toBe(true)
+      expect(umbralFueraPunta.exists()).toBe(true)
+
+      const lineaPunta = umbralPunta.find('line')
+      expect(lineaPunta.attributes('stroke-dasharray')).toBe('6 4')
+      expect(umbralPunta.text()).toContain('Punta')
+      expect(umbralPunta.text()).toContain('8 kW')
+
+      const lineaFueraPunta = umbralFueraPunta.find('line')
+      expect(lineaFueraPunta.attributes('stroke-dasharray')).toBe('6 4')
+      expect(umbralFueraPunta.text()).toContain('Fuera de Punta')
+      expect(umbralFueraPunta.text()).toContain('6 kW')
+    })
+
+    it('no distorsiona el cálculo del techo del eje Y cuando el umbral supera las lecturas o la referencia', () => {
+      // Con potenciaReferenciaW = 8000, el techo es 8000 W (8 kW).
+      // Si pasamos un umbralPuntaW de 50000 W (50 kW), el eje Y NO debe inflarse a 50 kW.
+      const wrapper = mount(PowerChart, {
+        props: {
+          lecturas: [lecturaInstantanea],
+          potenciaReferenciaW: 8000,
+          umbralPuntaW: 50000,
+        },
+      })
+
+      const textoEjeY = wrapper.find('svg').text()
+      expect(textoEjeY).toContain('10.00 kW')
+      expect(textoEjeY).not.toContain('50.00 kW')
+      expect(textoEjeY).not.toContain('50 kW')
+    })
+
+    it('incluye tooltip o aviso pedagógico sobre promedios cuarto-horarios de 15 minutos', () => {
+      const wrapper = mount(PowerChart, {
+        props: {
+          lecturas: [lecturaInstantanea],
+          umbralPuntaW: 5000,
+        },
+      })
+
+      const tooltipPedagogico = wrapper.find('[data-test="tooltip-demanda-pedagogica"]')
+      expect(tooltipPedagogico.exists()).toBe(true)
+      expect(tooltipPedagogico.text()).toContain('15 minutos')
+    })
+  })
 })
