@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+const numeroNullable = z.number().nullable()
+
 /**
  * Lista plana de nodos del unifilar (no hay topología jerárquica separada del lado backend: todo
  * es este mismo modelo plano con `parent_id`, confirmado por el equipo de `datamaq-telemetry`
@@ -44,6 +46,8 @@ export const NodoUnifilarSchema = z.object({
   categoria_uso: z.string().nullable().optional(),
   fuente_dato: z.string().nullable().optional(),
   notas_metrologicas: z.string().nullable().optional(),
+  potencia_contratada_punta_kw: numeroNullable.optional(),
+  potencia_contratada_fuera_punta_kw: numeroNullable.optional(),
 })
 
 export const PlantaUnifilarSchema = z.object({
@@ -52,8 +56,6 @@ export const PlantaUnifilarSchema = z.object({
   topologia_valida: z.boolean().optional(),
   nodos: z.array(NodoUnifilarSchema),
 })
-
-const numeroNullable = z.number().nullable()
 
 /**
  * Banco de capacitores recomendado para compensación reactiva en MT (histórico 7 días).
@@ -155,6 +157,12 @@ export const NodoResumenSchema = z.object({
    * histórico). Es la única fuente de verdad para decidir qué tensiones mostrar.
    */
   magnitud_tension_canonica: z.enum(['LINEA', 'FASE']).nullable().optional(),
+  potencia_contratada_punta_kw: numeroNullable.optional(),
+  potencia_contratada_fuera_punta_kw: numeroNullable.optional(),
+  potencia_adquirida_punta_en_curso_kw: numeroNullable.optional(),
+  potencia_adquirida_fuera_punta_en_curso_kw: numeroNullable.optional(),
+  ultima_potencia_adquirida_punta_kw: numeroNullable.optional(),
+  ultima_potencia_adquirida_fuera_punta_kw: numeroNullable.optional(),
 })
 
 /**
