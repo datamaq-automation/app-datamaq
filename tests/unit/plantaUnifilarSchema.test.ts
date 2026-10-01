@@ -330,4 +330,56 @@ describe('schemas Zod — CompensacionHistoricaSchema', () => {
       expect(resultado.data.sobrecompensacion_sostenida).toBe(false)
     }
   })
+
+  it('parsea correctamente la tríada completa de potencia contratada y adquirida en NodoResumenSchema', () => {
+    const payload = {
+      planta_id: 'planta-1',
+      nodo_id: 'nodo-acometida',
+      es_virtual: false,
+      dispositivos_ids: ['dev-1'],
+      potencia_activa_total_w: 150000,
+      potencia_reactiva_total_var: 50000,
+      potencia_aparente_total_va: 158000,
+      factor_desplazamiento_total: 0.95,
+      dispositivos_sin_dato: [],
+      potencia_contratada_punta_kw: 250.0,
+      potencia_contratada_fuera_punta_kw: 300.0,
+      potencia_adquirida_punta_en_curso_kw: 210.5,
+      potencia_adquirida_fuera_punta_en_curso_kw: 280.0,
+      ultima_potencia_adquirida_punta_kw: 240.0,
+      ultima_potencia_adquirida_fuera_punta_kw: 295.0,
+    }
+
+    const resultado = NodoResumenSchema.safeParse(payload)
+    expect(resultado.success).toBe(true)
+    if (resultado.success) {
+      expect(resultado.data.potencia_contratada_punta_kw).toBe(250.0)
+      expect(resultado.data.potencia_contratada_fuera_punta_kw).toBe(300.0)
+      expect(resultado.data.potencia_adquirida_punta_en_curso_kw).toBe(210.5)
+      expect(resultado.data.potencia_adquirida_fuera_punta_en_curso_kw).toBe(280.0)
+      expect(resultado.data.ultima_potencia_adquirida_punta_kw).toBe(240.0)
+      expect(resultado.data.ultima_potencia_adquirida_fuera_punta_kw).toBe(295.0)
+    }
+  })
+
+  it('permite valores null o ausentes en los campos de la tríada (retrocompatibilidad)', () => {
+    const payload = {
+      planta_id: 'planta-1',
+      nodo_id: 'nodo-seccional',
+      es_virtual: false,
+      dispositivos_ids: ['dev-2'],
+      potencia_activa_total_w: 50000,
+      potencia_reactiva_total_var: 10000,
+      potencia_aparente_total_va: 51000,
+      factor_desplazamiento_total: 0.98,
+      dispositivos_sin_dato: [],
+    }
+
+    const resultado = NodoResumenSchema.safeParse(payload)
+    expect(resultado.success).toBe(true)
+    if (resultado.success) {
+      expect(resultado.data.potencia_contratada_punta_kw).toBeUndefined()
+      expect(resultado.data.potencia_adquirida_punta_en_curso_kw).toBeUndefined()
+    }
+  })
 })
