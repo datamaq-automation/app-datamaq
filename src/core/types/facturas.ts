@@ -95,4 +95,6 @@ export interface CostoEstimadoDTO {
   avisoTarifaDesactualizada: boolean
   costoPotenciaArs: number | null
   motivoPotenciaSinDato: string | null
+  motivoEnergySinDato: string | null
+  fechaFacturaUltimaEnergiaArs: string | null
 }

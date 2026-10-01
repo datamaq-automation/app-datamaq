@@ -55,4 +55,6 @@ export const CostoEstimadoSchema = z.object({
   avisoTarifaDesactualizada: z.boolean().default(false),
   costoPotenciaArs: z.number().nullable().default(null),
   motivoPotenciaSinDato: z.string().nullable().default(null),
+  motivoEnergySinDato: z.string().nullable().default(null),
+  fechaFacturaUltimaEnergiaArs: z.string().nullable().default(null),
 })

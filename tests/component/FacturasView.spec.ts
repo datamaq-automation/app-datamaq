@@ -19,6 +19,7 @@ vi.mock('vue-router', async () => {
 vi.mock('@/core/services/facturasService', () => ({
   listarFacturas: vi.fn(),
   subirFactura: vi.fn(),
+  obtenerCostoEstimado: vi.fn(),
 }))
 
 import { useRoute } from 'vue-router'

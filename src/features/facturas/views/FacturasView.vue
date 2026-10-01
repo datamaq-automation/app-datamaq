@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue'
 
+import CostoEstimadoFacturaCard from '@/features/facturas/components/CostoEstimadoFacturaCard.vue'
 import DetalleFacturaPeriodo from '@/features/facturas/components/DetalleFacturaPeriodo.vue'
 import FormularioSubidaFactura from '@/features/facturas/components/FormularioSubidaFactura.vue'
 import GraficoEnergiaFactura from '@/features/facturas/components/GraficoEnergiaFactura.vue'
@@ -43,6 +44,9 @@ watchEffect(() => {
   <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 sm:px-6">
     <BaseCard titulo="Subir factura">
       <FormularioSubidaFactura />
+    </BaseCard>
+    <BaseCard titulo="Costo estimado del período">
+      <CostoEstimadoFacturaCard :planta-id="plantaId" />
     </BaseCard>
     <BaseCard titulo="Costo de energía">
       <TarjetaCostoEnergia :planta-id="plantaId" />
