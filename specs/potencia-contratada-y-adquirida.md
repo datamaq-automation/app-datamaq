@@ -4,6 +4,7 @@
 > **Estado:** `aprobado` (2026-10-01; bloque adoptado desde el repo padre `specs/potencia-contratada-y-adquirida.md`; D1–D5 aprobadas en `decisions/2026-10-01_potencia-contratada-y-adquirida-en-curso.md`)
 > **Fecha:** 2026-10-01
 > **Módulos:**
+>
 > - `src/core/schemas/plantaUnifilar.ts`, `src/core/types/plantaUnifilar.ts`
 > - `src/features/telemetria/dominio/demandaPotencia.ts`
 > - `src/features/telemetria/components/PowerChart.vue`
@@ -18,6 +19,7 @@
 **Objetivo:** Visualizar la potencia contratada como líneas de referencia en `PowerChart` y proveer un indicador visual de control de demanda mensual segregado por franja.
 
 **Alcance:**
+
 - `PowerChart.vue`: recibir props opcionales de umbral (`umbralPuntaW`, `umbralFueraPuntaW`) y renderizar líneas de referencia horizontales discontinuas claramente etiquetadas, sin distorsionar el cálculo del techo del eje Y (`valorMaximo`).
 - Tooltip informativo / pedagógico en `PowerChart`: aclarar que la penalización comercial aplica sobre promedios cuarto-horarios (15 min) y no sobre picos instantáneos breves de muestreo.
 - Tarjeta de "Demanda Mensual" (`DemandaMensualCard.vue`): desglose visual por franjas Punta (18:00 a 23:00) y Fuera de Punta contrastando:
@@ -25,10 +27,12 @@
 - Schemas Zod: actualizar contratos en `src/core/schemas/plantaUnifilar.ts` para parsear la tríada de potencia (`potencia_contratada_*`, `potencia_adquirida_*_en_curso`, `ultima_potencia_adquirida_*`).
 
 **Fuera de alcance:**
+
 - Modificación de algoritmos de escalado vertical existentes (`techoConReferencia`, `redondearMaximoLimpio`).
 - Cálculo de bloques 15-min en el frontend (Backend SSOT: el cálculo pesado se realiza en `datamaq-telemetry`).
 
 **Certezas verificadas en este repo (rutas, callers, qué borrar):**
+
 - Gráfico: `src/features/telemetria/components/PowerChart.vue`.
 - Schemas Zod: `src/core/schemas/plantaUnifilar.ts`.
 - Tipos TypeScript: `src/core/types/plantaUnifilar.ts`.
@@ -72,40 +76,44 @@
 ## 3. Casos de Uso & DTOs / Schemas
 
 ### CU-1: Parseo de la tríada de potencia en `NodoResumenSchema`
+
 - Actualizar `NodoResumenSchema` (`src/core/schemas/plantaUnifilar.ts`) y `NodoUnifilarSchema` con los 6 campos opcionales / nulables en kW.
 - Los tipos inferidos `NodoResumen` y `NodoUnifilar` en `src/core/types/plantaUnifilar.ts` reflejan automáticamente la tríada sin romper compatibilidad.
 
 ### CU-2: Renderizado de umbrales en `PowerChart.vue`
+
 - Recibir `umbralPuntaW?: number | null` y `umbralFueraPuntaW?: number | null`.
 - Calcular coordenadas verticales $y_{\text{punta}} = \text{calcularY}(\text{umbralPuntaW})$ e $y_{\text{fp}} = \text{calcularY}(\text{umbralFueraPuntaW})$.
 - Dibujar elementos `<line>` y `<text>` con estilo discontinuo (`stroke-dasharray="6 4"`), colores semánticos distinguibles y etiquetas accesibles (`role="note"` / `aria-label`).
 - Incluir un icono/tooltip pedagógico sobre la integración cuarto-horaria.
 
 ### CU-3: Tarjeta de Demanda Mensual (`DemandaMensualCard.vue`)
+
 - Componente estructurado en 2 paneles/filas para **Horas Punta** y **Fuera de Punta**.
 - Muestra el contraste visual: Contratada vs. Adquirida en Curso (Pico 15 min) vs. Última Facturada.
 - Badges semánticos de alerta de exceso (`⚠️ Exceso de demanda`), advertencia (`Cerca del límite`) o normalidad (`Dentro del límite`).
 - Presentación resiliente cuando no se dispone de datos de contratación (estado informativo claro).
 
 ### CU-4: Integración en Vista de Telemetría
+
 - `NodoTelemetriaAgregada.vue` o `DashboardView.vue`: cuando el nodo seleccionado posea datos de demanda contratada/adquirida, renderiza `DemandaMensualCard` e inyecta los umbrales en `PowerChart`.
 
 ---
 
 ## 4. Matriz de Pruebas (RED Suite)
 
-| # | Archivo | Caso de prueba |
-| :-- | :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| T1 | `tests/unit/plantaUnifilarSchema.test.ts` | `NodoResumenSchema` parsea correctamente un payload con la tríada completa (punta y fuera de punta). |
-| T2 | `tests/unit/plantaUnifilarSchema.test.ts` | `NodoResumenSchema` parsea sin error cuando los campos de la tríada son `null` o están ausentes (resiliencia hacia atrás). |
-| T3 | `tests/unit/dominio/demandaPotencia.test.ts` | `evaluarEstadoDemanda` detecta exceso cuando adquirida > contratada y calcula `excesoKw` y porcentaje. |
-| T4 | `tests/unit/dominio/demandaPotencia.test.ts` | `evaluarEstadoDemanda` clasifica correctamente los estados advertencia (>=90%) y normal (<90%). |
-| T5 | `tests/component/PowerChart.spec.ts` | Renderiza líneas de umbral discontinuas para Punta y Fuera de Punta cuando se pasan las props. |
-| T6 | `tests/component/PowerChart.spec.ts` | El techo del eje Y (`valorMaximo`) NO aumenta aunque el umbral sea muy superior a las lecturas (no distorsiona escala fija). |
-| T7 | `tests/component/PowerChart.spec.ts` | Renderiza el texto / tooltip pedagógico explicando el promedio cuarto-horario (15 minutos). |
-| T8 | `tests/component/DemandaMensualCard.spec.ts` | Muestra columnas o bloques de Punta y Fuera de Punta con Contratada, Adquirida y Última Facturada. |
-| T9 | `tests/component/DemandaMensualCard.spec.ts` | Muestra badge de exceso en rojo/alerta cuando Adquirida en Curso > Contratada. |
-| T10 | `tests/component/DemandaMensualCard.spec.ts` | Renderiza estado vacío / informativo si las potencias contratadas son nulas. |
+| #   | Archivo                                      | Caso de prueba                                                                                                               |
+| :-- | :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| T1  | `tests/unit/plantaUnifilarSchema.test.ts`    | `NodoResumenSchema` parsea correctamente un payload con la tríada completa (punta y fuera de punta).                         |
+| T2  | `tests/unit/plantaUnifilarSchema.test.ts`    | `NodoResumenSchema` parsea sin error cuando los campos de la tríada son `null` o están ausentes (resiliencia hacia atrás).   |
+| T3  | `tests/unit/dominio/demandaPotencia.test.ts` | `evaluarEstadoDemanda` detecta exceso cuando adquirida > contratada y calcula `excesoKw` y porcentaje.                       |
+| T4  | `tests/unit/dominio/demandaPotencia.test.ts` | `evaluarEstadoDemanda` clasifica correctamente los estados advertencia (>=90%) y normal (<90%).                              |
+| T5  | `tests/component/PowerChart.spec.ts`         | Renderiza líneas de umbral discontinuas para Punta y Fuera de Punta cuando se pasan las props.                               |
+| T6  | `tests/component/PowerChart.spec.ts`         | El techo del eje Y (`valorMaximo`) NO aumenta aunque el umbral sea muy superior a las lecturas (no distorsiona escala fija). |
+| T7  | `tests/component/PowerChart.spec.ts`         | Renderiza el texto / tooltip pedagógico explicando el promedio cuarto-horario (15 minutos).                                  |
+| T8  | `tests/component/DemandaMensualCard.spec.ts` | Muestra columnas o bloques de Punta y Fuera de Punta con Contratada, Adquirida y Última Facturada.                           |
+| T9  | `tests/component/DemandaMensualCard.spec.ts` | Muestra badge de exceso en rojo/alerta cuando Adquirida en Curso > Contratada.                                               |
+| T10 | `tests/component/DemandaMensualCard.spec.ts` | Renderiza estado vacío / informativo si las potencias contratadas son nulas.                                                 |
 
 ---
 
