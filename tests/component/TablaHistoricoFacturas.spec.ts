@@ -44,6 +44,14 @@ function factura(periodo: string): FacturaPeriodoDTO {
     importeNetoArs: null,
     importeImpuestosArs: null,
     valorEnergiaIntegralArsKwh: null,
+    importeNetoPotenciaArs: 110000,
+    importeImpuestosPotenciaArs: 40000,
+    importeTotalPotenciaArs: 150000,
+    importeNetoEnergiaArs: 330000,
+    importeImpuestosEnergiaArs: 120000,
+    importeTotalEnergiaArs: 450000,
+    importeTotalConsolidadoArs: 600000,
+    documentos: [],
   }
 }
 
@@ -131,5 +139,48 @@ describe('TablaHistoricoFacturas — energía registrada', () => {
     const iRegistrada = encabezados.indexOf('Energía registrada (medidor distrib.)')
     expect(celdas[iFacturada]!.text()).toBe('—')
     expect(celdas[iRegistrada]!.text()).toBe('315,81 MWh')
+  })
+})
+
+describe('TablaHistoricoFacturas — columnas segregadas de importes por proveedor', () => {
+  it('contiene columnas Peaje Red (EDELAP), Energía MEM (CAMMESA) y Total Período', () => {
+    const wrapper = mount(TablaHistoricoFacturas, {
+      props: { facturas: [factura('2026-08')] },
+    })
+    const encabezados = wrapper.findAll('th').map((th) => th.text())
+    expect(encabezados).toContain('Peaje Red (EDELAP)')
+    expect(encabezados).toContain('Energía MEM (CAMMESA)')
+    expect(encabezados).toContain('Total Período')
+  })
+
+  it('exhibe importes desglosados para ambos proveedores y el total consolidado', () => {
+    const wrapper = mount(TablaHistoricoFacturas, {
+      props: { facturas: [factura('2026-08')] },
+    })
+    const encabezados = wrapper.findAll('th').map((th) => th.text())
+    const iPeaje = encabezados.indexOf('Peaje Red (EDELAP)')
+    const iEnergia = encabezados.indexOf('Energía MEM (CAMMESA)')
+    const iTotal = encabezados.indexOf('Total Período')
+
+    const celdas = wrapper.get('[data-test="factura-fila"]').findAll('td')
+    expect(celdas[iPeaje]!.text()).toContain('150.000,00')
+    expect(celdas[iEnergia]!.text()).toContain('450.000,00')
+    expect(celdas[iTotal]!.text()).toContain('600.000,00')
+  })
+
+  it('un período sin potencia muestra "—" en Peaje Red (EDELAP)', () => {
+    const soloEnergia = {
+      ...factura('2026-08'),
+      proveedorPotencia: null,
+      importeTotalPotenciaArs: null,
+      importePotenciaArs: null,
+    }
+    const wrapper = mount(TablaHistoricoFacturas, {
+      props: { facturas: [soloEnergia] },
+    })
+    const encabezados = wrapper.findAll('th').map((th) => th.text())
+    const iPeaje = encabezados.indexOf('Peaje Red (EDELAP)')
+    const celdas = wrapper.get('[data-test="factura-fila"]').findAll('td')
+    expect(celdas[iPeaje]!.text()).toBe('—')
   })
 })

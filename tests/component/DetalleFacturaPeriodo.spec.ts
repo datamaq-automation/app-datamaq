@@ -43,6 +43,14 @@ const soloPotencia: FacturaPeriodoDTO = {
   importeNetoArs: null,
   importeImpuestosArs: null,
   valorEnergiaIntegralArsKwh: null,
+  importeNetoPotenciaArs: 15419479.84,
+  importeImpuestosPotenciaArs: 5612256.94,
+  importeTotalPotenciaArs: 21031736.78,
+  importeNetoEnergiaArs: null,
+  importeImpuestosEnergiaArs: null,
+  importeTotalEnergiaArs: null,
+  importeTotalConsolidadoArs: 21031736.78,
+  documentos: [],
 }
 
 describe('features/facturas/components/DetalleFacturaPeriodo.vue', () => {
@@ -148,6 +156,14 @@ const facturaCammesaMem: FacturaPeriodoDTO = {
   importeNetoArs: 22551140.0,
   importeImpuestosArs: 6981130.32,
   valorEnergiaIntegralArsKwh: 74.93,
+  importeNetoPotenciaArs: 15419479.84,
+  importeImpuestosPotenciaArs: 5612256.94,
+  importeTotalPotenciaArs: 21031736.78,
+  importeNetoEnergiaArs: 22551140.0,
+  importeImpuestosEnergiaArs: 6981130.32,
+  importeTotalEnergiaArs: 29532270.32,
+  importeTotalConsolidadoArs: 50564007.10,
+  documentos: [],
 }
 
 describe('DetalleFacturaPeriodo — desglose mayorista CAMMESA (MEM)', () => {
@@ -191,5 +207,56 @@ describe('DetalleFacturaPeriodo — desglose mayorista CAMMESA (MEM)', () => {
     expect(texto).not.toContain('Cargos adicionales MEM')
     expect(texto).not.toContain('Transporte SADI')
     expect(texto).not.toContain('Tarifa integral mayorista')
+  })
+})
+
+describe('DetalleFacturaPeriodo — Desacoplamiento de Comprobantes (EDELAP y CAMMESA)', () => {
+  it('renderiza cabecera consolidada con el costo total mensual consolidado', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: facturaCammesaMem, anterior: null, siguiente: null },
+    })
+    const cabecera = wrapper.get('[data-test="cabecera-consolidada"]')
+    expect(cabecera.text()).toContain('50.564.007,10')
+  })
+
+  it('renderiza tarjetas independientes para distribuidora y mayorista MEM', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: facturaCammesaMem, anterior: null, siguiente: null },
+    })
+    expect(wrapper.find('[data-test="tarjeta-distribuidora"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="tarjeta-mayorista-mem"]').exists()).toBe(true)
+  })
+
+  it('tarjeta distribuidora exhibe balance contable cerrado de EDELAP (neto + impuestos == total)', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: facturaCammesaMem, anterior: null, siguiente: null },
+    })
+    const tarjeta = wrapper.get('[data-test="tarjeta-distribuidora"]')
+    expect(tarjeta.text()).toContain('EDELAP')
+    expect(tarjeta.text()).toContain('0000-00000010')
+    expect(tarjeta.text()).toContain('15.419.479,84') // Subtotal neto EDELAP
+    expect(tarjeta.text()).toContain('5.612.256,94') // Impuestos EDELAP
+    expect(tarjeta.text()).toContain('21.031.736,78') // Total EDELAP
+  })
+
+  it('tarjeta mayorista exhibe balance contable cerrado de CAMMESA (neto + impuestos == total)', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: facturaCammesaMem, anterior: null, siguiente: null },
+    })
+    const tarjeta = wrapper.get('[data-test="tarjeta-mayorista-mem"]')
+    expect(tarjeta.text()).toContain('CAMMESA')
+    expect(tarjeta.text()).toContain('CAM-00102024')
+    expect(tarjeta.text()).toContain('22.551.140,00') // Subtotal neto MEM
+    expect(tarjeta.text()).toContain('6.981.130,32') // Impuestos MEM
+    expect(tarjeta.text()).toContain('29.532.270,32') // Total CAMMESA
+  })
+
+  it('si solo hay factura de potencia, tarjeta mayorista exhibe estado sin comprobante de energía', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: soloPotencia, anterior: null, siguiente: null },
+    })
+    expect(wrapper.find('[data-test="tarjeta-distribuidora"]').exists()).toBe(true)
+    const tarjetaMem = wrapper.get('[data-test="tarjeta-mayorista-mem"]')
+    expect(tarjetaMem.text()).toContain('Sin liquidación de energía cargada')
   })
 })

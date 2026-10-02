@@ -233,4 +233,55 @@ describe('features/facturas/dominio/agruparFacturasPorPeriodo', () => {
     expect(periodo!.importeImpuestosArs).toBeNull()
     expect(periodo!.valorEnergiaIntegralArsKwh).toBeNull()
   })
+
+  it('segrega importes netos, impuestos y totales para EDELAP y CAMMESA preservando documentos crudos (T1/T2/T3)', () => {
+    const pot = documentoPotencia({
+      importeNetoArs: 15419479.84,
+      importeImpuestosArs: 5612256.94,
+      importeTotalArs: 21031736.78,
+    })
+    const ene = documentoEnergia({
+      importeNetoArs: 22551140.0,
+      importeImpuestosArs: 6981130.32,
+      importeTotalArs: 29532270.32,
+    })
+    const [periodo] = agruparFacturasPorPeriodo([pot, ene])
+
+    // Preservación de comprobantes originales
+    expect(periodo!.documentos).toHaveLength(2)
+    expect(periodo!.documentos).toEqual([pot, ene])
+
+    // Partidas independientes EDELAP (potencia / red MT)
+    expect(periodo!.importeNetoPotenciaArs).toBeCloseTo(15419479.84, 2)
+    expect(periodo!.importeImpuestosPotenciaArs).toBeCloseTo(5612256.94, 2)
+    expect(periodo!.importeTotalPotenciaArs).toBeCloseTo(21031736.78, 2)
+
+    // Partidas independientes CAMMESA (energía MEM)
+    expect(periodo!.importeNetoEnergiaArs).toBeCloseTo(22551140.0, 2)
+    expect(periodo!.importeImpuestosEnergiaArs).toBeCloseTo(6981130.32, 2)
+    expect(periodo!.importeTotalEnergiaArs).toBeCloseTo(29532270.32, 2)
+
+    // Consolidado total del período
+    expect(periodo!.importeTotalConsolidadoArs).toBeCloseTo(21031736.78 + 29532270.32, 2)
+    expect(periodo!.importeTotalArs).toBeCloseTo(21031736.78 + 29532270.32, 2)
+  })
+
+  it('un período solo con EDELAP deja partidas de energía en null y consolida total de potencia (T4)', () => {
+    const pot = documentoPotencia({
+      importeNetoArs: 15419479.84,
+      importeImpuestosArs: 5612256.94,
+      importeTotalArs: 21031736.78,
+    })
+    const [periodo] = agruparFacturasPorPeriodo([pot])
+
+    expect(periodo!.importeNetoPotenciaArs).toBeCloseTo(15419479.84, 2)
+    expect(periodo!.importeImpuestosPotenciaArs).toBeCloseTo(5612256.94, 2)
+    expect(periodo!.importeTotalPotenciaArs).toBeCloseTo(21031736.78, 2)
+
+    expect(periodo!.importeNetoEnergiaArs).toBeNull()
+    expect(periodo!.importeImpuestosEnergiaArs).toBeNull()
+    expect(periodo!.importeTotalEnergiaArs).toBeNull()
+
+    expect(periodo!.importeTotalConsolidadoArs).toBeCloseTo(21031736.78, 2)
+  })
 })
