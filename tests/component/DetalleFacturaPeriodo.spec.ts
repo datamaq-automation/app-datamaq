@@ -108,3 +108,88 @@ describe('DetalleFacturaPeriodo — energía registrada', () => {
     expect(wrapper.find('[data-test="detalle-energia-registrada"]').exists()).toBe(false)
   })
 })
+
+const facturaCammesaMem: FacturaPeriodoDTO = {
+  id: 'planta-1-2024-10',
+  plantaId: 'planta-1',
+  periodo: '2024-10',
+  proveedorEnergia: 'CAMMESA',
+  proveedorPotencia: 'EDELAP',
+  numeroFacturaEnergia: 'CAM-00102024',
+  numeroFacturaPotencia: '0000-00000010',
+  tarifa: 'T5M12',
+  diasFacturados: 31,
+  energiaActivaPuntaKwh: 68000,
+  energiaActivaRestoKwh: 180000,
+  energiaActivaValleKwh: 52960,
+  energiaFacturadaKwh: 300960,
+  potenciaContratadaPuntaKw: 800,
+  potenciaContratadaFueraPuntaKw: 850,
+  potenciaAdquiridaPuntaKw: 1049,
+  potenciaAdquiridaFueraPuntaKw: 1082,
+  potenciaExcedidaPuntaKw: 249,
+  potenciaExcedidaFueraPuntaKw: 232,
+  importePotenciaArs: 13500000,
+  importeEnergiaArs: 3117344,
+  importeTotalArs: 43032270.32,
+  valorEnergiaArsKwhPromedio: 10.36,
+  energiaRegistradaPuntaKwh: null,
+  energiaRegistradaRestoKwh: null,
+  energiaRegistradaValleKwh: null,
+  energiaRegistradaTotalKwh: null,
+  energiaReactivaPuntaKvarh: null,
+  energiaReactivaRestoKvarh: null,
+  energiaReactivaValleKvarh: null,
+  potenciaAdquiridaMemKw: 1089.0,
+  importePotenciaMemArs: 3079473.0,
+  importeAdicionalesMemArs: 14419642.0,
+  importeTransporteMemArs: 1785216.0,
+  importeOtrosCargosMemArs: 417330.26,
+  importeNetoArs: 22551140.0,
+  importeImpuestosArs: 6981130.32,
+  valorEnergiaIntegralArsKwh: 74.93,
+}
+
+describe('DetalleFacturaPeriodo — desglose mayorista CAMMESA (MEM)', () => {
+  it('renderiza el desglose completo del MEM cuando cuenta con cargos mayoristas (T5)', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: facturaCammesaMem, anterior: null, siguiente: null },
+    })
+    const texto = wrapper.text()
+    expect(texto).toContain('Cargo por potencia distribuidora (EDELAP)')
+    expect(texto).toContain('Cargo por energía spot MEM')
+    expect(texto).toContain('Cargo por potencia MEM')
+    expect(texto).toContain('Cargos adicionales MEM')
+    expect(texto).toContain('Transporte SADI')
+    expect(texto).toContain('Otros cargos MEM (MATER/Adm)')
+    expect(texto).toContain('Subtotal neto')
+    expect(texto).toContain('Impuestos y tasas (IVA, FNEE)')
+    expect(texto).toContain('Total período (con impuestos)')
+  })
+
+  it('exhibe ambas tarifas: monómica spot y tarifa integral mayorista (T6)', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: facturaCammesaMem, anterior: null, siguiente: null },
+    })
+    const texto = wrapper.text()
+    expect(texto).toContain('Valor medio monómico (spot)')
+    expect(texto).toContain('10,36')
+    expect(texto).toContain('Tarifa integral mayorista')
+    expect(texto).toContain('74,93')
+  })
+
+  it('mantiene la visualización compacta previa para facturas tradicionales sin cargos MEM (T7)', () => {
+    const wrapper = mount(DetalleFacturaPeriodo, {
+      props: { factura: soloPotencia, anterior: null, siguiente: null },
+    })
+    const texto = wrapper.text()
+    expect(texto).toContain('Cargo por potencia (neto)')
+    expect(texto).toContain('Cargo por energía')
+    expect(texto).toContain('Valor medio de la energía')
+    expect(texto).toContain('Total factura (con impuestos)')
+    expect(texto).not.toContain('Cargo por potencia MEM')
+    expect(texto).not.toContain('Cargos adicionales MEM')
+    expect(texto).not.toContain('Transporte SADI')
+    expect(texto).not.toContain('Tarifa integral mayorista')
+  })
+})

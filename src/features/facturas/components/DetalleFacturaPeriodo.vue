@@ -70,6 +70,19 @@ const valorKwh = computed(() => {
   return v === null ? GUION : `${formatearMonedaARS(v)}/kWh`
 })
 
+const esFacturaMayoristaMem = computed(() => {
+  return (
+    props.factura.proveedorEnergia === 'CAMMESA' ||
+    props.factura.importeAdicionalesMemArs !== null ||
+    props.factura.importePotenciaMemArs !== null
+  )
+})
+
+const valorIntegralKwh = computed(() => {
+  const v = props.factura.valorEnergiaIntegralArsKwh
+  return v === null ? GUION : `${formatearMonedaARS(v)}/kWh`
+})
+
 // El foco va al panel al abrirlo y al cambiar de período: lo desplaza a la vista y, si se abrió
 // desde la tabla con teclado, el lector de pantalla anuncia el detalle.
 const raiz = ref<HTMLElement | null>(null)
@@ -217,7 +230,59 @@ watch(() => props.factura.periodo, enfocar)
 
     <div>
       <h3 class="mb-1 text-sm font-semibold text-dm-text-0">Importes</h3>
-      <dl class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+      <dl
+        v-if="esFacturaMayoristaMem"
+        data-test="importes-mayorista-mem"
+        class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2"
+      >
+        <div v-if="tienePotencia" class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">
+            Cargo por potencia distribuidora ({{ factura.proveedorPotencia }})
+          </dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importePotenciaArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Cargo por energía spot MEM</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importeEnergiaArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Cargo por potencia MEM</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importePotenciaMemArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Cargos adicionales MEM</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importeAdicionalesMemArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Transporte SADI</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importeTransporteMemArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Otros cargos MEM (MATER/Adm)</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importeOtrosCargosMemArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Subtotal neto</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importeNetoArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Impuestos y tasas (IVA, FNEE)</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importeImpuestosArs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Valor medio monómico (spot)</dt>
+          <dd class="text-dm-text-0">{{ valorKwh }}</dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-dm-text-muted">Tarifa integral mayorista</dt>
+          <dd class="text-dm-text-0">{{ valorIntegralKwh }}</dd>
+        </div>
+        <div class="flex justify-between gap-2 font-semibold sm:col-span-2">
+          <dt class="text-dm-text-0">Total período (con impuestos)</dt>
+          <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importeTotalArs) }}</dd>
+        </div>
+      </dl>
+      <dl v-else class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         <div class="flex justify-between gap-2">
           <dt class="text-dm-text-muted">Cargo por potencia (neto)</dt>
           <dd class="text-dm-text-0">{{ formatearMonedaARS(factura.importePotenciaArs) }}</dd>
