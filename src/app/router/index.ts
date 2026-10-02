@@ -121,7 +121,7 @@ const router = createRouter({
       path: '/soporte',
       name: 'soporte',
       component: () => import('@/features/copilot/views/CopilotView.vue'),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, layoutInmersivo: true },
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

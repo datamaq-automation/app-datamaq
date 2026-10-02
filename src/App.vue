@@ -169,6 +169,8 @@ const mostrarCabecera = computed(() => {
   if (!auth.estaAutenticado) return false
   return route.name !== 'login'
 })
+
+const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 </script>
 
 <template>
@@ -546,7 +548,7 @@ const mostrarCabecera = computed(() => {
 
     <!-- Header Compacto Exclusivo para Móvil (md:hidden) -->
     <header
-      v-if="mostrarCabecera"
+      v-if="mostrarCabecera && !esRutaInmersiva"
       class="app-header sticky top-0 z-40 border-b border-dm-text-0/10 bg-dm-bg-0/80 backdrop-blur-md md:hidden"
     >
       <div class="flex min-h-14 items-center justify-between px-4">
@@ -710,10 +712,15 @@ const mostrarCabecera = computed(() => {
 
     <!-- Área Principal de Contenido -->
     <div class="flex flex-1 flex-col overflow-hidden min-w-0">
-      <main id="contenido-principal" class="flex-1 overflow-y-auto">
+      <main
+        id="contenido-principal"
+        class="flex-1"
+        :class="esRutaInmersiva ? 'flex flex-col overflow-hidden p-0' : 'overflow-y-auto'"
+      >
         <RouterView />
       </main>
       <footer
+        v-if="!esRutaInmersiva"
         class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-3"
       >
         <div class="mx-auto max-w-7xl px-4 text-center">

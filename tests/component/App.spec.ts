@@ -8,6 +8,7 @@ const { cerrarSesionMock, routeState } = vi.hoisted(() => ({
   routeState: {
     name: 'dashboard' as string | symbol | null | undefined,
     params: {} as Record<string, string>,
+    meta: {} as Record<string, unknown>,
   },
 }))
 
@@ -48,6 +49,7 @@ describe('App', () => {
     cerrarSesionMock.mockReset()
     routeState.name = 'dashboard'
     routeState.params = {}
+    routeState.meta = {}
   })
 
   it('no muestra cabecera sin sesión', () => {
@@ -55,10 +57,18 @@ describe('App', () => {
     expect(wrapper.find('header').exists()).toBe(false)
   })
 
-  it('renderiza skip-link y footer siempre', () => {
+  it('renderiza skip-link y footer siempre en rutas estándar', () => {
     const wrapper = mount(App, { global: { stubs } })
     expect(wrapper.find('a.skip-link').exists()).toBe(true)
     expect(wrapper.find('footer').exists()).toBe(true)
+  })
+
+  it('en rutas inmersivas (layoutInmersivo: true) no renderiza header ni footer', () => {
+    routeState.meta = { layoutInmersivo: true }
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('header').exists()).toBe(false)
+    expect(wrapper.find('footer').exists()).toBe(false)
   })
 
   it('muestra cabecera con sesión activa', () => {
