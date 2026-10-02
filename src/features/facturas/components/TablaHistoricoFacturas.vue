@@ -12,7 +12,9 @@ const props = defineProps<{
 const emit = defineEmits<{ seleccionar: [periodo: string] }>()
 
 // Lectura: más reciente primero. Los gráficos, en cambio, trazan cronológicamente ascendente.
-const filas = computed(() => [...props.facturas].sort((a, b) => b.periodo.localeCompare(a.periodo)))
+const filas = computed(() =>
+  [...props.facturas].sort((a, b) => b.periodo.localeCompare(a.periodo)),
+)
 
 const GUION = '—'
 
@@ -32,11 +34,32 @@ function formatearProveedores(factura: FacturaPeriodoDTO): string {
   )
   return proveedores.length > 0 ? proveedores.join(' / ') : GUION
 }
+
+function formatearImportePeaje(factura: FacturaPeriodoDTO): string {
+  if (factura.proveedorPotencia === null && factura.importeTotalPotenciaArs === null && factura.importePotenciaArs === null) {
+    return GUION
+  }
+  const valor = factura.importeTotalPotenciaArs ?? factura.importePotenciaArs
+  return valor === null ? GUION : formatearMonedaARS(valor)
+}
+
+function formatearImporteEnergia(factura: FacturaPeriodoDTO): string {
+  if (factura.proveedorEnergia === null && factura.importeTotalEnergiaArs === null && factura.importeEnergiaArs === null) {
+    return GUION
+  }
+  const valor = factura.importeTotalEnergiaArs ?? factura.importeEnergiaArs
+  return valor === null ? GUION : formatearMonedaARS(valor)
+}
+
+function formatearImporteTotal(factura: FacturaPeriodoDTO): string {
+  const valor = factura.importeTotalConsolidadoArs ?? factura.importeTotalArs
+  return formatearMonedaARS(valor)
+}
 </script>
 
 <template>
   <div class="overflow-x-auto">
-    <table v-if="filas.length > 0" class="w-full min-w-[980px] text-left text-sm">
+    <table v-if="filas.length > 0" class="w-full min-w-[1100px] text-left text-sm">
       <thead>
         <tr class="border-b border-dm-text-0/10 text-xs font-semibold text-dm-text-muted">
           <th class="py-2 pr-3">Período</th>
@@ -47,7 +70,9 @@ function formatearProveedores(factura: FacturaPeriodoDTO): string {
           <th class="py-2 pr-3">Contratada (Punta / F.P.)</th>
           <th class="py-2 pr-3">Adquirida (Punta / F.P.)</th>
           <th class="py-2 pr-3">Excedida (Punta / F.P.)</th>
-          <th class="py-2 pr-3">Importe total</th>
+          <th class="py-2 pr-3">Peaje Red (EDELAP)</th>
+          <th class="py-2 pr-3">Energía MEM (CAMMESA)</th>
+          <th class="py-2 pr-3">Total Período</th>
         </tr>
       </thead>
       <tbody>
@@ -101,7 +126,9 @@ function formatearProveedores(factura: FacturaPeriodoDTO): string {
               )
             }}
           </td>
-          <td class="py-2 pr-3">{{ formatearMonedaARS(factura.importeTotalArs) }}</td>
+          <td class="py-2 pr-3 font-mono">{{ formatearImportePeaje(factura) }}</td>
+          <td class="py-2 pr-3 font-mono">{{ formatearImporteEnergia(factura) }}</td>
+          <td class="py-2 pr-3 font-mono font-semibold">{{ formatearImporteTotal(factura) }}</td>
         </tr>
       </tbody>
     </table>
