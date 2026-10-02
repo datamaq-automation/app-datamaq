@@ -35,6 +35,14 @@ const soloPotencia: FacturaPeriodoDTO = {
   energiaReactivaPuntaKvarh: null,
   energiaReactivaRestoKvarh: null,
   energiaReactivaValleKvarh: null,
+  potenciaAdquiridaMemKw: null,
+  importePotenciaMemArs: null,
+  importeAdicionalesMemArs: null,
+  importeTransporteMemArs: null,
+  importeOtrosCargosMemArs: null,
+  importeNetoArs: null,
+  importeImpuestosArs: null,
+  valorEnergiaIntegralArsKwh: null,
 }
 
 describe('features/facturas/components/DetalleFacturaPeriodo.vue', () => {

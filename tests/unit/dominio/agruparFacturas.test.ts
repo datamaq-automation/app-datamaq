@@ -39,6 +39,14 @@ function documentoPotencia(
     energiaReactivaPuntaKvarh: null,
     energiaReactivaRestoKvarh: null,
     energiaReactivaValleKvarh: null,
+    potenciaAdquiridaMemKw: null,
+    importePotenciaMemArs: null,
+    importeAdicionalesMemArs: null,
+    importeTransporteMemArs: null,
+    importeOtrosCargosMemArs: null,
+    importeNetoArs: null,
+    importeImpuestosArs: null,
+    valorEnergiaIntegralArsKwh: null,
     ...overrides,
   }
 }
@@ -77,6 +85,14 @@ function documentoEnergia(
     energiaReactivaPuntaKvarh: null,
     energiaReactivaRestoKvarh: null,
     energiaReactivaValleKvarh: null,
+    potenciaAdquiridaMemKw: null,
+    importePotenciaMemArs: null,
+    importeAdicionalesMemArs: null,
+    importeTransporteMemArs: null,
+    importeOtrosCargosMemArs: null,
+    importeNetoArs: null,
+    importeImpuestosArs: null,
+    valorEnergiaIntegralArsKwh: null,
     ...overrides,
   }
 }
@@ -182,5 +198,39 @@ describe('features/facturas/dominio/agruparFacturasPorPeriodo', () => {
     ])
     expect(periodo!.energiaRegistradaTotalKwh).toBeNull()
     expect(periodo!.energiaReactivaPuntaKvarh).toBeNull()
+  })
+
+  it('mapea los 8 campos regulatorios del MEM desde el documento de energía (T3)', () => {
+    const energiaMem = documentoEnergia({
+      potenciaAdquiridaMemKw: 1089.0,
+      importePotenciaMemArs: 3079473.0,
+      importeAdicionalesMemArs: 14419642.0,
+      importeTransporteMemArs: 1785216.0,
+      importeOtrosCargosMemArs: 417330.26,
+      importeNetoArs: 22551140.0,
+      importeImpuestosArs: 6981130.32,
+      valorEnergiaIntegralArsKwh: 74.93,
+    })
+    const [periodo] = agruparFacturasPorPeriodo([documentoPotencia(), energiaMem])
+    expect(periodo!.potenciaAdquiridaMemKw).toBe(1089.0)
+    expect(periodo!.importePotenciaMemArs).toBe(3079473.0)
+    expect(periodo!.importeAdicionalesMemArs).toBe(14419642.0)
+    expect(periodo!.importeTransporteMemArs).toBe(1785216.0)
+    expect(periodo!.importeOtrosCargosMemArs).toBe(417330.26)
+    expect(periodo!.importeNetoArs).toBe(22551140.0)
+    expect(periodo!.importeImpuestosArs).toBe(6981130.32)
+    expect(periodo!.valorEnergiaIntegralArsKwh).toBe(74.93)
+  })
+
+  it('si solo hay documento de potencia, los campos del MEM quedan en null (T4)', () => {
+    const [periodo] = agruparFacturasPorPeriodo([documentoPotencia()])
+    expect(periodo!.potenciaAdquiridaMemKw).toBeNull()
+    expect(periodo!.importePotenciaMemArs).toBeNull()
+    expect(periodo!.importeAdicionalesMemArs).toBeNull()
+    expect(periodo!.importeTransporteMemArs).toBeNull()
+    expect(periodo!.importeOtrosCargosMemArs).toBeNull()
+    expect(periodo!.importeNetoArs).toBeNull()
+    expect(periodo!.importeImpuestosArs).toBeNull()
+    expect(periodo!.valorEnergiaIntegralArsKwh).toBeNull()
   })
 })

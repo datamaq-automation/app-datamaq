@@ -42,6 +42,14 @@ describe('features/facturas/stores/facturasStore', () => {
     energiaReactivaPuntaKvarh: null,
     energiaReactivaRestoKvarh: null,
     energiaReactivaValleKvarh: null,
+    potenciaAdquiridaMemKw: null,
+    importePotenciaMemArs: null,
+    importeAdicionalesMemArs: null,
+    importeTransporteMemArs: null,
+    importeOtrosCargosMemArs: null,
+    importeNetoArs: null,
+    importeImpuestosArs: null,
+    valorEnergiaIntegralArsKwh: null,
   }
   const factura0708 = { ...factura0808, id: 'fac-julio', periodo: '2026-07' }
 

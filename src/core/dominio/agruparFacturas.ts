@@ -54,6 +54,15 @@ export function agruparFacturasPorPeriodo(
       energiaReactivaPuntaKvarh: potencia?.energiaReactivaPuntaKvarh ?? null,
       energiaReactivaRestoKvarh: potencia?.energiaReactivaRestoKvarh ?? null,
       energiaReactivaValleKvarh: potencia?.energiaReactivaValleKvarh ?? null,
+      // Desglose regulatorio mayorista del MEM (desde el documento de energía de CAMMESA)
+      potenciaAdquiridaMemKw: energia?.potenciaAdquiridaMemKw ?? null,
+      importePotenciaMemArs: energia?.importePotenciaMemArs ?? null,
+      importeAdicionalesMemArs: energia?.importeAdicionalesMemArs ?? null,
+      importeTransporteMemArs: energia?.importeTransporteMemArs ?? null,
+      importeOtrosCargosMemArs: energia?.importeOtrosCargosMemArs ?? null,
+      importeNetoArs: energia?.importeNetoArs ?? null,
+      importeImpuestosArs: energia?.importeImpuestosArs ?? null,
+      valorEnergiaIntegralArsKwh: energia?.valorEnergiaIntegralArsKwh ?? null,
     }
   })
 }

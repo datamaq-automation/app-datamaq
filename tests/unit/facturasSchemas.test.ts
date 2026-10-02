@@ -105,4 +105,39 @@ describe('core/schemas/facturas', () => {
       expect(resultado.success).toBe(false)
     },
   )
+
+  it('parsea correctamente los 8 campos regulatorios del MEM cuando están presentes (T1)', () => {
+    const docCammesa = {
+      ...documentoEnergia,
+      potenciaAdquiridaMemKw: 1089.0,
+      importePotenciaMemArs: 3079473.0,
+      importeAdicionalesMemArs: 14419642.0,
+      importeTransporteMemArs: 1785216.0,
+      importeOtrosCargosMemArs: 417330.26,
+      importeNetoArs: 22551140.0,
+      importeImpuestosArs: 6981130.32,
+      valorEnergiaIntegralArsKwh: 74.93,
+    }
+    const parseado = FacturaDistribuidoraDocumentoSchema.parse(docCammesa)
+    expect(parseado.potenciaAdquiridaMemKw).toBe(1089.0)
+    expect(parseado.importePotenciaMemArs).toBe(3079473.0)
+    expect(parseado.importeAdicionalesMemArs).toBe(14419642.0)
+    expect(parseado.importeTransporteMemArs).toBe(1785216.0)
+    expect(parseado.importeOtrosCargosMemArs).toBe(417330.26)
+    expect(parseado.importeNetoArs).toBe(22551140.0)
+    expect(parseado.importeImpuestosArs).toBe(6981130.32)
+    expect(parseado.valorEnergiaIntegralArsKwh).toBe(74.93)
+  })
+
+  it('asigna null por defecto a los 8 campos MEM si vienen omitidos (T2)', () => {
+    const parseado = FacturaDistribuidoraDocumentoSchema.parse(documentoEnergia)
+    expect(parseado.potenciaAdquiridaMemKw).toBeNull()
+    expect(parseado.importePotenciaMemArs).toBeNull()
+    expect(parseado.importeAdicionalesMemArs).toBeNull()
+    expect(parseado.importeTransporteMemArs).toBeNull()
+    expect(parseado.importeOtrosCargosMemArs).toBeNull()
+    expect(parseado.importeNetoArs).toBeNull()
+    expect(parseado.importeImpuestosArs).toBeNull()
+    expect(parseado.valorEnergiaIntegralArsKwh).toBeNull()
+  })
 })

@@ -43,6 +43,16 @@ export const FacturaDistribuidoraDocumentoSchema = z.object({
   energiaReactivaPuntaKvarh: z.number().nullable().default(null),
   energiaReactivaRestoKvarh: z.number().nullable().default(null),
   energiaReactivaValleKvarh: z.number().nullable().default(null),
+  // Campos regulatorios mayoristas del MEM (documentos emitidos por CAMMESA).
+  // `default(null)` para resiliencia ante documentos de potencia o backends previos.
+  potenciaAdquiridaMemKw: z.number().nullable().default(null),
+  importePotenciaMemArs: z.number().nullable().default(null),
+  importeAdicionalesMemArs: z.number().nullable().default(null),
+  importeTransporteMemArs: z.number().nullable().default(null),
+  importeOtrosCargosMemArs: z.number().nullable().default(null),
+  importeNetoArs: z.number().nullable().default(null),
+  importeImpuestosArs: z.number().nullable().default(null),
+  valorEnergiaIntegralArsKwh: z.number().nullable().default(null),
 })
 
 export const CostoEstimadoSchema = z.object({

@@ -31,8 +31,10 @@ export interface FacturaDistribuidoraDocumentoDTO {
   importePotenciaArs: number | null
   importeEnergiaArs: number | null
   valorEnergiaArsKwhPromedio: number | null
-  /** Energía que midió el medidor de la distribuidora (solo en documentos de potencia). No es
-   * energía facturada: `energiaFacturadaKwh` sigue en `null` en esos documentos. */
+  /**
+   * Energía que midió el medidor de la distribuidora (solo en documentos de potencia). No es
+   * energía facturada: `energiaFacturadaKwh` sigue en `null` en esos documentos.
+   */
   energiaRegistradaPuntaKwh: number | null
   energiaRegistradaRestoKwh: number | null
   energiaRegistradaValleKwh: number | null
@@ -40,6 +42,14 @@ export interface FacturaDistribuidoraDocumentoDTO {
   energiaReactivaPuntaKvarh: number | null
   energiaReactivaRestoKvarh: number | null
   energiaReactivaValleKvarh: number | null
+  potenciaAdquiridaMemKw: number | null
+  importePotenciaMemArs: number | null
+  importeAdicionalesMemArs: number | null
+  importeTransporteMemArs: number | null
+  importeOtrosCargosMemArs: number | null
+  importeNetoArs: number | null
+  importeImpuestosArs: number | null
+  valorEnergiaIntegralArsKwh: number | null
 }
 
 /**
@@ -70,12 +80,16 @@ export interface FacturaPeriodoDTO {
   potenciaExcedidaFueraPuntaKw: number | null
   importePotenciaArs: number | null
   importeEnergiaArs: number | null
-  /** Suma del importe total de los documentos presentes en este período (cada documento trae su
-   * propio total de factura completo, no solo la porción de energía/potencia). */
+  /**
+   * Suma del importe total de los documentos presentes en este período (cada documento trae su
+   * propio total de factura completo, no solo la porción de energía/potencia).
+   */
   importeTotalArs: number
   valorEnergiaArsKwhPromedio: number | null
-  /** Energía que midió el medidor de la distribuidora (viene en el documento de potencia). **No**
-   * es energía facturada ni se suma con `energiaFacturadaKwh` (D5 de la decisión 2026-09-28). */
+  /**
+   * Energía que midió el medidor de la distribuidora (viene en el documento de potencia). **No**
+   * es energía facturada ni se suma con `energiaFacturadaKwh` (D5 de la decisión 2026-09-28).
+   */
   energiaRegistradaPuntaKwh: number | null
   energiaRegistradaRestoKwh: number | null
   energiaRegistradaValleKwh: number | null
@@ -83,6 +97,14 @@ export interface FacturaPeriodoDTO {
   energiaReactivaPuntaKvarh: number | null
   energiaReactivaRestoKvarh: number | null
   energiaReactivaValleKvarh: number | null
+  potenciaAdquiridaMemKw: number | null
+  importePotenciaMemArs: number | null
+  importeAdicionalesMemArs: number | null
+  importeTransporteMemArs: number | null
+  importeOtrosCargosMemArs: number | null
+  importeNetoArs: number | null
+  importeImpuestosArs: number | null
+  valorEnergiaIntegralArsKwh: number | null
 }
 
 export interface CostoEstimadoDTO {
