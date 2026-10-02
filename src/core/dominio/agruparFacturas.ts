@@ -63,6 +63,15 @@ export function agruparFacturasPorPeriodo(
       importeNetoArs: energia?.importeNetoArs ?? null,
       importeImpuestosArs: energia?.importeImpuestosArs ?? null,
       valorEnergiaIntegralArsKwh: energia?.valorEnergiaIntegralArsKwh ?? null,
+      // Partidas segregadas independientes por proveedor
+      importeNetoPotenciaArs: potencia?.importeNetoArs ?? null,
+      importeImpuestosPotenciaArs: potencia?.importeImpuestosArs ?? null,
+      importeTotalPotenciaArs: potencia?.importeTotalArs ?? null,
+      importeNetoEnergiaArs: energia?.importeNetoArs ?? null,
+      importeImpuestosEnergiaArs: energia?.importeImpuestosArs ?? null,
+      importeTotalEnergiaArs: energia?.importeTotalArs ?? null,
+      importeTotalConsolidadoArs: docs.reduce((suma, d) => suma + d.importeTotalArs, 0),
+      documentos: [...docs],
     }
   })
 }

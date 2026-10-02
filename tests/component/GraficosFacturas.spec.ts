@@ -44,6 +44,14 @@ const facturaMock: FacturaPeriodoDTO = {
   importeNetoArs: null,
   importeImpuestosArs: null,
   valorEnergiaIntegralArsKwh: null,
+  importeNetoPotenciaArs: 150000,
+  importeImpuestosPotenciaArs: 50000,
+  importeTotalPotenciaArs: 200000,
+  importeNetoEnergiaArs: 300000,
+  importeImpuestosEnergiaArs: 100000,
+  importeTotalEnergiaArs: 400000,
+  importeTotalConsolidadoArs: 600000,
+  documentos: [],
 }
 
 describe('features/facturas/components/GraficoEnergiaFactura.vue', () => {

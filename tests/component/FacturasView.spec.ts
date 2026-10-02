@@ -68,6 +68,14 @@ function factura(periodo: string): FacturaPeriodoDTO {
     importeNetoArs: null,
     importeImpuestosArs: null,
     valorEnergiaIntegralArsKwh: null,
+    importeNetoPotenciaArs: null,
+    importeImpuestosPotenciaArs: null,
+    importeTotalPotenciaArs: 2000,
+    importeNetoEnergiaArs: null,
+    importeImpuestosEnergiaArs: null,
+    importeTotalEnergiaArs: null,
+    importeTotalConsolidadoArs: 2000,
+    documentos: [],
   }
 }
 

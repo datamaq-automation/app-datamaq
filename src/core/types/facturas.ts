@@ -105,6 +105,22 @@ export interface FacturaPeriodoDTO {
   importeNetoArs: number | null
   importeImpuestosArs: number | null
   valorEnergiaIntegralArsKwh: number | null
+  /** Subtotal neto servicio eléctrico EDELAP (distribuidora MT) */
+  importeNetoPotenciaArs: number | null
+  /** Impuestos y tasas provinciales/municipales EDELAP */
+  importeImpuestosPotenciaArs: number | null
+  /** Importe total a pagar EDELAP */
+  importeTotalPotenciaArs: number | null
+  /** Subtotal neto abastecimiento CAMMESA (energía MEM) */
+  importeNetoEnergiaArs: number | null
+  /** Impuestos y gravámenes CAMMESA (IVA 27% + FNEE) */
+  importeImpuestosEnergiaArs: number | null
+  /** Importe total liquidación mayorista CAMMESA */
+  importeTotalEnergiaArs: number | null
+  /** Costo eléctrico consolidado mensual de la planta (suma de totales) */
+  importeTotalConsolidadoArs: number
+  /** Comprobantes crudos originales del período */
+  documentos: FacturaDistribuidoraDocumentoDTO[]
 }
 
 export interface CostoEstimadoDTO {
