@@ -162,7 +162,7 @@ const facturaCammesaMem: FacturaPeriodoDTO = {
   importeNetoEnergiaArs: 22551140.0,
   importeImpuestosEnergiaArs: 6981130.32,
   importeTotalEnergiaArs: 29532270.32,
-  importeTotalConsolidadoArs: 50564007.10,
+  importeTotalConsolidadoArs: 50564007.1,
   documentos: [],
 }
 

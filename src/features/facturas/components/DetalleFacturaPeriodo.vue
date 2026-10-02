@@ -323,9 +323,7 @@ watch(() => props.factura.periodo, enfocar)
                 <dt class="text-dm-text-0">Total factura (con impuestos)</dt>
                 <dd class="font-mono text-dm-text-0">
                   {{
-                    formatearMonedaARS(
-                      factura.importeTotalPotenciaArs ?? factura.importeTotalArs,
-                    )
+                    formatearMonedaARS(factura.importeTotalPotenciaArs ?? factura.importeTotalArs)
                   }}
                 </dd>
               </div>
@@ -409,7 +407,10 @@ watch(() => props.factura.periodo, enfocar)
                   {{ formatearMonedaARS(factura.importeAdicionalesMemArs) }}
                 </dd>
               </div>
-              <div v-if="factura.importeTransporteMemArs !== null" class="flex justify-between gap-2">
+              <div
+                v-if="factura.importeTransporteMemArs !== null"
+                class="flex justify-between gap-2"
+              >
                 <dt class="text-dm-text-muted">Transporte SADI</dt>
                 <dd class="font-mono text-dm-text-0">
                   {{ formatearMonedaARS(factura.importeTransporteMemArs) }}
@@ -425,18 +426,12 @@ watch(() => props.factura.periodo, enfocar)
                 </dd>
               </div>
               <div
-                v-if="
-                  factura.importeNetoEnergiaArs !== null || factura.importeNetoArs !== null
-                "
+                v-if="factura.importeNetoEnergiaArs !== null || factura.importeNetoArs !== null"
                 class="flex justify-between gap-2 border-t border-dm-text-0/5 pt-1"
               >
                 <dt class="text-dm-text-muted">Subtotal neto</dt>
                 <dd class="font-mono text-dm-text-0">
-                  {{
-                    formatearMonedaARS(
-                      factura.importeNetoEnergiaArs ?? factura.importeNetoArs,
-                    )
-                  }}
+                  {{ formatearMonedaARS(factura.importeNetoEnergiaArs ?? factura.importeNetoArs) }}
                 </dd>
               </div>
               <div
@@ -472,9 +467,7 @@ watch(() => props.factura.periodo, enfocar)
                 <dt class="text-dm-text-0">Total liquidación mayorista</dt>
                 <dd class="font-mono text-dm-text-0">
                   {{
-                    formatearMonedaARS(
-                      factura.importeTotalEnergiaArs ?? factura.importeEnergiaArs,
-                    )
+                    formatearMonedaARS(factura.importeTotalEnergiaArs ?? factura.importeEnergiaArs)
                   }}
                 </dd>
               </div>

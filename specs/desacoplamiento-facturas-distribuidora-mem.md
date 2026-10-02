@@ -88,20 +88,21 @@ La arquitectura de la solución se estructura respetando Feature-Sliced Design (
 
 ### 3.1. Extensión de `FacturaPeriodoDTO`
 
-| Propiedad DTO | Tipo TS | Origen / Mapeo | Descripción Funcional |
-| :--- | :--- | :--- | :--- |
-| `documentos` | `FacturaDistribuidoraDocumentoDTO[]` | `[...docs]` | Comprobantes crudos originales del período. |
-| `importeNetoPotenciaArs` | `number \| null` | `potencia?.importeNetoArs ?? null` | Subtotal neto gravado servicio eléctrico EDELAP. |
-| `importeImpuestosPotenciaArs` | `number \| null` | `potencia?.importeImpuestosArs ?? null` | Impuestos y tasas provinciales/municipales EDELAP. |
-| `importeTotalPotenciaArs` | `number \| null` | `potencia?.importeTotalArs ?? null` | Total a pagar primer vencimiento EDELAP. |
-| `importeNetoEnergiaArs` | `number \| null` | `energia?.importeNetoArs ?? null` | Subtotal neto gravado abastecimiento CAMMESA. |
-| `importeImpuestosEnergiaArs` | `number \| null` | `energia?.importeImpuestosArs ?? null` | IVA 27% + FNEE Ley 24.065 CAMMESA. |
-| `importeTotalEnergiaArs` | `number \| null` | `energia?.importeTotalArs ?? null` | Total liquidación mayorista CAMMESA. |
-| `importeTotalConsolidadoArs` | `number` | `sum(docs.importeTotalArs)` | Costo eléctrico integral de la planta en el mes. |
+| Propiedad DTO                 | Tipo TS                              | Origen / Mapeo                          | Descripción Funcional                              |
+| :---------------------------- | :----------------------------------- | :-------------------------------------- | :------------------------------------------------- |
+| `documentos`                  | `FacturaDistribuidoraDocumentoDTO[]` | `[...docs]`                             | Comprobantes crudos originales del período.        |
+| `importeNetoPotenciaArs`      | `number \| null`                     | `potencia?.importeNetoArs ?? null`      | Subtotal neto gravado servicio eléctrico EDELAP.   |
+| `importeImpuestosPotenciaArs` | `number \| null`                     | `potencia?.importeImpuestosArs ?? null` | Impuestos y tasas provinciales/municipales EDELAP. |
+| `importeTotalPotenciaArs`     | `number \| null`                     | `potencia?.importeTotalArs ?? null`     | Total a pagar primer vencimiento EDELAP.           |
+| `importeNetoEnergiaArs`       | `number \| null`                     | `energia?.importeNetoArs ?? null`       | Subtotal neto gravado abastecimiento CAMMESA.      |
+| `importeImpuestosEnergiaArs`  | `number \| null`                     | `energia?.importeImpuestosArs ?? null`  | IVA 27% + FNEE Ley 24.065 CAMMESA.                 |
+| `importeTotalEnergiaArs`      | `number \| null`                     | `energia?.importeTotalArs ?? null`      | Total liquidación mayorista CAMMESA.               |
+| `importeTotalConsolidadoArs`  | `number`                             | `sum(docs.importeTotalArs)`             | Costo eléctrico integral de la planta en el mes.   |
 
 ### 3.2. Conciliación y Desglose Visual en UI
 
 #### A. Tarjeta Distribuidora de Red (EDELAP)
+
 - **Proveedor:** `factura.proveedorPotencia` (ej. "EDELAP")
 - **Nº Factura:** `factura.numeroFacturaPotencia`
 - **Tarifa y Días:** `factura.tarifa`, `factura.diasFacturados`
@@ -115,6 +116,7 @@ La arquitectura de la solución se estructura respetando Feature-Sliced Design (
   - Balance verificado: `importeNetoPotenciaArs + importeImpuestosPotenciaArs == importeTotalPotenciaArs`.
 
 #### B. Tarjeta Liquidación Mayorista MEM (CAMMESA)
+
 - **Proveedor:** `factura.proveedorEnergia` (ej. "CAMMESA")
 - **Nº Liquidación:** `factura.numeroFacturaEnergia`
 - **Días:** `factura.diasFacturados`
@@ -132,7 +134,9 @@ La arquitectura de la solución se estructura respetando Feature-Sliced Design (
 - **Tarifas unitarias:** Tarifa spot monómica (`valorEnergiaArsKwhPromedio`) y Tarifa integral mayorista (`valorEnergiaIntegralArsKwh`).
 
 #### C. Tabla Histórico de Facturas
+
 Columnas:
+
 1. `Período`
 2. `Distribuidora`
 3. `Tarifa`
@@ -149,18 +153,18 @@ Columnas:
 
 ## 4. Matriz de Pruebas (RED Suite)
 
-| ID | Archivo de Prueba | Escenario de Verificación |
-| :--- | :--- | :--- |
-| **T1** | `tests/unit/dominio/agruparFacturas.test.ts` | Agrupa y segrega partidas independientes para EDELAP (`importeNetoPotenciaArs`, etc.) y CAMMESA (`importeNetoEnergiaArs`, etc.). |
-| **T2** | `tests/unit/dominio/agruparFacturas.test.ts` | Preserva array `documentos` con los comprobantes crudos originales. |
-| **T3** | `tests/unit/dominio/agruparFacturas.test.ts` | Calcula `importeTotalConsolidadoArs` como la suma exacta de los totales. |
-| **T4** | `tests/unit/dominio/agruparFacturas.test.ts` | Período con un solo tipo de documento deja las partidas del otro tipo en `null`. |
-| **T5** | `tests/component/DetalleFacturaPeriodo.spec.ts` | Renderiza cabecera consolidada con el costo mensual total consolidado. |
-| **T6** | `tests/component/DetalleFacturaPeriodo.spec.ts` | Renderiza Tarjeta EDELAP independiente con su balance contable cerrado (`neto + impuestos == total`). |
-| **T7** | `tests/component/DetalleFacturaPeriodo.spec.ts` | Renderiza Tarjeta CAMMESA independiente con su desglose regulatorio y balance cerrado. |
-| **T8** | `tests/component/DetalleFacturaPeriodo.spec.ts` | Renderiza estado vacío específico en la tarjeta del comprobante faltante cuando solo se cargó uno. |
-| **T9** | `tests/component/TablaHistoricoFacturas.spec.ts` | Segrega columnas `Peaje Red (EDELAP)`, `Energía MEM (CAMMESA)` y `Total Período`. |
-| **T10** | `tests/component/TablaHistoricoFacturas.spec.ts` | Muestra importes correspondientes en cada columna o `—` cuando no aplica. |
+| ID      | Archivo de Prueba                                | Escenario de Verificación                                                                                                        |
+| :------ | :----------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| **T1**  | `tests/unit/dominio/agruparFacturas.test.ts`     | Agrupa y segrega partidas independientes para EDELAP (`importeNetoPotenciaArs`, etc.) y CAMMESA (`importeNetoEnergiaArs`, etc.). |
+| **T2**  | `tests/unit/dominio/agruparFacturas.test.ts`     | Preserva array `documentos` con los comprobantes crudos originales.                                                              |
+| **T3**  | `tests/unit/dominio/agruparFacturas.test.ts`     | Calcula `importeTotalConsolidadoArs` como la suma exacta de los totales.                                                         |
+| **T4**  | `tests/unit/dominio/agruparFacturas.test.ts`     | Período con un solo tipo de documento deja las partidas del otro tipo en `null`.                                                 |
+| **T5**  | `tests/component/DetalleFacturaPeriodo.spec.ts`  | Renderiza cabecera consolidada con el costo mensual total consolidado.                                                           |
+| **T6**  | `tests/component/DetalleFacturaPeriodo.spec.ts`  | Renderiza Tarjeta EDELAP independiente con su balance contable cerrado (`neto + impuestos == total`).                            |
+| **T7**  | `tests/component/DetalleFacturaPeriodo.spec.ts`  | Renderiza Tarjeta CAMMESA independiente con su desglose regulatorio y balance cerrado.                                           |
+| **T8**  | `tests/component/DetalleFacturaPeriodo.spec.ts`  | Renderiza estado vacío específico en la tarjeta del comprobante faltante cuando solo se cargó uno.                               |
+| **T9**  | `tests/component/TablaHistoricoFacturas.spec.ts` | Segrega columnas `Peaje Red (EDELAP)`, `Energía MEM (CAMMESA)` y `Total Período`.                                                |
+| **T10** | `tests/component/TablaHistoricoFacturas.spec.ts` | Muestra importes correspondientes en cada columna o `—` cuando no aplica.                                                        |
 
 ---
 

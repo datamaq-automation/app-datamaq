@@ -12,9 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{ seleccionar: [periodo: string] }>()
 
 // Lectura: más reciente primero. Los gráficos, en cambio, trazan cronológicamente ascendente.
-const filas = computed(() =>
-  [...props.facturas].sort((a, b) => b.periodo.localeCompare(a.periodo)),
-)
+const filas = computed(() => [...props.facturas].sort((a, b) => b.periodo.localeCompare(a.periodo)))
 
 const GUION = '—'
 
@@ -36,7 +34,11 @@ function formatearProveedores(factura: FacturaPeriodoDTO): string {
 }
 
 function formatearImportePeaje(factura: FacturaPeriodoDTO): string {
-  if (factura.proveedorPotencia === null && factura.importeTotalPotenciaArs === null && factura.importePotenciaArs === null) {
+  if (
+    factura.proveedorPotencia === null &&
+    factura.importeTotalPotenciaArs === null &&
+    factura.importePotenciaArs === null
+  ) {
     return GUION
   }
   const valor = factura.importeTotalPotenciaArs ?? factura.importePotenciaArs
@@ -44,7 +46,11 @@ function formatearImportePeaje(factura: FacturaPeriodoDTO): string {
 }
 
 function formatearImporteEnergia(factura: FacturaPeriodoDTO): string {
-  if (factura.proveedorEnergia === null && factura.importeTotalEnergiaArs === null && factura.importeEnergiaArs === null) {
+  if (
+    factura.proveedorEnergia === null &&
+    factura.importeTotalEnergiaArs === null &&
+    factura.importeEnergiaArs === null
+  ) {
     return GUION
   }
   const valor = factura.importeTotalEnergiaArs ?? factura.importeEnergiaArs
