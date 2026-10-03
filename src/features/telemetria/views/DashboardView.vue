@@ -11,10 +11,12 @@ import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import DemandaMensualCard from '@/features/telemetria/components/DemandaMensualCard.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
+import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
+import { useTuyaNotificador } from '@/features/telemetria/composables/useTuyaNotificador'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import {
   desplazarVentana,
@@ -88,6 +90,28 @@ const {
   datosDesde: datosDesdeNodo,
   potenciaReferenciaW: potenciaReferenciaNodo,
 } = useTelemetriaNodo(plantaIdActual, nodoSeleccionadoId, rangoPotencia, hastaPotencia)
+
+const {
+  estado: estadoTuya,
+  cargando: cargandoTuya,
+  error: errorTuya,
+  cargar: cargarTuya,
+} = useTuyaNotificador(null)
+
+onMounted(() => {
+  if (plantaIdActual.value) {
+    cargarTuya(plantaIdActual.value)
+  }
+})
+
+watch(
+  () => plantaIdActual.value,
+  (nuevaPlanta) => {
+    if (nuevaPlanta) {
+      cargarTuya(nuevaPlanta)
+    }
+  },
+)
 
 const umbralPuntaNodo = computed(() => {
   const kw = resumenNodo.value?.potencia_contratada_punta_kw
@@ -520,6 +544,16 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               resumenNodo?.ultima_potencia_adquirida_fuera_punta_kw
             "
             :cargando="cargandoNodo"
+          />
+        </div>
+
+        <!-- 5. Notificador Tuya de Potencia -->
+        <div v-if="estadoTuya" data-test="contenedor-tuya-notificador" class="order-5 lg:order-5">
+          <TuyaNotificadorCard
+            :estado="estadoTuya"
+            :cargando="cargandoTuya"
+            :error="errorTuya"
+            @desconectar-carga="() => {}"
           />
         </div>
       </template>
