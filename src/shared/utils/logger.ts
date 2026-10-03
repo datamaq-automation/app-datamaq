@@ -1,4 +1,6 @@
-/** Observabilidad de la SPA: logs estructurados con prefijo [datamaq]. */
+/** Observabilidad de la SPA: logs estructurados con prefijo dinámico según marca. */
+
+import { MARCA } from '@/shared/config/marca'
 
 type Metadatos = Record<string, unknown>
 
@@ -27,20 +29,29 @@ function extraerOrigenDelLog(): string {
 }
 
 export function logError(contexto: string, metadatos: Metadatos = {}): void {
-  console.error(`[datamaq] ${extraerOrigenDelLog()}`, contexto, metadatos)
+  console.error(
+    `[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`,
+    contexto,
+    metadatos,
+  )
 }
 
 export function logInfo(contexto: string, metadatos: Metadatos = {}): void {
-  console.info(`[datamaq] ${extraerOrigenDelLog()}`, contexto, metadatos)
+  console.info(`[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`, contexto, metadatos)
 }
 
 export function logWarn(contexto: string, metadatos: Metadatos = {}): void {
-  console.warn(`[datamaq] ${extraerOrigenDelLog()}`, contexto, metadatos)
+  console.warn(`[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`, contexto, metadatos)
 }
 
-/** Silenciado por defecto (incluso en `npm run dev`): activar con `localStorage.datamaq_debug = 'true'`. */
+/** Silenciado por defecto (incluso en `npm run dev`): activar con `localStorage.${MARCA.nombreCorto.toLowerCase()}_debug = 'true'`. */
 export function logDebug(contexto: string, metadatos: Metadatos = {}): void {
-  if (typeof localStorage !== 'undefined' && localStorage.getItem('datamaq_debug') === 'true') {
-    console.debug(`[datamaq] ${extraerOrigenDelLog()}`, contexto, metadatos)
+  const debugKey = `${MARCA.nombreCorto.toLowerCase()}_debug`
+  if (typeof localStorage !== 'undefined' && localStorage.getItem(debugKey) === 'true') {
+    console.debug(
+      `[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`,
+      contexto,
+      metadatos,
+    )
   }
 }
