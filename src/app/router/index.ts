@@ -38,9 +38,9 @@ const router = createRouter({
     },
     {
       path: '/cargas',
-      name: 'cargas-entrada',
+      name: 'cargas-entrada-legacy',
       component: ResolverRutaLegadaPage,
-      props: { destino: 'cargas' },
+      props: { destino: 'analisis-cargas' },
       meta: { requiresAuth: true },
     },
     {
@@ -70,14 +70,14 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/plantas/:plantaId/cargas',
-      name: 'cargas-planta',
+      path: '/plantas/:plantaId/analisis-cargas',
+      name: 'cargas-planta-analisis',
       component: CargasPage,
       meta: { requiresAuth: true },
     },
     {
-      path: '/plantas/:plantaId/dispositivos/:dispositivoId/cargas',
-      name: 'cargas',
+      path: '/plantas/:plantaId/dispositivos/:dispositivoId/analisis-cargas',
+      name: 'cargas-dispositivo-analisis',
       component: CargasPage,
       meta: { requiresAuth: true },
     },
@@ -101,7 +101,14 @@ const router = createRouter({
     },
     {
       path: '/maquinas',
-      name: 'maquinas',
+      name: 'maquinas-entrada',
+      component: ResolverRutaLegadaPage,
+      props: { destino: 'maquinas' },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/plantas/:plantaId/maquinas',
+      name: 'maquinas-planta',
       component: () => import('@/app/views/MaquinasPage.vue'),
       meta: { requiresAuth: true },
     },

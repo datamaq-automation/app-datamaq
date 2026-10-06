@@ -1,7 +1,7 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 
 /** Página de entrada sin planta en el path (enlaces anteriores a `specs/planta-y-seleccion-en-path.md`). */
-export type DestinoLegado = 'dashboard' | 'cargas' | 'unifilar'
+export type DestinoLegado = 'dashboard' | 'cargas' | 'analisis-cargas' | 'maquinas' | 'unifilar'
 
 export interface ContextoRutaLegada {
   /** Catálogo de toda la organización: permite ubicar la planta real de un `?dispositivo=`. */
@@ -72,16 +72,26 @@ export function resolverRutaLegada(
   const idDispositivo = texto(query.dispositivo) ?? texto(query.dispositivos)
   const dispositivo = idDispositivo ? ctx.catalogo.find((d) => d.id === idDispositivo) : undefined
   if (dispositivo?.planta_id) {
+    let name = 'dashboard-dispositivo'
+    if (destino === 'cargas' || destino === 'analisis-cargas') {
+      name = 'cargas-dispositivo-analisis'
+    }
     return {
-      name: destino === 'cargas' ? 'cargas' : 'dashboard-dispositivo',
+      name,
       params: { plantaId: paramPlanta(dispositivo.planta_id), dispositivoId: dispositivo.id },
       query: vista,
     }
   }
 
   if (!activa) return null
+  let name = 'planta'
+  if (destino === 'cargas' || destino === 'analisis-cargas') {
+    name = 'cargas-planta-analisis'
+  } else if (destino === 'maquinas') {
+    name = 'maquinas-planta'
+  }
   return {
-    name: destino === 'cargas' ? 'cargas-planta' : 'planta',
+    name,
     params: { plantaId: paramPlanta(activa) },
     query: vista,
   }

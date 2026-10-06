@@ -60,14 +60,18 @@ export function useSeleccionTelemetria() {
   }
 
   function estaEnCargas(): boolean {
-    return route.name === 'cargas' || route.name === 'cargas-planta'
+    return (
+      route.name === 'cargas-dispositivo-analisis' ||
+      route.name === 'cargas-planta-analisis' ||
+      route.name === 'cargas-entrada-legacy'
+    )
   }
 
   function seleccionarDispositivo(id: string, opciones: OpcionesSeleccion = {}): void {
     if (id === dispositivoSeleccionadoId.value) return
     const enCargas = estaEnCargas()
     navegar(
-      enCargas ? 'cargas' : 'dashboard-dispositivo',
+      enCargas ? 'cargas-dispositivo-analisis' : 'dashboard-dispositivo',
       { dispositivoId: id },
       opciones.reemplazar,
     )
@@ -87,7 +91,7 @@ export function useSeleccionTelemetria() {
   function irAPlantaActiva(): void {
     logWarn('seleccion:planta_no_permitida', { planta: plantaId.value ?? '' })
     const destino = {
-      name: estaEnCargas() ? 'cargas-entrada' : 'dashboard',
+      name: estaEnCargas() ? 'cargas-entrada-legacy' : 'dashboard',
       query: { ...route.query },
     }
     mostrarAviso('Esta planta no está disponible, te llevamos a tu planta activa')
