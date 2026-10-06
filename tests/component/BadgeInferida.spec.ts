@@ -5,7 +5,7 @@ import type { MaquinaInferida } from '@/shared/schemas/maquina'
 
 describe('BadgeInferida.vue', () => {
   const maquinaAlta: MaquinaInferida = {
-    id: 'm-1',
+    id: '550e8400-e29b-41d4-a716-446655440000',
     nombre: 'Motor Alta Confianza',
     tipo_maquina: 'Motor',
     confianza: 0.92,

@@ -4,7 +4,7 @@ import { MaquinaInferidaSchema, ListaMaquinasInferidaSchema } from '@/shared/sch
 describe('Maquina Schemas', () => {
   it('valida MaquinaInferidaSchema con datos válidos', () => {
     const data = {
-      id: 'm-1',
+      id: '550e8400-e29b-41d4-a716-446655440001',
       nombre: 'Motor Trifásico',
       tipo_maquina: 'Motor',
       confianza: 0.92,
@@ -18,7 +18,7 @@ describe('Maquina Schemas', () => {
 
   it('rechaza confianza fuera de [0, 1]', () => {
     const data = {
-      id: 'm-1',
+      id: '550e8400-e29b-41d4-a716-446655440002',
       nombre: 'Motor',
       tipo_maquina: 'Motor',
       confianza: 1.5,
@@ -31,10 +31,10 @@ describe('Maquina Schemas', () => {
 
   it('valida ListaMaquinasInferidaSchema con múltiples máquinas', () => {
     const data = {
-      dispositivo_id: 'dev-1',
+      dispositivo_id: '550e8400-e29b-41d4-a716-446655440010',
       maquinas_inferidas: [
         {
-          id: 'm-1',
+          id: '550e8400-e29b-41d4-a716-446655440003',
           nombre: 'Motor 1',
           tipo_maquina: 'Motor',
           confianza: 0.92,
@@ -52,7 +52,7 @@ describe('Maquina Schemas', () => {
 
   it('valida lista vacía de máquinas', () => {
     const data = {
-      dispositivo_id: 'dev-2',
+      dispositivo_id: '550e8400-e29b-41d4-a716-446655440011',
       maquinas_inferidas: [],
       ultima_ejecucion_ml: '2026-10-06T03:30:00Z',
       total_confianza_prom: 0,

@@ -9,7 +9,7 @@ vi.mock('@/features/maquinas/services/maquinasInferidaService', () => ({
 
 describe('ModalInferenciaDetalle.vue', () => {
   const maquina: MaquinaInferida = {
-    id: 'm-1',
+    id: '550e8400-e29b-41d4-a716-446655440004',
     nombre: 'Compresor',
     tipo_maquina: 'Compresor',
     confianza: 0.88,
@@ -20,7 +20,7 @@ describe('ModalInferenciaDetalle.vue', () => {
 
   it('renderiza detalles de la máquina', () => {
     const wrapper = mount(ModalInferenciaDetalle, {
-      props: { maquina, dispositivoId: 'dev-1' },
+      props: { maquina, dispositivoId: '550e8400-e29b-41d4-a716-446655440020' },
     })
     expect(wrapper.text()).toContain('Compresor')
     expect(wrapper.text()).toContain('88%')
@@ -29,7 +29,7 @@ describe('ModalInferenciaDetalle.vue', () => {
 
   it('renderiza los 3 botones de acción', () => {
     const wrapper = mount(ModalInferenciaDetalle, {
-      props: { maquina, dispositivoId: 'dev-1' },
+      props: { maquina, dispositivoId: '550e8400-e29b-41d4-a716-446655440020' },
     })
     expect(wrapper.text()).toContain('Aceptar')
     expect(wrapper.text()).toContain('Rechazar')
@@ -38,14 +38,14 @@ describe('ModalInferenciaDetalle.vue', () => {
 
   it('no renderiza modal cuando maquina es null', () => {
     const wrapper = mount(ModalInferenciaDetalle, {
-      props: { maquina: null, dispositivoId: 'dev-1' },
+      props: { maquina: null, dispositivoId: '550e8400-e29b-41d4-a716-446655440020' },
     })
     expect(wrapper.find('.modal-overlay').exists()).toBe(false)
   })
 
   it('emite cerrar cuando se hace click en botón cerrar', async () => {
     const wrapper = mount(ModalInferenciaDetalle, {
-      props: { maquina, dispositivoId: 'dev-1' },
+      props: { maquina, dispositivoId: '550e8400-e29b-41d4-a716-446655440020' },
     })
     const botones = wrapper.findAll('button')
     const botónCerrar = botones[botones.length - 1]
@@ -57,7 +57,7 @@ describe('ModalInferenciaDetalle.vue', () => {
 
   it('guarda en localStorage cuando se hace click revisar después', async () => {
     const wrapper = mount(ModalInferenciaDetalle, {
-      props: { maquina, dispositivoId: 'dev-1' },
+      props: { maquina, dispositivoId: '550e8400-e29b-41d4-a716-446655440020' },
     })
     const botones = wrapper.findAll('button')
     // Botón "🔍 Revisar" es el tercero
