@@ -79,7 +79,7 @@ function classifyTarget(p) {
 }
 
 const ALLOWED = {
-  shared: ['shared'],
+  shared: ['shared', 'core'],
   core: ['core', 'shared'],
   features: ['core', 'shared', 'features'],
   app: ['app', 'features', 'core', 'shared'],

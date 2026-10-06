@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
+import PanelCriteriosNomenclatura from '@/shared/ui/nodo/PanelCriteriosNomenclatura.vue'
 
 const unifilarStore = useUnifilarStore()
 
@@ -9,6 +10,7 @@ const emit = defineEmits<{
 }>()
 
 const nodo = computed(() => unifilarStore.nodoSeleccionado)
+const nodoId = computed(() => unifilarStore.nodoSeleccionadoId)
 </script>
 
 <template>
@@ -63,6 +65,11 @@ const nodo = computed(() => unifilarStore.nodoSeleccionado)
           }}</span>
         </div>
       </div>
+    </div>
+
+    <!-- Panel de Criterios Técnicos -->
+    <div v-if="nodoId" class="mt-6 border-t border-dm-text-0/10 pt-4">
+      <PanelCriteriosNomenclatura :nodo-id="nodoId" />
     </div>
   </div>
 </template>
