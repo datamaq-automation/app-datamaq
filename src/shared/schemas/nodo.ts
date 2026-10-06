@@ -6,7 +6,7 @@ export const NodoCriteriosSchema = z.object({
   tipo: z.enum(['acometida', 'transformador', 'tgbt', 'seccional', 'carga']),
   parent_id: z.string().nullable(),
   nivel_tension: z.enum(['MT', 'BT']).optional(),
-  device_id: z.string().nullable(),
+  device_id: z.string().nullable().optional(),
   es_virtual: z.boolean(),
   orden: z.number(),
   voltaje: z.string().nullable().optional(),

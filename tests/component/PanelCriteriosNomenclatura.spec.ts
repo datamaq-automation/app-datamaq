@@ -4,7 +4,7 @@ import PanelCriteriosNomenclatura from '@/shared/ui/nodo/PanelCriteriosNomenclat
 
 let mockFetch: ReturnType<typeof vi.fn>
 
-vi.mock('@/core/services/nodosService', () => ({
+vi.mock('@/shared/services/nodosService', () => ({
   fetchNodoConCriterios: vi.fn(() => mockFetch()),
 }))
 
