@@ -119,6 +119,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/perfil/cambiar-contrasena',
+      name: 'cambiar-contrasena',
+      component: () => import('@/features/perfil/pages/CambiarContraseñaPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/suscripcion',
       name: 'suscripcion',
       component: () => import('@/app/views/SuscripcionPage.vue'),
