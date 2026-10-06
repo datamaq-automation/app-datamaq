@@ -18,7 +18,7 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     const unifilarStore = useUnifilarStore()
     await unifilarStore.inicializarConNodos('planta-1', [
       {
-        id: 'nodo-tgbt',
+        id: 'node-tgbt',
         parent_id: null,
         nombre: 'TGBT Usina',
         tipo: 'tgbt' as const,
@@ -29,7 +29,7 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
         orden: 1,
       },
     ])
-    unifilarStore.seleccionarNodo('nodo-tgbt')
+    unifilarStore.seleccionarNodo('node-tgbt')
 
     const wrapper = mount(UnifilarDetalleDrawer)
     const btnCerrar = wrapper.find('[data-test="btn-cerrar-drawer"]')
@@ -43,7 +43,7 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     const unifilarStore = useUnifilarStore()
     const nodosReales = [
       {
-        id: 'nodo-tgbt-usina',
+        id: 'node-tgbt-usina',
         parent_id: null,
         nombre: 'TGBT Usina',
         tipo: 'tgbt' as const,
@@ -68,7 +68,7 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     ]
 
     await unifilarStore.inicializarConNodos('planta-durax', nodosReales, [])
-    unifilarStore.seleccionarNodo('nodo-tgbt-usina')
+    unifilarStore.seleccionarNodo('node-tgbt-usina')
 
     const wrapper = mount(UnifilarDetalleDrawer)
     expect(wrapper.find('[data-test="unifilar-detalle-drawer"]').exists()).toBe(true)
@@ -85,7 +85,7 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     const unifilarStore = useUnifilarStore()
     await unifilarStore.inicializarConNodos('planta-1', [
       {
-        id: 'nodo-trafo',
+        id: 'node-trafo',
         parent_id: null,
         nombre: 'Trafo Principal',
         tipo: 'transformador' as const,
@@ -102,7 +102,7 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
         },
       },
     ])
-    unifilarStore.seleccionarNodo('nodo-trafo')
+    unifilarStore.seleccionarNodo('node-trafo')
 
     const wrapper = mount(UnifilarDetalleDrawer)
     expect(wrapper.text()).toContain('Trafo Principal')

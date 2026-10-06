@@ -149,7 +149,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     const store = useUnifilarStore()
     const nodosReales = [
       {
-        id: 'nodo-acometida',
+        id: 'node-acometida',
         parent_id: null,
         nombre: 'Acometida MT',
         tipo: 'acometida' as const,
@@ -161,8 +161,8 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
         coordenadas: { x: 200, y: 50, ancho: 160, orientacion: null },
       },
       {
-        id: 'nodo-trafo',
-        parent_id: 'nodo-acometida',
+        id: 'node-trafo',
+        parent_id: 'node-acometida',
         nombre: 'Trafo 1000 kVA',
         tipo: 'transformador' as const,
         nivel_tension: 'BT' as const,
@@ -177,8 +177,8 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
         },
       },
       {
-        id: 'nodo-tgbt',
-        parent_id: 'nodo-trafo',
+        id: 'node-tgbt',
+        parent_id: 'node-trafo',
         nombre: 'TGBT Usina',
         tipo: 'tgbt' as const,
         nivel_tension: 'BT' as const,
@@ -209,14 +209,14 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
 
     // Al hacer click en el interruptor de cabecera emite la selección del nodo correspondiente
     await interruptor.trigger('click')
-    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['nodo-tgbt'])
+    expect(wrapper.emitted('select-node')?.at(-1)).toEqual(['node-tgbt'])
   })
 
   it('un transformador real sin metadatos_placa no filtra Dyn11/1000 kVA del fixture', async () => {
     const store = useUnifilarStore()
     await store.inicializarConNodos('planta-fuga-trafo', [
       {
-        id: 'nodo-trafo-sin-placa',
+        id: 'node-trafo-sin-placa',
         parent_id: null,
         nombre: 'Trafo Sin Placa',
         tipo: 'transformador' as const,
@@ -240,7 +240,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     const store = useUnifilarStore()
     await store.inicializarConNodos('planta-fuga-acometida', [
       {
-        id: 'nodo-acometida-sin-tension',
+        id: 'node-acometida-sin-tension',
         parent_id: null,
         nombre: 'Acometida Sin Tensión',
         tipo: 'acometida' as const,
@@ -263,7 +263,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     const store = useUnifilarStore()
     await store.inicializarConNodos('planta-tension', [
       {
-        id: 'nodo-acometida-tension',
+        id: 'node-acometida-tension',
         parent_id: null,
         nombre: 'Acometida 13.2',
         tipo: 'acometida' as const,

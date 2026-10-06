@@ -49,7 +49,7 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
       nombre_planta: 'Planta 1',
       nodos: [
         {
-          id: 'nodo-1',
+          id: 'node-1',
           parent_id: null,
           nombre: 'Alimentador 1',
           tipo: 'seccional',
@@ -67,8 +67,8 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
     expect(store.nodos).toHaveLength(1)
     expect(store.plantaId).toBe('planta-1')
     expect(store.error).toBeNull()
-    expect(store.nombreNodo('nodo-1')).toBe('Alimentador 1')
-    expect(store.nombreNodo('nodo-inexistente')).toBe('nodo-inexistente')
+    expect(store.nombreNodo('node-1')).toBe('Alimentador 1')
+    expect(store.nombreNodo('node-inexistente')).toBe('node-inexistente')
   })
 
   it('setea error si falla la carga por falla de red y sinPlantasConfiguradas es false', async () => {
@@ -159,7 +159,7 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
   it('dispositivosPorArea y dispositivosPorNodo filtran el catálogo real de dispositivos', () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [
-      { ...dispositivoValido, id: 'd1', area_id: 'area-1', nodo_unifilar_id: 'nodo-1' },
+      { ...dispositivoValido, id: 'd1', area_id: 'area-1', nodo_unifilar_id: 'node-1' },
       { ...dispositivoValido, id: 'd2', area_id: 'area-1', nodo_unifilar_id: null },
       { ...dispositivoValido, id: 'd3', area_id: null, nodo_unifilar_id: null },
     ]
@@ -167,7 +167,7 @@ describe('features/telemetria/stores/jerarquiaDispositivos', () => {
     const store = useJerarquiaDispositivosStore()
     expect(store.dispositivosPorArea('area-1').map((d) => d.id)).toEqual(['d1', 'd2'])
     expect(store.dispositivosPorArea(null).map((d) => d.id)).toEqual(['d3'])
-    expect(store.dispositivosPorNodo('area-1', 'nodo-1').map((d) => d.id)).toEqual(['d1'])
+    expect(store.dispositivosPorNodo('area-1', 'node-1').map((d) => d.id)).toEqual(['d1'])
     expect(store.dispositivosPorNodo('area-1', null).map((d) => d.id)).toEqual(['d2'])
   })
 })

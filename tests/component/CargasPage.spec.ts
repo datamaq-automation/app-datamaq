@@ -11,7 +11,7 @@ import { dispositivoValido } from '../fixtures'
 
 const nodosCargas: NodoUnifilar[] = [
   {
-    id: 'nodo-1',
+    id: 'node-1',
     parent_id: null,
     nombre: 'Alimentador 1',
     tipo: 'seccional',
@@ -20,7 +20,7 @@ const nodosCargas: NodoUnifilar[] = [
     orden: 1,
   },
   {
-    id: 'nodo-2',
+    id: 'node-2',
     parent_id: null,
     nombre: 'Alimentador 2',
     tipo: 'seccional',
@@ -115,13 +115,13 @@ describe('app/views/CargasPage.vue', () => {
     const jerarquiaStore = useJerarquiaDispositivosStore()
 
     dispositivosStore.catalogo = [
-      { ...dispositivoValido, id: 'dev-1', area_id: 'area-1', nodo_unifilar_id: 'nodo-1' },
+      { ...dispositivoValido, id: 'dev-1', area_id: 'area-1', nodo_unifilar_id: 'node-1' },
       {
         ...dispositivoValido,
         id: 'dev-2',
         nombre: 'Medidor 2',
         area_id: 'area-1',
-        nodo_unifilar_id: 'nodo-2',
+        nodo_unifilar_id: 'node-2',
       },
     ]
     jerarquiaStore.nodos = nodosCargas
@@ -132,7 +132,7 @@ describe('app/views/CargasPage.vue', () => {
     const wrapper = mount(CargasPage)
 
     // El árbol sí está operativo (los dos nodos raíz se pintan): la ausencia del chip no es un
-    // efecto del estado de carga, sino de que /cargas no declara `permite-nodo-agregado`.
+    // efecto del estado de carga, sino de que /cargas no declara `permite-node-agregado`.
     expect(wrapper.findAll('[data-test="nombre-nodo-arbol"]')).toHaveLength(2)
     expect(wrapper.find('[data-test="btn-arbol-nodo-total"]').exists()).toBe(false)
   })

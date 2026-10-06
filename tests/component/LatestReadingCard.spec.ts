@@ -428,7 +428,7 @@ describe('features/telemetria/components/LatestReadingCard: diagnóstico y poten
 describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () => {
   const resumenValido: NodoResumen = {
     planta_id: 'planta-1',
-    nodo_id: 'nodo-total-planta',
+    nodo_id: 'node-total-planta',
     es_virtual: true,
     dispositivos_ids: ['dev-101', 'dev-102'],
     potencia_activa_total_w: 15234,
@@ -557,7 +557,7 @@ describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () =>
 
     const resumenUnDispositivoLinea: NodoResumen = {
       ...resumenValido,
-      nodo_id: 'nodo-durax-acometida-mt',
+      nodo_id: 'node-durax-acometida-mt',
       dispositivos_ids: ['dev-101'],
       nivel_tension: 'MT',
       tension_nominal_V: 13200,

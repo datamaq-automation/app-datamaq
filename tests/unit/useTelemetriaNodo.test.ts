@@ -17,7 +17,7 @@ const listarHistoricoMock = vi.mocked(listarResumenHistoricoNodo)
 
 const resumenValido: NodoResumen = {
   planta_id: 'planta-1',
-  nodo_id: 'nodo-total-planta',
+  nodo_id: 'node-total-planta',
   es_virtual: true,
   dispositivos_ids: ['dev-101', 'dev-102'],
   potencia_activa_total_w: 1739,
@@ -73,14 +73,14 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       potenciaReferenciaW: null,
     })
 
-    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-total-planta'))
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('node-total-planta'))
     await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
 
-    expect(obtenerResumenMock).toHaveBeenCalledWith('planta-1', 'nodo-total-planta')
-    expect(listarHistoricoMock).toHaveBeenCalledWith('planta-1', 'nodo-total-planta', 24, null)
+    expect(obtenerResumenMock).toHaveBeenCalledWith('planta-1', 'node-total-planta')
+    expect(listarHistoricoMock).toHaveBeenCalledWith('planta-1', 'node-total-planta', 24, null)
     expect(obtener().resumen.value).toEqual(resumenValido)
     expect(obtener().lecturas.value).toHaveLength(1)
-    expect(obtener().lecturas.value[0]?.dispositivo_id).toBe('nodo-total-planta')
+    expect(obtener().lecturas.value[0]?.dispositivo_id).toBe('node-total-planta')
     wrapper.unmount()
   })
 
@@ -100,14 +100,14 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       potenciaReferenciaW: null,
     })
 
-    const nodoId = ref('nodo-total-planta')
+    const nodoId = ref('node-total-planta')
     const { wrapper } = montarComposable(ref('planta-1'), nodoId)
     await vi.waitFor(() => expect(obtenerResumenMock).toHaveBeenCalledTimes(1))
 
-    nodoId.value = 'nodo-trafo-1'
+    nodoId.value = 'node-trafo-1'
     await vi.waitFor(() => expect(obtenerResumenMock).toHaveBeenCalledTimes(2))
 
-    expect(obtenerResumenMock).toHaveBeenLastCalledWith('planta-1', 'nodo-trafo-1')
+    expect(obtenerResumenMock).toHaveBeenLastCalledWith('planta-1', 'node-trafo-1')
     wrapper.unmount()
   })
 
@@ -119,7 +119,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       potenciaReferenciaW: null,
     })
 
-    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-x'))
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('node-x'))
     await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
 
     expect(obtener().error.value).toBe('nodo inexistente')
@@ -135,7 +135,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       potenciaReferenciaW: null,
     })
 
-    const nodoId = ref('nodo-total-planta')
+    const nodoId = ref('node-total-planta')
     const { wrapper, obtener } = montarComposable(ref('planta-1'), nodoId)
     await vi.waitFor(() => expect(obtener().resumen.value).toEqual(resumenValido))
 
@@ -145,7 +145,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       datosDesde: null,
       potenciaReferenciaW: null,
     })
-    nodoId.value = 'nodo-otra-planta'
+    nodoId.value = 'node-otra-planta'
 
     await vi.waitFor(() => expect(obtener().error.value).toBe('nodo de otra planta'))
     expect(obtener().resumen.value).toBeNull()
@@ -162,7 +162,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       potenciaReferenciaW: null,
     })
 
-    const { wrapper } = montarComposable(ref('planta-1'), ref('nodo-total-planta'))
+    const { wrapper } = montarComposable(ref('planta-1'), ref('node-total-planta'))
     await vi.advanceTimersByTimeAsync(0)
     expect(obtenerResumenMock).toHaveBeenCalledTimes(1)
 
@@ -184,13 +184,13 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     })
 
     const hasta = ref<Date | null>(null)
-    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-1'), ref(8), hasta)
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('node-1'), ref(8), hasta)
     await vi.waitFor(() => expect(obtener().datosDesde.value).toEqual(datosDesde))
 
     const pasado = new Date('2026-09-10T08:00:00Z')
     hasta.value = pasado
     await vi.waitFor(() =>
-      expect(listarHistoricoMock).toHaveBeenLastCalledWith('planta-1', 'nodo-1', 8, pasado),
+      expect(listarHistoricoMock).toHaveBeenLastCalledWith('planta-1', 'node-1', 8, pasado),
     )
     wrapper.unmount()
   })
@@ -202,17 +202,17 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       datosDesde: null,
       potenciaReferenciaW: 12000,
     })
-    const nodoId = ref<string | null>('nodo-1')
+    const nodoId = ref<string | null>('node-1')
     const { wrapper, obtener } = montarComposable(ref('planta-1'), nodoId)
     await vi.waitFor(() => expect(obtener().potenciaReferenciaW.value).toBe(12000))
 
     nodoId.value = null
     await vi.waitFor(() => expect(obtener().potenciaReferenciaW.value).toBeNull())
 
-    nodoId.value = 'nodo-1'
+    nodoId.value = 'node-1'
     await vi.waitFor(() => expect(obtener().potenciaReferenciaW.value).toBe(12000))
     obtenerResumenMock.mockRejectedValueOnce(new Error('falla'))
-    nodoId.value = 'nodo-2'
+    nodoId.value = 'node-2'
     await vi.waitFor(() => expect(obtener().error.value).toBe('falla'))
     expect(obtener().potenciaReferenciaW.value).toBeNull()
     wrapper.unmount()
@@ -228,7 +228,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     })
 
     const hasta = ref<Date | null>(new Date('2026-09-10T08:00:00Z'))
-    const { wrapper } = montarComposable(ref('planta-1'), ref('nodo-1'), ref(8), hasta)
+    const { wrapper } = montarComposable(ref('planta-1'), ref('node-1'), ref(8), hasta)
     await vi.advanceTimersByTimeAsync(0)
     expect(listarHistoricoMock).toHaveBeenCalledTimes(1)
     expect(obtenerResumenMock).toHaveBeenCalledTimes(1)
@@ -256,7 +256,7 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
       .mockResolvedValueOnce({ items: [], datosDesde: null, potenciaReferenciaW: null })
 
     const hasta = ref<Date | null>(null)
-    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('nodo-1'), ref(8), hasta)
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('node-1'), ref(8), hasta)
     hasta.value = new Date('2026-09-10T08:00:00Z')
     await vi.waitFor(() => expect(listarHistoricoMock).toHaveBeenCalledTimes(2))
     await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))

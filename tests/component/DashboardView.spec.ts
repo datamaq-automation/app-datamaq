@@ -162,7 +162,7 @@ vi.mock('@/features/telemetria/stores/jerarquiaDispositivos', async () => {
       },
       cargando: jerarquiaEstado.cargando,
       error: jerarquiaEstado.error,
-      nombreNodo: (id: string) => (id === 'nodo-total-planta' ? 'Total Planta' : id),
+      nombreNodo: (id: string) => (id === 'node-total-planta' ? 'Total Planta' : id),
       cargarJerarquia: cargarJerarquiaMock,
     }),
   }
@@ -632,7 +632,7 @@ describe('features/telemetria/views/DashboardView', () => {
 
     await wrapper
       .findComponent(SelectorJerarquicoDispositivo)
-      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+      .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(false)
@@ -656,7 +656,7 @@ describe('features/telemetria/views/DashboardView', () => {
 
     await wrapper
       .findComponent(SelectorJerarquicoDispositivo)
-      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+      .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     const nodoResumen = wrapper.findComponent(LatestReadingCard)
     expect(nodoResumen.props('modo')).toBe('nodo')
@@ -667,7 +667,7 @@ describe('features/telemetria/views/DashboardView', () => {
   it('renderiza DemandaMensualCard y pasa umbrales a PowerChart cuando el nodo posee configuración de demanda', async () => {
     nodoTelemetriaEstado.resumen = {
       planta_id: 'p1',
-      nodo_id: 'nodo-total-planta',
+      nodo_id: 'node-total-planta',
       es_virtual: true,
       dispositivos_ids: ['dev-1', 'dev-2'],
       potencia_activa_total_w: 120000,
@@ -684,7 +684,7 @@ describe('features/telemetria/views/DashboardView', () => {
     })
     await wrapper
       .findComponent(SelectorJerarquicoDispositivo)
-      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+      .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     expect(wrapper.find('[data-test="contenedor-demanda-mensual"]').exists()).toBe(true)
 
@@ -758,11 +758,11 @@ describe('features/telemetria/views/DashboardView', () => {
 
     await wrapper
       .findComponent(SelectorJerarquicoDispositivo)
-      .vm.$emit('seleccionar-nodo', 'nodo-total-planta')
+      .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     expect(pushMock).toHaveBeenCalledWith({
       name: 'dashboard-nodo',
-      params: { plantaId: 'p1', nodoId: 'nodo-total-planta' },
+      params: { plantaId: 'p1', nodoId: 'node-total-planta' },
       query: {},
     })
   })
@@ -806,7 +806,7 @@ describe('features/telemetria/views/DashboardView', () => {
     jerarquiaReactiva.estado.plantaId = 'planta-vieja'
     jerarquiaReactiva.estado.nodos = [
       {
-        id: 'nodo-mt-vieja',
+        id: 'node-mt-vieja',
         parent_id: null,
         nombre: 'MT',
         tipo: 'acometida',
@@ -822,14 +822,14 @@ describe('features/telemetria/views/DashboardView', () => {
   it('auto-selecciona el nodo MT una vez que la jerarquía corresponde a la planta de la ruta', async () => {
     jerarquiaReactiva.estado.plantaId = 'p1'
     jerarquiaReactiva.estado.nodos = [
-      { id: 'nodo-mt-p1', parent_id: null, nombre: 'MT', tipo: 'acometida', nivel_tension: 'MT' },
+      { id: 'node-mt-p1', parent_id: null, nombre: 'MT', tipo: 'acometida', nivel_tension: 'MT' },
     ]
     shallowMount(DashboardView)
     await Promise.resolve()
 
     expect(pushMock).toHaveBeenCalledWith({
       name: 'dashboard-nodo',
-      params: { plantaId: 'p1', nodoId: 'nodo-mt-p1' },
+      params: { plantaId: 'p1', nodoId: 'node-mt-p1' },
       query: {},
     })
   })

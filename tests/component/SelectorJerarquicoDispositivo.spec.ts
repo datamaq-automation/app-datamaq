@@ -87,7 +87,7 @@ const devHuerfano: Dispositivo = {
   ...dispositivoValido,
   id: 'dev-huerfano',
   nombre: 'Medidor de otra planta',
-  nodo_unifilar_id: 'nodo-de-otra-planta',
+  nodo_unifilar_id: 'node-de-otra-planta',
 }
 
 const dispositivos: Dispositivo[] = [devArriba, devAbajo, devHuerfano]

@@ -77,7 +77,7 @@ describe('features/unifilar/stores/unifilar', () => {
     const unifilarStore = useUnifilarStore()
     const nodosReales = [
       {
-        id: 'nodo-trafo-1',
+        id: 'node-trafo-1',
         parent_id: null,
         nombre: 'Trafo Principal',
         tipo: 'transformador' as const,
@@ -103,7 +103,7 @@ describe('features/unifilar/stores/unifilar', () => {
     ]
 
     await unifilarStore.inicializarConNodos('planta-1', nodosReales, [])
-    unifilarStore.seleccionarNodo('nodo-trafo-1')
+    unifilarStore.seleccionarNodo('node-trafo-1')
 
     const detalle = unifilarStore.nodoSeleccionado
     expect(detalle).not.toBeNull()

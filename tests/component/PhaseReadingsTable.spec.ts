@@ -377,7 +377,7 @@ describe('PhaseReadingsTable — nodo LINEA (tensiones compuestas)', () => {
 
   const resumenLinea: NodoResumen = {
     planta_id: 'planta-1',
-    nodo_id: 'nodo-durax-acometida-mt',
+    nodo_id: 'node-durax-acometida-mt',
     es_virtual: true,
     dispositivos_ids: ['dev-1'],
     potencia_activa_total_w: 15234,
