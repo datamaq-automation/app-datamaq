@@ -2,10 +2,10 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useCargasStore } from '@/features/cargas/stores/cargas'
-import CargasView from '@/features/cargas/views/CargasView.vue'
+import { useCargasStore } from '@/features/analisis-cargas/stores/cargas'
+import CargasView from '@/features/analisis-cargas/views/CargasView.vue'
 
-describe('features/cargas/views/CargasView.vue', () => {
+describe('features/analisis-cargas/views/CargasView.vue', () => {
   const cargaMock = {
     id: 'carga-1',
     dispositivo_id: 'dev-1',

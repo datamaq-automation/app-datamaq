@@ -2,9 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import type { Carga, IntervaloActividad } from '@/core/types/cargas'
-import BandejaIntervalos from '@/features/cargas/components/BandejaIntervalos.vue'
+import BandejaIntervalos from '@/features/analisis-cargas/components/BandejaIntervalos.vue'
 
-describe('features/cargas/components/BandejaIntervalos.vue', () => {
+describe('features/analisis-cargas/components/BandejaIntervalos.vue', () => {
   const cargasMock: Carga[] = [
     {
       id: 'carga-heladera',

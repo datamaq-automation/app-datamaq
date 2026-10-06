@@ -2,8 +2,8 @@
 import { onMounted, watch } from 'vue'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { useCargasStore } from '@/features/cargas/stores/cargas'
-import CargasView from '@/features/cargas/views/CargasView.vue'
+import { useCargasStore } from '@/features/analisis-cargas/stores/cargas'
+import CargasView from '@/features/analisis-cargas/views/CargasView.vue'
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'

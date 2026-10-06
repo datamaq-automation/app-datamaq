@@ -2,9 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import type { ItemAtribucion } from '@/core/types/cargas'
-import CargasDonutChart from '@/features/cargas/components/CargasDonutChart.vue'
+import CargasDonutChart from '@/features/analisis-cargas/components/CargasDonutChart.vue'
 
-describe('features/cargas/components/CargasDonutChart.vue', () => {
+describe('features/analisis-cargas/components/CargasDonutChart.vue', () => {
   const itemsMock: ItemAtribucion[] = [
     {
       carga_id: 'c-1',

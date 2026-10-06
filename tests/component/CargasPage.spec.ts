@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import CargasPage from '@/app/views/CargasPage.vue'
 import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
-import { useCargasStore } from '@/features/cargas/stores/cargas'
+import { useCargasStore } from '@/features/analisis-cargas/stores/cargas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { dispositivoValido } from '../fixtures'

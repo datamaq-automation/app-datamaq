@@ -23,7 +23,7 @@ import {
   listarIntervalos as listarIntervalosService,
   obtenerAtribucion as obtenerAtribucionService,
 } from '@/core/services/cargasService'
-import { useCargasStore } from '@/features/cargas/stores/cargas'
+import { useCargasStore } from '@/features/analisis-cargas/stores/cargas'
 
 const listarCargasMock = vi.mocked(listarCargasService)
 const inicializarPresetsMock = vi.mocked(inicializarPresetsService)
@@ -34,7 +34,7 @@ const analizarConsumoMock = vi.mocked(analizarConsumoService)
 const listarIntervalosMock = vi.mocked(listarIntervalosService)
 const corregirIntervaloMock = vi.mocked(corregirIntervaloService)
 
-describe('features/cargas/stores/cargas', () => {
+describe('features/analisis-cargas/stores/cargas', () => {
   const fechaMock = '2026-09-06T12:00:00Z'
 
   const carga1 = {

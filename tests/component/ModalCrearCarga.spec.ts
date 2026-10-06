@@ -1,9 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import ModalCrearCarga from '@/features/cargas/components/ModalCrearCarga.vue'
+import ModalCrearCarga from '@/features/analisis-cargas/components/ModalCrearCarga.vue'
 
-describe('features/cargas/components/ModalCrearCarga.vue', () => {
+describe('features/analisis-cargas/components/ModalCrearCarga.vue', () => {
   let originalOverflow: string
 
   beforeEach(() => {

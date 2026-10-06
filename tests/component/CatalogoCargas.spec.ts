@@ -2,9 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import type { Carga } from '@/core/types/cargas'
-import CatalogoCargas from '@/features/cargas/components/CatalogoCargas.vue'
+import CatalogoCargas from '@/features/analisis-cargas/components/CatalogoCargas.vue'
 
-describe('features/cargas/components/CatalogoCargas.vue', () => {
+describe('features/analisis-cargas/components/CatalogoCargas.vue', () => {
   const cargaMock: Carga = {
     id: 'c-1',
     dispositivo_id: 'dev-1',
