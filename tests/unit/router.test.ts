@@ -80,10 +80,10 @@ describe('app/router — guarda de sesión', () => {
   it('permite las entradas /cargas, /unifilar y /maquinas con sesión vigente; /layout redirige a /unifilar', async () => {
     useAuthStore().restaurarSesion({ usuario: 'operador', rol: 'operador' })
     await router.push('/cargas')
-    expect(router.currentRoute.value.name).toBe('cargas-entrada')
+    expect(router.currentRoute.value.name).toBe('cargas-entrada-legacy')
 
     await router.push('/maquinas')
-    expect(router.currentRoute.value.name).toBe('maquinas')
+    expect(router.currentRoute.value.name).toBe('maquinas-entrada')
 
     await router.push('/unifilar')
     expect(router.currentRoute.value.name).toBe('unifilar-entrada')
@@ -103,8 +103,13 @@ describe('app/router — guarda de sesión', () => {
         { plantaId: 'p1', dispositivoId: 'd1' },
       ],
       ['/plantas/p1/nodos/n1', 'dashboard-nodo', { plantaId: 'p1', nodoId: 'n1' }],
-      ['/plantas/p1/cargas', 'cargas-planta', { plantaId: 'p1' }],
-      ['/plantas/p1/dispositivos/d1/cargas', 'cargas', { plantaId: 'p1', dispositivoId: 'd1' }],
+      ['/plantas/p1/analisis-cargas', 'cargas-planta-analisis', { plantaId: 'p1' }],
+      [
+        '/plantas/p1/dispositivos/d1/analisis-cargas',
+        'cargas-dispositivo-analisis',
+        { plantaId: 'p1', dispositivoId: 'd1' },
+      ],
+      ['/plantas/p1/maquinas', 'maquinas-planta', { plantaId: 'p1' }],
       ['/plantas/p1/unifilar', 'unifilar', { plantaId: 'p1' }],
     ]
     for (const [ruta, nombre, params] of casos) {

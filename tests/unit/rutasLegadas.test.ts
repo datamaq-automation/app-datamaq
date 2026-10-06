@@ -52,12 +52,18 @@ describe('resolverRutaLegada', () => {
 
   it('/cargas con y sin dispositivo (T3)', () => {
     expect(resolverRutaLegada('cargas', { dispositivo: 'd2' }, ctx)).toEqual({
-      name: 'cargas',
+      name: 'cargas-dispositivo-analisis',
       params: { plantaId: 'p2', dispositivoId: 'd2' },
       query: {},
     })
     expect(resolverRutaLegada('cargas', {}, ctx)).toEqual({
-      name: 'cargas-planta',
+      name: 'cargas-planta-analisis',
+      params: { plantaId: 'p1' },
+      query: {},
+    })
+    // Legacy alias /analisis-cargas también debería funcionar
+    expect(resolverRutaLegada('analisis-cargas', {}, ctx)).toEqual({
+      name: 'cargas-planta-analisis',
       params: { plantaId: 'p1' },
       query: {},
     })

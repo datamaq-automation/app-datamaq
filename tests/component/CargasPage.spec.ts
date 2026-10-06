@@ -38,7 +38,7 @@ const { queryMock, paramsMock, replaceMock, pushMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ name: 'cargas', params: paramsMock, query: queryMock }),
+  useRoute: () => ({ name: 'cargas-planta-analisis', params: paramsMock, query: queryMock }),
   useRouter: () => ({ replace: replaceMock, push: pushMock }),
 }))
 
@@ -146,7 +146,7 @@ describe('app/views/CargasPage.vue', () => {
     mount(CargasPage)
 
     expect(replaceMock).toHaveBeenCalledWith({
-      name: 'cargas',
+      name: 'cargas-dispositivo-analisis',
       params: { plantaId: 'p1', dispositivoId: 'dev-1' },
       query: {},
     })
@@ -171,7 +171,7 @@ describe('app/views/CargasPage.vue', () => {
     useJerarquiaDispositivosStore().plantaNoPermitida = true
 
     await vi.waitFor(
-      () => expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada', query: {} }),
+      () => expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada-legacy', query: {} }),
       { timeout: 3000 },
     )
   })

@@ -177,7 +177,8 @@ describe('App', () => {
     expect(panel.exists()).toBe(true)
     expect(panel.text()).toContain('Dashboard')
     expect(panel.text()).toContain('Dispositivos')
-    expect(panel.text()).toContain('Cargas')
+    expect(panel.text()).toContain('Desglose de Consumo')
+    expect(panel.text()).toContain('Máquinas Registradas')
     expect(panel.text()).toContain('Unifilar')
     expect(panel.text()).toContain('Mi cuenta')
 
@@ -284,7 +285,8 @@ describe('App', () => {
     const destinos = destinosNav(mount(App, { global: { stubs } }))
 
     expect(destinos.Dashboard).toBe('/plantas/pB')
-    expect(destinos.Cargas).toBe('/plantas/pB/cargas')
+    expect(destinos['Desglose de Consumo']).toBe('/plantas/pB/analisis-cargas')
+    expect(destinos['Máquinas Registradas']).toBe('/plantas/pB/maquinas')
     expect(destinos.Unifilar).toBe('/plantas/pB/unifilar')
     expect(destinos.Dispositivos).toBe('/dispositivos')
   })
@@ -295,7 +297,8 @@ describe('App', () => {
     const destinos = destinosNav(mount(App, { global: { stubs } }))
 
     expect(destinos.Dashboard).toBe('/')
-    expect(destinos.Cargas).toBe('/cargas')
+    expect(destinos['Desglose de Consumo']).toBe('/cargas')
+    expect(destinos['Máquinas Registradas']).toBe('/maquinas')
     expect(destinos.Unifilar).toBe('/unifilar')
   })
 

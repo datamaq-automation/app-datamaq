@@ -93,13 +93,13 @@ describe('useSeleccionTelemetria', () => {
   })
 
   it('en Cargas, seleccionarDispositivo se queda en Cargas (T6)', () => {
-    rutaMock.name = 'cargas'
+    rutaMock.name = 'cargas-dispositivo-analisis'
     const { seleccionarDispositivo } = useSeleccionTelemetria()
 
     seleccionarDispositivo('dev-2')
 
     expect(pushMock).toHaveBeenCalledWith({
-      name: 'cargas',
+      name: 'cargas-dispositivo-analisis',
       params: { plantaId: 'p1', dispositivoId: 'dev-2' },
       query: {},
     })
@@ -145,13 +145,13 @@ describe('useSeleccionTelemetria', () => {
 
   it('irAPlantaActiva desde Cargas va a la entrada de Cargas (CU-6)', () => {
     vi.useFakeTimers()
-    rutaMock.name = 'cargas'
+    rutaMock.name = 'cargas-planta-analisis'
     const { irAPlantaActiva } = useSeleccionTelemetria()
 
     irAPlantaActiva()
     vi.advanceTimersByTime(DELAY_AVISO_REDIRECCION_MS)
 
-    expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada', query: {} })
+    expect(replaceMock).toHaveBeenCalledWith({ name: 'cargas-entrada-legacy', query: {} })
     vi.useRealTimers()
   })
 })

@@ -71,7 +71,7 @@ describe('features/telemetria/views/DispositivosView', () => {
     await wrapper.find('[data-test="btn-cargas-dispositivo"]').trigger('click')
     expect(useDispositivosStore().seleccionadoId).toBe('dev-1')
     expect(pushMock).toHaveBeenCalledWith({
-      name: 'cargas',
+      name: 'cargas-dispositivo-analisis',
       params: { plantaId: 'planta-1', dispositivoId: 'dev-1' },
     })
   })
