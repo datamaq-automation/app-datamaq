@@ -81,16 +81,16 @@ const enlacesNav = computed<EnlaceNav[]>(() => {
       rutas: ['dispositivos'],
     },
     {
-      to: '/maquinas',
-      etiqueta: 'Máquinas',
+      to: base ? `${base}/maquinas` : '/maquinas',
+      etiqueta: 'Máquinas Registradas',
       dataTestMovil: 'link-movil-maquinas',
-      rutas: ['maquinas'],
+      rutas: ['maquinas-entrada', 'maquinas-planta'],
     },
     {
-      to: base ? `${base}/cargas` : '/cargas',
-      etiqueta: 'Cargas',
+      to: base ? `${base}/analisis-cargas` : '/cargas',
+      etiqueta: 'Desglose de Consumo',
       dataTestMovil: 'link-movil-cargas',
-      rutas: ['cargas-entrada', 'cargas-planta', 'cargas'],
+      rutas: ['cargas-entrada-legacy', 'cargas-planta-analisis', 'cargas-dispositivo-analisis'],
     },
     {
       to: base ? `${base}/unifilar` : '/unifilar',
