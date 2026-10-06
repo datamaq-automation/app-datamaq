@@ -38,7 +38,7 @@ function rutaDelDispositivo(id: string, destino: 'dashboard' | 'cargas') {
     return { path: destino === 'cargas' ? '/cargas' : '/', query: { dispositivo: id } }
   }
   return {
-    name: destino === 'cargas' ? 'cargas' : 'dashboard-dispositivo',
+    name: destino === 'cargas' ? 'cargas-dispositivo-analisis' : 'dashboard-dispositivo',
     params: { plantaId, dispositivoId: id },
   }
 }
