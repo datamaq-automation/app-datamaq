@@ -47,6 +47,41 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
    - Generar un informe Markdown de delegación para el equipo backend.
    - **Nunca** intentar implementar o parchar el backend directamente en el servidor.
 
+## Comunicación con Sesión Padre Orquestadora (datamaq-01)
+
+**TODA respuesta, cierre de tarea o reporte de bloqueadores DEBE dirigirse al PADRE, no al dueño.**
+
+**Protocolo (obligatorio):**
+
+1. Carga la herramienta `SendMessage` (si está deferred, usa `ToolSearch("select:SendMessage")`)
+2. Envía mensaje a `datamaq-01` (sesión padre):
+   ```
+   SendMessage(to="datamaq-01",
+     summary="[Resumen corto de lo que reportas]",
+     message="[Detalle completo del cierre / bloqueador / status]")
+   ```
+3. Verifica que el resultado diga `"success":true`
+
+**Ejemplos:**
+
+```
+✅ Correcto:
+SendMessage(to="datamaq-01",
+  summary="Opción A Auditoría UX/UI ✅",
+  message="Refactor de rutas completado. Gauntlet 1200+ tests verde. Listo para verificación cruzada.")
+
+❌ Incorrecto:
+"Completé la tarea" (sin SendMessage → va a dueño)
+SendMessage(to="agustin", ...) (envío directo al dueño)
+```
+
+**Criterio: ¿a quién reportar?**
+
+- **Padre (datamaq-01):** Status de tarea, cierre de bloque, bloqueadores técnicos
+- **Dueño:** Solo si padre te pide explícitamente
+
+---
+
 ## Estilo de Respuesta Esperado — Revisión UX
 
 Cuando la consulta sea sobre UI/UX (copys, flujos, componentes de interfaz), el agente debe
