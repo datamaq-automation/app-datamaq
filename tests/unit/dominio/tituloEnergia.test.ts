@@ -31,4 +31,36 @@ describe('features/telemetria/dominio/tituloEnergia', () => {
     expect(tituloEnergia('30d', [])).toBe('Energía activa (últimos 30 días)')
     expect(tituloEnergia('12m', [])).toBe('Energía activa (últimos 12 meses)')
   })
+
+  describe('con X-Datos-Desde (período real del backend)', () => {
+    const ahora = new Date('2026-10-09T12:00:00Z')
+
+    it('titula desde el corte cuando es posterior al inicio pedido (30 días)', () => {
+      const corte = new Date('2026-10-06T03:00:00Z') // hace 3 días
+      const t = tituloEnergia('30d', dias(7), corte, ahora)
+      expect(t.startsWith('Energía activa (desde ')).toBe(true)
+      expect(t).not.toContain('30 días')
+    })
+
+    it('titula desde el corte cuando es posterior al inicio pedido (12 meses)', () => {
+      const corte = new Date('2026-08-01T00:00:00Z') // hace ~2 meses
+      const t = tituloEnergia('12m', dias(3), corte, ahora)
+      expect(t.startsWith('Energía activa (desde ')).toBe(true)
+    })
+
+    it('no cambia el título si el corte es anterior al inicio pedido', () => {
+      const corte = new Date('2026-08-01T00:00:00Z') // hace ~69 días
+      expect(tituloEnergia('30d', dias(30), corte, ahora)).toBe('Energía activa (últimos 30 días)')
+    })
+
+    it('usa el comportamiento actual si no hay header (null)', () => {
+      expect(tituloEnergia('30d', dias(30), null, ahora)).toBe('Energía activa (últimos 30 días)')
+    })
+
+    it('usa el comportamiento actual si el header es una fecha inválida', () => {
+      expect(tituloEnergia('30d', dias(30), new Date('x'), ahora)).toBe(
+        'Energía activa (últimos 30 días)',
+      )
+    })
+  })
 })

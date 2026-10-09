@@ -255,7 +255,11 @@ const tituloPotencia = computed(() => {
 })
 
 const tituloEnergia = computed(() =>
-  calcularTituloEnergia(rangoEnergia.value, telemetria.energiasAgregadas),
+  calcularTituloEnergia(
+    rangoEnergia.value,
+    telemetria.energiasAgregadas,
+    telemetria.datosDesdeEnergias,
+  ),
 )
 
 // Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance
