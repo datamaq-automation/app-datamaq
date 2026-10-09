@@ -41,6 +41,9 @@ export const UMBRAL_DESBALANCE_VUR_WARN = 2.0
 /** Límite crítico NEMA MG-1 de desbalance de tensión (3.0%), requiere desclasificación de motores. */
 export const UMBRAL_DESBALANCE_VUR_CRIT = 3.0
 
+/** Límite de THD de tensión por fase (ficha `distorsion-armonica` de criteriosNormativos, 5 %). */
+export const UMBRAL_THD_V_MAX_PCT = 5.0
+
 /** Límite de advertencia para desbalance de corriente en alimentadores trifásicos (10.0%). */
 export const UMBRAL_DESBALANCE_CORRIENTE_WARN = 10.0
 

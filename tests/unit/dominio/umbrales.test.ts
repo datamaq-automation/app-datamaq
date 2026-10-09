@@ -10,6 +10,7 @@ import {
   UMBRAL_CRITICO_BAJO,
   UMBRAL_DESBALANCE_CORRIENTE_WARN,
   UMBRAL_DESBALANCE_VUR_CRIT,
+  UMBRAL_THD_V_MAX_PCT,
   UMBRAL_DESBALANCE_VUR_WARN,
   UMBRAL_ENRE_MAX,
   UMBRAL_ENRE_MIN,
@@ -45,5 +46,9 @@ describe('features/telemetria/dominio/umbrales', () => {
   it('define umbrales de detección de carga en standby', () => {
     expect(TENSION_MINIMA_STANDBY_V).toBe(180.0)
     expect(CORRIENTE_MINIMA_STANDBY_A).toBe(3.0)
+  })
+
+  it('define el límite de THD de tensión por fase (5 %)', () => {
+    expect(UMBRAL_THD_V_MAX_PCT).toBe(5.0)
   })
 })

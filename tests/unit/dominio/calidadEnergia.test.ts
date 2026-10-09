@@ -4,8 +4,11 @@ import {
   clasificarDesbalanceCorriente,
   clasificarDesbalanceTension,
   clasificarFactorPotencia,
+  clasificarThdTension,
   clasificarTension,
   esCargaStandby,
+  MOTIVO_THD_I_NO_FIABLE,
+  presentarThdI,
 } from '@/features/telemetria/dominio/calidadEnergia'
 
 describe('features/telemetria/dominio/calidadEnergia', () => {
@@ -87,6 +90,54 @@ describe('features/telemetria/dominio/calidadEnergia', () => {
       expect(esCargaStandby(170, 1.0)).toBe(false) // Tensión muy baja, no es standby normal
       expect(esCargaStandby(null, 1.0)).toBe(false)
       expect(esCargaStandby(220, null)).toBe(false)
+    })
+  })
+
+  describe('clasificarThdTension', () => {
+    it('devuelve vacio ante datos nulos o no válidos', () => {
+      expect(clasificarThdTension(null)).toBe('vacio')
+      expect(clasificarThdTension(undefined)).toBe('vacio')
+      expect(clasificarThdTension(NaN)).toBe('vacio')
+    })
+
+    it('clasifica como optimo hasta el límite de 5 %', () => {
+      expect(clasificarThdTension(0)).toBe('optimo')
+      expect(clasificarThdTension(4.9)).toBe('optimo')
+      expect(clasificarThdTension(5.0)).toBe('optimo')
+    })
+
+    it('clasifica como critico por encima de 5 %', () => {
+      expect(clasificarThdTension(5.01)).toBe('critico')
+      expect(clasificarThdTension(992.5)).toBe('critico')
+    })
+  })
+
+  describe('presentarThdI', () => {
+    it('muestra el valor solo cuando el backend marca la lectura como fiable', () => {
+      expect(presentarThdI(12, true)).toEqual({ tipo: 'valor', valorPct: 12 })
+    })
+
+    it('oculta el valor como dato fiable cuando fiable es false, null o ausente', () => {
+      const esperado = {
+        tipo: 'sin_dato_fiable',
+        motivo: 'corriente baja: THD no representativo',
+        valorCrudoPct: 992.5,
+      }
+      expect(presentarThdI(992.5, false)).toEqual(esperado)
+      expect(presentarThdI(992.5, null)).toEqual(esperado)
+      expect(presentarThdI(992.5, undefined)).toEqual(esperado)
+    })
+
+    it('expone MOTIVO_THD_I_NO_FIABLE con el texto acordado', () => {
+      expect(MOTIVO_THD_I_NO_FIABLE).toBe('corriente baja: THD no representativo')
+    })
+
+    it('no tiene valor crudo cuando el THD_I no llega', () => {
+      expect(presentarThdI(null, true)).toEqual({
+        tipo: 'sin_dato_fiable',
+        motivo: 'corriente baja: THD no representativo',
+        valorCrudoPct: null,
+      })
     })
   })
 })

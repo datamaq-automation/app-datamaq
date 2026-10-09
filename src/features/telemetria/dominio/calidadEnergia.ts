@@ -10,11 +10,20 @@ import {
   UMBRAL_ENRE_MIN,
   UMBRAL_FP_ADVERTENCIA,
   UMBRAL_FP_OPTIMO,
+  UMBRAL_THD_V_MAX_PCT,
 } from '@/features/telemetria/dominio/umbrales'
 
 export type EstadoFactorPotencia = 'optimo' | 'advertencia' | 'critico' | 'vacio'
 export type EstadoTension = 'optimo' | 'advertencia' | 'peligro' | 'vacio'
 export type EstadoDesbalance = 'normal' | 'advertencia' | 'critico'
+export type EstadoThd = 'optimo' | 'critico' | 'vacio'
+
+/** Texto que acompaña a un THD_I que la app no puede presentar como representativo. */
+export const MOTIVO_THD_I_NO_FIABLE = 'corriente baja: THD no representativo'
+
+export type PresentacionThdI =
+  | { tipo: 'valor'; valorPct: number }
+  | { tipo: 'sin_dato_fiable'; motivo: string; valorCrudoPct: number | null }
 
 /**
  * Clasifica el factor de potencia según la normativa ENRE o veredicto de backend.
@@ -55,6 +64,32 @@ export function clasificarTension(voltaje: number | null | undefined): EstadoTen
     return 'advertencia'
   }
   return 'peligro'
+}
+
+/**
+ * Clasifica el THD de tensión de una fase contra el límite de la ficha de distorsión armónica.
+ */
+export function clasificarThdTension(thdPct: number | null | undefined): EstadoThd {
+  if (thdPct === null || thdPct === undefined || Number.isNaN(thdPct)) return 'vacio'
+  return thdPct <= UMBRAL_THD_V_MAX_PCT ? 'optimo' : 'critico'
+}
+
+/**
+ * Decide cómo mostrar el THD_I de una fase según la fiabilidad informada por el backend.
+ * La app no calcula fiabilidad: solo interpreta `fiable`; null, undefined o false no se presentan
+ * como valor principal.
+ */
+export function presentarThdI(
+  thdIPct: number | null | undefined,
+  fiable: boolean | null | undefined,
+): PresentacionThdI {
+  const valorValido = thdIPct !== null && thdIPct !== undefined && !Number.isNaN(thdIPct)
+  if (fiable === true && valorValido) return { tipo: 'valor', valorPct: thdIPct }
+  return {
+    tipo: 'sin_dato_fiable',
+    motivo: MOTIVO_THD_I_NO_FIABLE,
+    valorCrudoPct: valorValido ? thdIPct : null,
+  }
 }
 
 /**
