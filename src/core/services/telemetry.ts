@@ -195,18 +195,35 @@ export async function listarInstantaneas(
   return items
 }
 
+/**
+ * Energía agregada con el corte de retención (`X-Datos-Desde`). `days` se acota al corte sin
+ * aviso en el body, así que el header es la única forma de titular el período real.
+ */
+export async function listarEnergiasAgregadasConCorte(
+  deviceId: string,
+  granularidad: 'day' | 'month',
+  days?: number,
+  timezone = 'America/Argentina/Buenos_Aires',
+): Promise<{ items: EnergiaAgregada[]; datosDesde: Date | null }> {
+  const params: Record<string, string | number> = { granularity: granularidad, timezone }
+  if (days !== undefined) params['days'] = days
+  const { data, headers } = await httpClient.get<unknown>(`/api/v1/telemetria/energy/${deviceId}`, {
+    params,
+  })
+  return {
+    items: parsearLista(EnergiaAgregadaSchema, data, 'telemetria/energy/agregada'),
+    datosDesde: leerDatosDesde(headers),
+  }
+}
+
 export async function listarEnergiasAgregadas(
   deviceId: string,
   granularidad: 'day' | 'month',
   days?: number,
   timezone = 'America/Argentina/Buenos_Aires',
 ): Promise<EnergiaAgregada[]> {
-  const params: Record<string, string | number> = { granularity: granularidad, timezone }
-  if (days !== undefined) params['days'] = days
-  const { data } = await httpClient.get<unknown>(`/api/v1/telemetria/energy/${deviceId}`, {
-    params,
-  })
-  return parsearLista(EnergiaAgregadaSchema, data, 'telemetria/energy/agregada')
+  const { items } = await listarEnergiasAgregadasConCorte(deviceId, granularidad, days, timezone)
+  return items
 }
 
 export interface OpcionesListarAlertas {

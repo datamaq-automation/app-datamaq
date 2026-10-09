@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import {
-  listarEnergiasAgregadas,
+  listarEnergiasAgregadasConCorte,
   listarInstantaneas,
   listarVentanaInstantaneas,
   obtenerUltimaTelemetria,
@@ -20,7 +20,7 @@ import {
 } from '../fixtures'
 
 vi.mock('@/core/services/telemetry', () => ({
-  listarEnergiasAgregadas: vi.fn(),
+  listarEnergiasAgregadasConCorte: vi.fn(),
   listarInstantaneas: vi.fn(),
   listarVentanaInstantaneas: vi.fn(),
   obtenerUltimaTelemetria: vi.fn(),
@@ -38,7 +38,7 @@ function ventana(
 ) {
   return { items, datosDesde, potenciaReferenciaW }
 }
-const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadas)
+const energiasAgregadasMock = vi.mocked(listarEnergiasAgregadasConCorte)
 
 describe('features/telemetria/stores/telemetria', () => {
   beforeEach(() => {
@@ -223,7 +223,7 @@ describe('features/telemetria/stores/telemetria', () => {
   })
 
   it('carga energías agregadas con granularidad day por defecto', async () => {
-    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    energiasAgregadasMock.mockResolvedValue({ items: [energiaAgregadaValida], datosDesde: null })
     const store = useTelemetriaStore()
     await store.cargarEnergiasAgregadas('dev-1')
     expect(store.energiasAgregadas).toEqual([energiaAgregadaValida])
@@ -231,7 +231,7 @@ describe('features/telemetria/stores/telemetria', () => {
   })
 
   it('carga energías agregadas con granularidad month y days', async () => {
-    energiasAgregadasMock.mockResolvedValue([energiaAgregadaValida])
+    energiasAgregadasMock.mockResolvedValue({ items: [energiaAgregadaValida], datosDesde: null })
     const store = useTelemetriaStore()
     await store.cargarEnergiasAgregadas('dev-1', 'month', 365, 'America/Argentina/Buenos_Aires')
     expect(store.energiasAgregadas).toEqual([energiaAgregadaValida])

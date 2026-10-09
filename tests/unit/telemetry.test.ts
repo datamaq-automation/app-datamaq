@@ -5,6 +5,7 @@ import {
   listarAlertas,
   listarDispositivos,
   listarEnergiasAgregadas,
+  listarEnergiasAgregadasConCorte,
   listarInstantaneas,
   listarPlantas,
   listarResumenHistoricoNodo,
@@ -295,5 +296,48 @@ describe('core/services/telemetry', () => {
     await expect(obtenerUltimaTelemetria('dev-1')).rejects.toThrow(
       'Respuesta inesperada del backend (telemetria/latest)',
     )
+  })
+})
+
+describe('listarEnergiasAgregadasConCorte — X-Datos-Desde en energy', () => {
+  const fila = { periodo: '2026-10-01', energia_activa_neta_kwh: 12.5 }
+
+  it('devuelve el corte de retención del header x-datos-desde', async () => {
+    getMock.mockResolvedValueOnce({
+      data: [fila],
+      headers: { 'x-datos-desde': '2026-10-02T03:00:00Z' },
+    })
+
+    const r = await listarEnergiasAgregadasConCorte('dev-1', 'day', 30)
+
+    expect(r.items).toHaveLength(1)
+    expect(r.datosDesde?.toISOString()).toBe('2026-10-02T03:00:00.000Z')
+  })
+
+  it('devuelve datosDesde null si el header falta', async () => {
+    getMock.mockResolvedValueOnce({ data: [fila], headers: {} })
+
+    const r = await listarEnergiasAgregadasConCorte('dev-1', 'day', 30)
+
+    expect(r.datosDesde).toBeNull()
+    expect(r.items).toHaveLength(1)
+  })
+
+  it('devuelve datosDesde null si el header no es una fecha, sin lanzar', async () => {
+    getMock.mockResolvedValueOnce({ data: [fila], headers: { 'x-datos-desde': 'no-es-fecha' } })
+
+    const r = await listarEnergiasAgregadasConCorte('dev-1', 'day', 30)
+
+    expect(r.datosDesde).toBeNull()
+    expect(r.items).toHaveLength(1)
+  })
+
+  it('listarEnergiasAgregadas sigue devolviendo solo la lista', async () => {
+    getMock.mockResolvedValueOnce({ data: [fila], headers: {} })
+
+    const items = await listarEnergiasAgregadas('dev-1', 'day', 30)
+
+    expect(Array.isArray(items)).toBe(true)
+    expect(items).toHaveLength(1)
   })
 })

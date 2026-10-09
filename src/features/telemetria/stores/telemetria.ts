@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 
 import type { DiagnosticoFasorial } from '@/core/schemas/diagnosticoFasorial'
 import {
-  listarEnergiasAgregadas,
+  listarEnergiasAgregadasConCorte,
   listarInstantaneas,
   listarVentanaInstantaneas,
   obtenerDiagnosticoFasorial,
@@ -58,6 +58,8 @@ export const useTelemetriaStore = defineStore('telemetria', {
     instantaneas: [] as LecturaConOrigen[],
     instantaneasHistograma: [] as LecturaInstantanea[],
     energiasAgregadas: [] as EnergiaAgregada[],
+    /** Corte de retención de la energía (`X-Datos-Desde`); `null` = sin corte informado. */
+    datosDesdeEnergias: null as Date | null,
     cargandoUltima: false,
     cargandoInstantaneas: false,
     cargandoHistograma: false,
@@ -228,12 +230,14 @@ export const useTelemetriaStore = defineStore('telemetria', {
       this.cargandoEnergias = true
       this.errorEnergias = null
       try {
-        this.energiasAgregadas = await listarEnergiasAgregadas(
+        const { items, datosDesde } = await listarEnergiasAgregadasConCorte(
           deviceId,
           granularidad,
           days,
           timezone,
         )
+        this.energiasAgregadas = items
+        this.datosDesdeEnergias = datosDesde
       } catch (e) {
         this.errorEnergias = e instanceof Error ? e.message : 'Error al cargar histórico de energía'
       } finally {
