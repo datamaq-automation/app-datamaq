@@ -77,7 +77,15 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(DispositivoSchema.parse(conOrdenNulo)).toEqual(conOrdenNulo)
   })
 
-  it('MedicionFaseSchema acepta números y null', () => {
+  it('MedicionFaseSchema acepta thd_i_fiable true, false, null o ausente', () => {
+  expect(MedicionFaseSchema.parse({ ...faseR, thd_i_fiable: true }).thd_i_fiable).toBe(true)
+  expect(MedicionFaseSchema.parse({ ...faseR, thd_i_fiable: false }).thd_i_fiable).toBe(false)
+  expect(MedicionFaseSchema.parse({ ...faseR, thd_i_fiable: null }).thd_i_fiable).toBeNull()
+  expect(MedicionFaseSchema.parse(faseR).thd_i_fiable).toBeUndefined()
+  expect(() => MedicionFaseSchema.parse({ ...faseR, thd_i_fiable: 'si' })).toThrow()
+})
+
+it('MedicionFaseSchema acepta números y null', () => {
     expect(MedicionFaseSchema.parse(faseR)).toEqual(faseR)
     const faseNula = {
       voltage_V: null,

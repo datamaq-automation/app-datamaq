@@ -91,6 +91,8 @@ export const MedicionFaseSchema = z.object({
   angulo_correccion: numeroNullable.optional(),
   thd_v_pct: numeroNullable.optional(),
   thd_i_pct: numeroNullable.optional(),
+  // Lo calcula el backend; la app solo lo muestra. null/ausente = no determinado.
+  thd_i_fiable: z.boolean().nullable().optional(),
   estado_ti: z.string().optional(),
   duplicado_con_fase: z.string().nullable().optional(),
   validez_metrologica: z.boolean().optional(),
