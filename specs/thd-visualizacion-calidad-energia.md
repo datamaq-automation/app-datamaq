@@ -16,7 +16,7 @@ el THD_I engañe.
   existente.
 - **A2 — THD_I con fiabilidad:** el backend enviará `thd_i_fiable` por fase. Si es `true` se muestra
   el valor. Si es `false`, `null` o ausente se muestra "sin dato fiable" con el motivo
-  *"corriente baja: THD no representativo"*, y el valor crudo solo dentro de un `<details>`. Nunca
+  _"corriente baja: THD no representativo"_, y el valor crudo solo dentro de un `<details>`. Nunca
   como número principal ni como gauge. **La app no decide la fiabilidad; solo la muestra.**
 
 **Fuera de alcance:** montar `SgeBalanceEnergiaCard` / `SgeCusumChart`; eliminar huérfanos; check
@@ -24,6 +24,7 @@ automático de componentes sin importador; armónicos individuales (Bloque C del
 IL e Isc); cambios de contrato más allá de `thd_i_fiable`.
 
 **Certezas verificadas (2026-10-09, árbol limpio en `main`):**
+
 - `core/schemas/telemetria.ts:83-97` — `MedicionFaseSchema` tiene `thd_v_pct` y `thd_i_pct`
   (`numeroNullable.optional()`), **no** tiene `thd_i_fiable`.
 - `features/telemetria/dominio/umbrales.ts` — no hay umbral de THD. El 5 % solo existe como texto
@@ -79,6 +80,7 @@ export function presentarThdI(
 ```
 
 Reglas de `presentarThdI`:
+
 - `fiable === true` y `thdIPct` válido → `{ tipo: 'valor', valorPct }`.
 - En cualquier otro caso (`false`, `null`, `undefined`) → `{ tipo: 'sin_dato_fiable', motivo: MOTIVO_THD_I_NO_FIABLE, valorCrudoPct }`,
   con `valorCrudoPct` = `thdIPct` si es número válido, si no `null`.
@@ -124,6 +126,7 @@ del mismo bloque "análisis avanzado", **al lado de `VoltageGaugesCard`** en un 
 `data-test="contenedor-distorsion-armonica"`.
 
 **Por qué:**
+
 - `DashboardView` ya es el punto que compone las tarjetas del detalle del medidor (las compone
   `features/telemetria`, sin importar otra feature). No cruza FSD.
 - `MaquinasPage` (`src/app/views/`) es de máquinas y no es el detalle del medidor: no es el lugar.
@@ -136,22 +139,22 @@ del mismo bloque "análisis avanzado", **al lado de `VoltageGaugesCard`** en un 
 
 Orden RED → GREEN por bloque.
 
-| # | Archivo de test | Caso | Esperado |
-|---|-----------------|------|----------|
-| T1 | `tests/unit/dominio/calidadEnergia.test.ts` | `clasificarThdTension(null/undefined/NaN)` | `'vacio'` |
-| T2 | idem | `clasificarThdTension(4.9)`, `(5.0)` | `'optimo'` |
-| T3 | idem | `clasificarThdTension(5.01)`, `(992.5)` | `'critico'` |
-| T4 | `tests/unit/dominio/umbrales.test.ts` | `UMBRAL_THD_V_MAX_PCT === 5.0` | ✔ |
-| T5 | `tests/unit/dominio/calidadEnergia.test.ts` | `presentarThdI(12, true)` | `{tipo:'valor', valorPct:12}` |
-| T6 | idem | `presentarThdI(992.5, false)` | `sin_dato_fiable`, motivo exacto, `valorCrudoPct: 992.5` |
-| T7 | idem | `presentarThdI(992.5, null)` y `(…, undefined)` | `sin_dato_fiable` |
-| T8 | idem | `presentarThdI(null, true)` | `sin_dato_fiable`, `valorCrudoPct: null` |
-| T9 | `tests/unit/core/schemas/telemetria.test.ts` (o el existente de schemas) | `MedicionFaseSchema` parsea `thd_i_fiable` `true` / `false` / `null` / ausente | pasa en los cuatro |
-| T10 | `tests/component/DistorsionArmonicaCard.spec.ts` | mock DTO con THD_V 3 % / 7 % / null | badges `optimo` / `critico` / "Sin dato" |
-| T11 | idem | THD_I con `thd_i_fiable: true` | muestra número, sin texto de motivo |
-| T12 | idem | THD_I con `thd_i_fiable: false` | muestra "Sin dato fiable" + motivo, número **no** visible fuera de `<details>` |
-| T13 | idem | THD_I con `thd_i_fiable` ausente | igual que T12 |
-| T14 | idem | `instantanea: null` | estado vacío sin errores |
+| #   | Archivo de test                                                          | Caso                                                                           | Esperado                                                                       |
+| --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| T1  | `tests/unit/dominio/calidadEnergia.test.ts`                              | `clasificarThdTension(null/undefined/NaN)`                                     | `'vacio'`                                                                      |
+| T2  | idem                                                                     | `clasificarThdTension(4.9)`, `(5.0)`                                           | `'optimo'`                                                                     |
+| T3  | idem                                                                     | `clasificarThdTension(5.01)`, `(992.5)`                                        | `'critico'`                                                                    |
+| T4  | `tests/unit/dominio/umbrales.test.ts`                                    | `UMBRAL_THD_V_MAX_PCT === 5.0`                                                 | ✔                                                                              |
+| T5  | `tests/unit/dominio/calidadEnergia.test.ts`                              | `presentarThdI(12, true)`                                                      | `{tipo:'valor', valorPct:12}`                                                  |
+| T6  | idem                                                                     | `presentarThdI(992.5, false)`                                                  | `sin_dato_fiable`, motivo exacto, `valorCrudoPct: 992.5`                       |
+| T7  | idem                                                                     | `presentarThdI(992.5, null)` y `(…, undefined)`                                | `sin_dato_fiable`                                                              |
+| T8  | idem                                                                     | `presentarThdI(null, true)`                                                    | `sin_dato_fiable`, `valorCrudoPct: null`                                       |
+| T9  | `tests/unit/core/schemas/telemetria.test.ts` (o el existente de schemas) | `MedicionFaseSchema` parsea `thd_i_fiable` `true` / `false` / `null` / ausente | pasa en los cuatro                                                             |
+| T10 | `tests/component/DistorsionArmonicaCard.spec.ts`                         | mock DTO con THD_V 3 % / 7 % / null                                            | badges `optimo` / `critico` / "Sin dato"                                       |
+| T11 | idem                                                                     | THD_I con `thd_i_fiable: true`                                                 | muestra número, sin texto de motivo                                            |
+| T12 | idem                                                                     | THD_I con `thd_i_fiable: false`                                                | muestra "Sin dato fiable" + motivo, número **no** visible fuera de `<details>` |
+| T13 | idem                                                                     | THD_I con `thd_i_fiable` ausente                                               | igual que T12                                                                  |
+| T14 | idem                                                                     | `instantanea: null`                                                            | estado vacío sin errores                                                       |
 
 Los tres estados de fiabilidad (T11–T13) se prueban con mocks; el backend no es necesario.
 

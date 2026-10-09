@@ -19,11 +19,7 @@ describe('DistorsionArmonicaCard', () => {
   it('muestra el THD_V de cada fase con su estado contra el límite de 5 %', () => {
     const wrapper = mount(DistorsionArmonicaCard, {
       props: {
-        instantanea: conFases(
-          { thd_v_pct: 3.2 },
-          { thd_v_pct: 7.1 },
-          { thd_v_pct: null },
-        ),
+        instantanea: conFases({ thd_v_pct: 3.2 }, { thd_v_pct: 7.1 }, { thd_v_pct: null }),
       },
     })
 
@@ -74,11 +70,7 @@ describe('DistorsionArmonicaCard', () => {
   it('deja el valor crudo solo dentro del detalle plegado', () => {
     const wrapper = mount(DistorsionArmonicaCard, {
       props: {
-        instantanea: conFases(
-          { thd_i_pct: 992.5, thd_i_fiable: false },
-          {},
-          {},
-        ),
+        instantanea: conFases({ thd_i_pct: 992.5, thd_i_fiable: false }, {}, {}),
       },
     })
 
