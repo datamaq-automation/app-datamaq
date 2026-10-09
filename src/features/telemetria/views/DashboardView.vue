@@ -11,6 +11,7 @@ import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import DemandaMensualCard from '@/features/telemetria/components/DemandaMensualCard.vue'
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
+import DistorsionArmonicaCard from '@/features/telemetria/components/DistorsionArmonicaCard.vue'
 import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
@@ -631,6 +632,13 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             <!-- 5. Voltímetros trifásicos -->
             <div data-test="contenedor-voltage-gauges" class="order-1">
               <VoltageGaugesCard
+                :instantanea="telemetria.ultima?.instantanea ?? null"
+                :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? undefined"
+              />
+            </div>
+            <!-- 5b. Distorsión armónica por fase (THD_V contra límite; THD_I solo si es fiable) -->
+            <div data-test="contenedor-distorsion-armonica" class="order-1">
+              <DistorsionArmonicaCard
                 :instantanea="telemetria.ultima?.instantanea ?? null"
                 :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? undefined"
               />
