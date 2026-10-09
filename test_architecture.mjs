@@ -12,7 +12,7 @@
  * Salida: exit code 0 si no hay violaciones; 1 en caso contrario.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, posix, relative } from 'node:path'
 
 const ROOT = new URL('.', import.meta.url).pathname
 const SRC = join(ROOT, 'src')
@@ -153,6 +153,70 @@ for (const file of files) {
       errors.push(`[no_hardcoded_secrets] ${rel}: posible secreto quemado`)
       break
     }
+  }
+}
+
+// Batería 6: componentes .vue sin importador. Se consideran importados los specifiers estáticos
+// (`import … from`) y dinámicos (`import('…')`, p. ej. vistas cargadas por el router).
+// Huérfanos conocidos (auditoría 2026-10-09). Lista EXPLÍCITA: el dueño decide para cada uno si se
+// monta, se elimina o se difiere. Quitar la entrada al resolverlo; el check falla si ya tiene importador.
+const EXCEPCIONES_HUERFANOS = {
+  // Balance SGE / CUSUM: iniciativa ISO 50001 aparte (spec thd-visualizacion, Dudas 5). Último commit 834c314.
+  'src/features/telemetria/components/SgeBalanceEnergiaCard.vue':
+    'balance SGE sin montar; decisión del dueño (iniciativa ISO 50001)',
+  'src/features/telemetria/components/SgeCusumChart.vue':
+    'CUSUM sin montar; decisión del dueño (iniciativa ISO 50001)',
+  // Banner de penalización reactiva: sacado del dashboard en c1ee09d (2026-09-13), no registrado como decisión.
+  'src/features/telemetria/components/BannerPenalizacionReactiva.vue':
+    'quitado del dashboard en c1ee09d sin decisión registrada',
+  // Alertas: AlertaItem/dominio de alerta se extrajeron en 82061e3; el panel no tiene montaje verificado.
+  'src/features/telemetria/components/AlertsPanel.vue':
+    'panel de alertas sin montaje; AlertaItem y dominio ya extraídos (82061e3)',
+  // Selector de dispositivo: posible reemplazo por SelectorJerarquicoDispositivo (NO verificado).
+  'src/features/telemetria/components/DeviceSelector.vue':
+    'posible reemplazo por SelectorJerarquicoDispositivo (no verificado)',
+  // Gráfico en vivo: posible reemplazo por PowerChart (NO verificado).
+  'src/features/telemetria/components/RealtimePowerChart.vue':
+    'posible reemplazo por PowerChart (no verificado)',
+  // Resumen de unifilar: el unifilar se reescribió con SvgUnifilarCanvas (NO verificado el reemplazo exacto).
+  'src/features/telemetria/components/UnifilarResumen.vue':
+    'resumen de unifilar sin montaje; posible reemplazo por SvgUnifilarCanvas (no verificado)',
+  // Energy-ML M6/M7 (máquinas inferidas): sin tarjeta de máquina que los monte (TODO.md, Energy-ML M6/M7 reabierto).
+  'src/features/maquinas/components/BadgeInferida.vue':
+    'Energy-ML M6/M7 sin tarjeta de máquina que lo monte',
+  'src/features/maquinas/components/ModalInferenciaDetalle.vue':
+    'Energy-ML M6/M7 sin tarjeta de máquina que lo monte',
+}
+const EXCEPCIONES_RAIZ = new Set(['src/App.vue']) // montado por main.ts, excluido explícito
+const extraerSpecifiersTodos = (contenido) => [
+  ...extractSpecifiers(contenido),
+  ...[...contenido.matchAll(/import\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]),
+]
+function resolverASrc(specifier, desdeRel) {
+  if (specifier.startsWith('@/')) return posix.join('src', specifier.slice(2))
+  if (specifier.startsWith('.')) return posix.normalize(posix.join(dirname(desdeRel), specifier))
+  return null
+}
+const vueImportados = new Set()
+for (const file of files) {
+  const rel = relative(ROOT, file).replaceAll('\\', '/')
+  const contenido = stripComments(extractScript(readFileSync(file, 'utf8')))
+  for (const specifier of extraerSpecifiersTodos(contenido)) {
+    const destino = resolverASrc(specifier, rel)
+    if (destino) vueImportados.add(destino)
+  }
+}
+for (const file of files) {
+  const rel = relative(ROOT, file).replaceAll('\\', '/')
+  if (!rel.endsWith('.vue') || EXCEPCIONES_RAIZ.has(rel) || vueImportados.has(rel)) continue
+  if (rel in EXCEPCIONES_HUERFANOS) continue
+  errors.push(`[componente_sin_importador] ${rel}: ningún archivo de src/ lo importa`)
+}
+for (const rel of Object.keys(EXCEPCIONES_HUERFANOS)) {
+  if (vueImportados.has(rel)) {
+    errors.push(
+      `[excepcion_obsoleta] ${rel}: ya tiene importador; quitarla de EXCEPCIONES_HUERFANOS`,
+    )
   }
 }
 
