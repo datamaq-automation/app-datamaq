@@ -6,7 +6,7 @@
 >
 > - `src/features/telemetria/content/criteriosNormativos.ts`
 > - `src/features/telemetria/components/NormativeCriteriaModal.vue`
-> - `docs/delegacion-backend-distorsion-armonica-thd.md` (nunca se creó; el pedido no quedó formalizado en un doc separado)
+> - Contrato de THD y visualización por fase: `specs/thd-visualizacion-calidad-energia.md` (la delegación al backend vive en la spec del padre, `../../specs/thd-visualizacion-calidad-energia.md`, sección "Repo: `datamaq-telemetry`")
 > - `tests/unit/criteriosNormativos.test.ts`
 > - `tests/component/NormativeCriteriaModal.spec.ts`
 
@@ -27,7 +27,7 @@
      - Desclasificación térmica de transformadores y motores.
 2. **Modal `NormativeCriteriaModal.vue`:**
    - Soporta y renderiza las 5 fichas normativas dinámicamente.
-3. **Documentación de Delegación Backend (`delegacion-backend-distorsion-armonica-thd.md`, nunca creada; el pedido no quedó formalizado en un doc separado):**
+3. **Delegación Backend (ya no es un doc separado; vive en la spec del padre `specs/thd-visualizacion-calidad-energia.md`, bloque `datamaq-telemetry`):**
    - Especificar contrato de payload MQTT/HTTP para variables $THD_V$ y $THD_I$ por fase.
    - Definir motor de reglas para `categoria: "DISTORSION_ARMONICA"`.
 
