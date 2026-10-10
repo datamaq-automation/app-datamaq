@@ -154,4 +154,15 @@ describe('app/router — guarda de sesión', () => {
     await router.push('/suscripcion')
     expect(router.currentRoute.value.name).toBe('suscripcion')
   })
+
+  it('resuelve /asistente con layoutInmersivo y redirige /soporte a /asistente', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    await router.push('/asistente')
+    expect(router.currentRoute.value.name).toBe('asistente')
+    expect(router.currentRoute.value.meta.layoutInmersivo).toBe(true)
+
+    await router.push('/soporte')
+    expect(router.currentRoute.value.name).toBe('asistente')
+    expect(router.currentRoute.value.path).toBe('/asistente')
+  })
 })

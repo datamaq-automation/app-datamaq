@@ -100,4 +100,35 @@ describe('features/copilot/components/CopilotChat.vue', () => {
     })
     expect(wrapper.find('[data-test="copilot-chat-panel"]').exists()).toBe(false)
   })
+
+  it('renderiza el banner discreto superior de asistencia en desarrollo (T10, D4)', () => {
+    const wrapper = mount(CopilotChat)
+    const banner = wrapper.find('[data-test="banner-asistente-desarrollo"]')
+    expect(banner.exists()).toBe(true)
+    expect(banner.text()).toContain('Asistente en desarrollo')
+    expect(banner.text()).toContain('Diagnóstico acotado a tu planta')
+  })
+
+  it('renderiza el switch de consentimiento para Groq vinculado a permiteIaRemota (T11, D4.5)', async () => {
+    const wrapper = mount(CopilotChat)
+    const store = useCopilotStore()
+    const switchGroq = wrapper.find<HTMLInputElement>('input[data-test="switch-consentimiento-groq"]')
+
+    expect(switchGroq.exists()).toBe(true)
+    expect(store.permiteIaRemota).toBe(false)
+    expect(switchGroq.element.checked).toBe(false)
+
+    await switchGroq.setValue(true)
+    expect(store.permiteIaRemota).toBe(true)
+  })
+
+  it('muestra aviso sugerido si la respuesta previa requirio consentimiento (T12)', () => {
+    const store = useCopilotStore()
+    store.ultimoConsentimientoRequerido = true
+
+    const wrapper = mount(CopilotChat)
+    const aviso = wrapper.find('[data-test="aviso-consentimiento-requerido"]')
+    expect(aviso.exists()).toBe(true)
+    expect(aviso.text()).toContain('análisis avanzado')
+  })
 })

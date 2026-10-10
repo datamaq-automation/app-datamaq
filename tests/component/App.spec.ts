@@ -263,14 +263,31 @@ describe('App', () => {
     expect(badge.text()).toContain('Cooperativa de Trabajo Cristal Avellaneda (Vajillas Durax)')
   })
 
-  it('renderiza el enlace de navegacion a /soporte', async () => {
+  it('renderiza el enlace de navegacion a /asistente', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
     const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
 
     await botonMenu.trigger('click')
-    const linkSoporte = wrapper.find('[data-test="link-movil-soporte"]')
-    expect(linkSoporte.exists()).toBe(true)
+    const linkAsistente = wrapper.find('[data-test="link-movil-asistente"]')
+    expect(linkAsistente.exists()).toBe(true)
+  })
+
+  it('renderiza el enlace a WhatsApp oficial en el sidebar desktop y en el menu movil', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs } })
+
+    const linkDesktop = wrapper.find('[data-test="link-whatsapp-sidebar"]')
+    expect(linkDesktop.exists()).toBe(true)
+    expect(linkDesktop.attributes('href')).toBe('https://wa.me/541156297160')
+    expect(linkDesktop.attributes('target')).toBe('_blank')
+
+    const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
+    await botonMenu.trigger('click')
+    const linkMovil = wrapper.find('[data-test="link-whatsapp-movil"]')
+    expect(linkMovil.exists()).toBe(true)
+    expect(linkMovil.attributes('href')).toBe('https://wa.me/541156297160')
+    expect(linkMovil.attributes('target')).toBe('_blank')
   })
 
   function destinosNav(wrapper: ReturnType<typeof mount>): Record<string, string | undefined> {
