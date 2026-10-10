@@ -26,10 +26,10 @@ Certezas verificadas (lectura del código, 2026-10-09):
 **Decisión:** `logInfo` usa **exactamente el mismo predicado que `logDebug`**: solo el flag
 `localStorage.datamaq_debug === 'true'`. El predicado vive en una función interna `debugHabilitado()`.
 
-**Discrepancia con la spec del padre, resuelta a favor del código:** la spec dice "DEV o flag", pero
-`logDebug` (con su comentario: "Silenciado por defecto (incluso en `npm run dev`)") nunca usó
-`import.meta.env.DEV`. Cambiar `logDebug` a DEV habría cambiado el comportamiento de todas las trazas
-existentes en desarrollo. Si el dueño quiere DEV, es una decisión aparte para ambas funciones.
+**Desviación aprobada por el padre (2026-10-09):** la spec decía "DEV o flag", pero `logDebug`
+nunca usó `import.meta.env.DEV`: su comentario dice que está silenciado incluso en `npm run dev`, a
+propósito (decisión de a5f037e). Se mantiene el predicado del código, solo el flag, para ambas funciones.
+Cambiarlo sería una decisión aparte.
 
 | Función    | Gate                 | Motivo                                                     |
 | ---------- | -------------------- | ---------------------------------------------------------- |
@@ -133,7 +133,10 @@ de `DispositivoResponseDTO`. Reproduce el fallo con el schema anterior (1 fallo)
 
 - [x] Reclasificación verificada por tests (§4). Ningún flujo de diagnóstico depende de `logInfo` sin el
       flag: los eventos discretos siguen disponibles con `datamaq_debug=true`.
-- [ ] **Para el padre:** decidir si `categoria_tarifaria = T3-MT` es válido de dominio (y actualizar el
-      DTO y su descripción) o es un error de datos en `data/organizaciones.yml:104`.
-- [ ] **Para el padre:** revisar `PlantaSchema.categoria_tarifaria` (mismo enum) contra el endpoint de plantas.
+- [x] `categoria_tarifaria = T3-MT` es válido (decisión del padre, 2026-10-09): Tarifa 3 se subdivide por
+      nivel de tensión y la acometida de Durax es MT a 13,2 kV. Es texto libre; la descripción del DTO la
+      actualiza datamaq-telemetry.
+- [x] `PlantaSchema.categoria_tarifaria` pasa a string (commit 2c9f9e0). El `PlantaResponseDTO` no envía el campo
+      hoy; el cambio es preventivo.
+- [x] Selector de tarifa del medidor: pasa de enum a texto libre con sugerencias (commit e0fd1c1).
 - [ ] Confirmación en runtime del descarte de `dispositivos` (opcional, ver §3.2).
