@@ -33,7 +33,16 @@ const ubicacionTag = ref('')
 const numeroSerie = ref('')
 const tipoInstalacion = ref('3P4W')
 const fasesConTi = ref('R,S,T')
-const categoriaTarifaria = ref<'T1-R' | 'T1-G' | 'T2' | 'T3'>('T3')
+// Texto libre: la tarifa depende de la distribuidora y del nivel de tensión. Las sugerencias salen
+// de los valores que ya usan los datos (T3-MT viene de la acometida de Durax); no se inventan variantes.
+const SUGERENCIAS_CATEGORIA_TARIFARIA: ReadonlyArray<{ valor: string; etiqueta: string }> = [
+  { valor: 'T3', etiqueta: 'Grandes usuarios (media/baja tensión, medición reactiva total)' },
+  { valor: 'T3-MT', etiqueta: 'Tarifa 3 en media tensión (13,2 kV)' },
+  { valor: 'T2', etiqueta: 'Medianas demandas (medición de reactiva activa)' },
+  { valor: 'T1-G', etiqueta: 'General / comercial monofásico o trifásico' },
+  { valor: 'T1-R', etiqueta: 'Residencial monofásico (exento de recargo de reactiva)' },
+]
+const categoriaTarifaria = ref('T3')
 const invertido = ref(false)
 const ordenFases = ref<string | null>(null)
 const errorValidacion = ref<string | null>(null)
@@ -49,7 +58,7 @@ watch(
       fasesConTi.value = disp.fases_con_ti || 'R,S,T'
       invertido.value = disp.invertido ?? false
       ordenFases.value = disp.orden_fases ? disp.orden_fases.join(',') : null
-      categoriaTarifaria.value = (disp.categoria_tarifaria as 'T1-R' | 'T1-G' | 'T2' | 'T3') || 'T3'
+      categoriaTarifaria.value = disp.categoria_tarifaria?.trim() || 'T3'
       errorValidacion.value = null
     }
   },
@@ -101,7 +110,8 @@ function alGuardar(): void {
     numero_serie: numeroSerie.value.trim() || null,
     tipo_instalacion: tipoInstalacion.value,
     fases_con_ti: fasesConTi.value,
-    categoria_tarifaria: categoriaTarifaria.value,
+    // Vacío = no tocar el campo en el backend (`None` no se escribe).
+    categoria_tarifaria: categoriaTarifaria.value.trim() || null,
     invertido: invertido.value,
     orden_fases: ordenFases.value
       ? ordenFases.value
@@ -308,21 +318,26 @@ function alGuardar(): void {
               >
                 Categoría Tarifaria Contractual (Res. ENRE)
               </label>
-              <select
-                id="select-categoria-tarifaria"
+              <input
+                id="input-categoria-tarifaria"
                 v-model="categoriaTarifaria"
-                data-test="select-categoria-tarifaria"
+                type="text"
+                list="sugerencias-categoria-tarifaria"
+                autocomplete="off"
+                data-test="input-categoria-tarifaria"
                 class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              >
-                <option value="T3">
-                  T3 - Grandes Usuarios (Media/Baja Tensión, Medición Reactiva Total)
-                </option>
-                <option value="T2">T2 - Medianas Demandas (Medición de Reactiva Activa)</option>
-                <option value="T1-G">T1-G - General / Comercial Monofásico o Trifásico</option>
-                <option value="T1-R">
-                  T1-R - Residencial Monofásico (Exento de recargo de reactiva)
-                </option>
-              </select>
+              />
+              <datalist id="sugerencias-categoria-tarifaria">
+                <option
+                  v-for="sugerencia in SUGERENCIAS_CATEGORIA_TARIFARIA"
+                  :key="sugerencia.valor"
+                  :value="sugerencia.valor"
+                  :label="sugerencia.etiqueta"
+                />
+              </datalist>
+              <p class="mt-1 text-xs text-dm-text-muted">
+                Texto libre: si tu distribuidora usa otra nomenclatura, escribila tal cual.
+              </p>
             </div>
           </div>
         </div>

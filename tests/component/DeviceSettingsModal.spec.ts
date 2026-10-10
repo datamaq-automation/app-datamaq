@@ -65,4 +65,67 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
       },
     ])
   })
+
+  describe('categoría tarifaria (texto libre con sugerencias)', () => {
+    it('muestra la tarifa actual aunque no esté en las sugerencias (T3-MT) y guardar no la altera', async () => {
+      const wrapper = mount(DeviceSettingsModal, {
+        props: {
+          abierto: true,
+          dispositivo: { ...dispositivoValido, categoria_tarifaria: 'T3-MT' },
+        },
+      })
+      const input = wrapper.find<HTMLInputElement>('[data-test="input-categoria-tarifaria"]')
+      expect(input.element.value).toBe('T3-MT')
+
+      await wrapper.find('form').trigger('submit')
+
+      expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: 'T3-MT' })
+    })
+
+    it('si el dispositivo no tiene tarifa, el campo muestra el valor por defecto T3', () => {
+      const wrapper = mount(DeviceSettingsModal, {
+        props: {
+          abierto: true,
+          dispositivo: { ...dispositivoValido, categoria_tarifaria: null },
+        },
+      })
+      const input = wrapper.find<HTMLInputElement>('[data-test="input-categoria-tarifaria"]')
+      expect(input.element.value).toBe('T3')
+    })
+
+    it('un campo vacío envía null (no escribe nada en el backend)', async () => {
+      const wrapper = mount(DeviceSettingsModal, {
+        props: { abierto: true, dispositivo: dispositivoValido },
+      })
+      await wrapper.find('[data-test="input-categoria-tarifaria"]').setValue('   ')
+
+      await wrapper.find('form').trigger('submit')
+
+      expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: null })
+    })
+
+    it('recorta espacios al guardar una tarifa escrita a mano', async () => {
+      const wrapper = mount(DeviceSettingsModal, {
+        props: { abierto: true, dispositivo: dispositivoValido },
+      })
+      await wrapper.find('[data-test="input-categoria-tarifaria"]').setValue('  T5M12  ')
+
+      await wrapper.find('form').trigger('submit')
+
+      expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: 'T5M12' })
+    })
+
+    it('ofrece las sugerencias conocidas en la lista del campo', () => {
+      const wrapper = mount(DeviceSettingsModal, {
+        props: { abierto: true, dispositivo: dispositivoValido },
+      })
+      const valores = wrapper
+        .findAll('#sugerencias-categoria-tarifaria option')
+        .map((o) => o.attributes('value'))
+      expect(valores).toEqual(['T3', 'T3-MT', 'T2', 'T1-G', 'T1-R'])
+      expect(wrapper.find('[data-test="input-categoria-tarifaria"]').attributes('list')).toBe(
+        'sugerencias-categoria-tarifaria',
+      )
+    })
+  })
 })
