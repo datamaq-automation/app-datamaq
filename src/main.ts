@@ -39,6 +39,15 @@ async function arrancar(): Promise<void> {
     void router.push('/login')
   })
 
+  // Tras cambiar la contraseña el backend revoca todas las sesiones: cierre local, sin llamar a
+  // /logout con el token anterior, y aviso en /login (specs/cambio-contrasena-cableado-backend.md §3.2).
+  window.addEventListener('auth:cambio-contrasena', () => {
+    logInfo('auth:cambio_contrasena', {})
+    useAuthStore(pinia).cerrarSesion()
+    resetearStoresSesion()
+    void router.push({ name: 'login', query: { aviso: 'contrasena_cambiada' } })
+  })
+
   await router.isReady()
   app.mount('#app')
 }

@@ -1,157 +1,150 @@
-import { mount, flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import CambiarContraseñaPage from '@/features/perfil/pages/CambiarContraseñaPage.vue'
-import { createRouter, createMemoryHistory } from 'vue-router'
+import OTPInput from '@/features/perfil/components/OTPInput.vue'
+import { ApiError, httpClient } from '@/core/http/client'
 
-const mockRouter = createRouter({
-  history: createMemoryHistory(),
-  routes: [
-    { path: '/perfil/cambiar-contrasena', component: { template: '<div>Cambiar</div>' } },
-    { path: '/login', component: { template: '<div>Login</div>' } },
-  ],
-})
+// Contrato documentado en specs/cambio-contrasena-cableado-backend.md §3. El backend real responde
+// 503 hasta cargar OTP_HMAC_KEY en el VPS, así que la página se prueba contra `httpClient` mockeado.
+vi.mock('@/core/http/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/core/http/client')>()),
+  httpClient: { patch: vi.fn() },
+}))
 
-describe('CambiarContraseñaPage.vue', () => {
+const patchMock = vi.mocked(httpClient.patch)
+
+function montar() {
+  return mount(CambiarContraseñaPage)
+}
+
+async function llegarAPaso2(wrapper: ReturnType<typeof montar>) {
+  patchMock.mockResolvedValueOnce({
+    data: { status: 'codigo_enviado', email_destino: 'usuario@example.com' },
+  })
+  await wrapper.find('#current-password').setValue('mipassword123')
+  await wrapper.find('button.submit-button').trigger('click')
+  await flushPromises()
+}
+
+async function completarPaso2(wrapper: ReturnType<typeof montar>) {
+  wrapper.findComponent(OTPInput).vm.$emit('update:value', '1234')
+  await wrapper.find('#new-password').setValue('NuevaPassword123')
+  await wrapper.find('#confirm-password').setValue('NuevaPassword123')
+  await flushPromises()
+  await wrapper.find('button.submit-button').trigger('click')
+  await flushPromises()
+}
+
+describe('CambiarContraseñaPage (cableado al backend, flag apagado por defecto)', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    patchMock.mockReset()
   })
 
-  it('renderiza Step 1 inicialmente', () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-    expect(wrapper.text()).toContain('Paso 1')
-    expect(wrapper.text()).toContain('Contraseña Actual')
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
-  it('desactiva botón enviar si campo vacío', () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-    // button está desactivado por defecto
-    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined()
-  })
-
-  it('habilita botón después de ingresar contraseña', async () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-
-    const input = wrapper.find('input[type="password"]')
-    await input.setValue('micontraseña')
-
-    // Button debería estar habilitado después de cambio
-    expect(wrapper.find('.submit-button').attributes('disabled')).toBeUndefined()
-  })
-
-  it('transiciona a Step 2 al solicitar código', async () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-
-    const input = wrapper.find('input[type="password"]')
-    await input.setValue('micontraseña')
-
-    const button = wrapper.find('.submit-button')
-    await button.trigger('click')
-
-    await flushPromises()
-    expect(wrapper.text()).toContain('Paso 2')
-  })
-
-  it('muestra error si contraseña actual incorrecta (mock)', async () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-
-    const input = wrapper.find('input[type="password"]')
-    await input.setValue('')
-
-    // Mock devuelve error si vacío
-    const button = wrapper.find('.submit-button')
-
-    // Button está desactivado, así que no hay error UI
-    expect(button.attributes('disabled')).toBeDefined()
-  })
-
-  it('valida que contraseñas coincidan en Step 2', async () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-
-    const input = wrapper.find('input[type="password"]')
-    await input.setValue('micontraseña')
-
-    const button = wrapper.find('.submit-button')
-    await button.trigger('click')
+  it('T5 401 credenciales_invalidas: muestra que la contraseña actual no es correcta y no avanza', async () => {
+    const wrapper = montar()
+    patchMock.mockRejectedValueOnce(new ApiError('credenciales_invalidas', 401))
+    await wrapper.find('#current-password').setValue('mal')
+    await wrapper.find('button.submit-button').trigger('click')
     await flushPromises()
 
-    // Ahora estamos en Step 2
-    // Buscar inputs de contraseña nuevos
-    const inputs = wrapper.findAll('input[type="password"]')
-    if (inputs.length >= 2) {
-      await inputs[0]?.setValue('MiPassword123')
-      await inputs[1]?.setValue('MiPassword123')
-
-      expect(wrapper.text()).toContain('Las contraseñas coinciden')
-    }
+    expect(wrapper.find('.error-message').text()).toBe('La contraseña actual no es correcta.')
+    expect(wrapper.find('#current-password').exists()).toBe(true)
   })
 
-  it('muestra error si contraseñas no coinciden', async () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-
-    const input = wrapper.find('input[type="password"]')
-    await input.setValue('micontraseña')
-
-    const button = wrapper.find('.submit-button')
-    await button.trigger('click')
+  it('T6 429 con Retry-After de 300 s: muestra "5 min"', async () => {
+    const wrapper = montar()
+    patchMock.mockRejectedValueOnce(new ApiError('Demasiadas', 429, 300))
+    await wrapper.find('#current-password').setValue('x')
+    await wrapper.find('button.submit-button').trigger('click')
     await flushPromises()
 
-    const inputs = wrapper.findAll('input[type="password"]')
-    if (inputs.length >= 2) {
-      await inputs[0]?.setValue('MiPassword123')
-      await inputs[1]?.setValue('OtraPassword456')
-
-      expect(wrapper.text()).toContain('Las contraseñas no coinciden')
-    }
+    expect(wrapper.find('.error-message').text()).toContain('5 min')
   })
 
-  it('vuelve a Step 1 si se hace clic en Volver', async () => {
-    const wrapper = mount(CambiarContraseñaPage, {
-      global: {
-        plugins: [mockRouter],
-      },
-    })
-
-    const input = wrapper.find('input[type="password"]')
-    await input.setValue('micontraseña')
-
-    const button = wrapper.find('.submit-button')
-    await button.trigger('click')
+  it('T7 503 envio_codigo_no_disponible: muestra el mensaje de envío', async () => {
+    const wrapper = montar()
+    patchMock.mockRejectedValueOnce(new ApiError('envio_codigo_no_disponible', 503))
+    await wrapper.find('#current-password').setValue('x')
+    await wrapper.find('button.submit-button').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Paso 2')
+    expect(wrapper.find('.error-message').text()).toBe(
+      'No pudimos enviar el código. Intentá más tarde.',
+    )
+  })
 
-    // Encontrar botón "Volver al Paso 1"
-    const backButton = wrapper.find('.back-button')
-    await backButton.trigger('click')
+  it('T8 503 por falta de OTP_HMAC_KEY: mensaje genérico, sin el detalle técnico', async () => {
+    const wrapper = montar()
+    patchMock.mockRejectedValueOnce(
+      new ApiError('cambio_contrasena_no_disponible: falta OTP_HMAC_KEY', 503),
+    )
+    await wrapper.find('#current-password').setValue('x')
+    await wrapper.find('button.submit-button').trigger('click')
+    await flushPromises()
 
-    expect(wrapper.text()).toContain('Paso 1')
+    const texto = wrapper.find('.error-message').text()
+    expect(texto).toBe('El cambio de contraseña no está disponible en este momento.')
+    expect(texto).not.toMatch(/OTP_HMAC_KEY/)
+  })
+
+  it('T9 400 codigo_invalido_o_expirado en confirm: muestra mensaje de código', async () => {
+    const wrapper = montar()
+    await llegarAPaso2(wrapper)
+    patchMock.mockRejectedValueOnce(new ApiError('codigo_invalido_o_expirado', 400))
+    await completarPaso2(wrapper)
+
+    expect(wrapper.find('.error-message').text()).toBe(
+      'El código es incorrecto o venció. Pedí uno nuevo.',
+    )
+  })
+
+  it('T10 400 contrasena_debil: muestra el detalle de reglas en español', async () => {
+    const wrapper = montar()
+    await llegarAPaso2(wrapper)
+    patchMock.mockRejectedValueOnce(new ApiError('contrasena_debil', 400))
+    await completarPaso2(wrapper)
+
+    expect(wrapper.find('.error-message').text()).toMatch(/al menos 8 caracteres/)
+  })
+
+  it('T11 429 en confirm: muestra el mensaje de intentos', async () => {
+    const wrapper = montar()
+    await llegarAPaso2(wrapper)
+    patchMock.mockRejectedValueOnce(new ApiError('DemasiadosIntentosError', 429))
+    await completarPaso2(wrapper)
+
+    expect(wrapper.find('.error-message').text()).toBe(
+      'Demasiados intentos. Pedí un código nuevo más tarde.',
+    )
+  })
+
+  it('T12 200 en confirm: avisa el cierre de sesión local (main.ts lleva a /login)', async () => {
+    const wrapper = montar()
+    await llegarAPaso2(wrapper)
+    patchMock.mockResolvedValueOnce({
+      data: { status: 'cambio_exitoso', mensaje: 'Contraseña cambiada' },
+    })
+    const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
+    await completarPaso2(wrapper)
+
+    const eventos = dispatchSpy.mock.calls.map(([evento]) => evento.type)
+    expect(eventos).toContain('auth:cambio-contrasena')
+    // Sin reintentar con el token anterior: solo se hizo la llamada de confirmación.
+    expect(patchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('T13 422 de Pydantic: error de campo y no vuelve a llamar al backend', async () => {
+    const wrapper = montar()
+    await llegarAPaso2(wrapper)
+    patchMock.mockRejectedValueOnce(new ApiError('Datos de entrada inválidos', 422))
+    await completarPaso2(wrapper)
+
+    expect(wrapper.find('.error-message').text()).toBe('Revisá los datos ingresados.')
+    expect(patchMock).toHaveBeenCalledTimes(2)
   })
 })

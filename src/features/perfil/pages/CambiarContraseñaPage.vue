@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import OTPInput from '@/features/perfil/components/OTPInput.vue'
 import PasswordStrength from '@/features/perfil/components/PasswordStrength.vue'
 import Timer from '@/features/perfil/components/Timer.vue'
@@ -8,11 +7,13 @@ import {
   requestPasswordChangeCode,
   confirmPasswordChange,
 } from '@/features/perfil/services/cambiarContraseñaService'
+import {
+  mensajeErrorConfirmacion,
+  mensajeErrorSolicitud,
+} from '@/features/perfil/services/mensajesCambioContrasena'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
 type Step = 'request' | 'confirm'
-
-const router = useRouter()
 
 // Step 1: Request Code
 const currentPassword = ref('')
@@ -54,7 +55,7 @@ async function handleRequestCode() {
     currentStep.value = 'confirm'
     currentPassword.value = ''
   } catch (error) {
-    requestError.value = error instanceof Error ? error.message : 'Error al solicitar código'
+    requestError.value = mensajeErrorSolicitud(error).mensaje ?? ''
   } finally {
     requestLoading.value = false
   }
@@ -68,12 +69,10 @@ async function handleConfirmChange() {
   try {
     await confirmPasswordChange(otp.value, newPassword.value, confirmPassword.value)
     successMessage.value = 'Contraseña cambiada exitosamente'
-
-    setTimeout(() => {
-      router.push('/login')
-    }, 3000)
+    // Las sesiones quedaron revocadas: `main.ts` cierra la sesión local y lleva a /login.
+    window.dispatchEvent(new CustomEvent('auth:cambio-contrasena'))
   } catch (error) {
-    confirmError.value = error instanceof Error ? error.message : 'Error al cambiar contraseña'
+    confirmError.value = mensajeErrorConfirmacion(error).mensaje ?? ''
   } finally {
     confirmLoading.value = false
   }
