@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import UnifilarDetalleDrawer from '@/features/unifilar/components/UnifilarDetalleDrawer.vue'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
 
@@ -112,5 +112,38 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
     expect(wrapper.text()).toContain('1000 kVA')
     expect(wrapper.text()).toContain('Grupo Conexión')
     expect(wrapper.text()).toContain('Dyn11')
+  })
+})
+
+describe('UnifilarDetalleDrawer — criterios de nomenclatura', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('pasa al panel el nodo crudo del catálogo que ya tiene el store, sin pedirlo a la red', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const unifilarStore = useUnifilarStore()
+    await unifilarStore.inicializarConNodos('planta-1', [
+      {
+        id: 'node-tgbt',
+        parent_id: null,
+        nombre: 'TGBT Usina',
+        tipo: 'tgbt' as const,
+        nivel_tension: 'BT' as const,
+        device_id: null,
+        es_virtual: false,
+        es_pasante: false,
+        orden: 1,
+        categoria_uso: 'CALOR_PROCESO',
+      },
+    ])
+    unifilarStore.seleccionarNodo('node-tgbt')
+
+    const wrapper = mount(UnifilarDetalleDrawer)
+    const panel = wrapper.find('[data-test="criterio-sector"]')
+    expect(panel.exists()).toBe(true)
+    expect(panel.text()).toContain('Calor de proceso')
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
   })
 })

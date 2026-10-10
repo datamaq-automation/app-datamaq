@@ -11,6 +11,10 @@ const emit = defineEmits<{
 
 const nodo = computed(() => unifilarStore.nodoSeleccionado)
 const nodoId = computed(() => unifilarStore.nodoSeleccionadoId)
+// El panel de criterios necesita el DTO crudo del catálogo, no el de presentación del diagrama.
+const nodoUnifilar = computed(
+  () => unifilarStore.nodosReales.find((n) => n.id === nodoId.value) ?? null,
+)
 </script>
 
 <template>
@@ -68,8 +72,8 @@ const nodoId = computed(() => unifilarStore.nodoSeleccionadoId)
     </div>
 
     <!-- Panel de Criterios Técnicos -->
-    <div v-if="nodoId" class="mt-6 border-t border-dm-text-0/10 pt-4">
-      <PanelCriteriosNomenclatura :nodo-id="nodoId" />
+    <div v-if="nodoUnifilar" class="mt-6 border-t border-dm-text-0/10 pt-4">
+      <PanelCriteriosNomenclatura :nodo="nodoUnifilar" />
     </div>
   </div>
 </template>
