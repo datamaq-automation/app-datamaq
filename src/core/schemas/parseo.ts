@@ -44,21 +44,51 @@ export function parsearLista<S extends z.ZodTypeAny>(
   }
 
   const validos: Array<z.infer<S>> = []
-  let descartados = 0
+  const issuesDeFallidos: z.ZodIssue[][] = []
   for (const item of data) {
     const resultado = schema.safeParse(item)
     if (resultado.success) {
       validos.push(resultado.data)
     } else {
-      descartados += 1
-      if (descartados === 1) {
-        logWarn('contrato:item_descartado', { contexto, issues: resultado.error.issues })
-      }
+      issuesDeFallidos.push(resultado.error.issues)
     }
   }
 
-  if (descartados > 0) {
-    logWarn('contrato:items_descartados', { contexto, descartados, total: data.length })
+  if (issuesDeFallidos.length > 0) {
+    logWarn('contrato:items_descartados', {
+      contexto,
+      descartados: issuesDeFallidos.length,
+      total: data.length,
+      issues: agruparIssues(issuesDeFallidos),
+    })
   }
   return validos
+}
+
+interface IssueAgrupado {
+  codigo: string
+  campo: string
+  cantidad: number
+  ejemplo: string
+}
+
+/**
+ * Cuenta los issues de todos los ítems descartados agrupados por código y campo. Dos ítems que
+ * fallan por motivos distintos quedan como dos filas; antes solo se veía el primero.
+ */
+function agruparIssues(issuesPorItem: z.ZodIssue[][]): IssueAgrupado[] {
+  const grupos = new Map<string, IssueAgrupado>()
+  for (const issues of issuesPorItem) {
+    for (const issue of issues) {
+      const campo = issue.path.join('.') || '(raíz)'
+      const clave = `${issue.code}|${campo}`
+      const existente = grupos.get(clave)
+      if (existente) {
+        existente.cantidad += 1
+      } else {
+        grupos.set(clave, { codigo: issue.code, campo, cantidad: 1, ejemplo: issue.message })
+      }
+    }
+  }
+  return [...grupos.values()].sort((x, y) => y.cantidad - x.cantidad)
 }
