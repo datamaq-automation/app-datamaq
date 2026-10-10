@@ -12,8 +12,10 @@ export const MENSAJE_NO_DISPONIBLE = 'El cambio de contraseña no está disponib
 
 const MENSAJE_GENERICO = 'No pudimos completar la operación. Intentá de nuevo.'
 const MENSAJE_REVISAR_DATOS = 'Revisá los datos ingresados.'
+// El backend responde `contrasena_debil` sin detalle, y ese código cubre dos causas: no cumplir las
+// reglas o ser igual a la actual. Por eso el texto es fijo y cubre ambas (no se parsea nada).
 const MENSAJE_REGLAS_CONTRASENA =
-  'La nueva contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula y número, y no puede ser igual a la actual.'
+  'La nueva contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula y número, y ser distinta de la actual.'
 
 function minutosDeEspera(segundos: number | undefined): number | null {
   if (segundos === undefined) return null
@@ -66,10 +68,8 @@ export function mensajeErrorConfirmacion(error: unknown): MensajeError {
       if (error.message === 'codigo_invalido_o_expirado') {
         return { mensaje: 'El código es incorrecto o venció. Pedí uno nuevo.' }
       }
-      // Un detalle con espacios es texto legible del backend; un código suelto no se muestra.
-      return {
-        mensaje: error.message.includes(' ') ? error.message : MENSAJE_REGLAS_CONTRASENA,
-      }
+      // `contrasena_debil` (o cualquier otro 400 de la nueva contraseña): texto fijo, sin detalle.
+      return { mensaje: MENSAJE_REGLAS_CONTRASENA }
     case 401:
       return { mensaje: null }
     case 422:

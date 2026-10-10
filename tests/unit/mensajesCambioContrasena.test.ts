@@ -55,14 +55,11 @@ describe('features/perfil/services/mensajesCambioContrasena', () => {
       expect(r.mensaje).toBe('El código es incorrecto o venció. Pedí uno nuevo.')
     })
 
-    it('T10 400 contrasena_debil con texto del backend → muestra el detalle', () => {
-      const r = mensajeErrorConfirmacion(new ApiError('La contraseña debe incluir un número', 400))
-      expect(r.mensaje).toBe('La contraseña debe incluir un número')
-    })
-
-    it('T10 400 contrasena_debil sin texto → muestra las reglas en español', () => {
+    it('T10 400 contrasena_debil → texto fijo que cubre reglas e igualdad con la actual', () => {
       const r = mensajeErrorConfirmacion(new ApiError('contrasena_debil', 400))
-      expect(r.mensaje).toMatch(/al menos 8 caracteres/)
+      expect(r.mensaje).toBe(
+        'La nueva contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula y número, y ser distinta de la actual.',
+      )
     })
 
     it('T11 429 → mensaje de intentos', () => {
