@@ -1,12 +1,10 @@
 import type { z } from 'zod'
 import type {
-  CopilotChatRequestSchema,
-  CopilotChatResponseSchema,
-  CopilotDiagnosticoAdjuntoSchema,
   CopilotMensajeHistorialSchema,
+  PreguntaAsistenteRequestSchema,
+  PreguntaAsistenteResponseSchema,
 } from '@/core/schemas/copilot'
 
+export type PreguntaAsistenteRequest = z.infer<typeof PreguntaAsistenteRequestSchema>
+export type PreguntaAsistenteResponse = z.infer<typeof PreguntaAsistenteResponseSchema>
 export type CopilotMensajeHistorial = z.infer<typeof CopilotMensajeHistorialSchema>
-export type CopilotChatRequest = z.infer<typeof CopilotChatRequestSchema>
-export type CopilotDiagnosticoAdjunto = z.infer<typeof CopilotDiagnosticoAdjuntoSchema>
-export type CopilotChatResponse = z.infer<typeof CopilotChatResponseSchema>

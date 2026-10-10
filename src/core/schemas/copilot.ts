@@ -1,25 +1,20 @@
 import { z } from 'zod'
 
+export const PreguntaAsistenteRequestSchema = z.object({
+  pregunta: z.string().min(2),
+  conversacion_id: z.string().nullable().optional(),
+  usuario_consiente_envio_groq: z.boolean(),
+})
+
+export const PreguntaAsistenteResponseSchema = z.object({
+  respuesta: z.string(),
+  intencion_detectada: z.string().nullable().optional(),
+  consentimiento_requerido: z.boolean(),
+  enviado_a_groq: z.boolean(),
+  razon_sin_groq: z.string().nullable().optional(),
+})
+
 export const CopilotMensajeHistorialSchema = z.object({
   rol: z.enum(['usuario', 'asistente']),
   texto: z.string(),
-})
-
-export const CopilotChatRequestSchema = z.object({
-  mensaje: z.string().min(1),
-  dispositivo_id: z.string().nullable().optional(),
-  historial_contexto: z.array(CopilotMensajeHistorialSchema).optional(),
-})
-
-export const CopilotDiagnosticoAdjuntoSchema = z.object({
-  requiere_accion: z.boolean(),
-  sugerencia_kvar: z.number().nullable().optional(),
-  alerta_relacionada_id: z.number().nullable().optional(),
-})
-
-export const CopilotChatResponseSchema = z.object({
-  mensaje_id: z.string(),
-  respuesta: z.string(),
-  diagnostico_adjunto: CopilotDiagnosticoAdjuntoSchema.nullable().optional(),
-  timestamp: z.string(),
 })
