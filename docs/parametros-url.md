@@ -23,6 +23,7 @@ Criterio: el **path** identifica el recurso (planta, y dentro de ella un medidor
 | `/plantas/:plantaId/dispositivos/:dispositivoId/cargas` | Cargas de un medidor                                              | `app/views/CargasPage.vue`                    |
 | `/plantas/:plantaId/cargas`                             | Cargas sin selección → primer medidor (`replace`)                 | idem                                          |
 | `/plantas/:plantaId/unifilar`                           | Diagrama unifilar                                                 | `features/unifilar/views/UnifilarView.vue`    |
+| `/plantas/:plantaId/aprendizaje`                        | Curso de onboarding económico (C1–C6, sin parámetros de vista)    | `app/views/AprendizajePage.vue`               |
 
 La selección la leen y escriben `features/telemetria/composables/useSeleccionTelemetria.ts`
 (Dashboard y Cargas) y `UnifilarView.vue` (planta del unifilar).
