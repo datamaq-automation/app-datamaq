@@ -143,11 +143,12 @@ const router = createRouter({
       meta: { requiresAuth: true, requiereRol: ['superadmin', 'admin'] },
     },
     {
-      path: '/soporte',
-      name: 'soporte',
+      path: '/asistente',
+      name: 'asistente',
       component: () => import('@/features/copilot/views/CopilotView.vue'),
       meta: { requiresAuth: true, layoutInmersivo: true },
     },
+    { path: '/soporte', redirect: '/asistente' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
