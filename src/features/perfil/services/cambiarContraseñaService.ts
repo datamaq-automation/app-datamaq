@@ -1,68 +1,47 @@
-import type { CambiarContraseñaResponse } from '../schemas/cambiarContrasena'
+import { httpClient } from '@/core/http/client'
+import {
+  CambiarContraseñaResponseSchema,
+  type CambiarContraseñaConfirm,
+  type CambiarContraseñaRequest,
+  type CambiarContraseñaResponse,
+} from '../schemas/cambiarContrasena'
 
-// TODO: Reemplazar con apiClient real cuando E1-E5 del backend esté implementado
-// import { apiClient } from '@/core/services/apiClient'
-// import type { CambiarContraseñaRequest, CambiarContraseñaConfirm } from '../schemas/cambiarContrasena'
+const RUTA_SOLICITAR = '/api/v1/auth/request-password-change-code'
+const RUTA_CONFIRMAR = '/api/v1/auth/confirm-password-change'
 
-export async function requestPasswordChangeCode(
-  contraseña_actual: string,
-): Promise<CambiarContraseñaResponse> {
-  // TODO: Usar apiClient real
-  // const payload: CambiarContraseñaRequest = { contraseña_actual }
-  // const response = await apiClient.patch<CambiarContraseñaResponse>(
-  //   '/api/v1/auth/request-password-change-code',
-  //   payload
-  // )
-  // return response.data
-  return mockRequestPasswordChangeCode(contraseña_actual)
+// Un 200 con forma inesperada se reporta en español, sin el volcado técnico de Zod.
+const MENSAJE_RESPUESTA_INVALIDA =
+  'No pudimos procesar la respuesta del servidor. Intentá de nuevo.'
+
+function parsearRespuesta(data: unknown): CambiarContraseñaResponse {
+  const resultado = CambiarContraseñaResponseSchema.safeParse(data)
+  if (!resultado.success) throw new Error(MENSAJE_RESPUESTA_INVALIDA)
+  return resultado.data
 }
 
+/** Pide el código por email. Requiere la contraseña actual; los errores llegan como `ApiError`. */
+export async function requestPasswordChangeCode(
+  passwordActual: string,
+): Promise<CambiarContraseñaResponse> {
+  const payload: CambiarContraseñaRequest = { password_actual: passwordActual }
+  const { data } = await httpClient.patch(RUTA_SOLICITAR, payload)
+  return parsearRespuesta(data)
+}
+
+/**
+ * Confirma el cambio. Tras un 200 el backend revoca todas las sesiones: quien llama debe cerrar la
+ * sesión local sin reintentar con el token anterior.
+ */
 export async function confirmPasswordChange(
   codigo: string,
-  password_nueva: string,
-  password_nueva_confirm: string,
+  passwordNueva: string,
+  passwordNuevaConfirm: string,
 ): Promise<CambiarContraseñaResponse> {
-  // TODO: Usar apiClient real
-  // const payload: CambiarContraseñaConfirm = {
-  //   codigo,
-  //   password_nueva,
-  //   password_nueva_confirm
-  // }
-  // const response = await apiClient.patch<CambiarContraseñaResponse>(
-  //   '/api/v1/auth/confirm-password-change',
-  //   payload
-  // )
-  // return response.data
-  return mockConfirmPasswordChange(codigo, password_nueva, password_nueva_confirm)
-}
-
-// Mock para tests/desarrollo (sin backend E1-E5)
-export function mockRequestPasswordChangeCode(
-  contraseña_actual: string,
-): Promise<CambiarContraseñaResponse> {
-  if (contraseña_actual.length === 0) {
-    return Promise.reject(new Error('Contraseña actual requerida'))
+  const payload: CambiarContraseñaConfirm = {
+    codigo,
+    password_nueva: passwordNueva,
+    password_nueva_confirm: passwordNuevaConfirm,
   }
-  return Promise.resolve({
-    status: 'codigo_enviado',
-    email_destino: 'usuario@example.com',
-    mensaje: 'Código enviado a tu email',
-  })
-}
-
-export function mockConfirmPasswordChange(
-  codigo: string,
-  password_nueva: string,
-  password_nueva_confirm: string,
-): Promise<CambiarContraseñaResponse> {
-  if (codigo !== '1234') {
-    return Promise.reject(new Error('Código inválido'))
-  }
-  if (password_nueva !== password_nueva_confirm) {
-    return Promise.reject(new Error('Las contraseñas no coinciden'))
-  }
-  return Promise.resolve({
-    status: 'cambio_exitoso',
-    mensaje: 'Contraseña cambiada exitosamente',
-  })
+  const { data } = await httpClient.patch(RUTA_CONFIRMAR, payload)
+  return parsearRespuesta(data)
 }

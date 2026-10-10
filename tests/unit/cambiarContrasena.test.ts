@@ -6,14 +6,14 @@ import {
 
 describe('Cambiar Contraseña Schemas', () => {
   describe('CambiarContraseñaRequestSchema', () => {
-    it('acepta contraseña actual válida', () => {
-      const data = { contraseña_actual: 'mipassword123' }
+    it('acepta contraseña actual válida con el nombre que espera el backend', () => {
+      const data = { password_actual: 'mipassword123' }
       const result = CambiarContraseñaRequestSchema.parse(data)
-      expect(result.contraseña_actual).toBe('mipassword123')
+      expect(result.password_actual).toBe('mipassword123')
     })
 
     it('rechaza contraseña actual vacía', () => {
-      const data = { contraseña_actual: '' }
+      const data = { password_actual: '' }
       expect(() => CambiarContraseñaRequestSchema.parse(data)).toThrow()
     })
   })

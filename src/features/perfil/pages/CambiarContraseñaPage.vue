@@ -5,8 +5,8 @@ import OTPInput from '@/features/perfil/components/OTPInput.vue'
 import PasswordStrength from '@/features/perfil/components/PasswordStrength.vue'
 import Timer from '@/features/perfil/components/Timer.vue'
 import {
-  mockRequestPasswordChangeCode,
-  mockConfirmPasswordChange,
+  requestPasswordChangeCode,
+  confirmPasswordChange,
 } from '@/features/perfil/services/cambiarContraseñaService'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
@@ -50,7 +50,7 @@ async function handleRequestCode() {
   requestLoading.value = true
 
   try {
-    await mockRequestPasswordChangeCode(currentPassword.value)
+    await requestPasswordChangeCode(currentPassword.value)
     currentStep.value = 'confirm'
     currentPassword.value = ''
   } catch (error) {
@@ -66,7 +66,7 @@ async function handleConfirmChange() {
   confirmLoading.value = true
 
   try {
-    await mockConfirmPasswordChange(otp.value, newPassword.value, confirmPassword.value)
+    await confirmPasswordChange(otp.value, newPassword.value, confirmPassword.value)
     successMessage.value = 'Contraseña cambiada exitosamente'
 
     setTimeout(() => {
