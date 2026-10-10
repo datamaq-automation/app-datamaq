@@ -59,7 +59,7 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
         numero_serie: dispositivoValido.numero_serie,
         tipo_instalacion: '3P3W',
         fases_con_ti: 'S,T',
-        categoria_tarifaria: 'T3',
+        categoria_tarifaria: null,
         invertido: false,
         orden_fases: null,
       },
@@ -82,7 +82,7 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
       expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: 'T3-MT' })
     })
 
-    it('si el dispositivo no tiene tarifa, el campo muestra el valor por defecto T3', () => {
+    it('si el dispositivo no tiene tarifa, el campo queda vacío (no inventa T3)', () => {
       const wrapper = mount(DeviceSettingsModal, {
         props: {
           abierto: true,
@@ -90,7 +90,20 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
         },
       })
       const input = wrapper.find<HTMLInputElement>('[data-test="input-categoria-tarifaria"]')
-      expect(input.element.value).toBe('T3')
+      expect(input.element.value).toBe('')
+    })
+
+    it('guardar sin tarifa y sin tocar el campo envía null', async () => {
+      const wrapper = mount(DeviceSettingsModal, {
+        props: {
+          abierto: true,
+          dispositivo: { ...dispositivoValido, categoria_tarifaria: null },
+        },
+      })
+
+      await wrapper.find('form').trigger('submit')
+
+      expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: null })
     })
 
     it('un campo vacío envía null (no escribe nada en el backend)', async () => {

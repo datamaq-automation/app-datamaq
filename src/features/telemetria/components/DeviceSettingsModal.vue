@@ -42,7 +42,7 @@ const SUGERENCIAS_CATEGORIA_TARIFARIA: ReadonlyArray<{ valor: string; etiqueta: 
   { valor: 'T1-G', etiqueta: 'General / comercial monofásico o trifásico' },
   { valor: 'T1-R', etiqueta: 'Residencial monofásico (exento de recargo de reactiva)' },
 ]
-const categoriaTarifaria = ref('T3')
+const categoriaTarifaria = ref('')
 const invertido = ref(false)
 const ordenFases = ref<string | null>(null)
 const errorValidacion = ref<string | null>(null)
@@ -58,7 +58,8 @@ watch(
       fasesConTi.value = disp.fases_con_ti || 'R,S,T'
       invertido.value = disp.invertido ?? false
       ordenFases.value = disp.orden_fases ? disp.orden_fases.join(',') : null
-      categoriaTarifaria.value = disp.categoria_tarifaria?.trim() || 'T3'
+      // Sin tarifa, el campo queda vacío: un valor por defecto inventaría un dato. Vacío = no se escribe.
+      categoriaTarifaria.value = disp.categoria_tarifaria?.trim() ?? ''
       errorValidacion.value = null
     }
   },
