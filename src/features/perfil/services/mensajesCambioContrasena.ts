@@ -31,9 +31,7 @@ export function mensajeErrorSolicitud(error: unknown): MensajeError {
       // Sin el código de credenciales, es una sesión vencida: la maneja el interceptor.
       return {
         mensaje:
-          error.message === 'credenciales_invalidas'
-            ? 'La contraseña actual no es correcta.'
-            : null,
+          error.codigo === 'credenciales_invalidas' ? 'La contraseña actual no es correcta.' : null,
       }
     case 422:
       return { mensaje: MENSAJE_REVISAR_DATOS }
@@ -50,7 +48,7 @@ export function mensajeErrorSolicitud(error: unknown): MensajeError {
       // Nunca se muestra el detalle técnico (p. ej. "falta OTP_HMAC_KEY").
       return {
         mensaje:
-          error.message === 'envio_codigo_no_disponible'
+          error.codigo === 'envio_codigo_no_disponible'
             ? 'No pudimos enviar el código. Intentá más tarde.'
             : MENSAJE_NO_DISPONIBLE,
       }
@@ -65,7 +63,7 @@ export function mensajeErrorConfirmacion(error: unknown): MensajeError {
 
   switch (error.status) {
     case 400:
-      if (error.message === 'codigo_invalido_o_expirado') {
+      if (error.codigo === 'codigo_invalido_o_expirado') {
         return { mensaje: 'El código es incorrecto o venció. Pedí uno nuevo.' }
       }
       // `contrasena_debil` (o cualquier otro 400 de la nueva contraseña): texto fijo, sin detalle.

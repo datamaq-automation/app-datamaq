@@ -47,7 +47,15 @@ describe('CambiarContraseñaPage (cableado al backend, flag apagado por defecto)
 
   it('T5 401 credenciales_invalidas: muestra que la contraseña actual no es correcta y no avanza', async () => {
     const wrapper = montar()
-    patchMock.mockRejectedValueOnce(new ApiError('credenciales_invalidas', 401))
+    patchMock.mockRejectedValueOnce(
+      new ApiError(
+        'Usuario o contraseña incorrectos.',
+        401,
+        undefined,
+        undefined,
+        'credenciales_invalidas',
+      ),
+    )
     await wrapper.find('#current-password').setValue('mal')
     await wrapper.find('button.submit-button').trigger('click')
     await flushPromises()
@@ -68,7 +76,15 @@ describe('CambiarContraseñaPage (cableado al backend, flag apagado por defecto)
 
   it('T7 503 envio_codigo_no_disponible: muestra el mensaje de envío', async () => {
     const wrapper = montar()
-    patchMock.mockRejectedValueOnce(new ApiError('envio_codigo_no_disponible', 503))
+    patchMock.mockRejectedValueOnce(
+      new ApiError(
+        'No pudimos enviar el código. Intentá más tarde.',
+        503,
+        undefined,
+        undefined,
+        'envio_codigo_no_disponible',
+      ),
+    )
     await wrapper.find('#current-password').setValue('x')
     await wrapper.find('button.submit-button').trigger('click')
     await flushPromises()
@@ -95,7 +111,15 @@ describe('CambiarContraseñaPage (cableado al backend, flag apagado por defecto)
   it('T9 400 codigo_invalido_o_expirado en confirm: muestra mensaje de código', async () => {
     const wrapper = montar()
     await llegarAPaso2(wrapper)
-    patchMock.mockRejectedValueOnce(new ApiError('codigo_invalido_o_expirado', 400))
+    patchMock.mockRejectedValueOnce(
+      new ApiError(
+        'El código es incorrecto o venció.',
+        400,
+        undefined,
+        undefined,
+        'codigo_invalido_o_expirado',
+      ),
+    )
     await completarPaso2(wrapper)
 
     expect(wrapper.find('.error-message').text()).toBe(
@@ -106,7 +130,15 @@ describe('CambiarContraseñaPage (cableado al backend, flag apagado por defecto)
   it('T10 400 contrasena_debil: muestra el detalle de reglas en español', async () => {
     const wrapper = montar()
     await llegarAPaso2(wrapper)
-    patchMock.mockRejectedValueOnce(new ApiError('contrasena_debil', 400))
+    patchMock.mockRejectedValueOnce(
+      new ApiError(
+        'La contraseña no cumple con los requisitos de seguridad.',
+        400,
+        undefined,
+        undefined,
+        'contrasena_debil',
+      ),
+    )
     await completarPaso2(wrapper)
 
     expect(wrapper.find('.error-message').text()).toMatch(/al menos 8 caracteres/)

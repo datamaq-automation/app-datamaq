@@ -10,7 +10,15 @@ import {
 describe('features/perfil/services/mensajesCambioContrasena', () => {
   describe('mensajeErrorSolicitud', () => {
     it('T5 401 credenciales_invalidas → la contraseña actual no es correcta', () => {
-      const r = mensajeErrorSolicitud(new ApiError('credenciales_invalidas', 401))
+      const r = mensajeErrorSolicitud(
+        new ApiError(
+          'Usuario o contraseña incorrectos.',
+          401,
+          undefined,
+          undefined,
+          'credenciales_invalidas',
+        ),
+      )
       expect(r.mensaje).toBe('La contraseña actual no es correcta.')
     })
 
@@ -25,7 +33,15 @@ describe('features/perfil/services/mensajesCambioContrasena', () => {
     })
 
     it('T7 503 envio_codigo_no_disponible → mensaje de envío', () => {
-      const r = mensajeErrorSolicitud(new ApiError('envio_codigo_no_disponible', 503))
+      const r = mensajeErrorSolicitud(
+        new ApiError(
+          'No pudimos enviar el código. Intentá más tarde.',
+          503,
+          undefined,
+          undefined,
+          'envio_codigo_no_disponible',
+        ),
+      )
       expect(r.mensaje).toBe('No pudimos enviar el código. Intentá más tarde.')
     })
 
@@ -51,12 +67,28 @@ describe('features/perfil/services/mensajesCambioContrasena', () => {
 
   describe('mensajeErrorConfirmacion', () => {
     it('T9 400 codigo_invalido_o_expirado → mensaje de código', () => {
-      const r = mensajeErrorConfirmacion(new ApiError('codigo_invalido_o_expirado', 400))
+      const r = mensajeErrorConfirmacion(
+        new ApiError(
+          'El código es incorrecto o venció.',
+          400,
+          undefined,
+          undefined,
+          'codigo_invalido_o_expirado',
+        ),
+      )
       expect(r.mensaje).toBe('El código es incorrecto o venció. Pedí uno nuevo.')
     })
 
     it('T10 400 contrasena_debil → texto fijo que cubre reglas e igualdad con la actual', () => {
-      const r = mensajeErrorConfirmacion(new ApiError('contrasena_debil', 400))
+      const r = mensajeErrorConfirmacion(
+        new ApiError(
+          'La contraseña no cumple con los requisitos de seguridad.',
+          400,
+          undefined,
+          undefined,
+          'contrasena_debil',
+        ),
+      )
       expect(r.mensaje).toBe(
         'La nueva contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula y número, y ser distinta de la actual.',
       )

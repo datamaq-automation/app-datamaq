@@ -3,17 +3,33 @@ import axios, { AxiosError, type AxiosInstance } from 'axios'
 import { API_URL, HTTP_TIMEOUT_MS } from '@/shared/config/constants'
 import { logError } from '@/shared/utils/logger'
 
+import {
+  MENSAJE_TIMEOUT,
+  mensajeGenericoPorStatus,
+  traducirErrorBackend,
+} from '@/core/http/errores'
+
 export class ApiError extends Error {
   readonly status: number | undefined
   readonly retryAfterSegundos: number | undefined
   readonly requestId: string | undefined
+  /** Código del backend (p. ej. `credenciales_invalidas`). Para comprobaciones programáticas. */
+  readonly codigo: string | undefined
 
-  constructor(message: string, status?: number, retryAfterSegundos?: number, requestId?: string) {
+  /** `message` es el texto para el usuario; las comparaciones programáticas usan `codigo`. */
+  constructor(
+    message: string,
+    status?: number,
+    retryAfterSegundos?: number,
+    requestId?: string,
+    codigo?: string,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.retryAfterSegundos = retryAfterSegundos
     this.requestId = requestId
+    this.codigo = codigo
   }
 }
 
@@ -62,23 +78,18 @@ httpClient.interceptors.response.use(
     const retryAfterSegundos = segundosDeRetryAfter(encabezado(headers, 'retry-after'))
     const requestId = encabezado(headers, 'x-request-id')
 
-    let message: string
-    if (esObjeto(data) && typeof data['detail'] === 'string') {
-      message = data['detail']
-    } else if (esObjeto(data) && typeof data['mensaje'] === 'string') {
-      // Algunos errores de dominio (p. ej. ValidationError) traen el código en `mensaje`.
-      message = data['mensaje']
-    } else if (status === 422) {
-      message = 'Datos de entrada inválidos'
-    } else if (status !== undefined && status >= 500) {
-      message = 'Ocurrió un error en el servidor'
-    } else if (error.code === 'ECONNABORTED') {
-      message = 'No pudimos cargar los datos a tiempo. Verificá tu conexión e intentá de nuevo.'
-    } else if (status === undefined) {
-      message = 'No pudimos conectar con el servidor. Verificá tu conexión e intentá de nuevo.'
-    } else {
-      message = error.message ?? 'Error de red inesperado'
-    }
+    // `detail` (HTTPException) o `mensaje` (errores de dominio): ambos pasan por el catálogo.
+    const textoBackend = esObjeto(data)
+      ? [data['detail'], data['mensaje']].find(
+          (valor): valor is string => typeof valor === 'string',
+        )
+      : undefined
+    const traducido =
+      textoBackend !== undefined ? traducirErrorBackend(textoBackend, status) : undefined
+    const message =
+      traducido?.mensaje ??
+      (error.code === 'ECONNABORTED' ? MENSAJE_TIMEOUT : mensajeGenericoPorStatus(status))
+    const codigo = traducido?.codigo
 
     const esProbeAuthMe401 = status === 401 && Boolean(error.config?.url?.includes('/auth/me'))
 
@@ -94,6 +105,6 @@ httpClient.interceptors.response.use(
       })
     }
 
-    return Promise.reject(new ApiError(message, status, retryAfterSegundos, requestId))
+    return Promise.reject(new ApiError(message, status, retryAfterSegundos, requestId, codigo))
   },
 )

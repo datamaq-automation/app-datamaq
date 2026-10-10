@@ -26,12 +26,49 @@ describe('core/http/client', () => {
   it('el interceptor traduce detail del backend a ApiError', async () => {
     const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
     expect(manejador).toBeDefined()
-    const error = { response: { status: 422, data: { detail: 'no válido' } }, message: 'x' }
+    const error = {
+      response: { status: 404, data: { detail: 'maquina_no_encontrada' } },
+      message: 'x',
+    }
     await expect(manejador?.(error)).rejects.toMatchObject({
       name: 'ApiError',
-      message: 'no válido',
-      status: 422,
+      message: 'No se encontró la máquina.',
+      codigo: 'maquina_no_encontrada',
+      status: 404,
     })
+  })
+
+  it('conserva el código en ApiError.codigo y muestra el texto traducido en message', async () => {
+    const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+    const error = { response: { status: 403, data: { detail: 'forbidden' } }, message: 'x' }
+    const err = await manejador?.(error).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.codigo).toBe('forbidden')
+    expect(err.message).toBe('No tenés permiso para realizar esta acción.')
+  })
+
+  it('un texto técnico del backend nunca llega a message: va el genérico por status', async () => {
+    const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+    const error = {
+      response: {
+        status: 503,
+        data: { detail: 'cambio_contrasena_no_disponible: falta OTP_HMAC_KEY' },
+      },
+      message: 'x',
+    }
+    const err = await manejador?.(error).catch((e: unknown) => e)
+    expect(err.message).toBe('Ocurrió un error en el servidor')
+    expect(err.message).not.toContain('OTP_HMAC_KEY')
+    expect(err.codigo).toBeUndefined()
+  })
+
+  it('ante timeout (ECONNABORTED) usa el mensaje de timeout, no el de Axios', async () => {
+    const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+    const error = { code: 'ECONNABORTED', message: 'timeout of 10000ms exceeded' }
+    const err = await manejador?.(error).catch((e: unknown) => e)
+    expect(err.message).toBe(
+      'No pudimos cargar los datos a tiempo. Verificá tu conexión e intentá de nuevo.',
+    )
   })
 
   it('usa mensaje genérico ante 500 sin detail', async () => {
@@ -73,7 +110,8 @@ describe('core/http/client', () => {
       await expect(manejador?.(error)).rejects.toMatchObject({
         name: 'ApiError',
         status: 401,
-        message: 'credenciales_invalidas',
+        message: 'Usuario o contraseña incorrectos.',
+        codigo: 'credenciales_invalidas',
       })
       expect(dispatchMock).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'auth:unauthorized' }),
@@ -135,7 +173,8 @@ describe('core/http/client', () => {
 
       await expect(manejador?.(error)).rejects.toMatchObject({
         status: 400,
-        message: 'contrasena_debil',
+        message: 'La contraseña no cumple con los requisitos de seguridad.',
+        codigo: 'contrasena_debil',
       })
     })
 
@@ -186,7 +225,7 @@ describe('core/http/client', () => {
       await expect(manejador?.(error)).rejects.toMatchObject({
         name: 'ApiError',
         status: 429,
-        message: 'Demasiados intentos, reintentá más tarde',
+        message: 'Demasiadas solicitudes. Esperá unos minutos y volvé a intentar.',
         retryAfterSegundos: 60,
       })
     })
@@ -244,7 +283,7 @@ describe('core/http/client', () => {
           endpoint: '/api/v1/auth/guest',
           metodo: 'post',
           status: 404,
-          detalle: 'no encontrado',
+          detalle: 'No se encontró el recurso solicitado.',
           baseURL: httpClient.defaults.baseURL,
         }),
       )
