@@ -38,6 +38,13 @@ if (route?.query?.bloqueo === 'no_cooperativa') {
   error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
 }
 
+// Tras cambiar la contraseña, el backend revocó las sesiones: se pide volver a entrar (no es error).
+const avisoLogin = ref<string | null>(
+  route?.query?.aviso === 'contrasena_cambiada'
+    ? 'Cambiaste tu contraseña. Iniciá sesión con la nueva.'
+    : null,
+)
+
 async function enviar(): Promise<void> {
   await iniciarSesion({ usuario: usuario.value, contrasena: contrasena.value })
 }
@@ -194,6 +201,13 @@ async function entrarInvitado(): Promise<void> {
         </div>
       </div>
 
+      <p
+        v-if="avisoLogin"
+        data-test="aviso-login"
+        class="rounded-xl border border-dm-success/30 bg-dm-success/10 p-3 text-xs text-dm-success"
+      >
+        {{ avisoLogin }}
+      </p>
       <p v-if="error" role="alert" class="text-sm text-dm-danger">
         {{ error }}
       </p>
