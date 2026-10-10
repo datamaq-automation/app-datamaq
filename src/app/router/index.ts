@@ -124,8 +124,8 @@ const router = createRouter({
       component: () => import('@/features/auth/views/PerfilView.vue'),
       meta: { requiresAuth: true },
     },
-    // Apagada por defecto: el backend desplegado (f45cbf2) tiene los PATCH como stubs y la
-    // página usa mocks, así que mostraría un éxito falso. Activar con VITE_FEATURE_CAMBIO_CONTRASENA=true.
+    // Apagada por defecto: en producción el backend responde 503 hasta cargar OTP_HMAC_KEY en el VPS,
+    // y la página usa los endpoints reales. Activar con VITE_FEATURE_CAMBIO_CONTRASENA=true.
     ...(import.meta.env.VITE_FEATURE_CAMBIO_CONTRASENA === 'true'
       ? [
           {
