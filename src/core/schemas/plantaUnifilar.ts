@@ -42,6 +42,7 @@ export const NodoUnifilarSchema = z.object({
   metadatos_placa: MetadatosPlacaSchema.nullable().optional(),
   interruptor_cabecera: InterruptorCabeceraSchema.nullable().optional(),
   tension_nominal_V: z.number().nullable().optional(),
+  potencia_nominal_kw: numeroNullable.optional(),
   uso_significativo: z.boolean().optional(),
   categoria_uso: z.string().nullable().optional(),
   fuente_dato: z.string().nullable().optional(),

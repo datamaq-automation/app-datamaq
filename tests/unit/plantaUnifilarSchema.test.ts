@@ -383,3 +383,33 @@ describe('schemas Zod — CompensacionHistoricaSchema', () => {
     }
   })
 })
+
+describe('schemas Zod — NodoUnifilarSchema.potencia_nominal_kw', () => {
+  const nodoBase = {
+    id: 'node-carga',
+    parent_id: null,
+    nombre: 'Compresor',
+    tipo: 'carga',
+    device_id: null,
+    es_virtual: true,
+    orden: 0,
+  }
+
+  it('conserva potencia_nominal_kw cuando el backend la envía', () => {
+    const nodo = PlantaUnifilarSchema.parse({
+      planta_id: 'p',
+      nombre_planta: 'Planta',
+      nodos: [{ ...nodoBase, potencia_nominal_kw: 55 }],
+    }).nodos[0]
+    expect(nodo?.potencia_nominal_kw).toBe(55)
+  })
+
+  it('acepta el campo ausente (opcional)', () => {
+    const nodo = PlantaUnifilarSchema.parse({
+      planta_id: 'p',
+      nombre_planta: 'Planta',
+      nodos: [nodoBase],
+    }).nodos[0]
+    expect(nodo?.potencia_nominal_kw).toBeUndefined()
+  })
+})
