@@ -148,3 +148,33 @@ Todos los casos con `httpClient` mockeado. Sin mocks de la función de servicio 
 - Sin push. Sin tocar `datamaq-telemetry`.
 - Antes de encender el flag (fuera de esta spec): verificar en el VPS que `OTP_HMAC_KEY` existe y que
   el backend desplegado tiene `dbdecf8` o posterior.
+
+---
+
+## 6. Desviaciones y decisiones de implementación (CIERRE LOCAL)
+
+Registradas al cerrar la implementación (2026-10-09). Lo aprobado por el padre está marcado.
+
+- **T12 — cierre de sesión y redirección (desviación aprobada por el padre).** La spec pide que la
+  página llame a logout local y redirija. `features/perfil` no puede importar el store de
+  `features/auth` (FSD). La página dispara `auth:cambio-contrasena` y `src/main.ts` cierra la sesión
+  local (`cerrarSesion` + reset de stores) y redirige a `/login?aviso=contrasena_cambiada`. No se llama
+  a `/logout`: el backend ya revocó las sesiones. Mismo efecto que T12.
+- **`contrasena_debil` — texto fijo (pedido por el padre).** El backend responde
+  `400 {"error":"ValidationError","mensaje":"contrasena_debil"}` sin detalle de reglas
+  (`error_presenter.py:125-126`). El mismo código cubre dos causas: no cumplir las reglas o ser igual a
+  la actual. La UI muestra un texto fijo que cubre ambas; no se parsea nada. Las reglas de fuerza ya se
+  validan en el cliente antes de enviar (`isStep2Valid`); el backend sigue siendo la autoridad.
+- **`httpClient` lee `mensaje` como fallback (corrección de esta implementación).** `client.ts` solo
+  leía `detail`; los errores de dominio llegan en `mensaje`. Sin este fallback el mapeo nunca recibía
+  `codigo_invalido_o_expirado` ni `contrasena_debil`. Test: `tests/unit/client.test.ts`.
+- **401 de contraseña actual incorrecta no cierra la sesión.** `client.ts` excluye solo
+  `request-password-change-code` con `detail: credenciales_invalidas`. Sin esto, una contraseña mal
+  tipeada cerraba la sesión. El 401 de token vencido sigue cerrando sesión.
+- **Aviso en `/login`.** `LoginForm` muestra un aviso informativo (no un error) con
+  `aviso=contrasena_cambiada`.
+- **Mocks eliminados.** `mockRequestPasswordChangeCode` y `mockConfirmPasswordChange` ya no existen en
+  `src`. Los tests de página mockean `httpClient` (contrato de §3), no el servicio.
+
+**Pendiente fuera de esta spec:** encender el flag, `deploy.yml`, enlace en `PerfilView.vue`, y verificar
+en el VPS que `OTP_HMAC_KEY` existe antes de encender.
