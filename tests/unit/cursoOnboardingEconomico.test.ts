@@ -59,3 +59,17 @@ describe('features/aprendizaje/content/cursoOnboardingEconomico', () => {
     }
   })
 })
+
+describe('C3: franjas de energía y de potencia (corrección del padre)', () => {
+  const c3 = cursoOnboardingEconomico.modulos.find((m) => m.id === 'C3')
+
+  it('distingue energía en tres franjas y potencia en dos', () => {
+    expect(c3?.concepto).toMatch(/potencia \(kW\) se cobra en dos franjas/)
+    expect(c3?.concepto).toMatch(/energía \(kWh\) se cobra en tres: punta, resto y valle/)
+  })
+
+  it('la tarea apunta a la franja de valle, no a "fuera de punta"', () => {
+    expect(c3?.tarea).toMatch(/valle/)
+    expect(c3?.tarea).not.toMatch(/fuera de punta/)
+  })
+})

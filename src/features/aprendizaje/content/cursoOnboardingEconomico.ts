@@ -55,11 +55,11 @@ const CONTENIDO: CursoOnboarding = {
     },
     {
       id: 'C3',
-      titulo: 'Punta y fuera de punta',
+      titulo: 'Franjas horarias: punta, resto y valle',
       concepto:
-        'La franja de punta va de 18:00 a 23:00. El resto del día es fuera de punta. Cada franja tiene su potencia y su energía en la factura.',
-      analogia: 'La misma ruta cuesta más en hora pico.',
-      renglonFactura: 'Potencias y energías separadas por franja horaria.',
+        'La franja de punta del modelo de DataMaq va de 18:00 a 23:00. La potencia (kW) se cobra en dos franjas: punta y fuera de punta. La energía (kWh) se cobra en tres: punta, resto y valle. El valle es la franja más barata; sus horas las define la distribuidora y figuran en tu factura.',
+      analogia: 'La misma ruta cuesta más en hora pico, y menos de madrugada.',
+      renglonFactura: 'Potencia en punta y fuera de punta; energía en punta, resto y valle.',
       ejemplo: null,
       dondeLoVes: [
         {
@@ -72,7 +72,7 @@ const CONTENIDO: CursoOnboarding = {
       ],
       notaSinPantalla: null,
       tarea:
-        'Identificá qué procesos corren en punta. Si alguno puede moverse a fuera de punta sin afectar la producción, anotalo.',
+        'Identificá qué procesos corren en punta. Si alguno puede pasarse a la franja de valle sin afectar la producción, anotalo.',
     },
     {
       id: 'C4',
