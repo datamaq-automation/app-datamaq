@@ -36,7 +36,9 @@ export function logError(contexto: string, metadatos: Metadatos = {}): void {
   )
 }
 
+/** Mismo criterio que `logDebug`: `info` solo sale con el flag activo, así producción no lo imprime. */
 export function logInfo(contexto: string, metadatos: Metadatos = {}): void {
+  if (!debugHabilitado()) return
   console.info(`[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`, contexto, metadatos)
 }
 
@@ -46,12 +48,15 @@ export function logWarn(contexto: string, metadatos: Metadatos = {}): void {
 
 /** Silenciado por defecto (incluso en `npm run dev`): activar con `localStorage.${MARCA.nombreCorto.toLowerCase()}_debug = 'true'`. */
 export function logDebug(contexto: string, metadatos: Metadatos = {}): void {
+  if (!debugHabilitado()) return
+  console.debug(
+    `[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`,
+    contexto,
+    metadatos,
+  )
+}
+
+function debugHabilitado(): boolean {
   const debugKey = `${MARCA.nombreCorto.toLowerCase()}_debug`
-  if (typeof localStorage !== 'undefined' && localStorage.getItem(debugKey) === 'true') {
-    console.debug(
-      `[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`,
-      contexto,
-      metadatos,
-    )
-  }
+  return typeof localStorage !== 'undefined' && localStorage.getItem(debugKey) === 'true'
 }
