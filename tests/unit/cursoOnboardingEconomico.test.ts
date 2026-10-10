@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest'
+import { cursoOnboardingEconomico } from '@/features/aprendizaje/content/cursoOnboardingEconomico'
+import { CursoOnboardingSchema } from '@/features/aprendizaje/schemas/cursoOnboarding'
+import { router } from '@/app/router'
+
+describe('features/aprendizaje/content/cursoOnboardingEconomico', () => {
+  it('cumple el schema y tiene los módulos C1–C6 en orden', () => {
+    expect(CursoOnboardingSchema.safeParse(cursoOnboardingEconomico).success).toBe(true)
+    expect(cursoOnboardingEconomico.modulos.map((m) => m.id)).toEqual([
+      'C1',
+      'C2',
+      'C3',
+      'C4',
+      'C5',
+      'C6',
+    ])
+  })
+
+  it('cada enlace de pantalla apunta a una ruta registrada en el router', () => {
+    const nombres = new Set(router.getRoutes().map((r) => r.name))
+    for (const modulo of cursoOnboardingEconomico.modulos) {
+      if (modulo.dondeLoVes) {
+        expect(
+          nombres.has(modulo.dondeLoVes.ruta),
+          `${modulo.id} → ${modulo.dondeLoVes.ruta}`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('C5 y la línea base de C6 no enlazan a pantallas inexistentes (D6)', () => {
+    const c5 = cursoOnboardingEconomico.modulos.find((m) => m.id === 'C5')
+    const c6 = cursoOnboardingEconomico.modulos.find((m) => m.id === 'C6')
+    expect(c5?.dondeLoVes).toBeNull()
+    expect(c5?.notaSinPantalla).toBeTruthy()
+    expect(c6?.notaSinPantalla).toMatch(/línea base/i)
+  })
+
+  it('todo ejemplo lleva el rótulo "Ejemplo ilustrativo" (D4)', () => {
+    for (const modulo of cursoOnboardingEconomico.modulos) {
+      if (modulo.ejemplo) expect(modulo.ejemplo.rotulo).toBe('Ejemplo ilustrativo')
+    }
+  })
+
+  it('ninguna oración que mencione EDELAP cita una resolución ENRE (D5)', () => {
+    for (const modulo of cursoOnboardingEconomico.modulos) {
+      const textos = Object.values(modulo).map((v) =>
+        typeof v === 'string' ? v : JSON.stringify(v ?? ''),
+      )
+      for (const oracion of textos.join('. ').split('.')) {
+        if (oracion.includes('EDELAP')) expect(oracion).not.toMatch(/ENRE/)
+      }
+    }
+  })
+})
