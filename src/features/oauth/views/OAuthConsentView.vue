@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { obtenerConsentInfo, procesarConsentimiento } from '@/core/services/oauth'
 import type { OAuthConsentInfoResponse } from '@/core/types/oauth'
@@ -11,13 +11,37 @@ import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logError, logInfo } from '@/shared/utils/logger'
 
 const route = useRoute()
+const router = useRouter()
 
-const clientId = computed(() => (route.query.client_id as string) || '')
 const redirectUri = computed(() => (route.query.redirect_uri as string) || '')
 const state = computed(() => (route.query.state as string) || null)
 const codeChallenge = computed(() => (route.query.code_challenge as string) || '')
 const codeChallengeMethod = computed(() => (route.query.code_challenge_method as string) || 'S256')
 const scope = computed(() => (route.query.scope as string) || 'read:telemetria')
+
+const esClaudeRedirect = computed(() => {
+  const uri = redirectUri.value
+  if (!uri) return false
+  try {
+    const url = new URL(uri)
+    const host = url.hostname.toLowerCase()
+    return (
+      host === 'claude.ai' ||
+      host.endsWith('.claude.ai') ||
+      host === 'claude.com' ||
+      host.endsWith('.claude.com')
+    )
+  } catch {
+    return uri.includes('claude.ai') || uri.includes('claude.com')
+  }
+})
+
+const clientId = computed(() => {
+  const cid = (route.query.client_id as string) || ''
+  if (cid.trim()) return cid.trim()
+  if (esClaudeRedirect.value) return 'claude-ai'
+  return ''
+})
 
 const cargando = ref(true)
 const procesando = ref(false)
@@ -31,8 +55,6 @@ const parametrosValidos = computed(
 async function cargarConsentInfo(): Promise<void> {
   if (!parametrosValidos.value) {
     cargando.value = false
-    error.value =
-      'Parámetros de autorización incompletos (se requieren client_id, redirect_uri y code_challenge).'
     return
   }
 
@@ -51,6 +73,10 @@ async function cargarConsentInfo(): Promise<void> {
   } finally {
     cargando.value = false
   }
+}
+
+function volverAlPanel(): void {
+  void router.push('/')
 }
 
 onMounted(() => {
@@ -115,7 +141,7 @@ async function cancelar(): Promise<void> {
     class="flex min-h-screen items-center justify-center bg-dm-bg-0 p-4 py-8 text-dm-text-0 sm:p-6"
   >
     <div class="w-full max-w-lg">
-      <!-- Marca institucional DataMaq -->
+      <!-- Marca institucional DataMaq en cabecera -->
       <div class="mb-6 text-center">
         <h1 class="text-2xl font-bold tracking-tight text-dm-text-0 sm:text-3xl">
           {{ MARCA.nombreCorto }}
@@ -133,7 +159,54 @@ async function cancelar(): Promise<void> {
         </div>
       </BaseCard>
 
-      <!-- Estado de error -->
+      <!-- Estado cuando faltan parámetros obligatorios (Mensaje contextual amigable) -->
+      <BaseCard v-else-if="!parametrosValidos">
+        <div class="space-y-4 py-2" data-test="mensaje-ayuda-oauth">
+          <div class="flex items-center gap-3 text-dm-primary">
+            <div
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-dm-primary/15"
+            >
+              <svg
+                class="h-6 w-6 text-dm-primary"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="1.5"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"
+                />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-semibold text-dm-text-0">Conexión de Aplicaciones</h2>
+              <p class="text-xs text-dm-text-muted">Autorización segura OAuth 2.0 PKCE</p>
+            </div>
+          </div>
+
+          <p class="text-sm text-dm-text-muted leading-relaxed">
+            Esta pantalla permite vincular aplicaciones externas como Claude a tu cuenta de DataMaq.
+            Para iniciar la conexión de forma segura, hazlo desde la configuración de conectores de
+            Claude o desde tu perfil.
+          </p>
+
+          <div class="pt-2 border-t border-dm-text-0/10">
+            <BaseButton
+              variante="secundario"
+              class="w-full text-xs"
+              data-test="btn-volver-panel"
+              @click="volverAlPanel"
+            >
+              Volver al Panel Principal
+            </BaseButton>
+          </div>
+        </div>
+      </BaseCard>
+
+      <!-- Estado de error al consultar la API -->
       <BaseCard v-else-if="error && !consentInfo">
         <div class="space-y-4 py-2">
           <div class="flex items-center gap-3 text-dm-danger">
@@ -154,8 +227,20 @@ async function cancelar(): Promise<void> {
             <h2 class="text-base font-semibold">Error de Autorización</h2>
           </div>
           <p class="text-sm text-dm-text-muted" data-test="error-consent-info">{{ error }}</p>
-          <div class="pt-2">
-            <BaseButton variante="secundario" class="w-full text-xs" @click="cargarConsentInfo">
+          <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-dm-text-0/10">
+            <BaseButton
+              variante="secundario"
+              class="w-full sm:w-1/2 text-xs"
+              data-test="btn-volver-panel"
+              @click="volverAlPanel"
+            >
+              Volver al Panel Principal
+            </BaseButton>
+            <BaseButton
+              variante="primario"
+              class="w-full sm:w-1/2 text-xs"
+              @click="cargarConsentInfo"
+            >
               Reintentar
             </BaseButton>
           </div>
@@ -165,53 +250,104 @@ async function cancelar(): Promise<void> {
       <!-- Tarjeta principal de consentimiento -->
       <BaseCard v-else>
         <div class="space-y-6">
-          <!-- Cabecera de la aplicación solicitante -->
-          <div class="flex items-start gap-4">
-            <div
-              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-dm-surface-1 border border-dm-border-0/50 shadow-inner"
-            >
-              <!-- Icono de Anthropic / Claude o Asistente -->
-              <svg
-                v-if="
-                  consentInfo?.client_icon === 'anthropic' ||
-                  consentInfo?.client_id.includes('claude')
-                "
-                class="h-7 w-7 text-dm-primary"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
+          <!-- Logo DataMaq prominente y aplicación solicitante -->
+          <div
+            class="flex items-center justify-between border-b border-dm-text-0/10 pb-4"
+            data-test="cabecera-branding"
+          >
+            <div class="flex items-center gap-2.5">
+              <div
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-dm-primary/15 text-dm-primary"
               >
-                <path
-                  d="M17.47 4.5H6.53C5.41 4.5 4.5 5.41 4.5 6.53v10.94c0 1.12.91 2.03 2.03 2.03h10.94c1.12 0 2.03-.91 2.03-2.03V6.53c0-1.12-.91-2.03-2.03-2.03zm-3.05 10.97l-2.42-4.18-2.42 4.18H7.31l3.52-6.07V7.12h2.34v2.28l3.52 6.07h-2.27z"
-                />
-              </svg>
+                <svg
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="2"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <span class="text-base font-bold text-dm-text-0">{{ MARCA.nombreCorto }}</span>
+                <span class="block text-[11px] text-dm-text-muted">Servicio Conectado</span>
+              </div>
+            </div>
+
+            <div class="flex items-center text-dm-text-muted/40">
               <svg
-                v-else
-                class="h-6 w-6 text-dm-primary"
+                class="h-5 w-5"
                 fill="none"
                 viewBox="0 0 24 24"
-                stroke-width="1.5"
+                stroke-width="2"
                 stroke="currentColor"
                 aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"
+                  d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"
                 />
               </svg>
             </div>
 
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold text-dm-text-0 truncate">
-                  Conectar con {{ consentInfo?.client_name ?? 'Claude (Anthropic)' }}
-                </h2>
+            <div class="flex items-center gap-2.5 text-right">
+              <div>
+                <span class="text-base font-bold text-dm-text-0 truncate max-w-[140px] block">
+                  {{ consentInfo?.client_name ?? 'Claude' }}
+                </span>
+                <span class="block text-[11px] text-dm-text-muted">Asistente Externo</span>
               </div>
-              <p class="text-xs text-dm-text-muted mt-0.5">
-                Esta aplicación solicita vincularse a tu cuenta mediante OAuth 2.0 PKCE.
-              </p>
+              <div
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-dm-surface-1 border border-dm-border-0/50 shadow-inner"
+              >
+                <svg
+                  v-if="
+                    consentInfo?.client_icon === 'anthropic' ||
+                    consentInfo?.client_id.includes('claude')
+                  "
+                  class="h-6 w-6 text-dm-primary"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M17.47 4.5H6.53C5.41 4.5 4.5 5.41 4.5 6.53v10.94c0 1.12.91 2.03 2.03 2.03h10.94c1.12 0 2.03-.91 2.03-2.03V6.53c0-1.12-.91-2.03-2.03-2.03zm-3.05 10.97l-2.42-4.18-2.42 4.18H7.31l3.52-6.07V7.12h2.34v2.28l3.52 6.07h-2.27z"
+                  />
+                </svg>
+                <svg
+                  v-else
+                  class="h-5 w-5 text-dm-primary"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="1.5"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"
+                  />
+                </svg>
+              </div>
             </div>
+          </div>
+
+          <div>
+            <h2 class="text-lg font-bold text-dm-text-0">
+              Conectar con {{ consentInfo?.client_name ?? 'Claude (Anthropic)' }}
+            </h2>
+            <p class="text-xs text-dm-text-muted mt-1">
+              Esta aplicación solicita vincularse a tu cuenta mediante OAuth 2.0 PKCE para acceder a
+              la telemetría en tiempo real.
+            </p>
           </div>
 
           <!-- Planta y Organización asociada -->
@@ -267,17 +403,38 @@ async function cancelar(): Promise<void> {
             </ul>
           </div>
 
-          <!-- Mensaje de aviso y error en procesamiento si ocurre -->
+          <!-- Aviso de seguridad obligatorio -->
+          <div
+            class="flex items-start gap-3 rounded-xl border border-dm-border-0/40 bg-dm-surface-1/40 p-3 text-xs text-dm-text-muted"
+            data-test="aviso-seguridad"
+          >
+            <svg
+              class="h-4 w-4 shrink-0 text-dm-primary mt-0.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.75"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
+              />
+            </svg>
+            <p>
+              DataMaq nunca comparte tus contraseñas con aplicaciones externas. Puedes revocar este
+              permiso en cualquier momento desde tu perfil.
+            </p>
+          </div>
+
+          <!-- Mensaje de error en procesamiento si ocurre -->
           <div
             v-if="error"
             class="rounded-xl border border-dm-danger/30 bg-dm-danger/10 p-3 text-xs text-dm-danger"
           >
             {{ error }}
           </div>
-
-          <p class="text-[11px] text-dm-text-muted text-center">
-            Podés revocar esta autorización en cualquier momento desde tu Perfil de usuario.
-          </p>
 
           <!-- Botones de Acción -->
           <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
