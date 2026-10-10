@@ -140,6 +140,16 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
         </div>
       </header>
 
+      <!-- Banner Discreto de Desarrollo (D4) -->
+      <div
+        data-test="banner-asistente-desarrollo"
+        class="flex items-center gap-2 border-b border-dm-primary/20 bg-dm-primary/10 px-4 py-2 text-xs font-medium text-dm-text-muted shrink-0"
+        role="status"
+      >
+        <span class="inline-block h-2 w-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
+        <span>Asistente en desarrollo · Diagnóstico acotado a tu planta</span>
+      </div>
+
       <!-- Feed Conversacional Scrolleable -->
       <div
         ref="feedRef"
@@ -175,6 +185,43 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
       <footer
         class="sticky bottom-0 z-10 border-t border-dm-text-0/10 bg-dm-surface-0 p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shrink-0"
       >
+        <!-- Sugerencia si se requiere consentimiento -->
+        <div
+          v-if="copilotStore.ultimoConsentimientoRequerido && !copilotStore.permiteIaRemota"
+          data-test="aviso-consentimiento-requerido"
+          class="mb-2 flex items-center justify-between rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+          role="alert"
+        >
+          <div class="flex items-center gap-2">
+            <span aria-hidden="true">💡</span>
+            <span>La respuesta requiere análisis avanzado. Activa la opción de IA remota para continuar.</span>
+          </div>
+          <button
+            type="button"
+            class="text-xs font-semibold text-dm-primary hover:underline cursor-pointer"
+            @click="copilotStore.permiteIaRemota = true"
+          >
+            Habilitar
+          </button>
+        </div>
+
+        <!-- Switch de Consentimiento Groq (D4.5) -->
+        <div class="mb-2 flex items-center justify-between px-1">
+          <label
+            for="switch-consentimiento-groq"
+            class="flex items-center gap-2 text-xs text-dm-text-muted hover:text-dm-text-0 cursor-pointer select-none"
+          >
+            <input
+              id="switch-consentimiento-groq"
+              v-model="copilotStore.permiteIaRemota"
+              type="checkbox"
+              data-test="switch-consentimiento-groq"
+              class="h-4 w-4 rounded border-dm-text-0/20 bg-dm-surface-1 text-dm-primary focus:ring-dm-primary cursor-pointer"
+            />
+            <span>Permitir análisis avanzado con IA (Groq)</span>
+          </label>
+        </div>
+
         <form class="flex items-end gap-2" @submit.prevent="alEnviar">
           <textarea
             ref="textareaRef"
