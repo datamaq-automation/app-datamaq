@@ -49,7 +49,12 @@ httpClient.interceptors.response.use(
     if (status === 401) {
       const url = error.config?.url ?? ''
       const esEndpointAuth = url === '/api/v1/auth/login' || url === '/api/v1/auth/guest'
-      if (!esEndpointAuth) {
+      // Contraseña actual incorrecta: la sesión sigue vigente, no hay que cerrarla.
+      const esContrasenaActualIncorrecta =
+        url === '/api/v1/auth/request-password-change-code' &&
+        esObjeto(data) &&
+        data['detail'] === 'credenciales_invalidas'
+      if (!esEndpointAuth && !esContrasenaActualIncorrecta) {
         window.dispatchEvent(new CustomEvent('auth:unauthorized'))
       }
     }

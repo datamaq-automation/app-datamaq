@@ -95,6 +95,36 @@ describe('core/http/client', () => {
       dispatchMock.mockRestore()
     })
 
+    it('no emite auth:unauthorized si la contraseña actual es incorrecta (sesión viva)', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+      const error = {
+        config: { url: '/api/v1/auth/request-password-change-code', method: 'patch' },
+        response: { status: 401, data: { detail: 'credenciales_invalidas' } },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
+      expect(dispatchMock).not.toHaveBeenCalled()
+      dispatchMock.mockRestore()
+    })
+
+    it('sí emite auth:unauthorized si el token del cambio de contraseña venció', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+      const error = {
+        config: { url: '/api/v1/auth/confirm-password-change', method: 'patch' },
+        response: { status: 401, data: { detail: 'token_expirado' } },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
+      expect(dispatchMock).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'auth:unauthorized' }),
+      )
+      dispatchMock.mockRestore()
+    })
+
     it('no emite auth:unauthorized ante 401 del endpoint guest', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
