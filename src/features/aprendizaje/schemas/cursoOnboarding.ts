@@ -1,12 +1,26 @@
 import { z } from 'zod'
 
 // Nombres de ruta con pantalla real hoy (ver `docs/parametros-url.md` y `src/app/router/index.ts`).
-export const RUTAS_CON_PANTALLA = ['planta', 'facturas', 'maquinas-planta'] as const
+export const RUTAS_CON_PANTALLA = [
+  'planta',
+  'dashboard-nodo',
+  'facturas',
+  'maquinas-planta',
+] as const
 
-export const EnlacePantallaSchema = z.object({
-  etiqueta: z.string().min(1),
-  ruta: z.enum(RUTAS_CON_PANTALLA),
-})
+export const EnlacePantallaSchema = z
+  .object({
+    etiqueta: z.string().min(1),
+    ruta: z.enum(RUTAS_CON_PANTALLA),
+    // `dashboard-nodo` solo muestra la demanda y la contratada con un NODO seleccionado (modo Σ
+    // Total no las tiene). La página resuelve la acometida de la planta; ver `AprendizajePage.vue`.
+    nodo: z.literal('acometida').optional(),
+    // Texto que se muestra cuando la planta no tiene acometida con potencia contratada (D6).
+    sinDatos: z.string().min(1).optional(),
+  })
+  .refine((enlace) => enlace.ruta !== 'dashboard-nodo' || (enlace.nodo && enlace.sinDatos), {
+    message: 'dashboard-nodo requiere nodo: acometida y sinDatos',
+  })
 
 export const EjemploSchema = z.object({
   rotulo: z.literal('Ejemplo ilustrativo'),
@@ -20,8 +34,8 @@ export const ModuloCursoSchema = z.object({
   analogia: z.string().min(1),
   renglonFactura: z.string().min(1),
   ejemplo: EjemploSchema.nullable(),
-  // Pantalla donde el cliente ve el concepto. `null` cuando no hay pantalla (D6).
-  dondeLoVes: EnlacePantallaSchema.nullable(),
+  // Pantallas donde el cliente ve el concepto. Vacío cuando no hay pantalla (D6).
+  dondeLoVes: z.array(EnlacePantallaSchema),
   notaSinPantalla: z.string().nullable(),
   tarea: z.string().min(1),
 })
@@ -36,7 +50,7 @@ export const CursoOnboardingSchema = z
     message: 'Los módulos deben estar en orden C1–C6',
   })
   .refine(
-    (curso) => curso.modulos.every((m) => m.dondeLoVes !== null || m.notaSinPantalla !== null),
+    (curso) => curso.modulos.every((m) => m.dondeLoVes.length > 0 || m.notaSinPantalla !== null),
     {
       message: 'Un módulo sin pantalla debe explicarlo en notaSinPantalla',
     },

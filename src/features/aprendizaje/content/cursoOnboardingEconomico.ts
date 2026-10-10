@@ -1,4 +1,7 @@
-import { CursoOnboardingSchema, type CursoOnboarding } from '../schemas/cursoOnboarding'
+import {
+  CursoOnboardingSchema,
+  type CursoOnboarding,
+} from '@/features/aprendizaje/schemas/cursoOnboarding'
 
 // Contrato común con el curso de venta de www-datamaq (spec `cursos-economicos-clientes.md`,
 // "Guion maestro"). Ningún módulo agrega conceptos, fórmulas ni normas fuera de esa tabla.
@@ -19,7 +22,7 @@ const CONTENIDO: CursoOnboarding = {
         rotulo: 'Ejemplo ilustrativo',
         texto: 'Una planta que consume 100 kW durante 10 horas gasta 1.000 kWh.',
       },
-      dondeLoVes: { etiqueta: 'Ver la potencia en el dashboard', ruta: 'planta' },
+      dondeLoVes: [{ etiqueta: 'Ver la potencia en el dashboard', ruta: 'planta' }],
       notaSinPantalla: null,
       tarea:
         'Mirá la potencia en el dashboard en un día de producción normal y anotá el pico y el promedio.',
@@ -36,7 +39,16 @@ const CONTENIDO: CursoOnboarding = {
         texto:
           'Con 500 kW contratados y 540 kW adquiridos, el exceso es de 40 kW. Con una tarifa de 10 por kW, el exceso cuesta 400 más el cargo de la potencia contratada.',
       },
-      dondeLoVes: { etiqueta: 'Ver la demanda de 15 min en el dashboard', ruta: 'planta' },
+      dondeLoVes: [
+        {
+          etiqueta: 'Ver la demanda de 15 min y la contratada en el dashboard',
+          ruta: 'dashboard-nodo',
+          nodo: 'acometida',
+          sinDatos:
+            'Tu planta todavía no tiene potencia contratada cargada en el sistema, así que la tarjeta de demanda no aparece. Pedila a DataMaq para verla.',
+        },
+        { etiqueta: 'Ver el costo estimado del período', ruta: 'facturas' },
+      ],
       notaSinPantalla: null,
       tarea:
         'Compará la potencia adquirida del último período con la contratada. Si la contratada siempre sobra, anotá cuánto podrías bajarla.',
@@ -49,7 +61,15 @@ const CONTENIDO: CursoOnboarding = {
       analogia: 'La misma ruta cuesta más en hora pico.',
       renglonFactura: 'Potencias y energías separadas por franja horaria.',
       ejemplo: null,
-      dondeLoVes: { etiqueta: 'Ver la demanda por franja en el dashboard', ruta: 'planta' },
+      dondeLoVes: [
+        {
+          etiqueta: 'Ver la demanda por franja en el dashboard',
+          ruta: 'dashboard-nodo',
+          nodo: 'acometida',
+          sinDatos:
+            'Tu planta todavía no tiene potencia contratada cargada en el sistema, así que la demanda por franja no aparece en el dashboard. Pedila a DataMaq para verla.',
+        },
+      ],
       notaSinPantalla: null,
       tarea:
         'Identificá qué procesos corren en punta. Si alguno puede moverse a fuera de punta sin afectar la producción, anotalo.',
@@ -62,7 +82,7 @@ const CONTENIDO: CursoOnboarding = {
       analogia: 'Es como una canilla que gotea: no la usás y igual pagás.',
       renglonFactura: 'No es un renglón: está dentro de los kWh.',
       ejemplo: null,
-      dondeLoVes: { etiqueta: 'Ver el consumo fuera de horario en el dashboard', ruta: 'planta' },
+      dondeLoVes: [{ etiqueta: 'Ver el consumo fuera de horario en el dashboard', ruta: 'planta' }],
       notaSinPantalla: null,
       tarea:
         'Mirá la potencia de una madrugada o un domingo. Si queda prendido algo sin producir, anotá qué es y apagalo.',
@@ -79,7 +99,7 @@ const CONTENIDO: CursoOnboarding = {
         texto:
           'Con 80 kW de potencia activa y 100 kVA de potencia aparente, cos φ es 0,80: bajo el límite de 0,95.',
       },
-      dondeLoVes: null,
+      dondeLoVes: [],
       notaSinPantalla:
         'Todavía no hay pantalla de penalización por reactiva en la app. Este concepto se aprende acá; el dato lo consultás en tu factura.',
       tarea:
@@ -97,7 +117,7 @@ const CONTENIDO: CursoOnboarding = {
         texto:
           'Si una línea gastaba 2 kWh por unidad y ahora gasta 1,6 kWh por unidad, el EnPI bajó 20 %.',
       },
-      dondeLoVes: { etiqueta: 'Ver el consumo específico por máquina', ruta: 'maquinas-planta' },
+      dondeLoVes: [{ etiqueta: 'Ver el consumo específico por máquina', ruta: 'maquinas-planta' }],
       notaSinPantalla:
         'La línea base todavía no se calcula en la app. Hoy solo se ve el consumo específico por máquina; la referencia histórica la definís con tu equipo.',
       tarea:

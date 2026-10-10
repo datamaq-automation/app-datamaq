@@ -66,8 +66,15 @@ No hay dominio ni puertos: es contenido estático. Sin endpoints nuevos.
 
 ## 6. Dudas y decisiones tomadas por la hija
 
-- **Enlace de C1–C4 a `dashboard-dispositivo`:** esa ruta exige `dispositivoId` y la página no sabe
-  cuál medidor usar. Se enlaza a `planta` (mismo DashboardView, primer medidor por contrato de
-  `docs/parametros-url.md`). Es el mismo destino visible y no inventa IDs. **Reportar al padre.**
+- **Enlaces de C1 y C4 a `planta`:** la ruta `dashboard-dispositivo` exige un `dispositivoId` que la
+  página no conoce; `planta` abre el primer medidor por contrato (`docs/parametros-url.md`).
+  Aprobado por el padre.
+- **C2 y C3 a `dashboard-nodo` con la acometida de la planta (corrección del padre):** la tarjeta de
+  demanda de 15 min y la línea de potencia contratada dependen de `resumenNodo`, que solo existe con
+  un nodo seleccionado (modo Σ Total no las tiene). La página resuelve el nodo `tipo: 'acometida'`
+  con `obtenerNodosUnifilar` (de `core/services`, así no se importa `features/unifilar`) y confirma
+  que tenga potencia contratada con la misma regla que `tieneDemandaMensual`. Sin esa acometida (hoy
+  Hogar), el enlace cae a `planta` con el texto "Tu planta todavía no tiene potencia contratada
+  cargada…" (D6). C2 conserva el enlace a `facturas` (costo estimado).
 - **Enlace al curso público:** se lee de `VITE_URL_CURSO_PUBLICO`; si falta, no se muestra.
 - **Store eliminado:** nadie lo importaba salvo su test; se reemplaza por el contenido tipado.

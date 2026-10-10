@@ -19,19 +19,25 @@ describe('features/aprendizaje/content/cursoOnboardingEconomico', () => {
   it('cada enlace de pantalla apunta a una ruta registrada en el router', () => {
     const nombres = new Set(router.getRoutes().map((r) => r.name))
     for (const modulo of cursoOnboardingEconomico.modulos) {
-      if (modulo.dondeLoVes) {
-        expect(
-          nombres.has(modulo.dondeLoVes.ruta),
-          `${modulo.id} → ${modulo.dondeLoVes.ruta}`,
-        ).toBe(true)
+      for (const enlace of modulo.dondeLoVes) {
+        expect(nombres.has(enlace.ruta), `${modulo.id} → ${enlace.ruta}`).toBe(true)
       }
+    }
+  })
+
+  it('C2 y C3 usan la acometida y tienen texto de respaldo (D6)', () => {
+    for (const id of ['C2', 'C3']) {
+      const modulo = cursoOnboardingEconomico.modulos.find((m) => m.id === id)
+      const nodo = modulo?.dondeLoVes.find((e) => e.ruta === 'dashboard-nodo')
+      expect(nodo?.nodo).toBe('acometida')
+      expect(nodo?.sinDatos).toBeTruthy()
     }
   })
 
   it('C5 y la línea base de C6 no enlazan a pantallas inexistentes (D6)', () => {
     const c5 = cursoOnboardingEconomico.modulos.find((m) => m.id === 'C5')
     const c6 = cursoOnboardingEconomico.modulos.find((m) => m.id === 'C6')
-    expect(c5?.dondeLoVes).toBeNull()
+    expect(c5?.dondeLoVes).toEqual([])
     expect(c5?.notaSinPantalla).toBeTruthy()
     expect(c6?.notaSinPantalla).toMatch(/línea base/i)
   })
