@@ -20,7 +20,7 @@ import type {
   IntervaloActividad,
   ItemAtribucion,
 } from '@/core/types/cargas'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError, logInfo } from '@/shared/utils/logger'
 
 export const useCargasStore = defineStore('cargas', {
   state: () => ({
@@ -56,7 +56,7 @@ export const useCargasStore = defineStore('cargas', {
           this.cargarAtribucion(deviceId, this.diasAnalisis),
           this.cargarIntervalos(deviceId, this.diasAnalisis, true),
         ])
-        logInfo('cargas:todo_cargado', {
+        logDebug('cargas:todo_cargado', {
           deviceId,
           totalCargas: this.cargas.length,
           totalIntervalos: this.intervalos.length,
@@ -82,7 +82,7 @@ export const useCargasStore = defineStore('cargas', {
       this.error = null
       try {
         this.cargas = await inicializarPresetsService(deviceId)
-        logInfo('cargas:presets_inicializados', {
+        logDebug('cargas:presets_inicializados', {
           deviceId,
           total: this.cargas.length,
         })
@@ -156,7 +156,7 @@ export const useCargasStore = defineStore('cargas', {
           this.cargarAtribucion(deviceId, d),
           this.cargarIntervalos(deviceId, d, true),
         ])
-        logInfo('cargas:analisis_completado', { deviceId, dias: d })
+        logDebug('cargas:analisis_completado', { deviceId, dias: d })
       } catch (e) {
         if (
           (e instanceof ApiError && e.status === 403) ||

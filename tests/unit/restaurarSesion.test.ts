@@ -51,18 +51,20 @@ describe('features/auth/services/restaurarSesion', () => {
     expect(useAuthStore(pinia).usuario).toBeNull()
   })
 
-  it('loguea auth:restauracion:anonimo cuando /me rechaza', async () => {
+  it('loguea auth:restauracion:anonimo (debug) cuando /me rechaza', async () => {
     obtenerUsuarioActualMock.mockRejectedValue(new ApiError('no autorizado', 401))
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    localStorage.setItem('datamaq_debug', 'true')
+    const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
 
     await restaurarSesion(pinia)
 
-    expect(infoSpy).toHaveBeenCalledWith(
+    expect(debugSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\[datamaq\] /),
       'auth:restauracion:anonimo',
       {},
     )
-    infoSpy.mockRestore()
+    debugSpy.mockRestore()
+    localStorage.removeItem('datamaq_debug')
   })
 
   it('queda anónima y loguea auth:restauracion:error cuando /me responde 404', async () => {

@@ -23,7 +23,7 @@ import NavegacionVentanaTemporal from '@/features/telemetria/components/Navegaci
 import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
 import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { formatearPotencia } from '@/shared/utils/format'
-import { logDebug, logInfo } from '@/shared/utils/logger'
+import { logDebug } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -119,7 +119,7 @@ watch(
 function seleccionarRango(horas: number): void {
   if (horas !== rangoActivo.value) {
     restablecerZoom()
-    logInfo('power_chart:rango_cambiado', {
+    logDebug('power_chart:rango_cambiado', {
       anterior: rangoActivo.value,
       nuevo: horas,
     })

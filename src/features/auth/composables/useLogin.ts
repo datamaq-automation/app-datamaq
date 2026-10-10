@@ -16,7 +16,7 @@ import type { LoginRequest } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { MARCA } from '@/shared/config/marca'
 import { MARCA_COMERCIAL } from '@/shared/config/marcas'
-import { logError, logInfo, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 function mensajeDeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -56,7 +56,7 @@ export function useLogin() {
     try {
       const me = await obtenerUsuarioActual()
       auth.restaurarSesion(me, expiraEnMs)
-      logInfo('auth:login:perfil_hidratado', { usuario: me.usuario, rol: me.rol })
+      logDebug('auth:login:perfil_hidratado', { usuario: me.usuario, rol: me.rol })
     } catch (e) {
       // La sesión sigue siendo válida (la cookie existe); solo falta el rol.
       logWarn('auth:login:perfil_no_hidratado', metadatosDeError(e))
@@ -182,7 +182,7 @@ export function useLogin() {
       await logout()
     } catch (e) {
       // La cookie puede estar vencida o el backend inalcanzable: el cierre local es incondicional.
-      logInfo('auth:logout:fallo', metadatosDeError(e))
+      logWarn('auth:logout:fallo', metadatosDeError(e))
     }
     auth.cerrarSesion()
     window.dispatchEvent(new CustomEvent('auth:logout'))

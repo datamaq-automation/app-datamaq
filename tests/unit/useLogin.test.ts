@@ -261,6 +261,7 @@ describe('features/auth/composables/useLogin', () => {
 
   it('loguea auth:login:ok al iniciar sesión', async () => {
     loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    localStorage.setItem('datamaq_debug', 'true')
     const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
     const { iniciarSesion } = useLogin()
 
@@ -272,10 +273,12 @@ describe('features/auth/composables/useLogin', () => {
       expect.objectContaining({ usuario: 'operador' }),
     )
     infoSpy.mockRestore()
+    localStorage.removeItem('datamaq_debug')
   })
 
   it('loguea auth:invitado:ok al entrar como invitado', async () => {
     invitadoMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    localStorage.setItem('datamaq_debug', 'true')
     const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
     const { entrarComoInvitado } = useLogin()
 
@@ -287,22 +290,23 @@ describe('features/auth/composables/useLogin', () => {
       {},
     )
     infoSpy.mockRestore()
+    localStorage.removeItem('datamaq_debug')
   })
 
-  it('loguea auth:logout:fallo (info) si el backend rechaza el cierre', async () => {
+  it('loguea auth:logout:fallo (warn) si el backend rechaza el cierre', async () => {
     logoutMock.mockRejectedValue(new ApiError('no autenticado', 401))
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { cerrarSesion } = useLogin()
 
     await cerrarSesion()
 
-    expect(infoSpy).toHaveBeenCalledWith(
+    expect(warnSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\[datamaq\] /),
       'auth:logout:fallo',
       expect.objectContaining({ status: 401 }),
     )
-    infoSpy.mockRestore()
+    warnSpy.mockRestore()
   })
 
   it('si login requiere 2FA, fija mfaPendiente y no navega al dashboard', async () => {

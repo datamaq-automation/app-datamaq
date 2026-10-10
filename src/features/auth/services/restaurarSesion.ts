@@ -3,7 +3,7 @@ import type { Pinia } from 'pinia'
 import { ApiError } from '@/core/http/client'
 import { obtenerUsuarioActual } from '@/core/services/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 /**
  * Restaura la sesión al arrancar mediante `GET /api/auth/me` (D-01).
@@ -16,7 +16,7 @@ export async function restaurarSesion(pinia: Pinia): Promise<void> {
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       // Sin cookie válida: la sesión queda anónima (caso normal).
-      logInfo('auth:restauracion:anonimo')
+      logDebug('auth:restauracion:anonimo')
       return
     }
     // Desincronización frontend/backend u otro fallo: visible en consola.

@@ -2,7 +2,7 @@ import { ref } from 'vue'
 
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 /**
  * Composable que orquesta la carga de catálogo de dispositivos y datos históricos vía REST.
@@ -19,7 +19,7 @@ export function useDeviceDataLoader() {
 
   async function cargarHistorico(deviceId: string, forzar = false): Promise<void> {
     const inicio = performance.now()
-    logInfo('telemetria:historico_inicio', {
+    logDebug('telemetria:historico_inicio', {
       dispositivo: deviceId,
       forzar,
       ventanaHoras: telemetria.ventanaHorasActiva,
@@ -43,7 +43,7 @@ export function useDeviceDataLoader() {
       ])
 
       const duracionMs = performance.now() - inicio
-      logInfo('telemetria:historico_completado', {
+      logDebug('telemetria:historico_completado', {
         dispositivo: deviceId,
         duracionMs: Math.round(duracionMs),
         hayError: !!telemetria.error,

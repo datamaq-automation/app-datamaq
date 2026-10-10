@@ -29,7 +29,7 @@ import { tituloEnergia as calcularTituloEnergia } from '@/features/telemetria/do
 import { construirArbolUnifilar, obtenerNodoMTCercaAcometida } from '@/core/dominio/arbolUnifilar'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
-import { logDebug, logInfo } from '@/shared/utils/logger'
+import { logDebug } from '@/shared/utils/logger'
 
 // Planta y selección viven en la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId` o
 // `/plantas/:plantaId/nodos/:nodoId`), no en un ref local — así cualquier componente puede disparar
@@ -147,7 +147,7 @@ watch(
   () => dispositivoDelNodo.value,
   (dispositivoId) => {
     if (dispositivoId && dispositivoId !== dispositivos.seleccionadoId) {
-      logInfo('dashboard:nodo_seleccion_auto_dispositivo', {
+      logDebug('dashboard:nodo_seleccion_auto_dispositivo', {
         nodo: nodoSeleccionadoId.value,
         dispositivoDelNodo: dispositivoId,
       })
@@ -184,12 +184,12 @@ watch(
     if (!planta || plantaCatalogo !== planta || catalogo.length === 0) return
     const urlValida = !!idUrl && catalogo.some((d) => d.id === idUrl)
     if (urlValida && idUrl !== dispositivos.seleccionadoId) {
-      logInfo('dashboard:sincronizar_url_a_store', { dispositivo: idUrl })
+      logDebug('dashboard:sincronizar_url_a_store', { dispositivo: idUrl })
       seleccionarDispositivo(idUrl)
       return
     }
     if (!urlValida && dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idUrl) {
-      logInfo('dashboard:sincronizar_store_a_url', { dispositivo: dispositivos.seleccionadoId })
+      logDebug('dashboard:sincronizar_store_a_url', { dispositivo: dispositivos.seleccionadoId })
       seleccionarDispositivoEnUrl(dispositivos.seleccionadoId, { reemplazar: true })
     }
   },
@@ -217,7 +217,7 @@ watch(
 
     const nodoMT = obtenerNodoMTCercaAcometida(arbol)
     if (nodoMT) {
-      logInfo('dashboard:auto_seleccionar_nodo_mt', { nodoMt: nodoMT.id, planta })
+      logDebug('dashboard:auto_seleccionar_nodo_mt', { nodoMt: nodoMT.id, planta })
       seleccionarNodo(nodoMT.id)
     }
   },
@@ -269,7 +269,7 @@ const esMonofasico = computed(() =>
 )
 
 async function alCambiarRangoPotencia(horas: number): Promise<void> {
-  logInfo('dashboard:cambio_rango_potencia', {
+  logDebug('dashboard:cambio_rango_potencia', {
     deviceId: dispositivos.seleccionadoId,
     rangoAnterior: rangoPotencia.value,
     nuevoRango: horas,
@@ -299,7 +299,7 @@ async function alDesplazarVentana(direccion: DireccionDesplazamiento): Promise<v
     direccion,
     Date.now(),
   )
-  logInfo('dashboard:desplazar_ventana_potencia', {
+  logDebug('dashboard:desplazar_ventana_potencia', {
     direccion,
     hasta: hastaPotencia.value?.toISOString() ?? 'vivo',
   })

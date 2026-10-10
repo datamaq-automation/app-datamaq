@@ -11,7 +11,7 @@ import type {
   MaquinaCreate,
   MaquinaUpdate,
 } from '@/core/types/maquina'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError, logInfo } from '@/shared/utils/logger'
 
 export const useMaquinasStore = defineStore('maquinas', {
   state: () => ({
@@ -29,7 +29,7 @@ export const useMaquinasStore = defineStore('maquinas', {
       this.error = null
       try {
         this.maquinas = await listarMaquinasService()
-        logInfo('maquinas:catalogo_cargado', { total: this.maquinas.length })
+        logDebug('maquinas:catalogo_cargado', { total: this.maquinas.length })
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar máquinas'
         logError('maquinas:error_cargar_catalogo', { error: this.error })

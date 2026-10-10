@@ -28,7 +28,7 @@ async function cargarEstadoPerfil(): Promise<void> {
     logDebug('auth:perfil:cargar_iniciado', { usuario: auth.usuario })
     const me = await obtenerUsuarioActual()
     auth.restaurarSesion(me)
-    logInfo('auth:perfil:estado_cargado', {
+    logDebug('auth:perfil:estado_cargado', {
       usuario: me.usuario,
       rol: me.rol,
       totp_enabled: me.totp_enabled,
