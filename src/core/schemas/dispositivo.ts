@@ -10,7 +10,9 @@ export const DispositivoSchema = z.object({
   planta_id: z.string().nullable(),
   area_id: z.string().nullable().optional(),
   nodo_unifilar_id: z.string().nullable().optional(),
-  categoria_tarifaria: z.enum(['T1-R', 'T1-G', 'T2', 'T3']).nullable().optional(),
+  // El backend lo declara `str | None` y puede heredar valores que no son los de la UI (p. ej.
+  // `T3-MT` desde la acometida). Un enum acá descartaba el dispositivo entero.
+  categoria_tarifaria: z.string().nullable().optional(),
   numero_serie: z.string().nullable(),
   version_hw: z.string().nullable(),
   version_fw: z.string().nullable(),
