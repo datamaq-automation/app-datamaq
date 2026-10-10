@@ -1,7 +1,7 @@
 # Spec: Asistente Co-Pilot de Planta y Soporte Operativo en `app-datamaq`
 
 > **Documento:** `specs/asistente-co-pilot-y-soporte.md`  
-> **Estado:** `en_progreso` (2026-10-10; adoptado desde repo padre `../specs/asistente-co-pilot-y-soporte.md`)  
+> **Estado:** `cerrada` (2026-10-10; adoptado desde repo padre `../specs/asistente-co-pilot-y-soporte.md`)  
 > **Fecha:** 2026-10-10  
 > **Módulos afectados:**
 > - `src/app/router/index.ts`
