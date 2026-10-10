@@ -112,7 +112,9 @@ describe('features/copilot/components/CopilotChat.vue', () => {
   it('renderiza el switch de consentimiento para Groq vinculado a permiteIaRemota (T11, D4.5)', async () => {
     const wrapper = mount(CopilotChat)
     const store = useCopilotStore()
-    const switchGroq = wrapper.find<HTMLInputElement>('input[data-test="switch-consentimiento-groq"]')
+    const switchGroq = wrapper.find<HTMLInputElement>(
+      'input[data-test="switch-consentimiento-groq"]',
+    )
 
     expect(switchGroq.exists()).toBe(true)
     expect(store.permiteIaRemota).toBe(false)

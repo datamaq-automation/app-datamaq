@@ -58,7 +58,8 @@ describe('core/schemas/copilot', () => {
 
     it('valida una respuesta cuando se requiere consentimiento', () => {
       const payload = {
-        respuesta: 'Para analizar en profundidad se requiere autorización para procesar vía IA remota.',
+        respuesta:
+          'Para analizar en profundidad se requiere autorización para procesar vía IA remota.',
         intencion_detectada: 'RESUMEN_TELEMETRIA',
         consentimiento_requerido: true,
         enviado_a_groq: false,

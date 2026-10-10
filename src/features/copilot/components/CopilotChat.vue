@@ -194,7 +194,10 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
         >
           <div class="flex items-center gap-2">
             <span aria-hidden="true">💡</span>
-            <span>La respuesta requiere análisis avanzado. Activa la opción de IA remota para continuar.</span>
+            <span
+              >La respuesta requiere análisis avanzado. Activa la opción de IA remota para
+              continuar.</span
+            >
           </div>
           <button
             type="button"
