@@ -148,6 +148,12 @@ const router = createRouter({
       component: () => import('@/features/copilot/views/CopilotView.vue'),
       meta: { requiresAuth: true, layoutInmersivo: true },
     },
+    {
+      path: '/oauth/authorize',
+      name: 'oauth-authorize',
+      component: () => import('@/features/oauth/views/OAuthConsentView.vue'),
+      meta: { requiresAuth: true },
+    },
     { path: '/soporte', redirect: '/asistente' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
@@ -188,7 +194,12 @@ router.beforeEach(async (to) => {
     if (exito) return { name: 'dashboard' }
   }
 
-  if (requiereAuth && !auth.estaAutenticado) return { name: 'login' }
+  if (requiereAuth && !auth.estaAutenticado) {
+    if (to.path === '/oauth/authorize' || to.name === 'oauth-authorize') {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+    return { name: 'login' }
+  }
   if (requiereAuth && MARCA.soloCooperativas && !auth.esCooperativa) {
     auth.cerrarSesion()
     return { name: 'login', query: { bloqueo: 'no_cooperativa' } }
@@ -208,6 +219,10 @@ router.beforeEach(async (to) => {
     if (MARCA.soloCooperativas && !auth.esCooperativa) {
       auth.cerrarSesion()
       return true
+    }
+    const redirect = to.query.redirect
+    if (typeof redirect === 'string' && redirect.startsWith('/')) {
+      return redirect
     }
     return { name: 'dashboard' }
   }

@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { obtenerUsuarioActual } from '@/core/services/auth'
 import ModalDesactivar2FA from '@/features/auth/components/ModalDesactivar2FA.vue'
 import ModalSetup2FA from '@/features/auth/components/ModalSetup2FA.vue'
+import SeccionIntegraciones from '@/features/auth/components/SeccionIntegraciones.vue'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
@@ -170,6 +171,9 @@ async function on2FADesactivado(): Promise<void> {
         </div>
       </div>
     </BaseCard>
+
+    <!-- Conexiones Activas / Integraciones OAuth 2.0 -->
+    <SeccionIntegraciones />
 
     <!-- Privacidad y Protección de Datos (Ley 25.326 / ISO 27001) -->
     <BaseCard titulo="Privacidad y Protección de Datos (Ley 25.326)" data-test="card-privacidad">

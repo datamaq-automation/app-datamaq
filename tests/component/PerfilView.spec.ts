@@ -114,4 +114,13 @@ describe('PerfilView', () => {
     expect(linkLegal.attributes('target')).toBe('_blank')
     expect(linkLegal.attributes('rel')).toContain('noopener')
   })
+
+  it('renderiza sección de Aplicaciones Conectadas / Integraciones', () => {
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    const wrapper = mount(PerfilView)
+
+    const cardIntegraciones = wrapper.find('[data-test="card-integraciones"]')
+    expect(cardIntegraciones.exists()).toBe(true)
+    expect(cardIntegraciones.text()).toContain('Aplicaciones Conectadas / Integraciones')
+  })
 })

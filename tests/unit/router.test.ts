@@ -165,4 +165,34 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('asistente')
     expect(router.currentRoute.value.path).toBe('/asistente')
   })
+
+  it('redirige /oauth/authorize a login preservando todos los query parameters de OAuth cuando no hay sesión', async () => {
+    const oauthUrl =
+      '/oauth/authorize?client_id=claude-ai&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Foauth%2Fcallback&state=xyz&code_challenge=abc&code_challenge_method=S256&scope=read%3Atelemetria'
+    await router.push(oauthUrl)
+
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.redirect).toBe(oauthUrl)
+  })
+
+  it('permite /oauth/authorize con sesión vigente', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const oauthUrl =
+      '/oauth/authorize?client_id=claude-ai&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Foauth%2Fcallback&state=xyz&code_challenge=abc&code_challenge_method=S256&scope=read%3Atelemetria'
+    await router.push(oauthUrl)
+
+    expect(router.currentRoute.value.name).toBe('oauth-authorize')
+    expect(router.currentRoute.value.path).toBe('/oauth/authorize')
+    expect(router.currentRoute.value.query.client_id).toBe('claude-ai')
+  })
+
+  it('redirige a redirect query al visitar /login con sesión ya iniciada', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const destino = '/oauth/authorize?client_id=claude-ai'
+    await router.push({ path: '/login', query: { redirect: destino } })
+
+    expect(router.currentRoute.value.name).toBe('oauth-authorize')
+    expect(router.currentRoute.value.path).toBe('/oauth/authorize')
+    expect(router.currentRoute.value.query.client_id).toBe('claude-ai')
+  })
 })

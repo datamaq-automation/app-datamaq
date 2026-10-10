@@ -46,6 +46,11 @@ export function useLogin() {
   const cargando = ref(false)
   const error = ref<string | null>(null)
 
+  function resolverDestinoRedireccion(): string {
+    const redirect = router.currentRoute?.value?.query?.redirect
+    return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/'
+  }
+
   /**
    * El login (y el 2FA) solo devuelven la cookie y `expira_en`: rol, organización y plan salen de
    * `GET /api/auth/me`. Sin esto el rol queda `null` hasta recargar o entrar a /perfil, y todo lo
@@ -83,7 +88,7 @@ export function useLogin() {
         error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
         return false
       }
-      await router.push('/')
+      await router.push(resolverDestinoRedireccion())
       return true
     } catch (e) {
       error.value = mensajeDeError(e)
@@ -113,7 +118,7 @@ export function useLogin() {
         error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
         return false
       }
-      await router.push('/')
+      await router.push(resolverDestinoRedireccion())
       return true
     } catch (e) {
       error.value =
@@ -166,7 +171,7 @@ export function useLogin() {
       const respuesta = await entrarComoInvitadoService()
       auth.iniciarSesionInvitado(respuesta)
       logInfo('auth:invitado:ok')
-      await router.push('/')
+      await router.push(resolverDestinoRedireccion())
       return true
     } catch (e) {
       error.value = mensajeDeError(e)
