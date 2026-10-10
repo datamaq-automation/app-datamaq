@@ -1,8 +1,9 @@
 # SPEC: Cableado del cambio de contraseña a los endpoints reales
 
 > **Documento:** `specs/cambio-contrasena-cableado-backend.md`
-> **Estado:** `borrador` — solo spec. **No se implementa** hasta que el dueño confirme (falta cargar
-> `OTP_HMAC_KEY` en el VPS; sin eso el backend responde 503).
+> **Estado:** `aprobada` — 2026-10-09, aprobada por el dueño ("Confirmo") vía el padre `datamaq-c7`.
+> Implementación local, **sin push** (decisión del dueño: push diferido). Sin `OTP_HMAC_KEY` en el VPS
+> el backend responde 503; por eso los tests usan mocks del contrato, sin backend real.
 > **Fecha:** 2026-10-09 · **Traspaso:** tarea 6 del padre `datamaq-2c`
 > **Relacionados:** `docs/delegacion-backend-cambio-contrasena.md` (**desactualizado**, ver §1),
 > `specs/cambio-contrasena-validado.md` (spec del repo padre)
