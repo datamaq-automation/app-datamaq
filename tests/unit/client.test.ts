@@ -125,6 +125,20 @@ describe('core/http/client', () => {
       dispatchMock.mockRestore()
     })
 
+    it('usa `mensaje` del cuerpo como texto del error si no hay `detail`', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const error = {
+        config: { url: '/api/v1/auth/confirm-password-change', method: 'patch' },
+        response: { status: 400, data: { error: 'ValidationError', mensaje: 'contrasena_debil' } },
+        message: 'Request failed with status code 400',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({
+        status: 400,
+        message: 'contrasena_debil',
+      })
+    })
+
     it('no emite auth:unauthorized ante 401 del endpoint guest', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)

@@ -65,6 +65,9 @@ httpClient.interceptors.response.use(
     let message: string
     if (esObjeto(data) && typeof data['detail'] === 'string') {
       message = data['detail']
+    } else if (esObjeto(data) && typeof data['mensaje'] === 'string') {
+      // Algunos errores de dominio (p. ej. ValidationError) traen el código en `mensaje`.
+      message = data['mensaje']
     } else if (status === 422) {
       message = 'Datos de entrada inválidos'
     } else if (status !== undefined && status >= 500) {
