@@ -51,26 +51,27 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
    - Generar un informe Markdown de delegación para el equipo backend.
    - **Nunca** intentar implementar o parchar el backend directamente en el servidor.
 
-## Comunicación con Sesión Padre Orquestadora (datamaq-01)
+## Comunicación con Sesión Padre Orquestadora
 
 **TODA respuesta, cierre de tarea o reporte de bloqueadores DEBE dirigirse al PADRE, no al dueño.**
 
 **Protocolo (obligatorio):**
 
 1. Carga la herramienta `SendMessage` (si está deferred, usa `ToolSearch("select:SendMessage")`)
-2. Envía mensaje a `datamaq-01` (sesión padre):
+2. Identifica el nombre de la sesión padre: viene en el traspaso o en `ListAgents`. **Nunca se fija en este documento**: los nombres de sesión cambian entre sesiones.
+3. Envía mensaje a la sesión padre:
    ```
-   SendMessage(to="datamaq-01",
+   SendMessage(to="<nombre-padre>",
      summary="[Resumen corto de lo que reportas]",
      message="[Detalle completo del cierre / bloqueador / status]")
    ```
-3. Verifica que el resultado diga `"success":true`
+4. Verifica que el resultado diga `"success":true`
 
 **Ejemplos:**
 
 ```
 ✅ Correcto:
-SendMessage(to="datamaq-01",
+SendMessage(to="<nombre-padre>",
   summary="Opción A Auditoría UX/UI ✅",
   message="Refactor de rutas completado. Gauntlet 1200+ tests verde. Listo para verificación cruzada.")
 
@@ -81,7 +82,7 @@ SendMessage(to="agustin", ...) (envío directo al dueño)
 
 **Criterio: ¿a quién reportar?**
 
-- **Padre (datamaq-01):** Status de tarea, cierre de bloque, bloqueadores técnicos
+- **Padre (sesión orquestadora):** Status de tarea, cierre de bloque, bloqueadores técnicos
 - **Dueño:** Solo si padre te pide explícitamente
 
 ---
