@@ -9,12 +9,20 @@ import {
   traducirErrorBackend,
 } from '@/core/http/errores'
 
+/** Error de validación de un campo (422 de FastAPI): `campo` es la ruta de `loc`, p. ej. `body.code_challenge`. */
+export interface DetalleValidacion {
+  campo: string
+  mensaje: string
+}
+
 export class ApiError extends Error {
   readonly status: number | undefined
   readonly retryAfterSegundos: number | undefined
   readonly requestId: string | undefined
   /** Código del backend (p. ej. `credenciales_invalidas`). Para comprobaciones programáticas. */
   readonly codigo: string | undefined
+  /** Campos rechazados por validación (422). Vacío o undefined en el resto de los casos. */
+  readonly detalles: DetalleValidacion[] | undefined
 
   /** `message` es el texto para el usuario; las comparaciones programáticas usan `codigo`. */
   constructor(
@@ -23,6 +31,7 @@ export class ApiError extends Error {
     retryAfterSegundos?: number,
     requestId?: string,
     codigo?: string,
+    detalles?: DetalleValidacion[],
   ) {
     super(message)
     this.name = 'ApiError'
@@ -30,11 +39,23 @@ export class ApiError extends Error {
     this.retryAfterSegundos = retryAfterSegundos
     this.requestId = requestId
     this.codigo = codigo
+    this.detalles = detalles
   }
 }
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+}
+
+/** Extrae `detail[]` de un 422 de FastAPI (`{loc, msg}`). Ignora ítems mal formados. */
+function detallesDeValidacion(detail: unknown): DetalleValidacion[] | undefined {
+  if (!Array.isArray(detail)) return undefined
+  const detalles = detail.flatMap((item): DetalleValidacion[] => {
+    if (!esObjeto(item) || typeof item['msg'] !== 'string') return []
+    const loc = Array.isArray(item['loc']) ? item['loc'].map(String).join('.') : ''
+    return [{ campo: loc, mensaje: item['msg'] }]
+  })
+  return detalles.length > 0 ? detalles : undefined
 }
 
 function encabezado(headers: unknown, nombre: string): string | undefined {
@@ -90,6 +111,8 @@ httpClient.interceptors.response.use(
       traducido?.mensaje ??
       (error.code === 'ECONNABORTED' ? MENSAJE_TIMEOUT : mensajeGenericoPorStatus(status))
     const codigo = traducido?.codigo
+    const detalles =
+      status === 422 && esObjeto(data) ? detallesDeValidacion(data['detail']) : undefined
 
     const esProbeAuthMe401 = status === 401 && Boolean(error.config?.url?.includes('/auth/me'))
 
@@ -100,11 +123,14 @@ httpClient.interceptors.response.use(
         metodo: error.config?.method,
         status,
         detalle: message,
+        campos: detalles,
         request_id: requestId,
         retry_after: retryAfterSegundos,
       })
     }
 
-    return Promise.reject(new ApiError(message, status, retryAfterSegundos, requestId, codigo))
+    return Promise.reject(
+      new ApiError(message, status, retryAfterSegundos, requestId, codigo, detalles),
+    )
   },
 )

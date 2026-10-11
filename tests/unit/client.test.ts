@@ -18,6 +18,31 @@ describe('core/http/client', () => {
     expect(err.status).toBeUndefined()
   })
 
+  it('un 422 con detail de validación conserva campo y mensaje de cada error en detalles', async () => {
+    const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+    const error = {
+      response: {
+        status: 422,
+        data: {
+          detail: [
+            {
+              loc: ['body', 'code_challenge'],
+              msg: 'String should have at least 43 characters',
+              type: 'string_too_short',
+            },
+          ],
+        },
+      },
+      message: 'x',
+    }
+    const err = await manejador?.(error).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.message).toBe('Datos de entrada inválidos')
+    expect(err.detalles).toEqual([
+      { campo: 'body.code_challenge', mensaje: 'String should have at least 43 characters' },
+    ])
+  })
+
   it('httpClient tiene baseURL y timeout configurados', () => {
     expect(httpClient.defaults.timeout).toBeGreaterThan(0)
     expect(typeof httpClient.defaults.baseURL).toBe('string')
