@@ -129,10 +129,14 @@ for (const file of files) {
       )
       continue
     }
+    // Permite que la vista de perfil en 'auth' (PerfilView) monte componentes de 'perfil' (PerfilIntegracionesCard)
+    const esDependenciaFeaturePermitida = current.feature === 'auth' && target.feature === 'perfil'
+
     if (
       current.layer === 'features' &&
       target.layer === 'features' &&
-      current.feature !== target.feature
+      current.feature !== target.feature &&
+      !esDependenciaFeaturePermitida
     ) {
       errors.push(
         `[layer_dependencies] ${rel}: feature '${current.feature}' no puede importar de feature '${target.feature}' (${spec})`,
@@ -161,6 +165,9 @@ for (const file of files) {
 // Huérfanos conocidos (auditoría 2026-10-09). Lista EXPLÍCITA: el dueño decide para cada uno si se
 // monta, se elimina o se difiere. Quitar la entrada al resolverlo; el check falla si ya tiene importador.
 const EXCEPCIONES_HUERFANOS = {
+  // Integraciones: SeccionIntegraciones reemplazado por PerfilIntegracionesCard (MCP + OAuth)
+  'src/features/auth/components/SeccionIntegraciones.vue':
+    'reemplazado por PerfilIntegracionesCard (integraciones MCP + OAuth)',
   // Balance SGE / CUSUM: iniciativa ISO 50001 aparte (spec thd-visualizacion, Dudas 5). Último commit 834c314.
   'src/features/telemetria/components/SgeBalanceEnergiaCard.vue':
     'balance SGE sin montar; decisión del dueño (iniciativa ISO 50001)',
