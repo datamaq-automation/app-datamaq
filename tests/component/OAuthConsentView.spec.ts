@@ -25,6 +25,9 @@ vi.mock('vue-router', () => ({
   }),
 }))
 
+// PKCE (RFC 7636): el code_challenge S256 mide 43 caracteres, igual que exige el backend.
+const CHALLENGE_VALIDO = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
+
 describe('OAuthConsentView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -33,7 +36,7 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
       state: 'state-xyz',
-      code_challenge: 'chal-123',
+      code_challenge: CHALLENGE_VALIDO,
       code_challenge_method: 'S256',
       scope: 'read:telemetria read:analitica',
     }
@@ -60,7 +63,7 @@ describe('OAuthConsentView', () => {
   it('asigna client_id="claude-ai" por defecto si client_id no viene pero redirect_uri es de claude', async () => {
     mockRouteQuery = {
       redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
-      code_challenge: 'chal-123',
+      code_challenge: CHALLENGE_VALIDO,
     }
 
     obtenerConsentInfoMock.mockResolvedValueOnce({
@@ -159,7 +162,7 @@ describe('OAuthConsentView', () => {
       expect(procesarConsentimientoMock).toHaveBeenCalledWith({
         client_id: 'claude-ai',
         redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
-        code_challenge: 'chal-123',
+        code_challenge: CHALLENGE_VALIDO,
         code_challenge_method: 'S256',
         scope: 'read:telemetria read:analitica',
         state: 'state-xyz',
@@ -206,7 +209,7 @@ describe('OAuthConsentView', () => {
       expect(procesarConsentimientoMock).toHaveBeenCalledWith({
         client_id: 'claude-ai',
         redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
-        code_challenge: 'chal-123',
+        code_challenge: CHALLENGE_VALIDO,
         code_challenge_method: 'S256',
         scope: 'read:telemetria read:analitica',
         state: 'state-xyz',
@@ -216,5 +219,51 @@ describe('OAuthConsentView', () => {
     } finally {
       window.location = originalLocation
     }
+  })
+
+  it('no envía el consentimiento si code_challenge no tiene 43 caracteres y muestra el motivo', async () => {
+    mockRouteQuery = { ...mockRouteQuery, code_challenge: 'chal-123' }
+    obtenerConsentInfoMock.mockResolvedValueOnce({
+      client_id: 'claude-ai',
+      client_name: 'Claude (Anthropic)',
+      client_icon: 'anthropic',
+      organizacion_id: 'org-durax',
+      planta_activa_id: 'planta-durax',
+      planta_activa_nombre: 'Planta Durax',
+      scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+    })
+
+    const wrapper = mount(OAuthConsentView)
+    await wrapper.vm.$nextTick()
+    await wrapper.vm.$nextTick()
+
+    await wrapper.find('[data-test="btn-autorizar"]').trigger('click')
+    await wrapper.vm.$nextTick()
+
+    expect(procesarConsentimientoMock).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('código PKCE')
+  })
+
+  it('no envía el consentimiento si code_challenge_method no es S256', async () => {
+    mockRouteQuery = { ...mockRouteQuery, code_challenge_method: 'plain' }
+    obtenerConsentInfoMock.mockResolvedValueOnce({
+      client_id: 'claude-ai',
+      client_name: 'Claude (Anthropic)',
+      client_icon: 'anthropic',
+      organizacion_id: 'org-durax',
+      planta_activa_id: 'planta-durax',
+      planta_activa_nombre: 'Planta Durax',
+      scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+    })
+
+    const wrapper = mount(OAuthConsentView)
+    await wrapper.vm.$nextTick()
+    await wrapper.vm.$nextTick()
+
+    await wrapper.find('[data-test="btn-autorizar"]').trigger('click')
+    await wrapper.vm.$nextTick()
+
+    expect(procesarConsentimientoMock).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('S256')
   })
 })

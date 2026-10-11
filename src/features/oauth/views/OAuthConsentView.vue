@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { ApiError } from '@/core/http/client'
 import { obtenerConsentInfo, procesarConsentimiento } from '@/core/services/oauth'
 import type { OAuthConsentInfoResponse } from '@/core/types/oauth'
 import { MARCA } from '@/shared/config/marca'
@@ -83,8 +84,31 @@ onMounted(() => {
   void cargarConsentInfo()
 })
 
+// PKCE S256 (RFC 7636): el code_challenge mide 43 caracteres como mínimo. Mismo criterio que el backend.
+const LONGITUD_MINIMA_CODE_CHALLENGE = 43
+
+/** Motivo por el que la solicitud no puede autorizarse, o null si los parámetros PKCE son válidos. */
+function errorValidacionPkce(): string | null {
+  if (codeChallenge.value.length < LONGITUD_MINIMA_CODE_CHALLENGE) {
+    return 'La solicitud de autorización no es válida: el código PKCE (code_challenge) falta o está incompleto. Volvé a iniciar la conexión desde Claude.'
+  }
+  if (codeChallengeMethod.value !== 'S256') {
+    return 'La solicitud de autorización no es válida: el método PKCE debe ser S256. Volvé a iniciar la conexión desde Claude.'
+  }
+  return null
+}
+
 async function autorizar(): Promise<void> {
   if (!parametrosValidos.value || procesando.value) return
+  const motivo = errorValidacionPkce()
+  if (motivo) {
+    error.value = motivo
+    logError('oauth:consent:pkce_invalido', {
+      longitud_code_challenge: codeChallenge.value.length,
+      code_challenge_method: codeChallengeMethod.value,
+    })
+    return
+  }
   procesando.value = true
   error.value = null
   try {
@@ -102,7 +126,10 @@ async function autorizar(): Promise<void> {
   } catch (err) {
     error.value =
       err instanceof Error ? err.message : 'No se pudo procesar la autorización. Reintentá.'
-    logError('oauth:consent:autorizar_error', { error: error.value })
+    logError('oauth:consent:autorizar_error', {
+      error: error.value,
+      campos: err instanceof ApiError ? err.detalles : undefined,
+    })
     procesando.value = false
   }
 }
