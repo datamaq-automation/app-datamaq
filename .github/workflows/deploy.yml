@@ -1,11 +1,14 @@
 name: CD Deploy
 
 # Despliegue del build estático al VPS (rsync de dist/ + nginx).
-# Gate de despliegue: solo despliega si el workflow "CI" (ci.yml) terminó en success
-# para el mismo commit (workflow_run). Así producción nunca recibe un commit que
-# no pasó el gauntlet en GitHub. Si CI no corre (paths: sin cambios de build),
-# este workflow tampoco se dispara.
-# Trigger: CI completado en main + manual (workflow_dispatch; salta el gate, como en telemetry).
+# Gate de despliegue (job `gate`), en dos niveles:
+#  1. El workflow "CI" (ci.yml) terminó en success para el mismo commit (workflow_run).
+#  2. CI ejecutó el gauntlet por cambios relevantes (código, config o workflows): lo lee del
+#     artefacto `ci-deteccion` del run de CI. Un push solo de documentación a main corre CI,
+#     pero no construye ni despliega. Si el artefacto falta o no corresponde al commit, el
+#     gate falla (fail closed) y no se despliega.
+# Excepción explícita: workflow_dispatch (manual) despliega sin consultar la detección.
+# Trigger: CI completado en main + manual (workflow_dispatch).
 # Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
 # Decisión: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md
 on:
@@ -16,11 +19,65 @@ on:
   workflow_dispatch:
 
 jobs:
+  gate:
+    name: Verificar gate de despliegue
+    runs-on: ubuntu-latest
+    # Dependencia explícita: no decide si CI no terminó en success.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      desplegar: ${{ steps.decision.outputs.desplegar }}
+    steps:
+      - name: Descargar decisión de detección del CI
+        id: descarga
+        if: github.event_name == 'workflow_run'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-deteccion
+          path: ci-deteccion/
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Decidir si se despliega
+        id: decision
+        env:
+          EVENTO: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          DESCARGA: ${{ steps.descarga.outcome }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            echo "desplegar=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Despliegue manual (workflow_dispatch): excepción explícita, no consulta la detección de cambios."
+            exit 0
+          fi
+          if [ "$DESCARGA" != "success" ] || [ ! -f ci-deteccion/relevante.txt ]; then
+            echo "::error::No se pudo leer la decisión de detección del CI. No se despliega."
+            exit 1
+          fi
+          relevante=$(sed -n 1p ci-deteccion/relevante.txt)
+          commit_ci=$(sed -n 2p ci-deteccion/relevante.txt)
+          if [ "$commit_ci" != "$HEAD_SHA" ]; then
+            echo "::error::La detección del CI corresponde a $commit_ci y el despliegue es de $HEAD_SHA. No se despliega."
+            exit 1
+          fi
+          if [ "$relevante" = "true" ]; then
+            echo "desplegar=true" >> "$GITHUB_OUTPUT"
+            echo "Cambios relevantes en $HEAD_SHA: se construye y despliega."
+          else
+            echo "desplegar=false" >> "$GITHUB_OUTPUT"
+            echo "Sin cambios relevantes en $HEAD_SHA: build y deploy omitidos."
+          fi
+
   build:
     name: Build de producción
     runs-on: ubuntu-latest
-    # Dependencia explícita: no construye ni despliega si CI no terminó en success.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    needs: gate
+    # Solo construye si el gate decidió desplegar (CI en success + cambios relevantes, o manual).
+    if: ${{ needs.gate.outputs.desplegar == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -71,7 +128,8 @@ jobs:
   deploy:
     name: Desplegar al VPS
     runs-on: ubuntu-latest
-    needs: build
+    needs: [gate, build]
+    if: ${{ needs.gate.outputs.desplegar == 'true' }}
     environment: production
     concurrency:
       group: deploy-app
