@@ -4,7 +4,9 @@ name: CI
 # Es el mismo `npm run gauntlet` que corre el hook pre-push local, pero queda registrado en
 # GitHub por commit. `deploy.yml` (workflow_run) despliega solo si este CI termina en success
 # para el mismo commit.
-# Costo: corre solo si cambia código, config de build/tests o estos workflows (paths:).
+# El check siempre se reporta (requerido por la protección de main). El gauntlet corre solo si
+# cambia código, config de build/tests o estos workflows (lista en el paso "Detectar cambios
+# relevantes"); si no cambió nada de eso, el job termina en éxito sin gastar minutos de build.
 # Decisión: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md (opción A).
 
 on:
@@ -60,6 +62,7 @@ jobs:
           echo "Cambios relevantes: $relevante"
 
       - name: Setup Node.js 20
+        if: steps.cambios.outputs.relevante == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -67,7 +70,13 @@ jobs:
           cache: npm
 
       - name: Instalar dependencias
+        if: steps.cambios.outputs.relevante == 'true'
         run: npm ci
 
       - name: Gauntlet completo
+        if: steps.cambios.outputs.relevante == 'true'
         run: npm run gauntlet
+
+      - name: Sin cambios relevantes
+        if: steps.cambios.outputs.relevante != 'true'
+        run: echo "Sin cambios relevantes, gauntlet omitido. El check requerido queda en éxito."
