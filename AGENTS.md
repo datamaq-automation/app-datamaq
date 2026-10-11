@@ -19,11 +19,11 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 1. Sin `spec.md` aprobado → **prohibido** tocar `src/`.
 2. El builder escribe primero tests RED según la matriz de `spec.md`, luego implementa GREEN.
 3. Prohibido relajar, comentar o borrar tests para ocultar fallos.
-4. Gauntlet: se ejecuta automáticamente en cada `git push` vía el hook `.husky/pre-push` (`npm run gauntlet`). GitHub Actions ya no corre CI — quedó CD-only, disparado directo por push a `main` (`.github/workflows/deploy.yml`); `.github/workflows/ci.yml` fue eliminado. Atajo manual equivalente: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). `.husky/pre-push` cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado por `scripts/pre-push.sh`: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
-5. **Commits atómicos obligatorios por fase (prohibido commit paraguas):**
-   - Si se descubren fixes colaterales previos (arquitectura, tipos, imports, tests), van en su propio commit `fix(...)` antes de avanzar con la feature.
-   - Cada tarea del spec o traspaso (1. Schemas/Servicios HTTP, 2. Componentes UI, 3. Montaje/Vistas/Routing) DEBE tener su propio commit (`feat(...)` o `test(...)`) inmediatamente al quedar en **GREEN**.
-   - Queda terminantemente prohibido acumular múltiples tareas o capas no relacionadas en un solo commit masivo al final de la sesión. Cada commit atómico debe ser semántico, reversible e independiente.
+4. **Gauntlet y CI:**
+   - `npm run gauntlet` corre en cada `git push` vía el hook `.husky/pre-push`. Atajo manual: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). El hook cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
+   - **GitHub Actions hoy:** en `main` solo existe `.github/workflows/deploy.yml`: despliega al VPS con cada push directo a `main`, sin gate de CI ni de tests. **El CI de GitHub (`ci.yml`) y el gate de despliegue están en el PR #6 (`chore/issue-ci-frontend`), pendientes de merge.** Hasta ese merge, la verificación de un cambio en `main` depende del gauntlet local. Actualizar este punto cuando el PR #6 se mergee.
+   - Ramas, Issues, PRs, merge y producción: ver el `CONTRIBUTING.md` del repo padre (enlace en `CONTRIBUTING.md` de este repo).
+5. **Commits:** ver `CONTRIBUTING.md` del repo padre (§7). Los fixes colaterales descubiertos durante una tarea van en su propio commit `fix(...)`.
 
 ## Decisión de arquitectura vigente (Fase 3 — v1.9.0)
 
