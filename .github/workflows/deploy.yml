@@ -102,9 +102,11 @@ jobs:
         run: |
           ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
             "mkdir -p '$DEPLOY_REMOTE_DIR'"
-          rsync -az --delete \
+          rsync -az \
             -e "ssh -p $DEPLOY_SSH_PORT" \
             dist-datamaq/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR/"
+          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "find '$DEPLOY_REMOTE_DIR/assets' -type f -mtime +30 -delete 2>/dev/null || true"
 
       - name: Sincronizar Cybersyn al VPS
         env:
@@ -115,9 +117,11 @@ jobs:
         run: |
           ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
             "mkdir -p '$DEPLOY_REMOTE_DIR_CYBERSYN'"
-          rsync -az --delete \
+          rsync -az \
             -e "ssh -p $DEPLOY_SSH_PORT" \
             dist-cybersyn/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR_CYBERSYN/"
+          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "find '$DEPLOY_REMOTE_DIR_CYBERSYN/assets' -type f -mtime +30 -delete 2>/dev/null || true"
 
       - name: Verificar despliegue
         env:

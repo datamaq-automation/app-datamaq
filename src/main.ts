@@ -2,6 +2,7 @@ import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
 import { router } from '@/app/router'
+import { manejarErrorModuloDinamico } from '@/app/router/errorModulos'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
@@ -46,6 +47,13 @@ async function arrancar(): Promise<void> {
     useAuthStore(pinia).cerrarSesion()
     resetearStoresSesion()
     void router.push({ name: 'login', query: { aviso: 'contrasena_cambiada' } })
+  })
+
+  // Captura fallos de carga diferida emitidos por el runtime de Vite (chunks obsoletos tras deploy)
+  window.addEventListener('vite:preloadError', (event) => {
+    const errorEvent = event as Event & { payload?: unknown; preventDefault: () => void }
+    errorEvent.preventDefault()
+    manejarErrorModuloDinamico(errorEvent.payload)
   })
 
   await router.isReady()
