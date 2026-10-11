@@ -50,7 +50,7 @@ describe('OAuthConsentView', () => {
 
     expect(wrapper.find('[data-test="mensaje-ayuda-oauth"]').exists()).toBe(true)
     expect(wrapper.text()).toContain(
-      'Esta pantalla permite vincular aplicaciones externas como Claude a tu cuenta de DataMaq',
+      'Esta pantalla permite vincular aplicaciones externas y conectores MCP a tu cuenta de DataMaq',
     )
     expect(obtenerConsentInfoMock).not.toHaveBeenCalled()
 
@@ -244,8 +244,8 @@ describe('OAuthConsentView', () => {
     expect(wrapper.text()).toContain('código PKCE')
   })
 
-  it('no envía el consentimiento si state supera 512 caracteres y nombra el campo', async () => {
-    mockRouteQuery = { ...mockRouteQuery, state: 'x'.repeat(513) }
+  it('no envía el consentimiento si state supera 4096 caracteres y nombra el campo', async () => {
+    mockRouteQuery = { ...mockRouteQuery, state: 'x'.repeat(4097) }
     obtenerConsentInfoMock.mockResolvedValueOnce({
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
@@ -265,6 +265,51 @@ describe('OAuthConsentView', () => {
 
     expect(procesarConsentimientoMock).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('state supera el largo permitido')
+    expect(wrapper.text()).toContain('Volvé a iniciar la conexión desde tu conector o aplicación.')
+  })
+
+  it('envía el consentimiento con éxito si state es extenso (>1000 caracteres como Google MCP)', async () => {
+    const stateExtenso = 'g'.repeat(1168)
+    mockRouteQuery = { ...mockRouteQuery, state: stateExtenso }
+    obtenerConsentInfoMock.mockResolvedValueOnce({
+      client_id: 'google-mcp',
+      client_name: 'Google MCP Client',
+      client_icon: null,
+      organizacion_id: 'org-durax',
+      planta_activa_id: 'planta-durax',
+      planta_activa_nombre: 'Planta Durax',
+      scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+    })
+    procesarConsentimientoMock.mockResolvedValueOnce({
+      redirect_url: `https://oauth.google.com/callback?code=code-123&state=${stateExtenso}`,
+    })
+
+    const originalLocation = window.location
+    // @ts-expect-error simulación de window.location para pruebas
+    delete window.location
+    window.location = { href: '' } as unknown as Location
+
+    try {
+      const wrapper = mount(OAuthConsentView)
+      await wrapper.vm.$nextTick()
+      await wrapper.vm.$nextTick()
+
+      const btnAutorizar = wrapper.find('[data-test="btn-autorizar"]')
+      await btnAutorizar.trigger('click')
+      await wrapper.vm.$nextTick()
+
+      expect(procesarConsentimientoMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          state: stateExtenso,
+          aprobado: true,
+        }),
+      )
+      expect(window.location.href).toBe(
+        `https://oauth.google.com/callback?code=code-123&state=${stateExtenso}`,
+      )
+    } finally {
+      window.location = originalLocation
+    }
   })
 
   it('no envía el consentimiento si code_challenge_method no es S256', async () => {

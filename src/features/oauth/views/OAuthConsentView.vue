@@ -107,7 +107,7 @@ function errorValidacionConsentimiento(
   const etiqueta = ETIQUETAS_CAMPO[campo] ?? `el campo ${campo} no es válido`
   return {
     campo,
-    mensaje: `La solicitud de autorización no es válida: ${etiqueta}. Volvé a iniciar la conexión desde Claude.`,
+    mensaje: `La solicitud de autorización no es válida: ${etiqueta}. Volvé a iniciar la conexión desde tu conector o aplicación.`,
   }
 }
 
@@ -226,9 +226,9 @@ async function cancelar(): Promise<void> {
           </div>
 
           <p class="text-sm text-dm-text-muted leading-relaxed">
-            Esta pantalla permite vincular aplicaciones externas como Claude a tu cuenta de DataMaq.
-            Para iniciar la conexión de forma segura, hazlo desde la configuración de conectores de
-            Claude o desde tu perfil.
+            Esta pantalla permite vincular aplicaciones externas y conectores MCP a tu cuenta de
+            DataMaq. Para iniciar la conexión de forma segura, hazlo desde la configuración de tu
+            conector o aplicación, o desde tu perfil.
           </p>
 
           <div class="pt-2 border-t border-dm-text-0/10">
@@ -338,9 +338,9 @@ async function cancelar(): Promise<void> {
             <div class="flex items-center gap-2.5 text-right">
               <div>
                 <span class="text-base font-bold text-dm-text-0 truncate max-w-[140px] block">
-                  {{ consentInfo?.client_name ?? 'Claude' }}
+                  {{ consentInfo?.client_name ?? 'Conector externo' }}
                 </span>
-                <span class="block text-[11px] text-dm-text-muted">Asistente Externo</span>
+                <span class="block text-[11px] text-dm-text-muted">Conector Externo</span>
               </div>
               <div
                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-dm-surface-1 border border-dm-border-0/50 shadow-inner"
@@ -380,7 +380,7 @@ async function cancelar(): Promise<void> {
 
           <div>
             <h2 class="text-lg font-bold text-dm-text-0">
-              Conectar con {{ consentInfo?.client_name ?? 'Claude (Anthropic)' }}
+              Conectar con {{ consentInfo?.client_name ?? 'Conector externo' }}
             </h2>
             <p class="text-xs text-dm-text-muted mt-1">
               Esta aplicación solicita vincularse a tu cuenta mediante OAuth 2.0 PKCE para acceder a

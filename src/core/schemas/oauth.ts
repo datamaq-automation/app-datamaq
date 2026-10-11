@@ -25,7 +25,7 @@ export const OAuthConsentRequestSchema = z.object({
     message: 'Solo se admite code_challenge_method S256',
   }),
   scope: z.string().max(256),
-  state: z.string().max(512).nullable().optional(),
+  state: z.string().max(4096).nullable().optional(),
   aprobado: z.boolean(),
 })
 
