@@ -287,7 +287,7 @@ describe('features/auth/composables/useLogin', () => {
     expect(infoSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\[datamaq\] /),
       'auth:invitado:ok',
-      {},
+      { version: 'dev' },
     )
     infoSpy.mockRestore()
     localStorage.removeItem('datamaq_debug')
