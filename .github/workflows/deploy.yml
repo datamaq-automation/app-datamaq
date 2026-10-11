@@ -130,14 +130,46 @@ jobs:
             dist-cybersyn/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR_CYBERSYN/"
 
       - name: Verificar despliegue
+        # Chequeos post-despliegue. Si alguno falla, el job falla y se reporta.
+        # No hay rollback automático: decisión aparte (decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md).
         env:
           DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
           DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
           DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
           DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq/dist' }}
           DEPLOY_REMOTE_DIR_CYBERSYN: ${{ vars.DEPLOY_REMOTE_DIR_CYBERSYN || '/var/www/app-cybersyn/dist' }}
+          DEPLOY_PUBLIC_URL: ${{ vars.DEPLOY_PUBLIC_URL || 'https://app.datamaq.com.ar' }}
         run: |
+          # 1. Archivos presentes en el VPS (chequeo previo, se mantiene).
           ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
             "test -f '$DEPLOY_REMOTE_DIR/index.html' && echo 'Deploy OK: DataMaq index.html presente'"
           ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
             "test -f '$DEPLOY_REMOTE_DIR_CYBERSYN/index.html' && echo 'Deploy OK: Cybersyn index.html presente'"
+
+          # 2. El bundle que se sirve al público es el del artefacto de este run.
+          #    Comparamos el index.html publicado con el del build (el que apunta a los
+          #    hashes de JS/CSS): si difieren, nginx sirve otra versión que la subida.
+          ESPERADO=$(sha256sum dist-datamaq/index.html | cut -d' ' -f1)
+          SERVIDO=$(curl -fsS --retry 3 --retry-delay 5 "$DEPLOY_PUBLIC_URL/index.html" | sha256sum | cut -d' ' -f1)
+          echo "index.html artefacto: $ESPERADO"
+          echo "index.html servido:   $SERVIDO"
+          if [ "$ESPERADO" != "$SERVIDO" ]; then
+            echo "✗ ERROR: el bundle servido no coincide con el artefacto de este deploy"
+            exit 1
+          fi
+          echo "Deploy OK: bundle servido = artefacto"
+
+          # 3. El endpoint de consentimiento OAuth responde (GET, sin efectos sobre el estado).
+          #    Debe responder JSON con status 2xx-4xx. Un 5xx, o un HTML 200 (fallback de la SPA
+          #    si /api no llega al backend), es fallo.
+          CABECERAS="$RUNNER_TEMP/consent-headers.txt"
+          CUERPO="$RUNNER_TEMP/consent-body.txt"
+          CODIGO=$(curl -s -D "$CABECERAS" -o "$CUERPO" -w '%{http_code}' \
+            "$DEPLOY_PUBLIC_URL/api/v1/oauth/consent-info?client_id=datamaq-healthcheck&scope=read:telemetria" || true)
+          CONTENT_TYPE=$(grep -i '^content-type:' "$CABECERAS" | tr -d '\r' | head -1 || true)
+          echo "consent-info: HTTP $CODIGO · $CONTENT_TYPE"
+          if [ "$CODIGO" -lt 200 ] || [ "$CODIGO" -ge 500 ] || ! echo "$CONTENT_TYPE" | grep -qi 'application/json'; then
+            echo "✗ ERROR: el endpoint de consentimiento OAuth no responde como API"
+            exit 1
+          fi
+          echo "Deploy OK: endpoint de consentimiento responde"
