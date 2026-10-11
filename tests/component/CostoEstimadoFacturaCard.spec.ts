@@ -146,4 +146,56 @@ describe('features/facturas/components/CostoEstimadoFacturaCard.vue', () => {
     expect(wrapper.find('[data-test="costo-energia"]').text()).toContain('1.234,56')
     expect(wrapper.find('[data-test="costo-potencia"]').text()).toContain('789,12')
   })
+
+  it('T8: costoEstimadoHabilitado=false oculta el importe y muestra el aviso por defecto', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce({
+      ...dtoCompleto,
+      costoEstimadoHabilitado: false,
+      motivoCostoNoDisponible: null,
+    })
+    const wrapper = mount(CostoEstimadoFacturaCard, {
+      props: { plantaId: PLANTA_ID },
+    })
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-test="costo-energia"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="costo-total"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="costo-no-disponible"]').text()).toContain(
+      'Costo estimado no disponible: en revisión de la estructura tarifaria',
+    )
+  })
+
+  it('T9: costoEstimadoHabilitado=false muestra el motivo que envía el backend', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce({
+      ...dtoCompleto,
+      costoEstimadoHabilitado: false,
+      motivoCostoNoDisponible: 'Acometida pendiente de confirmación',
+    })
+    const wrapper = mount(CostoEstimadoFacturaCard, {
+      props: { plantaId: PLANTA_ID },
+    })
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-test="costo-no-disponible"]').text()).toContain(
+      'Acometida pendiente de confirmación',
+    )
+    expect(wrapper.find('[data-test="costo-energia"]').exists()).toBe(false)
+  })
+
+  it('T10: costoEstimadoHabilitado=true o ausente muestra el importe como antes', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce({
+      ...dtoCompleto,
+      costoEstimadoHabilitado: true,
+    })
+    const wrapper = mount(CostoEstimadoFacturaCard, {
+      props: { plantaId: PLANTA_ID },
+    })
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-test="costo-energia"]').text()).toContain('51.790')
+    expect(wrapper.find('[data-test="costo-no-disponible"]').exists()).toBe(false)
+  })
 })
