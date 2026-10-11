@@ -60,6 +60,28 @@ describe('OAuth Service', () => {
     expect(res.redirect_url).toBe(mockData.redirect_url)
   })
 
+  it('procesarConsentimiento admite y valida state extenso (>1000 caracteres como Google MCP)', async () => {
+    const stateExtenso = 'g'.repeat(1168)
+    const mockData = {
+      redirect_url: `https://oauth.google.com/callback?code=abc&state=${stateExtenso}`,
+    }
+    vi.mocked(httpClient.post).mockResolvedValueOnce({ data: mockData })
+
+    const payload = {
+      client_id: 'google-mcp',
+      redirect_uri: 'https://oauth.google.com/callback',
+      code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      code_challenge_method: 'S256',
+      scope: 'read:telemetria',
+      state: stateExtenso,
+      aprobado: true,
+    }
+
+    const res = await procesarConsentimiento(payload)
+    expect(httpClient.post).toHaveBeenCalledWith('/api/v1/oauth/consent', payload)
+    expect(res.redirect_url).toBe(mockData.redirect_url)
+  })
+
   it('listarIntegracionesUsuario consulta /api/v1/usuarios/integraciones', async () => {
     const mockData = [
       {

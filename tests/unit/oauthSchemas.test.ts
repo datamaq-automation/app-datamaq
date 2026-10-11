@@ -170,11 +170,17 @@ describe('OAuth Schemas', () => {
       )
     })
 
-    it('acepta state null y rechaza state de más de 512 caracteres', () => {
+    it('acepta state null, state extenso (>1000 caracteres) y hasta 4096 caracteres, y rechaza mayores', () => {
       expect(OAuthConsentRequestSchema.safeParse({ ...base, state: null }).success).toBe(true)
-      expect(OAuthConsentRequestSchema.safeParse({ ...base, state: 'x'.repeat(513) }).success).toBe(
-        false,
-      )
+      expect(
+        OAuthConsentRequestSchema.safeParse({ ...base, state: 'x'.repeat(1168) }).success,
+      ).toBe(true)
+      expect(
+        OAuthConsentRequestSchema.safeParse({ ...base, state: 'x'.repeat(4096) }).success,
+      ).toBe(true)
+      expect(
+        OAuthConsentRequestSchema.safeParse({ ...base, state: 'x'.repeat(4097) }).success,
+      ).toBe(false)
     })
   })
 })
