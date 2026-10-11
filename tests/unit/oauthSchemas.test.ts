@@ -122,4 +122,59 @@ describe('OAuth Schemas', () => {
     expect(parsed.revocados).toBe(2)
     expect(parsed.status).toBe('ok')
   })
+
+  describe('OAuthConsentRequestSchema — límites del DTO del backend', () => {
+    const base = {
+      client_id: 'claude-ai',
+      redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
+      code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      code_challenge_method: 'S256',
+      scope: 'read:telemetria',
+      state: 'state-xyz',
+      aprobado: true,
+    }
+
+    it('acepta una solicitud dentro de todos los límites', () => {
+      expect(OAuthConsentRequestSchema.safeParse(base).success).toBe(true)
+    })
+
+    it('rechaza code_challenge de menos de 43 caracteres', () => {
+      const r = OAuthConsentRequestSchema.safeParse({ ...base, code_challenge: 'x'.repeat(42) })
+      expect(r.success).toBe(false)
+    })
+
+    it('rechaza code_challenge de más de 128 caracteres', () => {
+      const r = OAuthConsentRequestSchema.safeParse({ ...base, code_challenge: 'x'.repeat(129) })
+      expect(r.success).toBe(false)
+    })
+
+    it('rechaza code_challenge_method distinto de S256', () => {
+      const r = OAuthConsentRequestSchema.safeParse({ ...base, code_challenge_method: 'plain' })
+      expect(r.success).toBe(false)
+    })
+
+    it('rechaza client_id vacío o de más de 128 caracteres', () => {
+      expect(OAuthConsentRequestSchema.safeParse({ ...base, client_id: '' }).success).toBe(false)
+      expect(
+        OAuthConsentRequestSchema.safeParse({ ...base, client_id: 'x'.repeat(129) }).success,
+      ).toBe(false)
+    })
+
+    it('rechaza redirect_uri de más de 512 caracteres y scope de más de 256', () => {
+      const uri = 'https://claude.ai/' + 'x'.repeat(500)
+      expect(OAuthConsentRequestSchema.safeParse({ ...base, redirect_uri: uri }).success).toBe(
+        false,
+      )
+      expect(OAuthConsentRequestSchema.safeParse({ ...base, scope: 'x'.repeat(257) }).success).toBe(
+        false,
+      )
+    })
+
+    it('acepta state null y rechaza state de más de 512 caracteres', () => {
+      expect(OAuthConsentRequestSchema.safeParse({ ...base, state: null }).success).toBe(true)
+      expect(OAuthConsentRequestSchema.safeParse({ ...base, state: 'x'.repeat(513) }).success).toBe(
+        false,
+      )
+    })
+  })
 })

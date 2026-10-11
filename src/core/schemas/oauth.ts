@@ -15,13 +15,17 @@ export const OAuthConsentInfoResponseSchema = z.object({
   scopes: z.array(OAuthScopeDetalleSchema),
 })
 
+// Límites espejo del DTO del backend (oauth_dtos.py). Si el backend los cambia, cambiarlos acá también.
 export const OAuthConsentRequestSchema = z.object({
-  client_id: z.string(),
-  redirect_uri: z.string(),
-  code_challenge: z.string(),
-  code_challenge_method: z.string(),
-  scope: z.string(),
-  state: z.string().nullable().optional(),
+  client_id: z.string().min(1).max(128),
+  redirect_uri: z.string().min(1).max(512),
+  code_challenge: z.string().min(43).max(128),
+  // Retorno explícito `boolean`: sin él TS infiere un type predicate y estrecha el tipo a 'S256'.
+  code_challenge_method: z.string().refine((metodo): boolean => metodo === 'S256', {
+    message: 'Solo se admite code_challenge_method S256',
+  }),
+  scope: z.string().max(256),
+  state: z.string().max(512).nullable().optional(),
   aprobado: z.boolean(),
 })
 

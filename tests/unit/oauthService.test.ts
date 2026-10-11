@@ -48,7 +48,7 @@ describe('OAuth Service', () => {
     const payload = {
       client_id: 'claude-ai',
       redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
-      code_challenge: 'abc',
+      code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
       code_challenge_method: 'S256',
       scope: 'read:telemetria',
       state: 'xyz',
