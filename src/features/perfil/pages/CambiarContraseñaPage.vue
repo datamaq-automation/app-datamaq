@@ -168,7 +168,7 @@ function backToStep1() {
             :disabled="confirmLoading"
             class="form-input"
           />
-          <PasswordStrength :password="newPassword" />
+          <PasswordStrength :valor="newPassword" />
         </div>
 
         <!-- Confirm Password -->

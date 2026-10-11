@@ -2,13 +2,19 @@
 import { computed } from 'vue'
 
 interface Props {
-  password: string
+  password?: string
+  valor?: string
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  password: '',
+  valor: '',
+})
+
+const valorActual = computed(() => props.valor || props.password)
 
 const strength = computed(() => {
-  const pwd = props.password
+  const pwd = valorActual.value
   let score = 0
 
   if (pwd.length >= 8) score++
@@ -20,10 +26,10 @@ const strength = computed(() => {
 })
 
 const requirements = computed(() => ({
-  minLength: props.password.length >= 8,
-  hasUppercase: /[A-Z]/.test(props.password),
-  hasLowercase: /[a-z]/.test(props.password),
-  hasDigit: /\d/.test(props.password),
+  minLength: valorActual.value.length >= 8,
+  hasUppercase: /[A-Z]/.test(valorActual.value),
+  hasLowercase: /[a-z]/.test(valorActual.value),
+  hasDigit: /\d/.test(valorActual.value),
 }))
 
 const strengthLabel = computed(() => {

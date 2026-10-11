@@ -4,7 +4,7 @@ import {
   type CambiarContraseñaConfirm,
   type CambiarContraseñaRequest,
   type CambiarContraseñaResponse,
-} from '../schemas/cambiarContrasena'
+} from '@/features/perfil/schemas/cambiarContrasena'
 
 const RUTA_SOLICITAR = '/api/v1/auth/request-password-change-code'
 const RUTA_CONFIRMAR = '/api/v1/auth/confirm-password-change'
