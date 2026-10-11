@@ -1,0 +1,74 @@
+name: CI
+
+# Gauntlet completo del frontend en GitHub, en cada PR hacia main y en cada push a main.
+# Es el mismo `npm run gauntlet` que corre el hook pre-push local, pero queda registrado en
+# GitHub por commit. `deploy.yml` (workflow_run) despliega solo si este CI termina en success
+# para el mismo commit.
+# Costo: corre solo si cambia código, config de build/tests o estos workflows (paths:).
+# Decisión: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md (opción A).
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite*.ts'
+      - 'vitest.config.ts'
+      - 'tsconfig.json'
+      - '.eslintrc.cjs'
+      - '.prettierrc.json'
+      - 'tailwind.config.cjs'
+      - 'test_architecture.mjs'
+      - '.env*'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/deploy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite*.ts'
+      - 'vitest.config.ts'
+      - 'tsconfig.json'
+      - '.eslintrc.cjs'
+      - '.prettierrc.json'
+      - 'tailwind.config.cjs'
+      - 'test_architecture.mjs'
+      - '.env*'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/deploy.yml'
+
+# Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gauntlet:
+    name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          # Cachea el store de npm (clave = package-lock.json), no node_modules.
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Gauntlet completo
+        run: npm run gauntlet
