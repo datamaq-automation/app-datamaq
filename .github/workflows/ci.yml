@@ -10,42 +10,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'tests/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite*.ts'
-      - 'vitest.config.ts'
-      - 'tsconfig.json'
-      - '.eslintrc.cjs'
-      - '.prettierrc.json'
-      - 'tailwind.config.cjs'
-      - 'test_architecture.mjs'
-      - '.env*'
-      - '.github/workflows/ci.yml'
-      - '.github/workflows/deploy.yml'
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'tests/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite*.ts'
-      - 'vitest.config.ts'
-      - 'tsconfig.json'
-      - '.eslintrc.cjs'
-      - '.prettierrc.json'
-      - 'tailwind.config.cjs'
-      - 'test_architecture.mjs'
-      - '.env*'
-      - '.github/workflows/ci.yml'
-      - '.github/workflows/deploy.yml'
 
 # Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
 concurrency:
