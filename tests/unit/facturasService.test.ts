@@ -158,4 +158,31 @@ describe('core/services/facturasService - obtenerCostoEstimado', () => {
 
     await expect(obtenerCostoEstimado('planta-1')).rejects.toThrow()
   })
+
+  it('obtenerCostoEstimado asume costoEstimadoHabilitado=true y motivo null si el backend no los envía', async () => {
+    getMock.mockResolvedValueOnce({
+      data: { plantaId: 'planta-1', periodoActual: '2024-10' },
+    })
+
+    const resultado = await obtenerCostoEstimado('planta-1')
+
+    expect(resultado.costoEstimadoHabilitado).toBe(true)
+    expect(resultado.motivoCostoNoDisponible).toBeNull()
+  })
+
+  it('obtenerCostoEstimado conserva costoEstimadoHabilitado=false y el motivo que envía el backend', async () => {
+    getMock.mockResolvedValueOnce({
+      data: {
+        plantaId: 'planta-1',
+        periodoActual: '2024-10',
+        costoEstimadoHabilitado: false,
+        motivoCostoNoDisponible: 'Estructura tarifaria en revisión',
+      },
+    })
+
+    const resultado = await obtenerCostoEstimado('planta-1')
+
+    expect(resultado.costoEstimadoHabilitado).toBe(false)
+    expect(resultado.motivoCostoNoDisponible).toBe('Estructura tarifaria en revisión')
+  })
 })
