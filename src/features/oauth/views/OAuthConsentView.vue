@@ -3,8 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ApiError } from '@/core/http/client'
+import { OAuthConsentRequestSchema } from '@/core/schemas/oauth'
 import { obtenerConsentInfo, procesarConsentimiento } from '@/core/services/oauth'
-import type { OAuthConsentInfoResponse } from '@/core/types/oauth'
+import type { OAuthConsentInfoResponse, OAuthConsentRequest } from '@/core/types/oauth'
 import { MARCA } from '@/shared/config/marca'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
@@ -84,44 +85,54 @@ onMounted(() => {
   void cargarConsentInfo()
 })
 
-// PKCE S256 (RFC 7636): el code_challenge mide 43 caracteres como mínimo. Mismo criterio que el backend.
-const LONGITUD_MINIMA_CODE_CHALLENGE = 43
+const ETIQUETAS_CAMPO: Readonly<Record<string, string>> = {
+  client_id: 'el identificador de la aplicación (client_id) no es válido',
+  redirect_uri: 'la dirección de retorno (redirect_uri) no es válida',
+  code_challenge: 'el código PKCE (code_challenge) falta o está incompleto',
+  code_challenge_method: 'el método PKCE debe ser S256',
+  scope: 'los permisos (scope) superan el largo permitido',
+  state: 'el state supera el largo permitido',
+}
 
-/** Motivo por el que la solicitud no puede autorizarse, o null si los parámetros PKCE son válidos. */
-function errorValidacionPkce(): string | null {
-  if (codeChallenge.value.length < LONGITUD_MINIMA_CODE_CHALLENGE) {
-    return 'La solicitud de autorización no es válida: el código PKCE (code_challenge) falta o está incompleto. Volvé a iniciar la conexión desde Claude.'
+/**
+ * Motivo por el que la solicitud no puede enviarse, o null si cumple los límites del backend.
+ * Usa el mismo schema que procesarConsentimiento, así los límites viven en un solo lugar.
+ */
+function errorValidacionConsentimiento(
+  payload: OAuthConsentRequest,
+): { campo: string; mensaje: string } | null {
+  const resultado = OAuthConsentRequestSchema.safeParse(payload)
+  if (resultado.success) return null
+  const campo = String(resultado.error.issues[0]?.path[0] ?? '')
+  const etiqueta = ETIQUETAS_CAMPO[campo] ?? `el campo ${campo} no es válido`
+  return {
+    campo,
+    mensaje: `La solicitud de autorización no es válida: ${etiqueta}. Volvé a iniciar la conexión desde Claude.`,
   }
-  if (codeChallengeMethod.value !== 'S256') {
-    return 'La solicitud de autorización no es válida: el método PKCE debe ser S256. Volvé a iniciar la conexión desde Claude.'
-  }
-  return null
 }
 
 async function autorizar(): Promise<void> {
   if (!parametrosValidos.value || procesando.value) return
-  const motivo = errorValidacionPkce()
-  if (motivo) {
-    error.value = motivo
-    logError('oauth:consent:pkce_invalido', {
-      longitud_code_challenge: codeChallenge.value.length,
-      code_challenge_method: codeChallengeMethod.value,
-    })
+  const solicitud: OAuthConsentRequest = {
+    client_id: clientId.value,
+    redirect_uri: redirectUri.value,
+    code_challenge: codeChallenge.value,
+    code_challenge_method: codeChallengeMethod.value,
+    scope: scope.value,
+    state: state.value,
+    aprobado: true,
+  }
+  const invalida = errorValidacionConsentimiento(solicitud)
+  if (invalida) {
+    error.value = invalida.mensaje
+    logError('oauth:consent:validacion_invalida', { campo: invalida.campo })
     return
   }
   procesando.value = true
   error.value = null
   try {
     logInfo('oauth:consent:autorizando', { clientId: clientId.value })
-    const res = await procesarConsentimiento({
-      client_id: clientId.value,
-      redirect_uri: redirectUri.value,
-      code_challenge: codeChallenge.value,
-      code_challenge_method: codeChallengeMethod.value,
-      scope: scope.value,
-      state: state.value,
-      aprobado: true,
-    })
+    const res = await procesarConsentimiento(solicitud)
     window.location.href = res.redirect_url
   } catch (err) {
     error.value =

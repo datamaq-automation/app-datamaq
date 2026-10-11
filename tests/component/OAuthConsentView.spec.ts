@@ -244,6 +244,29 @@ describe('OAuthConsentView', () => {
     expect(wrapper.text()).toContain('código PKCE')
   })
 
+  it('no envía el consentimiento si state supera 512 caracteres y nombra el campo', async () => {
+    mockRouteQuery = { ...mockRouteQuery, state: 'x'.repeat(513) }
+    obtenerConsentInfoMock.mockResolvedValueOnce({
+      client_id: 'claude-ai',
+      client_name: 'Claude (Anthropic)',
+      client_icon: 'anthropic',
+      organizacion_id: 'org-durax',
+      planta_activa_id: 'planta-durax',
+      planta_activa_nombre: 'Planta Durax',
+      scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+    })
+
+    const wrapper = mount(OAuthConsentView)
+    await wrapper.vm.$nextTick()
+    await wrapper.vm.$nextTick()
+
+    await wrapper.find('[data-test="btn-autorizar"]').trigger('click')
+    await wrapper.vm.$nextTick()
+
+    expect(procesarConsentimientoMock).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('state supera el largo permitido')
+  })
+
   it('no envía el consentimiento si code_challenge_method no es S256', async () => {
     mockRouteQuery = { ...mockRouteQuery, code_challenge_method: 'plain' }
     obtenerConsentInfoMock.mockResolvedValueOnce({
