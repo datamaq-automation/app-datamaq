@@ -104,10 +104,11 @@ export async function obtenerResumenNodo(
   plantaId: string,
   nodoId: string,
   periodoDias: number = 30,
+  signal?: AbortSignal,
 ): Promise<NodoResumen> {
   const { data } = await httpClient.get<unknown>(
     `/api/v1/plantas/${plantaId}/unifilar/nodos/${nodoId}/resumen`,
-    { params: { periodo_dias: periodoDias } },
+    { params: { periodo_dias: periodoDias }, timeout: 30000, signal },
   )
   return parsearSeguro(NodoResumenSchema, data, 'nodo_resumen')
 }
@@ -132,6 +133,7 @@ export async function listarResumenHistoricoNodo(
   nodoId: string,
   hours?: number,
   hasta?: Date | null,
+  signal?: AbortSignal,
 ): Promise<VentanaHistorica<NodoResumenHistoricoItem>> {
   const params: Record<string, number | string> = {}
   if (hours !== undefined) {
@@ -140,7 +142,7 @@ export async function listarResumenHistoricoNodo(
   if (hasta) params['hasta'] = serializarHasta(hasta)
   const { data, headers } = await httpClient.get<unknown>(
     `/api/v1/plantas/${plantaId}/unifilar/nodos/${nodoId}/resumen/historico`,
-    { params },
+    { params, timeout: 30000, signal },
   )
   const items = parsearLista(NodoResumenHistoricoItemSchema, data, 'nodo_resumen_historico')
   return {

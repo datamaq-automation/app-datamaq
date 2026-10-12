@@ -10,6 +10,7 @@ import {
   listarPlantas,
   listarResumenHistoricoNodo,
   listarVentanaInstantaneas,
+  obtenerResumenNodo,
   obtenerUltimaTelemetria,
   resolverAlerta,
 } from '@/core/services/telemetry'
@@ -167,13 +168,57 @@ describe('core/services/telemetry', () => {
     )
     expect(getMock).toHaveBeenCalledWith(
       '/api/v1/plantas/planta-1/unifilar/nodos/nodo-1/resumen/historico',
-      { params: { hours: 8, hasta: '2026-09-10T08:00:00Z' } },
+      { params: { hours: 8, hasta: '2026-09-10T08:00:00Z' }, timeout: 30000, signal: undefined },
     )
     expect(resultado.items.map((p) => p.momento)).toEqual([
       '2026-09-10T06:00:00Z',
       '2026-09-10T07:00:00Z',
     ])
     expect(resultado.datosDesde?.toISOString()).toBe('2026-09-01T00:00:00.000Z')
+  })
+
+  it('obtenerResumenNodo envía timeout de 30s, periodo_dias y signal opcional', async () => {
+    const nodoResumenValido = {
+      planta_id: 'planta-1',
+      nodo_id: 'node-total-planta',
+      es_virtual: true,
+      dispositivos_ids: ['dev-101'],
+      potencia_activa_total_w: 1000,
+      potencia_reactiva_total_var: 100,
+      potencia_aparente_total_va: 1005,
+      factor_desplazamiento_total: 0.99,
+      dispositivos_sin_dato: [],
+    }
+    getMock.mockResolvedValue({ data: nodoResumenValido })
+
+    const controller = new AbortController()
+    const res = await obtenerResumenNodo('planta-1', 'node-total-planta', 15, controller.signal)
+
+    expect(getMock).toHaveBeenCalledWith(
+      '/api/v1/plantas/planta-1/unifilar/nodos/node-total-planta/resumen',
+      {
+        params: { periodo_dias: 15 },
+        timeout: 30000,
+        signal: controller.signal,
+      },
+    )
+    expect(res.planta_id).toBe('planta-1')
+  })
+
+  it('listarResumenHistoricoNodo envía timeout de 30s y propaga signal', async () => {
+    getMock.mockResolvedValue({ data: [], headers: {} })
+    const controller = new AbortController()
+
+    await listarResumenHistoricoNodo('planta-1', 'nodo-1', 12, null, controller.signal)
+
+    expect(getMock).toHaveBeenCalledWith(
+      '/api/v1/plantas/planta-1/unifilar/nodos/nodo-1/resumen/historico',
+      {
+        params: { hours: 12 },
+        timeout: 30000,
+        signal: controller.signal,
+      },
+    )
   })
 
   it('lee X-Potencia-Referencia-W en la ventana del dispositivo y del nodo (T4)', async () => {
