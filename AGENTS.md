@@ -2,7 +2,7 @@
 
 ## Paradigma
 
-Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se fusiona sin superar el 100% del guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, Playwright).
+Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, Playwright) corre en el hook local `pre-push` (saltable con `--no-verify`) y, desde el PR #6 en adelante, en el CI de GitHub. No hay protección de rama en `main` (plan de GitHub sin soporte); `deploy.yml` solo despliega si el CI del mismo SHA terminó bien.
 
 ## Roles
 
