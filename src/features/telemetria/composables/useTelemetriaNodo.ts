@@ -1,4 +1,5 @@
 import { onUnmounted, ref, watch, type Ref } from 'vue'
+import axios from 'axios'
 
 import { listarResumenHistoricoNodo, obtenerResumenNodo } from '@/core/services/telemetry'
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
@@ -42,14 +43,20 @@ export function useTelemetriaNodo(
 
   // Token de secuencia: con ◀ ◀ rápidos, una respuesta tardía no pisa la de la ventana más nueva.
   let secuencia = 0
+  let controller: AbortController | null = null
 
   async function recargar(): Promise<void> {
+    controller?.abort()
+    controller = new AbortController()
+    const signal = controller.signal
+
     const solicitudId = ++secuencia
     if (!plantaId.value || !nodoId.value) {
       resumen.value = null
       lecturas.value = []
       datosDesde.value = null
       potenciaReferenciaW.value = null
+      cargando.value = false
       return
     }
     cargando.value = true
@@ -62,8 +69,8 @@ export function useTelemetriaNodo(
     })
     try {
       const [resumenResp, historicoResp] = await Promise.all([
-        obtenerResumenNodo(plantaId.value, nodoId.value),
-        listarResumenHistoricoNodo(plantaId.value, nodoId.value, horas.value, hasta.value),
+        obtenerResumenNodo(plantaId.value, nodoId.value, 30, signal),
+        listarResumenHistoricoNodo(plantaId.value, nodoId.value, horas.value, hasta.value, signal),
       ])
       if (solicitudId !== secuencia) return
       resumen.value = resumenResp
@@ -77,6 +84,12 @@ export function useTelemetriaNodo(
         registradoEn: resumenResp.registrado_en,
       })
     } catch (e) {
+      if (
+        axios.isCancel(e) ||
+        (e instanceof Error && (e.name === 'AbortError' || e.name === 'CanceledError'))
+      ) {
+        return
+      }
       if (solicitudId !== secuencia) return
       // Sin esto, un fetch fallido deja pegados los datos del último nodo que sí cargó bien —
       // la card seguiría mostrando números reales pero de otro nodo, sin ningún indicio de error.
@@ -116,19 +129,17 @@ export function useTelemetriaNodo(
   }
 
   watch(
-    [plantaId, nodoId],
+    [plantaId, nodoId, horas, hasta],
     () => {
       void recargar()
     },
     { immediate: true },
   )
-  watch([horas, hasta], () => {
-    void recargar()
-  })
 
   iniciarPolling()
   onUnmounted(() => {
     detenerPolling()
+    controller?.abort()
   })
 
   return { resumen, lecturas, cargando, error, datosDesde, potenciaReferenciaW, recargar }

@@ -76,8 +76,19 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     const { wrapper, obtener } = montarComposable(ref('planta-1'), ref('node-total-planta'))
     await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
 
-    expect(obtenerResumenMock).toHaveBeenCalledWith('planta-1', 'node-total-planta')
-    expect(listarHistoricoMock).toHaveBeenCalledWith('planta-1', 'node-total-planta', 24, null)
+    expect(obtenerResumenMock).toHaveBeenCalledWith(
+      'planta-1',
+      'node-total-planta',
+      30,
+      expect.any(AbortSignal),
+    )
+    expect(listarHistoricoMock).toHaveBeenCalledWith(
+      'planta-1',
+      'node-total-planta',
+      24,
+      null,
+      expect.any(AbortSignal),
+    )
     expect(obtener().resumen.value).toEqual(resumenValido)
     expect(obtener().lecturas.value).toHaveLength(1)
     expect(obtener().lecturas.value[0]?.dispositivo_id).toBe('node-total-planta')
@@ -107,7 +118,12 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     nodoId.value = 'node-trafo-1'
     await vi.waitFor(() => expect(obtenerResumenMock).toHaveBeenCalledTimes(2))
 
-    expect(obtenerResumenMock).toHaveBeenLastCalledWith('planta-1', 'node-trafo-1')
+    expect(obtenerResumenMock).toHaveBeenLastCalledWith(
+      'planta-1',
+      'node-trafo-1',
+      30,
+      expect.any(AbortSignal),
+    )
     wrapper.unmount()
   })
 
@@ -190,7 +206,13 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     const pasado = new Date('2026-09-10T08:00:00Z')
     hasta.value = pasado
     await vi.waitFor(() =>
-      expect(listarHistoricoMock).toHaveBeenLastCalledWith('planta-1', 'node-1', 8, pasado),
+      expect(listarHistoricoMock).toHaveBeenLastCalledWith(
+        'planta-1',
+        'node-1',
+        8,
+        pasado,
+        expect.any(AbortSignal),
+      ),
     )
     wrapper.unmount()
   })
@@ -265,5 +287,103 @@ describe('features/telemetria/composables/useTelemetriaNodo', () => {
     await new Promise((r) => setTimeout(r, 0))
     expect(obtener().lecturas.value).toEqual([])
     wrapper.unmount()
+  })
+
+  it('dispara exactamente 1 llamada por endpoint al inicializar con todas las dependencias reactivas', async () => {
+    obtenerResumenMock.mockResolvedValue(resumenValido)
+    listarHistoricoMock.mockResolvedValue({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
+
+    const plantaId = ref('planta-1')
+    const nodoId = ref('node-total-planta')
+    const horas = ref(8)
+    const hasta = ref<Date | null>(new Date('2026-09-10T08:00:00Z'))
+
+    const { wrapper, obtener } = montarComposable(plantaId, nodoId, horas, hasta)
+    await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
+
+    expect(obtenerResumenMock).toHaveBeenCalledTimes(1)
+    expect(listarHistoricoMock).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('cancela la solicitud previa vía AbortController al mutar nodoId', async () => {
+    let signalPrimerLlamada: AbortSignal | undefined
+    obtenerResumenMock.mockImplementation((_planta, _nodo, _dias, signal) => {
+      if (!signalPrimerLlamada) {
+        signalPrimerLlamada = signal
+      }
+      return new Promise((resolve) => setTimeout(() => resolve(resumenValido), 100))
+    })
+    listarHistoricoMock.mockImplementation(() => {
+      return new Promise((resolve) =>
+        setTimeout(
+          () => resolve({ items: historicoValido, datosDesde: null, potenciaReferenciaW: null }),
+          100,
+        ),
+      )
+    })
+
+    const nodoId = ref('node-1')
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), nodoId)
+
+    await vi.waitFor(() => expect(obtener().cargando.value).toBe(true))
+    expect(signalPrimerLlamada).toBeDefined()
+    expect(signalPrimerLlamada?.aborted).toBe(false)
+
+    nodoId.value = 'node-2'
+
+    await vi.waitFor(() => expect(signalPrimerLlamada?.aborted).toBe(true))
+    wrapper.unmount()
+  })
+
+  it('preserva el estado sin errores en pantalla ante cancelaciones por navegación o cambio de nodo', async () => {
+    obtenerResumenMock.mockResolvedValueOnce(resumenValido)
+    listarHistoricoMock.mockResolvedValueOnce({
+      items: historicoValido,
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
+
+    const nodoId = ref('node-total-planta')
+    const { wrapper, obtener } = montarComposable(ref('planta-1'), nodoId)
+    await vi.waitFor(() => expect(obtener().cargando.value).toBe(false))
+    expect(obtener().resumen.value).toEqual(resumenValido)
+    expect(obtener().error.value).toBeNull()
+
+    const abortError = new Error('The operation was aborted')
+    abortError.name = 'AbortError'
+    obtenerResumenMock.mockRejectedValueOnce(abortError)
+    listarHistoricoMock.mockResolvedValueOnce({
+      items: [],
+      datosDesde: null,
+      potenciaReferenciaW: null,
+    })
+
+    nodoId.value = 'node-cancelado'
+    await new Promise((r) => setTimeout(r, 20))
+
+    expect(obtener().error.value).toBeNull()
+    expect(obtener().resumen.value).toEqual(resumenValido)
+    wrapper.unmount()
+  })
+
+  it('aborta la solicitud en vuelo al desmontar el componente (onUnmounted)', async () => {
+    let signalActivo: AbortSignal | undefined
+    obtenerResumenMock.mockImplementation((_p, _n, _d, signal) => {
+      signalActivo = signal
+      return new Promise((resolve) => setTimeout(() => resolve(resumenValido), 200))
+    })
+    listarHistoricoMock.mockReturnValue(new Promise(() => {}))
+
+    const { wrapper } = montarComposable(ref('planta-1'), ref('node-1'))
+    await vi.waitFor(() => expect(signalActivo).toBeDefined())
+    expect(signalActivo?.aborted).toBe(false)
+
+    wrapper.unmount()
+    expect(signalActivo?.aborted).toBe(true)
   })
 })
