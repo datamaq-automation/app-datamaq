@@ -70,14 +70,17 @@ describe('features/telemetria/components/EnergyChart', () => {
     const m1 = {
       periodo: '2026-06-01',
       energia_activa_neta_kwh: null,
+      periodos_sin_datos_previos: 0,
     }
     const m2 = {
       periodo: '2026-07-01',
       energia_activa_neta_kwh: 150,
+      periodos_sin_datos_previos: 0,
     }
     const m3 = {
       periodo: '2026-08-01',
       energia_activa_neta_kwh: 200,
+      periodos_sin_datos_previos: 0,
     }
 
     const wrapper = mount(EnergyChart, {
@@ -99,14 +102,17 @@ describe('features/telemetria/components/EnergyChart', () => {
     const vieja = {
       periodo: '2026-08-10',
       energia_activa_neta_kwh: 10,
+      periodos_sin_datos_previos: 0,
     }
     const media = {
       periodo: '2026-08-20',
       energia_activa_neta_kwh: 20,
+      periodos_sin_datos_previos: 0,
     }
     const nueva = {
       periodo: '2026-08-30',
       energia_activa_neta_kwh: 30,
+      periodos_sin_datos_previos: 0,
     }
 
     const wrapper = mount(EnergyChart, {
@@ -141,7 +147,11 @@ describe('features/telemetria/components/EnergyChart', () => {
 
   it('el tooltip diario incluye el día de la semana (T5)', async () => {
     const wrapper = mount(EnergyChart, {
-      props: { energias: [{ periodo: '2026-09-20', energia_activa_neta_kwh: 12.5 }] },
+      props: {
+        energias: [
+          { periodo: '2026-09-20', energia_activa_neta_kwh: 12.5, periodos_sin_datos_previos: 0 },
+        ],
+      },
     })
     await wrapper.find('rect.barra-energia').trigger('mouseenter')
     const texto = wrapper.find('.tooltip-energia').text()

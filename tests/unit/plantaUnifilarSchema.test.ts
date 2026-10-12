@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AgregadoPorFaseSchema,
   CompensacionHistoricaSchema,
+  EnergiaAgregadaNodoSchema,
   NodoResumenSchema,
   PlantaUnifilarSchema,
 } from '@/core/schemas/plantaUnifilar'
@@ -411,5 +412,22 @@ describe('schemas Zod — NodoUnifilarSchema.potencia_nominal_kw', () => {
       nodos: [nodoBase],
     }).nodos[0]
     expect(nodo?.potencia_nominal_kw).toBeUndefined()
+  })
+})
+
+describe('schemas Zod — EnergiaAgregadaNodoSchema', () => {
+  it('asigna periodos_sin_datos_previos por defecto en 0 y acepta valor explícito', () => {
+    const parseadoDefault = EnergiaAgregadaNodoSchema.parse({
+      periodo: '2026-09-01',
+      energia_activa_neta_kwh: null,
+    })
+    expect(parseadoDefault.periodos_sin_datos_previos).toBe(0)
+
+    const parseadoExplicito = EnergiaAgregadaNodoSchema.parse({
+      periodo: '2026-09-01',
+      energia_activa_neta_kwh: 12.5,
+      periodos_sin_datos_previos: 4,
+    })
+    expect(parseadoExplicito.periodos_sin_datos_previos).toBe(4)
   })
 })

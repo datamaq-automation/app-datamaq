@@ -120,6 +120,7 @@ export const AgregadoPorFaseSchema = z.object({
 export const EnergiaAgregadaNodoSchema = z.object({
   periodo: z.string(),
   energia_activa_neta_kwh: numeroNullable,
+  periodos_sin_datos_previos: z.number().default(0),
 })
 
 /**
