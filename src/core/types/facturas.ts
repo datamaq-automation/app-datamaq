@@ -135,4 +135,6 @@ export interface CostoEstimadoDTO {
   motivoPotenciaSinDato: string | null
   motivoEnergySinDato: string | null
   fechaFacturaUltimaEnergiaArs: string | null
+  costoEstimadoHabilitado: boolean
+  motivoCostoNoDisponible: string | null
 }

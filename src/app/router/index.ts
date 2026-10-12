@@ -4,13 +4,14 @@ import type { RolUsuario } from '@/core/types/auth'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { esUuid, useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { CLAVE_REINTENTO_CHUNK, manejarErrorModuloDinamico } from '@/app/router/errorModulos'
+import ResolverRutaLegadaPage from '@/app/views/ResolverRutaLegadaPage.vue'
 import { MARCA } from '@/shared/config/marca'
 
 // Las tres rutas del Dashboard comparten un único import (y la misma instancia al cambiar de
 // params: Vue Router reutiliza el componente, que observa `route.params`).
 const DashboardView = () => import('@/features/telemetria/views/DashboardView.vue')
 const CargasPage = () => import('@/app/views/CargasPage.vue')
-const ResolverRutaLegadaPage = () => import('@/app/views/ResolverRutaLegadaPage.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -228,14 +229,14 @@ router.beforeEach(async (to) => {
   }
   return true
 })
-router.onError((error, to) => {
-  if (
-    error.message.includes('Failed to fetch dynamically imported module') ||
-    error.message.includes('Importing a module script failed') ||
-    error.message.includes('error loading dynamically imported module')
-  ) {
-    window.location.href = to.fullPath
+router.afterEach(() => {
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.removeItem(CLAVE_REINTENTO_CHUNK)
   }
+})
+
+router.onError((error, to) => {
+  manejarErrorModuloDinamico(error, to?.fullPath)
 })
 
 export { router }

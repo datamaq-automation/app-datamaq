@@ -139,6 +139,7 @@ export const AcumuladoEnergiaSchema = z.object({
 export const EnergiaAgregadaSchema = z.object({
   periodo: z.string(), // 'YYYY-MM-DD' (fecha local en la zona del request)
   energia_activa_neta_kwh: numeroNullable, // null = primer periodo sin referencia
+  periodos_sin_datos_previos: z.number().default(0),
 })
 
 export const TelemetriaLatestSchema = z.object({

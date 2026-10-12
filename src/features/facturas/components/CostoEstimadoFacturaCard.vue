@@ -78,6 +78,18 @@ const vistaDisponible = computed(() => {
     <div v-if="cargando" class="text-sm text-dm-text-muted">Cargando...</div>
     <div v-else-if="error" class="text-sm text-dm-danger">{{ error }}</div>
 
+    <!-- Costo no calculable para esta planta (estructura tarifaria en revisión): no se muestra importe -->
+    <div
+      v-else-if="costo?.costoEstimadoHabilitado === false"
+      data-test="costo-no-disponible"
+      class="text-sm text-dm-text-muted"
+    >
+      {{
+        costo.motivoCostoNoDisponible ||
+        'Costo estimado no disponible: en revisión de la estructura tarifaria'
+      }}
+    </div>
+
     <!-- Sin factura reciente -->
     <div v-else-if="costo?.motivoEnergySinDato" class="text-sm text-dm-text-muted">
       Sin datos — tarifa actual no disponible

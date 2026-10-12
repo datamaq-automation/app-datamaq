@@ -61,7 +61,7 @@ describe('features/auth/services/restaurarSesion', () => {
     expect(debugSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\[datamaq\] /),
       'auth:restauracion:anonimo',
-      {},
+      { version: 'dev' },
     )
     debugSpy.mockRestore()
     localStorage.removeItem('datamaq_debug')
@@ -78,6 +78,7 @@ describe('features/auth/services/restaurarSesion', () => {
       expect.stringMatching(/^\[datamaq\] /),
       'auth:restauracion:error',
       {
+        version: 'dev',
         status: 404,
         detalle: 'Not Found',
       },
@@ -97,6 +98,7 @@ describe('features/auth/services/restaurarSesion', () => {
       expect.stringMatching(/^\[datamaq\] /),
       'auth:restauracion:error',
       {
+        version: 'dev',
         status: 500,
         detalle: 'Ocurrió un error en el servidor',
         request_id: 'req-123',
@@ -115,6 +117,7 @@ describe('features/auth/services/restaurarSesion', () => {
       expect.stringMatching(/^\[datamaq\] /),
       'auth:restauracion:error',
       {
+        version: 'dev',
         detalle: 'Network Error',
       },
     )

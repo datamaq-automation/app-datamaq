@@ -67,4 +67,7 @@ export const CostoEstimadoSchema = z.object({
   motivoPotenciaSinDato: z.string().nullable().default(null),
   motivoEnergySinDato: z.string().nullable().default(null),
   fechaFacturaUltimaEnergiaArs: z.string().nullable().default(null),
+  // El backend lo envía en false cuando la estructura tarifaria de la planta no permite calcular el costo.
+  costoEstimadoHabilitado: z.boolean().default(true),
+  motivoCostoNoDisponible: z.string().nullable().default(null),
 })

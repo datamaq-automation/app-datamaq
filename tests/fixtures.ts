@@ -167,16 +167,19 @@ export const acumuladoEnergia: AcumuladoEnergia = {
 export const energiaAgregadaPrimerPeriodo: EnergiaAgregada = {
   periodo: '2026-09-01',
   energia_activa_neta_kwh: null,
+  periodos_sin_datos_previos: 0,
 }
 
 export const energiaAgregadaValida: EnergiaAgregada = {
   periodo: '2026-09-02',
   energia_activa_neta_kwh: 5.0,
+  periodos_sin_datos_previos: 0,
 }
 
 export const energiaAgregadaValida2: EnergiaAgregada = {
   periodo: '2026-09-03',
   energia_activa_neta_kwh: 7.0,
+  periodos_sin_datos_previos: 0,
 }
 
 export const telemetriaLatest: TelemetriaLatest = {
