@@ -418,9 +418,7 @@ const tensionFilaT = computed(() =>
             <span>Sobrecompensación Reactiva Sostenida (Régimen Capacitivo)</span>
           </div>
           <p class="mt-1.5 text-[11px] leading-relaxed text-dm-text-muted">
-            La instalación opera de forma sostenida en régimen capacitivo (Q ≤ 0 kVAr). No debe
-            instalarse banco de capacitores por riesgo de sobretensión interna y penalizaciones de
-            distribuidora.
+            Banco de capacitores sobredimensionado o con pasos encendidos en vacío.
           </p>
         </div>
 

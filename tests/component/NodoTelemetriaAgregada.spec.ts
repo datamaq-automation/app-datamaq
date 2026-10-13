@@ -130,7 +130,7 @@ describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
     const alerta = wrapper.get('[data-test="alerta-sobrecompensacion"]')
     expect(alerta.text()).toContain('Sobrecompensación Reactiva Sostenida (Régimen Capacitivo)')
     expect(alerta.text()).toContain(
-      'La instalación opera de forma sostenida en régimen capacitivo (Q ≤ 0 kVAr). No debe instalarse banco de capacitores por riesgo de sobretensión interna y penalizaciones de distribuidora.',
+      'Banco de capacitores sobredimensionado o con pasos encendidos en vacío.',
     )
     expect(wrapper.find('[data-test="banco-recomendado"]').exists()).toBe(false)
   })
