@@ -1,0 +1,96 @@
+name: CI
+
+# Gauntlet completo del frontend en GitHub, en cada PR hacia main y en cada push a main.
+# Es el mismo `npm run gauntlet` que corre el hook pre-push local, pero queda registrado en
+# GitHub por commit. `deploy.yml` (workflow_run) despliega solo si este CI termina en success
+# para el mismo commit.
+# El check siempre se reporta (requerido por la protección de main). El gauntlet corre solo si
+# cambia código, config de build/tests o estos workflows (lista en el paso "Detectar cambios
+# relevantes"); si no cambió nada de eso, el job termina en éxito sin gastar minutos de build.
+# Decisión: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md (opción A).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gauntlet:
+    name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Historial completo: el paso de detección necesita el commit base del PR o del push.
+          fetch-depth: 0
+
+      - name: Detectar cambios relevantes
+        id: cambios
+        env:
+          EVENTO: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          relevante=false
+          # Push nuevo (rama sin base) o base sin objeto: se corre el gauntlet por seguridad.
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            relevante=true
+          else
+            if [ "$EVENTO" = "pull_request" ]; then
+              archivos=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            else
+              archivos=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+            fi
+            # Misma lista que tenía el filtro paths: (mantener sincronizada con la descripción del workflow).
+            while IFS= read -r archivo; do
+              case "$archivo" in
+                src/*|public/*|tests/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/ci.yml|.github/workflows/deploy.yml)
+                  relevante=true
+                  break ;;
+              esac
+            done <<< "$archivos"
+          fi
+          echo "relevante=$relevante" >> "$GITHUB_OUTPUT"
+          echo "Cambios relevantes: $relevante"
+          # Artefacto para deploy.yml (workflow_run no ve las salidas de este job):
+          # línea 1 = decisión, línea 2 = commit evaluado.
+          mkdir -p "$RUNNER_TEMP/ci-deteccion"
+          printf '%s\n%s\n' "$relevante" "$HEAD_SHA" > "$RUNNER_TEMP/ci-deteccion/relevante.txt"
+
+      - name: Setup Node.js 20
+        if: steps.cambios.outputs.relevante == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          # Cachea el store de npm (clave = package-lock.json), no node_modules.
+          cache: npm
+
+      - name: Instalar dependencias
+        if: steps.cambios.outputs.relevante == 'true'
+        run: npm ci
+
+      - name: Gauntlet completo
+        if: steps.cambios.outputs.relevante == 'true'
+        run: npm run gauntlet
+
+      - name: Sin cambios relevantes
+        if: steps.cambios.outputs.relevante != 'true'
+        run: echo "Sin cambios relevantes, gauntlet omitido. El check requerido queda en éxito."
+
+      - name: Publicar decisión de detección
+        # Corre aunque el gauntlet falle: deploy.yml solo lee el artefacto si el CI terminó en success.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-deteccion
+          path: ${{ runner.temp }}/ci-deteccion
+          if-no-files-found: error
+          retention-days: 1
