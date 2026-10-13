@@ -96,7 +96,7 @@ describe('features/telemetria/dominio/alerta', () => {
 
       expect(
         obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'SOBRECOMPENSACION_REACTIVA' }),
-      ).toContain('FP capacitivo')
+      ).toContain('Banco de capacitores sobredimensionado o con pasos encendidos en vacío.')
     })
 
     it('devuelve null si el tipo de alerta no tiene acción recomendada predefinida', () => {

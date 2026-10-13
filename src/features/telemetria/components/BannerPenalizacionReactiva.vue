@@ -85,7 +85,7 @@ const mensajePendiente30Dias = computed(() => {
 const mensajeSobrecompensacion = computed(() => {
   return (
     props.analitica.razon_no_recomendacion ??
-    'Sobrecompensación reactiva sostenida (régimen capacitivo). No se recomienda instalar banco de capacitores.'
+    'Banco de capacitores sobredimensionado o con pasos encendidos en vacío.'
   )
 })
 
