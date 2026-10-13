@@ -112,4 +112,16 @@ describe('features/telemetria/components/BannerPenalizacionReactiva', () => {
     expect(wrapper.text()).not.toContain('Banco de capacitores sugerido')
     expect(wrapper.find('[data-test="boton-cotizar-banco"]').exists()).toBe(false)
   })
+  it('usa el texto único de sobrecompensación cuando el backend no envía razón', () => {
+    const sinRazon: AnaliticaCalidadEnergia = {
+      ...analiticaValida,
+      sobrecompensacion_sostenida: true,
+      razon_no_recomendacion: null,
+    }
+    const wrapper = mount(BannerPenalizacionReactiva, { props: { analitica: sinRazon } })
+    expect(wrapper.text()).toContain(
+      'Banco de capacitores sobredimensionado o con pasos encendidos en vacío.',
+    )
+    expect(wrapper.text()).not.toContain('No se recomienda instalar banco de capacitores')
+  })
 })
