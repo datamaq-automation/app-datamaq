@@ -66,7 +66,7 @@ export function obtenerAccionRecomendada(alerta: Alerta): string | null {
     return 'Secuencia angular inversa (CBA): advertencia de riesgo de rotación inversa en motores trifásicos.'
   }
   if (tipo.includes('SOBRECOMPENSACION_REACTIVA')) {
-    return 'FP capacitivo: posible banco de capacitores sobrecompensando en vacío.'
+    return 'Banco de capacitores sobredimensionado o con pasos encendidos en vacío.'
   }
   return null
 }
