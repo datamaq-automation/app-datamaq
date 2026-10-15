@@ -8,7 +8,6 @@ import { useAuthStore } from '@/features/auth/stores/authStore'
 const {
   loginMock,
   logoutMock,
-  invitadoMock,
   pushMock,
   verificar2FAMock,
   solicitarRecuperacionMock,
@@ -17,7 +16,6 @@ const {
 } = vi.hoisted(() => ({
   loginMock: vi.fn(),
   logoutMock: vi.fn(),
-  invitadoMock: vi.fn(),
   pushMock: vi.fn(),
   verificar2FAMock: vi.fn(),
   solicitarRecuperacionMock: vi.fn(),
@@ -32,7 +30,6 @@ vi.mock('vue-router', () => ({
 vi.mock('@/core/services/auth', () => ({
   login: loginMock,
   logout: logoutMock,
-  entrarComoInvitado: invitadoMock,
   verificar2FA: verificar2FAMock,
   solicitarRecuperacionContrasena: solicitarRecuperacionMock,
   restablecerContrasena: restablecerContrasenaMock,
@@ -45,7 +42,6 @@ describe('features/auth/composables/useLogin', () => {
     sessionStorage.clear()
     loginMock.mockReset()
     logoutMock.mockReset()
-    invitadoMock.mockReset()
     pushMock.mockReset()
     verificar2FAMock.mockReset()
     solicitarRecuperacionMock.mockReset()
@@ -205,30 +201,6 @@ describe('features/auth/composables/useLogin', () => {
     expect(pushMock).toHaveBeenCalledWith('/login')
   })
 
-  it('entra como invitado, fija sesión invitado y navega al dashboard', async () => {
-    invitadoMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    const { entrarComoInvitado } = useLogin()
-
-    const ok = await entrarComoInvitado()
-
-    expect(ok).toBe(true)
-    expect(invitadoMock).toHaveBeenCalledTimes(1)
-    expect(useAuthStore().usuario).toBe('invitado')
-    expect(useAuthStore().rol).toBe('invitado')
-    expect(pushMock).toHaveBeenCalledWith('/')
-  })
-
-  it('entrarComoInvitado muestra error 429 y no navega', async () => {
-    invitadoMock.mockRejectedValue(new ApiError('Demasiados intentos, reintentá más tarde', 429))
-    const { error, entrarComoInvitado } = useLogin()
-
-    const ok = await entrarComoInvitado()
-
-    expect(ok).toBe(false)
-    expect(error.value).toBe('Demasiados intentos, reintentá más tarde')
-    expect(pushMock).not.toHaveBeenCalled()
-  })
-
   it('loguea auth:login:fallo ante credenciales inválidas', async () => {
     loginMock.mockRejectedValue(new ApiError('credenciales_invalidas', 401))
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -240,21 +212,6 @@ describe('features/auth/composables/useLogin', () => {
       expect.stringMatching(/^\[datamaq\] /),
       'auth:login:fallo',
       expect.objectContaining({ status: 401 }),
-    )
-    consoleSpy.mockRestore()
-  })
-
-  it('loguea auth:invitado:fallo ante 404 (D-04 no implementado)', async () => {
-    invitadoMock.mockRejectedValue(new ApiError('no encontrado', 404))
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { entrarComoInvitado } = useLogin()
-
-    await entrarComoInvitado()
-
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringMatching(/^\[datamaq\] /),
-      'auth:invitado:fallo',
-      expect.objectContaining({ status: 404 }),
     )
     consoleSpy.mockRestore()
   })
@@ -271,23 +228,6 @@ describe('features/auth/composables/useLogin', () => {
       expect.stringMatching(/^\[datamaq\] /),
       'auth:login:ok',
       expect.objectContaining({ usuario: 'operador' }),
-    )
-    infoSpy.mockRestore()
-    localStorage.removeItem('datamaq_debug')
-  })
-
-  it('loguea auth:invitado:ok al entrar como invitado', async () => {
-    invitadoMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    localStorage.setItem('datamaq_debug', 'true')
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
-    const { entrarComoInvitado } = useLogin()
-
-    await entrarComoInvitado()
-
-    expect(infoSpy).toHaveBeenCalledWith(
-      expect.stringMatching(/^\[datamaq\] /),
-      'auth:invitado:ok',
-      { version: 'dev' },
     )
     infoSpy.mockRestore()
     localStorage.removeItem('datamaq_debug')

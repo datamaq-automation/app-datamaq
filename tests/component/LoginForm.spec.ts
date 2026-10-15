@@ -4,17 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
-const {
-  estado,
-  iniciarSesionMock,
-  verificarCodigo2FAMock,
-  solicitarRecuperacionMock,
-} = vi.hoisted(() => ({
-  estado: { cargando: false, error: null as string | null },
-  iniciarSesionMock: vi.fn(),
-  verificarCodigo2FAMock: vi.fn(),
-  solicitarRecuperacionMock: vi.fn(),
-}))
+const { estado, iniciarSesionMock, verificarCodigo2FAMock, solicitarRecuperacionMock } = vi.hoisted(
+  () => ({
+    estado: { cargando: false, error: null as string | null },
+    iniciarSesionMock: vi.fn(),
+    verificarCodigo2FAMock: vi.fn(),
+    solicitarRecuperacionMock: vi.fn(),
+  }),
+)
 
 vi.mock('@/features/auth/composables/useLogin', () => ({
   useLogin: () => ({

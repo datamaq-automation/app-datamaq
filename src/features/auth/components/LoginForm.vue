@@ -5,7 +5,6 @@ import { useRoute } from 'vue-router'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { SITIO_URL } from '@/shared/config/constants'
-import { MARCA } from '@/shared/config/marca'
 import { MARCA_COMERCIAL } from '@/shared/config/marcas'
 
 const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
@@ -25,13 +24,7 @@ const mostrarRecuperar = ref(false)
 const usuarioRecuperar = ref('')
 const mensajeRecuperacion = ref<string | null>(null)
 
-const {
-  cargando,
-  error,
-  iniciarSesion,
-  verificarCodigo2FA,
-  solicitarRecuperacion,
-} = useLogin()
+const { cargando, error, iniciarSesion, verificarCodigo2FA, solicitarRecuperacion } = useLogin()
 
 if (route?.query?.bloqueo === 'no_cooperativa') {
   error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
@@ -83,7 +76,6 @@ function abrirRecuperar(): void {
   mostrarRecuperar.value = true
   usuarioRecuperar.value = usuario.value
 }
-
 </script>
 
 <template>
@@ -211,7 +203,6 @@ function abrirRecuperar(): void {
       <BaseButton tipo="submit" :deshabilitado="cargando">
         {{ cargando ? 'Ingresando…' : 'Ingresar' }}
       </BaseButton>
-
     </form>
 
     <!-- Modal / Drawer para recuperación de contraseña -->

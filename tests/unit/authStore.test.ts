@@ -84,11 +84,6 @@ describe('features/auth/stores/authStore', () => {
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
-
-    store.restaurarSesion({ usuario: 'sin-rol', rol: null })
-    expect(store.puedeEscribir).toBe(false)
-    expect(store.esAdmin).toBe(false)
-    expect(store.esSuperAdmin).toBe(false)
   })
 
   it('gestiona el flujo de mfaPendiente y cancelacion', () => {

@@ -125,7 +125,6 @@ describe('core/services/auth', () => {
     await expect(obtenerUsuarioActual()).rejects.toMatchObject({ status: 401 })
   })
 
-
   it('verificar2FA llama al endpoint con el código, token efímero y flag recordar_dispositivo', async () => {
     postMock.mockResolvedValue({
       data: { token: 'jwt-final', expira_en: '2026-08-17T13:00:00Z' },
