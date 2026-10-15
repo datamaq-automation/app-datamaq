@@ -69,41 +69,26 @@ describe('features/auth/stores/authStore', () => {
     expect(store.puedeEscribir).toBe(false)
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
 
     store.restaurarSesion({ usuario: 'super', rol: 'superadmin' })
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(true)
     expect(store.esSuperAdmin).toBe(true)
-    expect(store.esInvitado).toBe(false)
 
     store.restaurarSesion({ usuario: 'adm', rol: 'admin' })
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(true)
     expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
 
     store.restaurarSesion({ usuario: 'op', rol: 'operador' })
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
 
-    store.restaurarSesion({ usuario: 'inv', rol: 'invitado' })
+    store.restaurarSesion({ usuario: 'sin-rol', rol: null })
     expect(store.puedeEscribir).toBe(false)
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(true)
-    expect(store.esInvitadoGlobal).toBe(false)
-    expect(store.esSoloLectura).toBe(true)
-
-    store.restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
-    expect(store.puedeEscribir).toBe(false)
-    expect(store.esAdmin).toBe(false)
-    expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
-    expect(store.esInvitadoGlobal).toBe(true)
-    expect(store.esSoloLectura).toBe(true)
   })
 
   it('gestiona el flujo de mfaPendiente y cancelacion', () => {

@@ -108,7 +108,7 @@ describe('features/telemetria/views/DispositivosView', () => {
     expect(wrapper.find('[data-test="modal-configuracion-dispositivo"]').exists()).toBe(false)
   })
 
-  it('no muestra el botón Configurar para un usuario invitado (solo lectura)', async () => {
+  it('no muestra el botón Configurar cuando puedeEscribir es false (solo lectura)', async () => {
     plantasMock.mockResolvedValue([plantaValida])
     listarMock.mockResolvedValue([dispositivoValido])
     const wrapper = mount(DispositivosView, { props: { puedeEscribir: false } })

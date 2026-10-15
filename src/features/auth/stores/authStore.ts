@@ -22,15 +22,11 @@ export const useAuthStore = defineStore('auth', {
       state.sesion.rol !== null &&
       ['superadmin', 'admin'].includes(state.sesion.rol),
     esSuperAdmin: (state): boolean => state.sesion?.rol === 'superadmin',
-    esInvitado: (state): boolean => state.sesion?.rol === 'invitado',
-    esInvitadoGlobal: (state): boolean => state.sesion?.rol === 'invitado_global',
-    esSoloLectura: (state): boolean =>
-      state.sesion?.rol === 'invitado' || state.sesion?.rol === 'invitado_global',
     totpHabilitado: (state): boolean => Boolean(state.sesion?.totpHabilitado),
     organizationId: (state): number | string | null => state.sesion?.organizationId ?? null,
     organizacionNombre: (state): string | null => state.sesion?.organizacionNombre ?? null,
-    /** Free por defecto: un invitado (que no llama a /me) o una sesión sin dato aún se tratan
-     * como free, nunca como PRO — el enforcement real vive en el backend, esto es solo UX. */
+    /** Free por defecto: una sesión sin dato de plan aún (sin /me) se trata como free, nunca
+     * como PRO — el enforcement real vive en el backend, esto es solo UX. */
     modoFree: (state): boolean => state.sesion?.modoFree ?? true,
     planNombre: (state): string | null => state.sesion?.planNombre ?? null,
     retentionDays: (state): number => state.sesion?.retentionDays ?? 7,

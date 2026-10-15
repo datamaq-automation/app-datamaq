@@ -330,8 +330,8 @@ describe('App', () => {
     expect(activos).toEqual(['Dashboard'])
   })
 
-  it('muestra el selector de planta a invitado_global con más de una planta', () => {
-    useAuthStore().restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
+  it('muestra el selector de planta a superadmin con más de una planta', () => {
+    useAuthStore().restaurarSesion({ usuario: 'superadmin1', rol: 'superadmin' })
     const dispositivos = useDispositivosStore()
     dispositivos.plantas = [
       { id: 'p1', slug: 'pA', nombre: 'Planta A' },
@@ -357,7 +357,7 @@ describe('App', () => {
   })
 
   it('muestra el selector de planta también en el menú móvil, con un id distinto al del desktop', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
+    useAuthStore().restaurarSesion({ usuario: 'superadmin1', rol: 'superadmin' })
     const dispositivos = useDispositivosStore()
     dispositivos.plantas = [
       { id: 'p1', slug: 'pA', nombre: 'Planta A' },

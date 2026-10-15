@@ -10,7 +10,7 @@ describe('shared/ui/PlanEstadoBadge', () => {
     setActivePinia(createPinia())
   })
 
-  it('sin sesión (o invitado) muestra el estado free con los días de retención', () => {
+  it('sin sesión muestra el estado free con los días de retención', () => {
     const wrapper = mount(PlanEstadoBadge)
     expect(wrapper.text()).toBe('Plan Free — histórico de 7 días')
   })
