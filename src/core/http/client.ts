@@ -85,7 +85,7 @@ httpClient.interceptors.response.use(
 
     if (status === 401) {
       const url = error.config?.url ?? ''
-      const esEndpointAuth = url === '/api/v1/auth/login' || url === '/api/v1/auth/guest'
+      const esEndpointAuth = url === '/api/v1/auth/login'
       // Contraseña actual incorrecta: la sesión sigue vigente, no hay que cerrarla.
       const esContrasenaActualIncorrecta =
         url === '/api/v1/auth/request-password-change-code' &&

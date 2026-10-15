@@ -31,7 +31,6 @@ const {
   iniciarSesion,
   verificarCodigo2FA,
   solicitarRecuperacion,
-  entrarComoInvitado,
 } = useLogin()
 
 if (route?.query?.bloqueo === 'no_cooperativa') {
@@ -85,9 +84,6 @@ function abrirRecuperar(): void {
   usuarioRecuperar.value = usuario.value
 }
 
-async function entrarInvitado(): Promise<void> {
-  await entrarComoInvitado()
-}
 </script>
 
 <template>
@@ -216,15 +212,6 @@ async function entrarInvitado(): Promise<void> {
         {{ cargando ? 'Ingresando…' : 'Ingresar' }}
       </BaseButton>
 
-      <BaseButton
-        v-if="!MARCA.soloCooperativas"
-        tipo="button"
-        variante="secundario"
-        :deshabilitado="cargando"
-        @click="entrarInvitado"
-      >
-        Entrar como invitado
-      </BaseButton>
     </form>
 
     <!-- Modal / Drawer para recuperación de contraseña -->

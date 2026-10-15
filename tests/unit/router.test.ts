@@ -72,7 +72,7 @@ describe('app/router — guarda de sesión', () => {
   })
 
   it('permite /perfil con sesión vigente (cualquier rol)', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'invitado', rol: 'invitado' })
+    useAuthStore().restaurarSesion({ usuario: 'operador1', rol: 'operador' })
     await router.push('/perfil')
     expect(router.currentRoute.value.name).toBe('perfil')
   })

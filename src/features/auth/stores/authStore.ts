@@ -55,16 +55,6 @@ export const useAuthStore = defineStore('auth', {
         totpHabilitado: false,
       }
     },
-    iniciarSesionInvitado(respuesta: LoginResponse): void {
-      this.mfaPendiente = null
-      const expiraEnMs = respuesta.expira_en ? Date.parse(respuesta.expira_en) : null
-      this.sesion = {
-        usuario: 'invitado',
-        rol: 'invitado',
-        expiraEnMs,
-        totpHabilitado: false,
-      }
-    },
     setMfaPendiente(usuario: string, mfaToken: string): void {
       this.mfaPendiente = { usuario, mfaToken }
     },

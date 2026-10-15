@@ -4,7 +4,6 @@ import { ApiError, httpClient } from '@/core/http/client'
 import {
   activar2FA,
   desactivar2FA,
-  entrarComoInvitado,
   login,
   logout,
   obtenerUsuarioActual,
@@ -126,21 +125,6 @@ describe('core/services/auth', () => {
     await expect(obtenerUsuarioActual()).rejects.toMatchObject({ status: 401 })
   })
 
-  it('entrarComoInvitado llama POST /api/v1/auth/guest y valida la respuesta', async () => {
-    postMock.mockResolvedValue({
-      data: { token: 'jwt-invitado', expira_en: '2026-08-17T13:00:00Z' },
-    } as never)
-
-    const respuesta = await entrarComoInvitado()
-
-    expect(respuesta).toEqual({ token: 'jwt-invitado', expira_en: '2026-08-17T13:00:00Z' })
-    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/guest')
-  })
-
-  it('entrarComoInvitado propaga ApiError 429', async () => {
-    postMock.mockRejectedValue(new ApiError('Demasiados intentos, reintentá más tarde', 429))
-    await expect(entrarComoInvitado()).rejects.toMatchObject({ status: 429 })
-  })
 
   it('verificar2FA llama al endpoint con el código, token efímero y flag recordar_dispositivo', async () => {
     postMock.mockResolvedValue({
