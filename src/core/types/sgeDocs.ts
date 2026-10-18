@@ -4,7 +4,7 @@ export const SgeRoleLevelSchema = z.enum([
   'operador',
   'mantenimiento',
   'ingeniero',
-  'administrador',
+  'admin',
   'auditor',
 ])
 
@@ -94,7 +94,7 @@ export const PAUTAS_UNIVERSALES_EFICIENCIA: SgeDocArticle[] = [
     id: 'universal-fp-01',
     titulo: 'Control del Factor de Potencia (cos φ ≥ 0.95)',
     categoria: 'normativa_enre',
-    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'administrador', 'auditor'],
+    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin', 'auditor'],
     resumen:
       'Mantener el factor de potencia dentro de la banda contractual ENRE evita recargos del 10% al 40% en la factura eléctrica.',
     puntosClave: [
@@ -129,7 +129,7 @@ export const PAUTAS_UNIVERSALES_EFICIENCIA: SgeDocArticle[] = [
     id: 'universal-pico-01',
     titulo: 'Control de Potencia en Horario de Punta (18:00 a 23:00)',
     categoria: 'operacion',
-    rolesPermitidos: ['operador', 'mantenimiento', 'administrador'],
+    rolesPermitidos: ['operador', 'mantenimiento', 'admin'],
     resumen:
       'La demanda máxima registrada en horas pico define el cargo por capacidad de suministro contratada.',
     puntosClave: [
