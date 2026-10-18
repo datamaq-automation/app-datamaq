@@ -7,6 +7,10 @@ describe('Dominio SGE - Filtrado de Guías por Rol', () => {
     expect(SgeRoleLevelSchema.safeParse('invitado').success).toBe(false)
   })
 
+  it('acepta superadmin, que el backend atiende en el listado y la previsualización (#47)', () => {
+    expect(SgeRoleLevelSchema.safeParse('superadmin').success).toBe(true)
+  })
+
   it('retorna guías de operación y política para el rol operador', () => {
     const guias = obtenerGuiasPorRol('operador', SGE_DEFAULT_CATALOGO)
     expect(guias.length).toBeGreaterThan(0)
