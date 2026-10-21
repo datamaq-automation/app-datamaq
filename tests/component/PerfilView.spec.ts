@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount, RouterLinkStub } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 const { cerrarSesionMock, obtenerUsuarioActualMock } = vi.hoisted(() => ({
@@ -122,5 +122,45 @@ describe('PerfilView', () => {
     const cardIntegraciones = wrapper.find('[data-test="card-integraciones"]')
     expect(cardIntegraciones.exists()).toBe(true)
     expect(cardIntegraciones.text()).toContain('Aplicaciones Conectadas / Integraciones')
+  })
+})
+
+describe('PerfilView — enlace Cambiar contraseña (VITE_FEATURE_CAMBIO_CONTRASENA)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    obtenerUsuarioActualMock.mockReset()
+    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'agustin', rol: 'admin' })
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('no muestra el enlace con el flag apagado', () => {
+    vi.stubEnv('VITE_FEATURE_CAMBIO_CONTRASENA', 'false')
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    const wrapper = mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
+
+    expect(wrapper.find('[data-test="enlace-cambiar-contrasena"]').exists()).toBe(false)
+    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
+  })
+
+  it('no muestra el enlace si el flag no está definido', () => {
+    vi.stubEnv('VITE_FEATURE_CAMBIO_CONTRASENA', '')
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    const wrapper = mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
+
+    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
+  })
+
+  it('muestra el enlace hacia /perfil/cambiar-contrasena con el flag encendido', () => {
+    vi.stubEnv('VITE_FEATURE_CAMBIO_CONTRASENA', 'true')
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    const wrapper = mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
+
+    const enlace = wrapper.findComponent(RouterLinkStub)
+    expect(enlace.exists()).toBe(true)
+    expect(enlace.props('to')).toBe('/perfil/cambiar-contrasena')
+    expect(enlace.text()).toContain('Cambiar contraseña')
   })
 })
