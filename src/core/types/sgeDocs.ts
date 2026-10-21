@@ -6,7 +6,6 @@ export const SgeRoleLevelSchema = z.enum([
   'ingeniero',
   'administrador',
   'auditor',
-  'invitado',
 ])
 
 export type SgeRoleLevel = z.infer<typeof SgeRoleLevelSchema>
@@ -59,7 +58,7 @@ export type EstadoCompetenciasUsuario = z.infer<typeof EstadoCompetenciasUsuario
 
 /**
  * Filtra los artículos de la documentación del SGE aplicables según el rol del usuario.
- * Si el rol no se encuentra o es nulo/invitado, aplica un fallback seguro mostrando guías públicas/políticas.
+ * Si el rol no se encuentra o es nulo o sin rol, aplica un fallback seguro mostrando guías públicas/políticas.
  */
 export function obtenerGuiasPorRol(
   rol: string | null | undefined,
@@ -95,14 +94,7 @@ export const PAUTAS_UNIVERSALES_EFICIENCIA: SgeDocArticle[] = [
     id: 'universal-fp-01',
     titulo: 'Control del Factor de Potencia (cos φ ≥ 0.95)',
     categoria: 'normativa_enre',
-    rolesPermitidos: [
-      'operador',
-      'mantenimiento',
-      'ingeniero',
-      'administrador',
-      'auditor',
-      'invitado',
-    ],
+    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'administrador', 'auditor'],
     resumen:
       'Mantener el factor de potencia dentro de la banda contractual ENRE evita recargos del 10% al 40% en la factura eléctrica.',
     puntosClave: [

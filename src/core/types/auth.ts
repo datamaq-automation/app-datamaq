@@ -22,7 +22,7 @@ export type SolicitarRecuperacionRequest = z.infer<typeof SolicitarRecuperacionR
 export type RestablecerContrasenaRequest = z.infer<typeof RestablecerContrasenaRequestSchema>
 
 /** Roles de usuario emitidos por datamaq-telemetry (claim `rol` del JWT). */
-export type RolUsuario = 'superadmin' | 'admin' | 'operador' | 'invitado' | 'invitado_global'
+export type RolUsuario = 'superadmin' | 'admin' | 'operador'
 
 /** Sesión local de la SPA. La verdad de la autenticación es la cookie HttpOnly del backend. */
 export interface SesionUsuario {

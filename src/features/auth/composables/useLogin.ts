@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import { ApiError } from '@/core/http/client'
 import { LoginRequestSchema } from '@/core/schemas/auth'
 import {
-  entrarComoInvitado as entrarComoInvitadoService,
   login,
   logout,
   obtenerUsuarioActual,
@@ -160,28 +159,6 @@ export function useLogin() {
     }
   }
 
-  async function entrarComoInvitado(): Promise<boolean> {
-    if (MARCA.soloCooperativas) {
-      error.value = 'El modo invitado no está disponible en este portal.'
-      return false
-    }
-    cargando.value = true
-    error.value = null
-    try {
-      const respuesta = await entrarComoInvitadoService()
-      auth.iniciarSesionInvitado(respuesta)
-      logInfo('auth:invitado:ok')
-      await router.push(resolverDestinoRedireccion())
-      return true
-    } catch (e) {
-      error.value = mensajeDeError(e)
-      logError('auth:invitado:fallo', metadatosDeError(e))
-      return false
-    } finally {
-      cargando.value = false
-    }
-  }
-
   async function cerrarSesion(): Promise<void> {
     try {
       await logout()
@@ -201,7 +178,6 @@ export function useLogin() {
     verificarCodigo2FA,
     solicitarRecuperacion,
     restablecerClave,
-    entrarComoInvitado,
     cerrarSesion,
   }
 }

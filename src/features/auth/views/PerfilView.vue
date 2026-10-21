@@ -48,10 +48,6 @@ onMounted(() => {
 })
 
 function abrirModalSetup(): void {
-  if (auth.esSoloLectura) {
-    logWarn('auth:2fa:setup_bloqueado_invitado')
-    return
-  }
   try {
     logDebug('auth:2fa:abrir_modal_setup')
     modalSetupAbierto.value = true
@@ -142,15 +138,8 @@ async function on2FADesactivado(): Promise<void> {
           </div>
 
           <div>
-            <span
-              v-if="auth.esSoloLectura"
-              data-test="2fa-no-disponible-invitado"
-              class="text-xs text-dm-text-muted"
-            >
-              No disponible para cuentas de invitado
-            </span>
             <BaseButton
-              v-else-if="!totpHabilitado"
+              v-if="!totpHabilitado"
               data-test="btn-configurar-2fa"
               variante="primario"
               class="text-xs"

@@ -35,9 +35,9 @@ const plantaActiva = computed(() => {
   return deLaRuta ?? dispositivosStore.plantas[0] ?? null
 })
 
-/** Solo los roles multi-organización eligen planta; el resto ve la planta activa como badge. */
+/** Solo el superadmin, con acceso a todas las plantas, elige planta; el resto ve la planta activa como badge. */
 const mostrarSelectorPlanta = computed(
-  () => (auth.esSuperAdmin || auth.esInvitadoGlobal) && dispositivosStore.plantas.length > 1,
+  () => auth.esSuperAdmin && dispositivosStore.plantas.length > 1,
 )
 
 const menuMovilAbierto = ref(false)

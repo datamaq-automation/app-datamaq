@@ -15,12 +15,10 @@ const props = withDefaults(
   defineProps<{
     deviceId?: string | null
     puedeEscribir?: boolean
-    esInvitado?: boolean
   }>(),
   {
     deviceId: null,
     puedeEscribir: true,
-    esInvitado: false,
   },
 )
 
@@ -104,16 +102,6 @@ async function manejarConfirmarIntervalo(
           {{ store.analizando ? 'Analizando...' : 'Analizar consumo' }}
         </BaseButton>
       </div>
-    </div>
-
-    <!-- Banner Modo Invitado -->
-    <div
-      v-if="esInvitado"
-      data-test="banner-modo-invitado"
-      class="rounded-xl border border-dm-info/30 bg-dm-info/10 p-3 text-xs text-dm-info"
-    >
-      Modo Invitado: Visualización en solo lectura. Para ejecutar nuevos análisis NILM o etiquetar
-      cargas, iniciá sesión como Operador o Administrador.
     </div>
 
     <!-- Error Banner si ocurre -->

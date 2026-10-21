@@ -21,8 +21,6 @@ export const CODIGOS_ERROR: Readonly<Record<string, string>> = {
   token_mfa_invalido: 'La sesión de verificación venció. Volvé a iniciar sesión.',
   token_recuperacion_invalido: 'El enlace de recuperación no es válido o ya fue usado.',
   usuario_inactivo: 'Tu cuenta está deshabilitada.',
-  '2fa_no_disponible_para_invitado':
-    'La verificación en dos pasos no está disponible para usuarios invitados.',
 }
 
 // Textos humanos que el backend envía en `detail` o `mensaje` y que sí se muestran tal cual.

@@ -20,7 +20,6 @@ const CODIGOS_DEL_BACKEND = [
   'token_mfa_invalido',
   'token_recuperacion_invalido',
   'usuario_inactivo',
-  '2fa_no_disponible_para_invitado',
 ]
 
 describe('core/http/errores — catálogo', () => {

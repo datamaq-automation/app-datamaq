@@ -101,16 +101,4 @@ describe('features/analisis-cargas/views/CargasView.vue', () => {
     const btnAnalizar = wrapper.find('[data-test="btn-analizar-periodo"]')
     expect(btnAnalizar.attributes('disabled')).toBeDefined()
   })
-
-  it('muestra banner informativo cuando esInvitado es true', () => {
-    const wrapper = mount(CargasView, {
-      props: {
-        deviceId: 'dev-1',
-        esInvitado: true,
-      },
-    })
-
-    expect(wrapper.find('[data-test="banner-modo-invitado"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Modo Invitado: Visualización en solo lectura')
-  })
 })

@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
-import { evaluarEstadoSgen, obtenerGuiasPorRol } from '@/core/types/sgeDocs'
+import { SgeRoleLevelSchema, evaluarEstadoSgen, obtenerGuiasPorRol } from '@/core/types/sgeDocs'
 
 describe('Dominio SGE - Filtrado de Guías por Rol', () => {
+  it('rechaza el nivel invitado, que ya no existe como rol (#39)', () => {
+    expect(SgeRoleLevelSchema.safeParse('invitado').success).toBe(false)
+  })
+
   it('retorna guías de operación y política para el rol operador', () => {
     const guias = obtenerGuiasPorRol('operador', SGE_DEFAULT_CATALOGO)
     expect(guias.length).toBeGreaterThan(0)

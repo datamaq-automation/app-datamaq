@@ -36,12 +36,6 @@ export async function logout(): Promise<void> {
   await httpClient.post('/api/v1/auth/logout')
 }
 
-/** Solicita una sesión de invitado sin credenciales (D-04) y valida el contrato. */
-export async function entrarComoInvitado(): Promise<LoginResponse> {
-  const { data } = await httpClient.post('/api/v1/auth/guest')
-  return LoginResponseSchema.parse(data)
-}
-
 /** Recupera usuario y rol del token actual (`GET /api/v1/auth/me`, D-01) y valida el contrato. */
 export async function obtenerUsuarioActual(): Promise<MeResponse> {
   const { data } = await httpClient.get('/api/v1/auth/me')
