@@ -6,6 +6,7 @@ export const SgeRoleLevelSchema = z.enum([
   'ingeniero',
   'admin',
   'auditor',
+  'superadmin',
 ])
 
 export type SgeRoleLevel = z.infer<typeof SgeRoleLevelSchema>
