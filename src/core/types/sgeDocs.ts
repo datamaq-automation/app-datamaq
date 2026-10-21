@@ -29,7 +29,7 @@ export const SgeDocArticleSchema = z.object({
   puntosClave: z.array(z.string()),
   accionesInmediatas: z.array(z.string()),
   referenciaIso: z.string(),
-  documentoUrl: z.string().optional(),
+  documentoUrl: z.string().nullish(),
 })
 
 export type SgeDocArticle = z.infer<typeof SgeDocArticleSchema>

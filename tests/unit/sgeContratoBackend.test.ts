@@ -81,4 +81,14 @@ describe('Contrato SGE: catálogo del backend', () => {
     expect(ids).toContain('sge-enre-01')
     expect(ids).toContain('sge-enpi-01')
   })
+
+  it('acepta documentoUrl null del backend sin hacer caer el array al catálogo local (#47)', () => {
+    const conDocumentoNulo = [
+      { ...RESPUESTA_BACKEND_SGE[0], documentoUrl: null },
+      RESPUESTA_BACKEND_SGE[1],
+    ]
+    const resultado = z.array(SgeDocArticleSchema).safeParse(conDocumentoNulo)
+    expect(resultado.success).toBe(true)
+    expect(resultado.success && resultado.data).toHaveLength(2)
+  })
 })
