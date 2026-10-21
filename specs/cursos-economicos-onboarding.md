@@ -1,5 +1,10 @@
 # Spec: Curso de onboarding económico en la sección Aprendizaje
 
+> **Retirada (2026-10-14):** la sección Aprendizaje y su ruta se eliminaron de la app por
+> decisión del dueño (`decisions/2026-10-14_eliminar-seccion-aprendizaje.md` en el repo padre).
+> Esta spec describe una sección que ya no existe y queda solo como historia; no la sigas para
+> implementar. El curso económico de `www-datamaq` no cambia.
+
 > **Estado:** aprobada (traspaso del padre `datamaq-c7`, 2026-10-09) · **Repo:** `app-datamaq`
 > **Origen:** `/datamaq/specs/cursos-economicos-clientes.md`, bloque `## Repo: app-datamaq`
 > **Decisiones aplicables:** `/datamaq/decisions/2026-10-09_cursos-economicos-clientes.md` (D1–D6)

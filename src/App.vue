@@ -105,12 +105,6 @@ const enlacesNav = computed<EnlaceNav[]>(() => {
       rutas: ['facturas'],
     },
     {
-      to: base ? `${base}/aprendizaje` : '/',
-      etiqueta: 'Aprendizaje',
-      dataTestMovil: 'link-movil-aprendizaje',
-      rutas: ['aprendizaje'],
-    },
-    {
       to: '/asistente',
       etiqueta: 'Asistente',
       dataTestMovil: 'link-movil-asistente',
