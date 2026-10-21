@@ -27,8 +27,8 @@ describe('Dominio SGE - Filtrado de Guías por Rol', () => {
     expect(ids).toContain('sge-ing-01')
   })
 
-  it('retorna guías tarifarias y de gestión para el rol administrador', () => {
-    const guias = obtenerGuiasPorRol('administrador', SGE_DEFAULT_CATALOGO)
+  it('retorna guías tarifarias y de gestión para el rol admin', () => {
+    const guias = obtenerGuiasPorRol('admin', SGE_DEFAULT_CATALOGO)
     const ids = guias.map((g) => g.id)
     expect(ids).toContain('sge-adm-01')
   })
