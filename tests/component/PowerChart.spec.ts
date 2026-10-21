@@ -916,5 +916,130 @@ describe('features/telemetria/components/PowerChart', () => {
       expect(tooltipPedagogico.exists()).toBe(true)
       expect(tooltipPedagogico.text()).toContain('15 minutos')
     })
+
+    describe('contratada en la escala solo en acometida MT (#32, enmienda D1 2026-10-13)', () => {
+      const CONTRATADA_W = 848400
+
+      it('#32 reproducción: serie con máximo 965.452 W en la ventana y acometida MT deja la línea de contratada dentro de la grilla', () => {
+        const wrapper = mount(PowerChart, {
+          props: {
+            lecturas: [
+              {
+                ...lecturaInstantanea,
+                id: 40,
+                registrado_en: '2026-10-14T13:20:00Z',
+                potencia_activa_total_W: 965452,
+              },
+              {
+                ...lecturaInstantanea,
+                id: 41,
+                registrado_en: '2026-10-14T14:20:00Z',
+                potencia_activa_total_W: 800000,
+              },
+            ],
+            potenciaReferenciaW: 900000,
+            umbralPuntaW: CONTRATADA_W,
+            umbralFueraPuntaW: CONTRATADA_W,
+            incluirUmbralesEnEscala: true,
+          },
+        })
+
+        const yLinea = Number(wrapper.find('[data-test="umbral-punta"] line').attributes('y1'))
+        const yTicks = wrapper.findAll('.grilla-y text').map((t) => Number(t.attributes('y')))
+        const yTope = Math.min(...yTicks)
+        const yBase = Math.max(...yTicks)
+
+        expect(yLinea).toBeGreaterThanOrEqual(yTope - 10)
+        expect(yLinea).toBeLessThanOrEqual(yBase + 10)
+      })
+
+      function etiquetasEjeY(wrapper: ReturnType<typeof mount>): string[] {
+        return wrapper.findAll('.grilla-y text').map((t) => t.text())
+      }
+      function lecturasCon(totalW: number) {
+        return [
+          {
+            ...lecturaInstantanea,
+            id: 30,
+            registrado_en: '2026-08-15T12:00:00Z',
+            potencia_activa_total_W: totalW,
+          },
+          {
+            ...lecturaInstantanea,
+            id: 31,
+            registrado_en: '2026-08-15T13:00:00Z',
+            potencia_activa_total_W: totalW,
+          },
+        ]
+      }
+
+      it('T1: acometida MT con máximo y referencia por debajo de la contratada deja las líneas dentro del área', () => {
+        const wrapper = mount(PowerChart, {
+          props: {
+            lecturas: lecturasCon(800),
+            potenciaReferenciaW: 1000,
+            umbralPuntaW: CONTRATADA_W,
+            umbralFueraPuntaW: CONTRATADA_W,
+            incluirUmbralesEnEscala: true,
+          },
+        })
+
+        expect(wrapper.find('[data-test="umbral-punta"]').exists()).toBe(true)
+        expect(wrapper.find('[data-test="umbral-fuera-punta"]').exists()).toBe(true)
+        expect(etiquetasEjeY(wrapper).at(-1)).toBe(
+          formatearPotencia(redondearMaximoLimpio(CONTRATADA_W, 1000)),
+        )
+      })
+
+      it('T2 (regresión D1): parcial o no acometida (flag false) no cambia el techo ni dibuja la línea fuera de escala', () => {
+        const wrapper = mount(PowerChart, {
+          props: {
+            lecturas: lecturasCon(800),
+            potenciaReferenciaW: 1000,
+            umbralPuntaW: CONTRATADA_W,
+            umbralFueraPuntaW: CONTRATADA_W,
+            incluirUmbralesEnEscala: false,
+          },
+        })
+
+        expect(wrapper.find('[data-test="umbral-punta"]').exists()).toBe(false)
+        expect(wrapper.find('[data-test="umbral-fuera-punta"]').exists()).toBe(false)
+        expect(etiquetasEjeY(wrapper).at(-1)).toBe(
+          formatearPotencia(redondearMaximoLimpio(1000, 1000)),
+        )
+      })
+
+      it('T3 (regresión): sin umbral, la acometida MT no cambia el techo del eje', () => {
+        const wrapper = mount(PowerChart, {
+          props: {
+            lecturas: lecturasCon(800),
+            potenciaReferenciaW: 1000,
+            incluirUmbralesEnEscala: true,
+          },
+        })
+
+        expect(etiquetasEjeY(wrapper).at(-1)).toBe(
+          formatearPotencia(redondearMaximoLimpio(1000, 1000)),
+        )
+      })
+
+      it('T4: el badge "Límite contratado" conserva su texto con y sin el flag', () => {
+        const textos = [true, false].map((incluirUmbralesEnEscala) =>
+          mount(PowerChart, {
+            props: {
+              lecturas: lecturasCon(800),
+              potenciaReferenciaW: 1000,
+              umbralPuntaW: CONTRATADA_W,
+              incluirUmbralesEnEscala,
+            },
+          })
+            .find('[data-test="tooltip-demanda-pedagogica"]')
+            .text(),
+        )
+
+        expect(textos[0]).toContain('⚡ Límite contratado')
+        expect(textos[1]).toBe(textos[0])
+      })
+    })
   })
 })

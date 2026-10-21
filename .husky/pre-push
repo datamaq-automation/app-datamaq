@@ -1,4 +1,4 @@
-CACHE_FILE=".git/gauntlet-cache"
+CACHE_FILE=$(git rev-parse --git-path gauntlet-cache)
 CACHE_TTL_SEGUNDOS=1800
 HEAD_ACTUAL=$(git rev-parse HEAD)
 

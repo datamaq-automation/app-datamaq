@@ -123,6 +123,11 @@ const umbralFueraPuntaNodo = computed(() => {
   const kw = resumenNodo.value?.potencia_contratada_fuera_punta_kw
   return kw != null && kw > 0 ? kw * 1000 : null
 })
+// Enmienda D1 (#32): la contratada entra en el techo del eje solo en la acometida MT.
+const esAcometidaMTSeleccionada = computed(() => {
+  const nodo = jerarquia.nodos.find((n) => n.id === nodoSeleccionadoId.value)
+  return nodo?.tipo === 'acometida' && nodo.nivel_tension === 'MT'
+})
 
 const tieneDemandaMensual = computed(() => {
   const r = resumenNodo.value
@@ -521,6 +526,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :potencia-referencia-w="potenciaReferenciaNodo"
               :umbral-punta-w="umbralPuntaNodo"
               :umbral-fuera-punta-w="umbralFueraPuntaNodo"
+              :incluir-umbrales-en-escala="esAcometidaMTSeleccionada"
               sin-fases
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"

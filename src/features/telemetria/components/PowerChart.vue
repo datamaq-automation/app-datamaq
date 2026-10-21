@@ -49,6 +49,8 @@ const props = withDefaults(
     umbralPuntaW?: number | null
     /** Potencia contratada en horario fuera de punta en Watts; `null` = sin umbral fuera de punta. */
     umbralFueraPuntaW?: number | null
+    /** Solo en la acometida MT: la contratada entra en el techo del eje Y (enmienda D1, #32). */
+    incluirUmbralesEnEscala?: boolean
   }>(),
   {
     rangoHoras: 24,
@@ -62,6 +64,7 @@ const props = withDefaults(
     potenciaReferenciaW: null,
     umbralPuntaW: null,
     umbralFueraPuntaW: null,
+    incluirUmbralesEnEscala: false,
   },
 )
 
@@ -248,6 +251,11 @@ const hayTramoVivo = computed(() => props.hasta === null && indiceInicioVivo.val
 // las series encendidas: el total siempre cuenta y las fases visibles solo pueden subir el techo
 // (una fase supera al total si otra exporta), así la curva nunca se recorta.
 const valorMaximo = computed(() => {
+  // Enmienda D1 (#32): solo en la acometida MT la contratada entra en el techo, para que la línea
+  // quede dentro del área. En mediciones parciales el techo sigue sin considerar los umbrales.
+  const umbralEnEscala = props.incluirUmbralesEnEscala
+    ? Math.max(props.umbralPuntaW ?? 0, props.umbralFueraPuntaW ?? 0)
+    : 0
   if (props.potenciaReferenciaW !== null) {
     let max = 0
     for (const l of lecturasVisibles.value) {
@@ -256,7 +264,7 @@ const valorMaximo = computed(() => {
       if (verFaseS.value) max = Math.max(max, l.fase_s.net_active_power_W ?? 0)
       if (verFaseT.value) max = Math.max(max, l.fase_t.net_active_power_W ?? 0)
     }
-    return techoConReferencia(max, props.potenciaReferenciaW, 1000)
+    return techoConReferencia(Math.max(max, umbralEnEscala), props.potenciaReferenciaW, 1000)
   }
   // Sin referencia: escala a las series visibles de la ventana (comportamiento previo).
   if (lecturasVisibles.value.length === 0) return 1000
@@ -279,7 +287,7 @@ const valorMaximo = computed(() => {
       if (l.potencia_activa_total_W) max = Math.max(max, l.potencia_activa_total_W)
     }
   }
-  return redondearMaximoLimpio(max, 1000)
+  return redondearMaximoLimpio(Math.max(max, umbralEnEscala), 1000)
 })
 
 // Niveles del eje Y (4 líneas de grilla horizontal estilo Google Charts)
