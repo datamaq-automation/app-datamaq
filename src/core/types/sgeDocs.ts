@@ -73,6 +73,9 @@ export function obtenerGuiasPorRol(
 
   const rolNormalizado = rol.toLowerCase().trim() as SgeRoleLevel
 
+  // El backend le sirve a superadmin el catálogo completo (listar_todos): la UI hace lo mismo.
+  if (rolNormalizado === 'superadmin') return articulos
+
   const filtrados = articulos.filter((a) => {
     return (
       a.rolesPermitidos.includes(rolNormalizado) ||

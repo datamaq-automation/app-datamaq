@@ -11,6 +11,19 @@ describe('Dominio SGE - Filtrado de Guías por Rol', () => {
     expect(SgeRoleLevelSchema.safeParse('superadmin').success).toBe(true)
   })
 
+  it('superadmin ve todo el catálogo SGE, como el backend (listar_todos) (#47)', () => {
+    const guias = obtenerGuiasPorRol('superadmin', SGE_DEFAULT_CATALOGO)
+    expect(guias.map((g) => g.id)).toEqual(SGE_DEFAULT_CATALOGO.map((g) => g.id))
+    expect(guias.length).toBeGreaterThan(
+      obtenerGuiasPorRol('operador', SGE_DEFAULT_CATALOGO).length,
+    )
+  })
+
+  it('el rol superadmin no depende de mayúsculas ni espacios (#47)', () => {
+    const guias = obtenerGuiasPorRol(' SuperAdmin ', SGE_DEFAULT_CATALOGO)
+    expect(guias.length).toBe(SGE_DEFAULT_CATALOGO.length)
+  })
+
   it('retorna guías de operación y política para el rol operador', () => {
     const guias = obtenerGuiasPorRol('operador', SGE_DEFAULT_CATALOGO)
     expect(guias.length).toBeGreaterThan(0)
