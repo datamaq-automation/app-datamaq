@@ -132,11 +132,26 @@ describe('features/telemetria/dominio/calidadEnergia', () => {
       expect(MOTIVO_THD_I_NO_FIABLE).toBe('corriente baja: THD no representativo')
     })
 
-    it('no tiene valor crudo cuando el THD_I no llega', () => {
+    it('distingue ausencia de medición de baja fiabilidad: sin valor no es "corriente baja"', () => {
       expect(presentarThdI(null, true)).toEqual({
+        tipo: 'sin_medicion',
+        motivo: 'Sin medición',
+      })
+      expect(presentarThdI(undefined, undefined)).toEqual({
+        tipo: 'sin_medicion',
+        motivo: 'Sin medición',
+      })
+      expect(presentarThdI(NaN, false)).toEqual({
+        tipo: 'sin_medicion',
+        motivo: 'Sin medición',
+      })
+    })
+
+    it('mantiene "corriente baja" solo cuando hay medición y no es fiable', () => {
+      expect(presentarThdI(4.2, false)).toEqual({
         tipo: 'sin_dato_fiable',
-        motivo: 'corriente baja: THD no representativo',
-        valorCrudoPct: null,
+        motivo: MOTIVO_THD_I_NO_FIABLE,
+        valorCrudoPct: 4.2,
       })
     })
   })
