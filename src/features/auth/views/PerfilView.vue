@@ -175,7 +175,7 @@ async function on2FADesactivado(): Promise<void> {
     </BaseCard>
 
     <!-- Conexiones Activas / Integraciones OAuth 2.0 y Servidor MCP -->
-    <PerfilIntegracionesCard />
+    <PerfilIntegracionesCard :rol="auth.rol" />
 
     <!-- Privacidad y Protección de Datos (Ley 25.326 / ISO 27001) -->
     <BaseCard titulo="Privacidad y Protección de Datos (Ley 25.326)" data-test="card-privacidad">

@@ -1,17 +1,28 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import OAuthConsentView from '@/features/oauth/views/OAuthConsentView.vue'
+import {
+  ALCANCE_PERMISO_MCP,
+  TEXTO_ACEPTACION_CLIENTE,
+  TEXTO_ACEPTACION_SUPERADMIN,
+} from '@/core/constants/aceptacionMcp'
 
-const { obtenerConsentInfoMock, procesarConsentimientoMock, mockPush } = vi.hoisted(() => ({
-  obtenerConsentInfoMock: vi.fn(),
-  procesarConsentimientoMock: vi.fn(),
-  mockPush: vi.fn(),
-}))
+const { obtenerConsentInfoMock, procesarConsentimientoMock, mockPush, obtenerUsuarioActualMock } =
+  vi.hoisted(() => ({
+    obtenerConsentInfoMock: vi.fn(),
+    procesarConsentimientoMock: vi.fn(),
+    mockPush: vi.fn(),
+    obtenerUsuarioActualMock: vi.fn(),
+  }))
 
 vi.mock('@/core/services/oauth', () => ({
   obtenerConsentInfo: obtenerConsentInfoMock,
   procesarConsentimiento: procesarConsentimientoMock,
+}))
+
+vi.mock('@/core/services/auth', () => ({
+  obtenerUsuarioActual: obtenerUsuarioActualMock,
 }))
 
 let mockRouteQuery: Record<string, string> = {}
@@ -32,6 +43,7 @@ describe('OAuthConsentView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'durax', rol: 'admin' })
     mockRouteQuery = {
       client_id: 'claude-ai',
       redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
@@ -333,5 +345,107 @@ describe('OAuthConsentView', () => {
 
     expect(procesarConsentimientoMock).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('S256')
+  })
+
+  describe('texto de aceptación de datos según rol (#52, T9)', () => {
+    const CONSENT_INFO = {
+      client_id: 'claude-ai',
+      client_name: 'Claude (Anthropic)',
+      client_icon: 'anthropic',
+      organizacion_id: 'org-durax',
+      planta_activa_id: 'planta-durax',
+      planta_activa_nombre: 'Planta Durax',
+      scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+    }
+
+    it('el cliente ve el texto del cliente junto al botón Autorizar Conexión', async () => {
+      obtenerUsuarioActualMock.mockResolvedValueOnce({ usuario: 'durax', rol: 'admin' })
+      obtenerConsentInfoMock.mockResolvedValueOnce(CONSENT_INFO)
+
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      const bloque = wrapper.find('[data-test="aceptacion-datos-mcp"]')
+      expect(bloque.exists()).toBe(true)
+      expect(wrapper.find('[data-test="texto-aceptacion-consent"]').text()).toBe(
+        TEXTO_ACEPTACION_CLIENTE,
+      )
+      expect(wrapper.find('[data-test="alcance-permiso-consent"]').text()).toBe(ALCANCE_PERMISO_MCP)
+      expect(wrapper.text()).not.toContain('todas las organizaciones')
+    })
+
+    it('el superadmin ve su texto, que dice que recibe datos de todas las organizaciones', async () => {
+      obtenerUsuarioActualMock.mockResolvedValueOnce({ usuario: 'agustin', rol: 'superadmin' })
+      obtenerConsentInfoMock.mockResolvedValueOnce(CONSENT_INFO)
+
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      expect(wrapper.find('[data-test="texto-aceptacion-consent"]').text()).toBe(
+        TEXTO_ACEPTACION_SUPERADMIN,
+      )
+      expect(wrapper.text()).toContain('todas las organizaciones')
+    })
+
+    it('si no hay rol disponible muestra el texto del cliente', async () => {
+      obtenerUsuarioActualMock.mockRejectedValueOnce(new Error('sin sesión'))
+      obtenerConsentInfoMock.mockResolvedValueOnce(CONSENT_INFO)
+
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      expect(wrapper.find('[data-test="texto-aceptacion-consent"]').text()).toBe(
+        TEXTO_ACEPTACION_CLIENTE,
+      )
+    })
+
+    it('ningún texto de aceptación afirma corte inmediato ni inscripción ante la AAIP', async () => {
+      obtenerUsuarioActualMock.mockResolvedValueOnce({ usuario: 'agustin', rol: 'superadmin' })
+      obtenerConsentInfoMock.mockResolvedValueOnce(CONSENT_INFO)
+
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      const texto = wrapper.find('[data-test="aceptacion-datos-mcp"]').text()
+      expect(texto).not.toMatch(/corte inmediato/i)
+      expect(texto).not.toMatch(/AAIP/)
+    })
+  })
+
+  describe('planta asociada sin nombre (#54, T11)', () => {
+    it('muestra "Sin planta asignada" cuando planta_activa_nombre llega null, y nunca "Planta Principal"', async () => {
+      obtenerConsentInfoMock.mockResolvedValueOnce({
+        client_id: 'claude-ai',
+        client_name: 'Claude (Anthropic)',
+        client_icon: 'anthropic',
+        organizacion_id: 'org-durax',
+        planta_activa_id: null,
+        planta_activa_nombre: null,
+        scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+      })
+
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      expect(wrapper.find('[data-test="sin-planta"]').text()).toBe('Sin planta asignada')
+      expect(wrapper.text()).not.toContain('Planta Principal')
+      expect(wrapper.text()).not.toContain('solo tendrá visibilidad')
+    })
+
+    it('muestra "Sin planta asignada" cuando el campo viene ausente en la respuesta', async () => {
+      obtenerConsentInfoMock.mockResolvedValueOnce({
+        client_id: 'claude-ai',
+        client_name: 'Claude (Anthropic)',
+        client_icon: 'anthropic',
+        organizacion_id: 'org-durax',
+        scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+      })
+
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      expect(wrapper.find('[data-test="sin-planta"]').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('Planta Principal')
+    })
   })
 })
