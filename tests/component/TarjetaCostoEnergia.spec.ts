@@ -122,6 +122,36 @@ describe('features/facturas/components/TarjetaCostoEnergia.vue', () => {
     expect(wrapper.text()).toContain('Sin datos de costo estimado')
   })
 
+  it('muestra la leyenda de estimación provisoria cuando hay costo', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce(dtoCompleto)
+    const wrapper = mount(TarjetaCostoEnergia, {
+      props: { plantaId: PLANTA_ID },
+    })
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-test="leyenda-provisoria"]').text()).toBe(
+      'Estimación provisoria: puede sobreestimar en meses sin exceso de potencia.',
+    )
+  })
+
+  it('no muestra la leyenda en el estado sin datos de costo', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce({
+      ...dtoCompleto,
+      costoEnergiaArs: null,
+      kwhConsumidoPeriodoActual: null,
+      valorEnergiaArsKwhPromedio: null,
+    })
+    const wrapper = mount(TarjetaCostoEnergia, {
+      props: { plantaId: PLANTA_ID },
+    })
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-test="leyenda-provisoria"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Sin datos de costo estimado')
+  })
+
   it('pasa plantaId al servicio', async () => {
     obtenerCostoEstimadoMock.mockResolvedValueOnce(dtoCompleto)
     const wrapper = mount(TarjetaCostoEnergia, {

@@ -118,6 +118,35 @@ describe('features/facturas/components/CostoEstimadoFacturaCard.vue', () => {
     expect(wrapper.text()).toContain('Tarifa vigente desde')
   })
 
+  it('T5b: muestra la leyenda de estimación provisoria cuando hay costo', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce(dtoCompleto)
+    const wrapper = mount(CostoEstimadoFacturaCard, {
+      props: { plantaId: PLANTA_ID },
+    })
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-test="leyenda-provisoria"]').text()).toBe(
+      'Estimación provisoria: puede sobreestimar en meses sin exceso de potencia.',
+    )
+  })
+
+  it('T5c: sin datos (motivoEnergySinDato) no muestra la leyenda', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce({
+      ...dtoCompleto,
+      costoEnergiaArs: null,
+      motivoEnergySinDato: 'sin_factura_reciente',
+    })
+    const wrapper = mount(CostoEstimadoFacturaCard, {
+      props: { plantaId: PLANTA_ID },
+    })
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-test="leyenda-provisoria"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Sin datos')
+  })
+
   it('T6: loading + error', async () => {
     obtenerCostoEstimadoMock.mockRejectedValueOnce(new Error('Conexión fallida'))
     const wrapper = mount(CostoEstimadoFacturaCard, {
