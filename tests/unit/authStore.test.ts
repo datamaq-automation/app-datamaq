@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
+import { MeResponseSchema } from '@/core/schemas/auth'
 import { sesionExpirada } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
@@ -33,6 +34,17 @@ describe('features/auth/stores/authStore', () => {
     expect(store.estaAutenticado).toBe(true)
     expect(store.usuario).toBe('operador@planta.local')
     expect(store.rol).toBeNull()
+  })
+
+  it('una cuenta con rol retirado (invitado) queda sin rol y sin opciones de escritura', () => {
+    const store = useAuthStore()
+    const me = MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol: 'invitado_global' })
+    store.restaurarSesion(me, null)
+    expect(store.estaAutenticado).toBe(true)
+    expect(store.rol).toBeNull()
+    expect(store.puedeEscribir).toBe(false)
+    expect(store.esAdmin).toBe(false)
+    expect(store.esSuperAdmin).toBe(false)
   })
 
   it('estaAutenticado es true con sesión vigente', () => {
