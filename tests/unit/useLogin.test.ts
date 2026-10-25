@@ -76,6 +76,38 @@ describe('features/auth/composables/useLogin', () => {
     expect(pushMock).toHaveBeenCalledWith('/')
   })
 
+  it('si /me falla tras el login, loguea auth:me:fallo con endpoint y request_id, no auth:login:fallo', async () => {
+    loginMock.mockResolvedValue({ token: 'jwt' })
+    meMock.mockRejectedValue(
+      new ApiError(
+        'Usuario o contraseña incorrectos',
+        401,
+        undefined,
+        'req-123',
+        'credenciales_invalidas',
+      ),
+    )
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { iniciarSesion } = useLogin()
+
+    await iniciarSesion({ usuario: 'root@datamaq.com.ar', contrasena: 'secreto' })
+
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[datamaq\] /),
+      'auth:me:fallo',
+      expect.objectContaining({
+        endpoint: 'GET /api/v1/auth/me',
+        status: 401,
+        codigo: 'credenciales_invalidas',
+        request_id: 'req-123',
+      }),
+    )
+    expect(errorSpy).not.toHaveBeenCalled()
+    warnSpy.mockRestore()
+    errorSpy.mockRestore()
+  })
+
   it('tras el 2FA también hidrata el rol desde /me', async () => {
     verificar2FAMock.mockResolvedValue({ token: 'jwt' })
     meMock.mockResolvedValue({ usuario: 'root@datamaq.com.ar', rol: 'superadmin' })

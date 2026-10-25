@@ -301,7 +301,7 @@ describe('core/http/client', () => {
       consoleSpy.mockRestore()
     })
 
-    it('no emite http:error si /auth/me responde 401 (probe anónimo esperado)', async () => {
+    it('no emite http:error si /auth/me responde 401: es sonda http:probe en debug', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const error = {
