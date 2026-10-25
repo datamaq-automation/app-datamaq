@@ -25,6 +25,11 @@ const postMock = vi.mocked(httpClient.post)
 const getMock = vi.mocked(httpClient.get)
 
 describe('core/services/auth', () => {
+  it('no exporta acceso de invitado (entrarComoInvitado eliminado)', async () => {
+    const modulo = await import('@/core/services/auth')
+    expect(Object.keys(modulo)).not.toContain('entrarComoInvitado')
+  })
+
   beforeEach(() => {
     postMock.mockReset()
     getMock.mockReset()
