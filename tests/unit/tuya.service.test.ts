@@ -22,7 +22,7 @@ describe('tuya.service', () => {
 
     const resultado = await obtenerEstadoNotificador('planta-123')
 
-    expect(httpClient.get).toHaveBeenCalledWith('/tuya/notificador/estado', {
+    expect(httpClient.get).toHaveBeenCalledWith('/api/v1/tuya/notificador/estado', {
       params: { planta_id: 'planta-123' },
     })
     expect(resultado.alarmaActiva).toBe(false)
