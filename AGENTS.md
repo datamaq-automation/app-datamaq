@@ -2,7 +2,7 @@
 
 ## Paradigma
 
-Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se fusiona sin superar el 100% del guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, Playwright).
+Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, Playwright) corre en el hook local `pre-push` (saltable con `--no-verify`) y, desde el PR #6 en adelante, en el CI de GitHub. No hay protección de rama en `main` (plan de GitHub sin soporte); `deploy.yml` solo despliega si el CI del mismo SHA terminó bien.
 
 ## Roles
 
@@ -19,11 +19,11 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
 1. Sin `spec.md` aprobado → **prohibido** tocar `src/`.
 2. El builder escribe primero tests RED según la matriz de `spec.md`, luego implementa GREEN.
 3. Prohibido relajar, comentar o borrar tests para ocultar fallos.
-4. Gauntlet: se ejecuta automáticamente en cada `git push` vía el hook `.husky/pre-push` (`npm run gauntlet`). GitHub Actions ya no corre CI — quedó CD-only, disparado directo por push a `main` (`.github/workflows/deploy.yml`); `.github/workflows/ci.yml` fue eliminado. Atajo manual equivalente: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). `.husky/pre-push` cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado por `scripts/pre-push.sh`: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
-5. **Commits atómicos obligatorios por fase (prohibido commit paraguas):**
-   - Si se descubren fixes colaterales previos (arquitectura, tipos, imports, tests), van en su propio commit `fix(...)` antes de avanzar con la feature.
-   - Cada tarea del spec o traspaso (1. Schemas/Servicios HTTP, 2. Componentes UI, 3. Montaje/Vistas/Routing) DEBE tener su propio commit (`feat(...)` o `test(...)`) inmediatamente al quedar en **GREEN**.
-   - Queda terminantemente prohibido acumular múltiples tareas o capas no relacionadas en un solo commit masivo al final de la sesión. Cada commit atómico debe ser semántico, reversible e independiente.
+4. **Gauntlet y CI:**
+   - `npm run gauntlet` corre en cada `git push` vía el hook `.husky/pre-push`. Atajo manual: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). El hook cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
+   - **GitHub Actions hoy:** en `main` solo existe `.github/workflows/deploy.yml`: despliega al VPS con cada push directo a `main`, sin gate de CI ni de tests. **El CI de GitHub (`ci.yml`) y el gate de despliegue están en el PR #6 (`chore/issue-ci-frontend`), pendientes de merge.** Hasta ese merge, la verificación de un cambio en `main` depende del gauntlet local. Actualizar este punto cuando el PR #6 se mergee.
+   - Ramas, Issues, PRs, merge y producción: ver el `CONTRIBUTING.md` del repo padre (enlace en `CONTRIBUTING.md` de este repo).
+5. **Commits:** ver `CONTRIBUTING.md` del repo padre (§7). Los fixes colaterales descubiertos durante una tarea van en su propio commit `fix(...)`.
 
 ## Decisión de arquitectura vigente (Fase 3 — v1.9.0)
 
@@ -51,26 +51,27 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. Ningún código se f
    - Generar un informe Markdown de delegación para el equipo backend.
    - **Nunca** intentar implementar o parchar el backend directamente en el servidor.
 
-## Comunicación con Sesión Padre Orquestadora (datamaq-01)
+## Comunicación con Sesión Padre Orquestadora
 
 **TODA respuesta, cierre de tarea o reporte de bloqueadores DEBE dirigirse al PADRE, no al dueño.**
 
 **Protocolo (obligatorio):**
 
 1. Carga la herramienta `SendMessage` (si está deferred, usa `ToolSearch("select:SendMessage")`)
-2. Envía mensaje a `datamaq-01` (sesión padre):
+2. Identifica el nombre de la sesión padre: viene en el traspaso o en `ListAgents`. **Nunca se fija en este documento**: los nombres de sesión cambian entre sesiones.
+3. Envía mensaje a la sesión padre:
    ```
-   SendMessage(to="datamaq-01",
+   SendMessage(to="<nombre-padre>",
      summary="[Resumen corto de lo que reportas]",
      message="[Detalle completo del cierre / bloqueador / status]")
    ```
-3. Verifica que el resultado diga `"success":true`
+4. Verifica que el resultado diga `"success":true`
 
 **Ejemplos:**
 
 ```
 ✅ Correcto:
-SendMessage(to="datamaq-01",
+SendMessage(to="<nombre-padre>",
   summary="Opción A Auditoría UX/UI ✅",
   message="Refactor de rutas completado. Gauntlet 1200+ tests verde. Listo para verificación cruzada.")
 
@@ -81,7 +82,7 @@ SendMessage(to="agustin", ...) (envío directo al dueño)
 
 **Criterio: ¿a quién reportar?**
 
-- **Padre (datamaq-01):** Status de tarea, cierre de bloque, bloqueadores técnicos
+- **Padre (sesión orquestadora):** Status de tarea, cierre de bloque, bloqueadores técnicos
 - **Dueño:** Solo si padre te pide explícitamente
 
 ---
