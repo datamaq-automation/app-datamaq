@@ -9,6 +9,7 @@ import { MARCA_POLITICO, resolverMarca } from './src/shared/config/marcas'
 import { configurarPWA } from './vite.pwa'
 import { resolverProxyConfig } from './vite.proxy'
 import { inyectarTituloDeMarca } from './vite.titulo'
+import { pluginEstadoDev } from './vite.estado-dev'
 
 function obtenerCommitGit(): string {
   try {
@@ -27,6 +28,7 @@ export default defineConfig(({ mode }) => {
       vue(),
       tailwindcss(),
       inyectarTituloDeMarca(marca.nombreCorto),
+      pluginEstadoDev(),
       ...configurarPWA(marca),
     ],
     define: {
