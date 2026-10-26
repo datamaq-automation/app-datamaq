@@ -12,6 +12,7 @@ import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
 import { MARCA } from '@/shared/config/marca'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
+import BannerDev from '@/shared/ui/BannerDev.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import ToastAviso from '@/shared/ui/ToastAviso.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
@@ -756,6 +757,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 
     <!-- Área Principal de Contenido -->
     <div class="flex flex-1 flex-col overflow-hidden min-w-0">
+      <BannerDev />
       <main
         id="contenido-principal"
         class="flex-1"
