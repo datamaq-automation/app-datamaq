@@ -390,4 +390,9 @@ describe('App', () => {
     expect(wrapper.find('[data-test="selector-planta-movil"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="badge-planta-activa-movil"]').exists()).toBe(true)
   })
+
+  it('no renderiza BannerDev en el layout', () => {
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('[data-test="banner-dev"]').exists()).toBe(false)
+  })
 })

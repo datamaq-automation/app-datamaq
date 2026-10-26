@@ -19,6 +19,15 @@ function obtenerCommitGit(): string {
   }
 }
 
+function obtenerRamaGit(): string {
+  try {
+    const salida = execSync('git rev-parse --abbrev-ref HEAD').toString().trim()
+    return !salida || salida === 'HEAD' ? '' : salida
+  } catch {
+    return ''
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const marca = resolverMarca(env.VITE_MARCA)
@@ -33,6 +42,7 @@ export default defineConfig(({ mode }) => {
     ],
     define: {
       __APP_VERSION__: JSON.stringify(obtenerCommitGit()),
+      __APP_BRANCH__: JSON.stringify(obtenerRamaGit()),
       __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString()),
     },
     resolve: {
