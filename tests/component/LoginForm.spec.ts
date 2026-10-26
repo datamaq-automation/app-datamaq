@@ -47,6 +47,12 @@ describe('features/auth/components/LoginForm', () => {
     expect(wrapper.find('button[type="submit"]').exists()).toBe(true)
   })
 
+  it('no ofrece acceso de invitado (decisión del dueño: frontend sin invitado)', () => {
+    const wrapper = mount(LoginForm)
+    expect(wrapper.text().toLowerCase()).not.toContain('invitado')
+    expect(wrapper.find('[data-testid="entrar-invitado"]').exists()).toBe(false)
+  })
+
   it('envía credenciales al enviar el formulario', async () => {
     const wrapper = mount(LoginForm)
     await wrapper.find('#usuario').setValue('operador')

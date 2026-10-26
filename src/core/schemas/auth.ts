@@ -22,6 +22,15 @@ export const LoginResponseSchema = z.object({
 
 export const RolUsuarioSchema = z.enum(['superadmin', 'admin', 'operador'])
 
+/**
+ * Rol de `GET /auth/me`. El backend conserva compatibilidad con cuentas viejas que aún devuelven
+ * roles retirados (`invitado`, `invitado_global`): un rol desconocido se trata como sin rol (`null`),
+ * es decir, sin acceso a ninguna pantalla de escritura. Un rol ausente sigue siendo un error.
+ */
+const RolDeMeSchema = z
+  .string()
+  .transform((valor) => RolUsuarioSchema.safeParse(valor).data ?? null)
+
 export const MeResponseSchema = z.preprocess(
   (val: unknown) => {
     if (val && typeof val === 'object') {
@@ -46,7 +55,7 @@ export const MeResponseSchema = z.preprocess(
   },
   z.object({
     usuario: z.string().min(1),
-    rol: RolUsuarioSchema,
+    rol: RolDeMeSchema,
     totp_enabled: z.boolean().default(false),
     id: z.number().optional(),
     nombre: z.string().nullable().optional(),

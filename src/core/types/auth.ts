@@ -44,7 +44,8 @@ export interface SesionUsuario {
 /** Respuesta de `GET /api/auth/me` (D-01). */
 export interface MeResponse {
   usuario: string
-  rol: RolUsuario
+  /** `null` si el backend devuelve un rol desconocido (cuentas viejas): sin acceso de escritura. */
+  rol: RolUsuario | null
   totp_enabled?: boolean
   id?: number
   nombre?: string | null

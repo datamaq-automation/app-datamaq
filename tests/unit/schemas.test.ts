@@ -328,8 +328,13 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       organization_id: 1,
       totp_enabled: true,
     })
-    expect(() => MeResponseSchema.parse({ usuario: 'operador', rol: 'root' })).toThrow()
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
+  })
+
+  it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null)', () => {
+    for (const rol of ['invitado', 'invitado_global', 'root']) {
+      expect(MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol }).rol).toBeNull()
+    }
   })
 
   it('MeResponseSchema acepta es_cooperativa boolean y rechaza tipos no booleanos', () => {

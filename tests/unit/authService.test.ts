@@ -25,6 +25,11 @@ const postMock = vi.mocked(httpClient.post)
 const getMock = vi.mocked(httpClient.get)
 
 describe('core/services/auth', () => {
+  it('no exporta acceso de invitado (entrarComoInvitado eliminado)', async () => {
+    const modulo = await import('@/core/services/auth')
+    expect(Object.keys(modulo)).not.toContain('entrarComoInvitado')
+  })
+
   beforeEach(() => {
     postMock.mockReset()
     getMock.mockReset()
@@ -115,8 +120,13 @@ describe('core/services/auth', () => {
     expect(getMock).toHaveBeenCalledWith('/api/v1/auth/me')
   })
 
-  it('obtenerUsuarioActual rechaza rol inválido', async () => {
-    getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'rol_invalido' } } as never)
+  it('obtenerUsuarioActual trata un rol desconocido como sin rol (cuentas viejas)', async () => {
+    getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'invitado' } } as never)
+    await expect(obtenerUsuarioActual()).resolves.toMatchObject({ usuario: 'x', rol: null })
+  })
+
+  it('obtenerUsuarioActual rechaza una respuesta sin rol', async () => {
+    getMock.mockResolvedValue({ data: { usuario: 'x' } } as never)
     await expect(obtenerUsuarioActual()).rejects.toThrow()
   })
 
