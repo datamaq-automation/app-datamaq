@@ -1,7 +1,7 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 
 import { API_URL, HTTP_TIMEOUT_MS } from '@/shared/config/constants'
-import { logError } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 import {
   MENSAJE_TIMEOUT,
@@ -116,17 +116,22 @@ httpClient.interceptors.response.use(
 
     const esProbeAuthMe401 = status === 401 && Boolean(error.config?.url?.includes('/auth/me'))
 
-    if (!esProbeAuthMe401) {
-      logError('http:error', {
-        baseURL: httpClient.defaults.baseURL,
-        endpoint: error.config?.url,
-        metodo: error.config?.method,
-        status,
-        detalle: message,
-        campos: detalles,
-        request_id: requestId,
-        retry_after: retryAfterSegundos,
-      })
+    const metadatos = {
+      baseURL: httpClient.defaults.baseURL,
+      endpoint: error.config?.url,
+      metodo: error.config?.method,
+      status,
+      detalle: message,
+      campos: detalles,
+      request_id: requestId,
+      retry_after: retryAfterSegundos,
+    }
+    // 401 de /auth/me: sonda de sesión. Es normal al abrir la app sin sesión, así que va como
+    // debug (visible con `<marca>_debug=true`); el fallo tras el login lo reporta `auth:me:fallo`.
+    if (esProbeAuthMe401) {
+      logDebug('http:probe', metadatos)
+    } else {
+      logError('http:error', metadatos)
     }
 
     return Promise.reject(
