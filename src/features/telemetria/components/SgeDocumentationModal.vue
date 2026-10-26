@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { getActivePinia } from 'pinia'
 import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
 import {
   evaluarEstadoSgen,
@@ -15,21 +16,25 @@ import {
   registrarAcuseCapacitacion,
 } from '@/features/telemetria/services/sgeService'
 
-const props = withDefaults(
-  defineProps<{
-    abierto: boolean
-    rol?: string | null
-  }>(),
-  {
-    rol: 'operador',
-  },
-)
+const props = defineProps<{
+  abierto: boolean
+  rol?: string | null
+}>()
 
 const emit = defineEmits<{
   (e: 'cerrar'): void
 }>()
 
-const rolUsuario = computed(() => props.rol || 'operador')
+function obtenerRolSesion(): string | null {
+  const pinia = getActivePinia()
+  if (!pinia) return null
+  const authState = (
+    pinia.state.value as Record<string, { sesion?: { rol?: string | null } } | undefined>
+  )?.auth
+  return authState?.sesion?.rol ?? null
+}
+
+const rolUsuario = computed(() => props.rol || obtenerRolSesion() || 'operador')
 
 const tabActiva = ref<'mi_rol' | 'diagnostico' | 'normativa' | 'procedimientos'>('mi_rol')
 const articulos = ref<SgeDocArticle[]>(SGE_DEFAULT_CATALOGO)
@@ -37,8 +42,9 @@ const competencias = ref<EstadoCompetenciasUsuario | null>(null)
 const firmandoId = ref<string | null>(null)
 
 async function cargarDatos() {
+  const rolPrevisualizacion = props.rol?.trim() ? props.rol.trim() : undefined
   const [docs, comp] = await Promise.all([
-    obtenerDocumentacionSge(rolUsuario.value),
+    obtenerDocumentacionSge(rolPrevisualizacion),
     obtenerMisCompetencias(),
   ])
   articulos.value = docs
