@@ -101,6 +101,7 @@ jobs:
           # variables de entorno del repo si se despliega en otro dominio.
           VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
           VITE_WS_URL: ${{ vars.VITE_WS_URL || '/ws/live' }}
+          VITE_MCP_URL: https://api.datamaq.com.ar/mcp/
           VITE_MARCA: comercial
         run: npm run build
 
@@ -108,6 +109,7 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
           VITE_WS_URL: ${{ vars.VITE_WS_URL || '/ws/live' }}
+          VITE_MCP_URL: https://api.datamaq.com.ar/mcp/
           VITE_MARCA: cybersyn
         run: npm run build:cybersyn
 
