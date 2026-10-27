@@ -53,6 +53,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: marca === MARCA_POLITICO ? 5174 : 5173,
+      allowedHosts: ['app-dev1.datamaq.com.ar'],
       proxy: resolverProxyConfig(mode, env),
     },
   }
