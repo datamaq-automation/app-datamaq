@@ -1,18 +1,17 @@
 name: CI
 
-# Gauntlet completo del frontend en GitHub, en cada PR hacia main y en cada push a main.
+# Gauntlet completo del frontend en GitHub, solo en PR hacia main.
 # Es el mismo `npm run gauntlet` que corre el hook pre-push local, pero queda registrado en
-# GitHub por commit. `deploy.yml` (workflow_run) despliega solo si este CI termina en success
+# GitHub por commit. `deploy.yml` (push a main) despliega solo si este CI termina en success
 # para el mismo commit.
 # El check siempre se reporta (requerido por la protección de main). El gauntlet corre solo si
 # cambia código, config de build/tests o estos workflows (lista en el paso "Detectar cambios
 # relevantes"); si no cambió nada de eso, el job termina en éxito sin gastar minutos de build.
-# Decisión: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md (opción A).
+# Decisión: decisions/2026-10-27_ci-solo-en-pr-a-main.md (CI en la nube solo para PR develop→main;
+# develop se valida en local con ./scripts/pre-push.sh antes de cada push).
 
 on:
   pull_request:
-    branches: [main, develop]
-  push:
     branches: [main]
 
 # Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
