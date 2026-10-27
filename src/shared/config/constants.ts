@@ -14,6 +14,41 @@ export const CONTACTO_PRIVACIDAD_EMAIL = MARCA.emailPrivacidad
 export const API_URL = import.meta.env.VITE_API_URL ?? ''
 export const WS_URL = import.meta.env.VITE_WS_URL ?? '/ws/live'
 
+/** Determina si una URL es absoluta (empieza con http:// o https://). */
+export function esUrlAbsoluta(url?: string | null): boolean {
+  if (!url) return false
+  const limpia = url.trim().toLowerCase()
+  return limpia.startsWith('http://') || limpia.startsWith('https://')
+}
+
+/**
+ * Resuelve la URL pública absoluta del servidor MCP (Issue #67).
+ *
+ * Resolución:
+ * 1. VITE_MCP_URL si está definida y es absoluta.
+ * 2. `${VITE_API_URL}/mcp/` SOLO si VITE_API_URL es absoluta (empieza con http).
+ * 3. Si ninguna es absoluta, retorna null (nunca una ruta relativa).
+ */
+export function resolverMcpUrl(
+  mcpUrl: string | undefined = import.meta.env.VITE_MCP_URL,
+  apiUrl: string | undefined = import.meta.env.VITE_API_URL,
+): string | null {
+  const mcpLimpia = mcpUrl?.trim()
+  if (mcpLimpia && esUrlAbsoluta(mcpLimpia)) {
+    return mcpLimpia
+  }
+
+  const apiLimpia = apiUrl?.trim()
+  if (apiLimpia && esUrlAbsoluta(apiLimpia)) {
+    const base = apiLimpia.replace(/\/+$/, '')
+    return `${base}/mcp/`
+  }
+
+  return null
+}
+
+export const MCP_URL = resolverMcpUrl()
+
 export const HTTP_TIMEOUT_MS = 10_000
 
 /** Límites verificados contra el backend datamaq-telemetry. */

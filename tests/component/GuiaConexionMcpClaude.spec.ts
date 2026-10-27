@@ -21,16 +21,39 @@ describe('features/perfil/components/GuiaConexionMcpClaude.vue (#52)', () => {
     expect(wrapper.html()).toBe('<!--v-if-->')
   })
 
-  it('T2: con el flag encendido muestra los pasos del conector OAuth y la dirección del servidor MCP', () => {
+  it('T2: con el flag encendido y VITE_MCP_URL absoluta muestra la dirección del servidor MCP en el paso 1', () => {
     vi.stubEnv('VITE_FEATURE_GUIA_MCP', 'true')
+    vi.stubEnv('VITE_MCP_URL', 'https://api.datamaq.com.ar/mcp/')
     const wrapper = mount(GuiaConexionMcpClaude)
 
     expect(wrapper.find('[data-test="guia-conexion-mcp-claude"]').exists()).toBe(true)
     const pasos = wrapper.findAll('[data-test="guia-pasos-mcp"] li')
     expect(pasos).toHaveLength(3)
     expect(wrapper.text()).toContain('conector')
-    expect(wrapper.text()).toContain('/mcp')
+    expect(wrapper.text()).toContain('https://api.datamaq.com.ar/mcp/')
+    expect(wrapper.text()).not.toContain('URL del conector no configurada')
     expect(wrapper.text()).toContain('Autorizar Conexión')
+  })
+
+  it('T2b: con VITE_API_URL absoluta y sin VITE_MCP_URL deriva ${VITE_API_URL}/mcp/', () => {
+    vi.stubEnv('VITE_FEATURE_GUIA_MCP', 'true')
+    vi.stubEnv('VITE_MCP_URL', '')
+    vi.stubEnv('VITE_API_URL', 'https://api.datamaq.com.ar')
+    const wrapper = mount(GuiaConexionMcpClaude)
+
+    expect(wrapper.text()).toContain('https://api.datamaq.com.ar/mcp/')
+    expect(wrapper.text()).not.toContain('URL del conector no configurada')
+  })
+
+  it('T2c: con VITE_MCP_URL y VITE_API_URL vacías muestra aviso y NUNCA una ruta relativa', () => {
+    vi.stubEnv('VITE_FEATURE_GUIA_MCP', 'true')
+    vi.stubEnv('VITE_MCP_URL', '')
+    vi.stubEnv('VITE_API_URL', '')
+    const wrapper = mount(GuiaConexionMcpClaude)
+
+    expect(wrapper.text()).toContain('URL del conector no configurada')
+    expect(wrapper.text()).not.toContain('/mcp')
+    expect(wrapper.find('[data-test="guia-pasos-mcp"] code').exists()).toBe(false)
   })
 
   it('T3: menciona Claude y ChatGPT, y no pide ni nombra un token personal', () => {

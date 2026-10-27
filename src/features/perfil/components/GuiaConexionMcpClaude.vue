@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import { ALCANCE_PERMISO_MCP, textoAceptacionPorRol } from '@/core/constants/aceptacionMcp'
-import { API_URL } from '@/shared/config/constants'
+import { resolverMcpUrl } from '@/shared/config/constants'
 
 // Guía de conexión del MCP con el conector OAuth de Claude y ChatGPT (decisión 2026-10-15, opción A).
 // Detrás de un flag apagado por defecto: sin `VITE_FEATURE_GUIA_MCP=true` no se renderiza nada.
@@ -10,7 +10,7 @@ import { API_URL } from '@/shared/config/constants'
 const props = defineProps<{ rol?: string | null }>()
 
 const habilitada = computed(() => import.meta.env.VITE_FEATURE_GUIA_MCP === 'true')
-const urlServidorMcp = `${API_URL}/mcp`
+const urlServidorMcp = computed(() => resolverMcpUrl())
 const textoAceptacion = computed(() => textoAceptacionPorRol(props.rol))
 
 const pasos = [
@@ -38,11 +38,18 @@ const pasos = [
       <li v-for="(paso, indice) in pasos" :key="indice">
         {{ paso }}
         <code
-          v-if="indice === 0"
+          v-if="indice === 0 && urlServidorMcp"
           class="block pt-1 font-mono text-[11px] text-dm-primary break-all"
         >
           {{ urlServidorMcp }}
         </code>
+        <span
+          v-else-if="indice === 0"
+          class="block pt-1 text-[11px] text-dm-text-muted italic"
+          data-test="aviso-url-mcp"
+        >
+          URL del conector no configurada
+        </span>
       </li>
     </ol>
 
