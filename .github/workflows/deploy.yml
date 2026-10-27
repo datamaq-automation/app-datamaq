@@ -8,14 +8,13 @@ name: CD Deploy
 #     pero no construye ni despliega. Si el artefacto falta o no corresponde al commit, el
 #     gate falla (fail closed) y no se despliega.
 # Excepción explícita: workflow_dispatch (manual) despliega sin consultar la detección.
-# Trigger: CI completado en main + manual (workflow_dispatch).
+# Trigger: push a main + manual (workflow_dispatch). CI en la nube solo corre en PR a main
+# (decisions/2026-10-27_ci-solo-en-pr-a-main.md); el gate de calidad es de proceso.
 # Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
 # Decisión: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md
 on:
-  workflow_run:
-    workflows: ['CI']
+  push:
     branches: [main]
-    types: [completed]
   workflow_dispatch:
 
 jobs:
@@ -23,54 +22,28 @@ jobs:
     name: Verificar gate de despliegue
     runs-on: ubuntu-latest
     # Dependencia explícita: no decide si CI no terminó en success.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
     permissions:
-      actions: read
       contents: read
     outputs:
       desplegar: ${{ steps.decision.outputs.desplegar }}
     steps:
-      - name: Descargar decisión de detección del CI
-        id: descarga
-        if: github.event_name == 'workflow_run'
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: ci-deteccion
-          path: ci-deteccion/
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Decidir si se despliega
         id: decision
         env:
           EVENTO: ${{ github.event_name }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          DESCARGA: ${{ steps.descarga.outcome }}
         run: |
           set -euo pipefail
           if [ "$EVENTO" = "workflow_dispatch" ]; then
             echo "desplegar=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Despliegue manual (workflow_dispatch): excepción explícita, no consulta la detección de cambios."
+            echo "::notice::Despliegue manual (workflow_dispatch): excepción explícita, despliega sin consultar la detección de cambios."
             exit 0
           fi
-          if [ "$DESCARGA" != "success" ] || [ ! -f ci-deteccion/relevante.txt ]; then
-            echo "::error::No se pudo leer la decisión de detección del CI. No se despliega."
-            exit 1
-          fi
-          relevante=$(sed -n 1p ci-deteccion/relevante.txt)
-          commit_ci=$(sed -n 2p ci-deteccion/relevante.txt)
-          if [ "$commit_ci" != "$HEAD_SHA" ]; then
-            echo "::error::La detección del CI corresponde a $commit_ci y el despliegue es de $HEAD_SHA. No se despliega."
-            exit 1
-          fi
-          if [ "$relevante" = "true" ]; then
-            echo "desplegar=true" >> "$GITHUB_OUTPUT"
-            echo "Cambios relevantes en $HEAD_SHA: se construye y despliega."
-          else
-            echo "desplegar=false" >> "$GITHUB_OUTPUT"
-            echo "Sin cambios relevantes en $HEAD_SHA: build y deploy omitidos."
-          fi
+          # Push a main: el gate de calidad es de proceso (el padre verificó gh pr checks antes del
+          # merge a main; decisions/2026-10-27_ci-solo-en-pr-a-main.md §3). No se vuelve a correr el
+          # gauntlet en el CD.
+          echo "desplegar=true" >> "$GITHUB_OUTPUT"
+          echo "Push a ${{ github.ref }}: se construye y despliega (gate de proceso previo al merge)."
 
   build:
     name: Build de producción
@@ -82,9 +55,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # workflow_run checkouta la rama por defecto, no el commit del CI: fijar el SHA
-          # verificado para que el build sea el mismo commit que pasó el gauntlet.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
