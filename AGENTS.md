@@ -2,9 +2,11 @@
 
 ## Paradigma
 
-Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, Playwright) corre en el hook local `pre-push` (saltable con `--no-verify`) antes de cada push. El CI de GitHub corre solo en PR hacia `main` (decisión 2026-10-27); `develop` se valida en local con `./scripts/pre-push.sh`. No hay protección de rama en `main` (plan de GitHub sin soporte); `deploy.yml` solo despliega si el CI del mismo SHA terminó bien (gate de proceso: el padre verifica `gh pr checks` antes del merge a `main`).
+Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, build) corre en el hook local `pre-push` (saltable con `--no-verify`) antes de cada push. El CI de GitHub corre solo en PR hacia `main` (decisión 2026-10-27); `develop` se valida en local con `./scripts/pre-push.sh`. No hay protección de rama en `main` (plan de GitHub sin soporte); `deploy.yml` solo despliega si el CI del mismo SHA terminó bien (gate de proceso: el padre verifica `gh pr checks` antes del merge a `main`).
 
 ## Roles
+
+> **Pendiente de decisión del dueño:** esta sección describe agentes DeepSeek/AGY. No se confirmó si siguen vigentes; el flujo actual usa sesiones padre e hijas (ver el `CONTRIBUTING.md` del repo padre).
 
 - **`agente-orquestador` / `agente-ceo`:** gobernanza, alineación con el trinomio de valor, arbitraje.
 - **`agente-plan` (DeepSeek-R1):** escribe `spec.md` y los tests RED (`tests/`). No toca `src/`.
@@ -20,7 +22,7 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de res
 2. El builder escribe primero tests RED según la matriz de `spec.md`, luego implementa GREEN.
 3. Prohibido relajar, comentar o borrar tests para ocultar fallos.
 4. **Gauntlet y CI:**
-   - `npm run gauntlet` corre en cada `git push` vía el hook `.husky/pre-push`. Atajo manual: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). El hook cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
+   - `npm run gauntlet` corre en cada `git push` vía el hook `.husky/pre-push`. Atajo manual: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). E2E (`npm run test:e2e`, Playwright) no forma parte del gauntlet: solo corre en `./scripts/ci.sh`, que ni el hook ni `ci.yml` ejecutan. El hook cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
    - **GitHub Actions:** `ci.yml` corre solo en PR hacia `main` (decisión 2026-10-27). `deploy.yml` se dispara con push a `main` y `workflow_dispatch`; despliega al VPS si el gate de proceso pasó (padre verifica `gh pr checks` en el PR de release antes del merge). Los push y PR a `develop` no disparan CI en la nube.
    - Ramas, Issues, PRs, merge y producción: ver el `CONTRIBUTING.md` del repo padre (enlace en `CONTRIBUTING.md` de este repo).
 5. **Commits:** ver `CONTRIBUTING.md` del repo padre (§7). Los fixes colaterales descubiertos durante una tarea van en su propio commit `fix(...)`.

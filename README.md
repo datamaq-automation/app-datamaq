@@ -30,13 +30,15 @@ npm run lint              # ESLint
 npm run type-check        # vue-tsc --noEmit
 npm run format:check      # Prettier
 node test_architecture.mjs # 5 baterías de arquitectura
-npm run test:unit -- --coverage  # Vitest + cobertura >= 85%
-npm run test:e2e          # Playwright
+npm run test:coverage     # Vitest + cobertura >= 85%
+npm run test:e2e          # Playwright (no está en el gauntlet)
 ```
 
 El gate que corre automáticamente es el hook `.husky/pre-push` (`npm run gauntlet`,
-instalado por `npm install` vía el script `prepare`) — bloquea el push si falla. Atajo
-manual equivalente: `./scripts/pre-push.sh` (sin E2E) o `./scripts/ci.sh` (con E2E).
+instalado por `npm install` vía el script `prepare`) — bloquea el push si falla. El gauntlet
+es lint, type-check, format:check, test:architecture, test:coverage y build; `ci.yml` ejecuta
+el mismo gauntlet en PR a `main`. Atajo manual: `./scripts/pre-push.sh` (lint, tipos, formato, arquitectura y cobertura,
+sin build) o `./scripts/ci.sh` (lo anterior más E2E).
 
 ## Estructura
 
