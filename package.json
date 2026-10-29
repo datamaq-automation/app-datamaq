@@ -13,6 +13,7 @@
     "dev:local": "vite --mode local",
     "dev:prod": "vite --mode prod",
     "dev:cybersyn": "VITE_MARCA=cybersyn vite",
+    "dev:api-dev": "node scripts/dev-api-dev.mjs",
     "build": "vue-tsc --noEmit && vite build",
     "build:cybersyn": "VITE_MARCA=cybersyn vue-tsc --noEmit && VITE_MARCA=cybersyn vite build --outDir dist-cybersyn",
     "build:all": "npm run build && npm run build:cybersyn",
