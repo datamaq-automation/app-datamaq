@@ -24,7 +24,8 @@ export const PatronOperacionSchema = z.enum([
 
 export const OrigenClasificacionCargaSchema = z.enum(['REGLA', 'CORRECCION_HUMANA'])
 
-export const OrigenFirmaSchema = z.enum(['CHAPA', 'CAMPANA_ACTIVA', 'CAMPANA_PASIVA', 'MANUAL'])
+// Fuente de verdad: `OrigenFirma` de datamaq-telemetry (domain/cargas/value_objects.py). #99
+export const OrigenFirmaSchema = z.enum(['CHAPA', 'CAMPANA', 'INFERIDA'])
 
 export const FirmaCargaSchema = z.object({
   potencia_w: z.number(),
