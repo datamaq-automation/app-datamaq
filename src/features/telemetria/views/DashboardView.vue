@@ -96,6 +96,7 @@ const {
   estado: estadoTuya,
   cargando: cargandoTuya,
   error: errorTuya,
+  habilitado: tuyaHabilitado,
   cargar: cargarTuya,
 } = useTuyaNotificador(null)
 
@@ -558,8 +559,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
           />
         </div>
 
-        <!-- 5. Notificador Tuya de Potencia -->
-        <div v-if="estadoTuya" data-test="contenedor-tuya-notificador" class="order-5 lg:order-5">
+        <!-- 5. Notificador Tuya de Potencia, detrás de VITE_FEATURE_TUYA_NOTIFICADOR (apagado por defecto, #97) -->
+        <div
+          v-if="tuyaHabilitado && estadoTuya"
+          data-test="contenedor-tuya-notificador"
+          class="order-5 lg:order-5"
+        >
           <TuyaNotificadorCard
             :estado="estadoTuya"
             :cargando="cargandoTuya"

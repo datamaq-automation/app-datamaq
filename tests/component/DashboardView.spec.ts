@@ -1,5 +1,5 @@
-import { shallowMount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, shallowMount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELAY_AVISO_REDIRECCION_MS } from '@/shared/composables/useAvisoRedireccion'
 
 const {
@@ -203,6 +203,18 @@ vi.mock('@/features/telemetria/composables/usePenalizacionReactiva', async () =>
   }
 })
 
+vi.mock('@/core/services/tuya.service', () => ({
+  obtenerEstadoNotificador: vi.fn(),
+}))
+const ESTADO_TUYA = {
+  alarmaActiva: false,
+  potenciaAdquiridaW: 5000,
+  potenciaContratadaW: 10000,
+  porcentajeUso: 50,
+  ultimoEvento: new Date('2026-10-29T12:00:00Z'),
+}
+
+import { obtenerEstadoNotificador } from '@/core/services/tuya.service'
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
@@ -831,6 +843,61 @@ describe('features/telemetria/views/DashboardView', () => {
       name: 'dashboard-nodo',
       params: { plantaId: 'p1', nodoId: 'node-mt-p1' },
       query: {},
+    })
+  })
+
+  // #97: el GET del notificador publica comandos MQTT a la alarma sonora (#98). Apagado por defecto.
+  describe('notificador Tuya (VITE_FEATURE_TUYA_NOTIFICADOR)', () => {
+    beforeEach(() => {
+      vi.mocked(obtenerEstadoNotificador).mockReset()
+      vi.mocked(obtenerEstadoNotificador).mockResolvedValue(ESTADO_TUYA)
+    })
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    async function montarEnModoNodo() {
+      estado.dispositivos.catalogo = [{ id: 'dev-1' }]
+      const wrapper = shallowMount(DashboardView, {
+        global: { stubs: { BaseCard: false } },
+      })
+      await wrapper
+        .findComponent(SelectorJerarquicoDispositivo)
+        .vm.$emit('seleccionar-nodo', 'node-total-planta')
+      await flushPromises()
+      return wrapper
+    }
+
+    /** Cambia la planta de la ruta por el router mockeado (el objeto reactivo, no `paramsMock`). */
+    async function cambiarPlanta(plantaId: string) {
+      const { useRouter } = await import('vue-router')
+      useRouter().replace({ name: 'planta', params: { plantaId } })
+      await flushPromises()
+    }
+
+    it('con el flag por defecto no pide el estado ni monta la tarjeta, tampoco al cambiar de planta (T5)', async () => {
+      vi.stubEnv('VITE_FEATURE_TUYA_NOTIFICADOR', '')
+      const wrapper = await montarEnModoNodo()
+
+      expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test="contenedor-tuya-notificador"]').exists()).toBe(false)
+
+      await cambiarPlanta('p2')
+
+      expect(obtenerEstadoNotificador).not.toHaveBeenCalled()
+    })
+
+    it('con el flag en "true" pide el estado al montar y al cambiar de planta, y monta la tarjeta (T6)', async () => {
+      vi.stubEnv('VITE_FEATURE_TUYA_NOTIFICADOR', 'true')
+      const wrapper = await montarEnModoNodo()
+
+      expect(obtenerEstadoNotificador).toHaveBeenCalledWith('p1')
+      expect(wrapper.find('[data-test="contenedor-tuya-notificador"]').exists()).toBe(true)
+
+      await cambiarPlanta('p2')
+
+      expect(obtenerEstadoNotificador).toHaveBeenLastCalledWith('p2')
     })
   })
 })
