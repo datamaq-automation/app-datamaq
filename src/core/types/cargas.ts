@@ -23,6 +23,13 @@ export type PatronOperacion = z.infer<typeof PatronOperacionSchema>
 export type OrigenClasificacionCarga = z.infer<typeof OrigenClasificacionCargaSchema>
 export type OrigenFirma = z.infer<typeof OrigenFirmaSchema>
 
+/** Etiqueta legible de cada origen de firma (#99). Cubre todos los valores del backend. */
+export const ETIQUETA_ORIGEN_FIRMA: Readonly<Record<OrigenFirma, string>> = {
+  CHAPA: 'Firma de chapa',
+  CAMPANA: 'Firma medida en campaña',
+  INFERIDA: 'Firma inferida por el sistema',
+}
+
 export type FirmaCarga = z.infer<typeof FirmaCargaSchema>
 export type Carga = z.infer<typeof CargaSchema>
 export type CargaCreate = z.infer<typeof CargaCreateSchema>
