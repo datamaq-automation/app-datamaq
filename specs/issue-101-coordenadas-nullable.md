@@ -2,7 +2,7 @@
 
 > **Issue:** datamaq-automation/datamaq#101
 > **Rama:** `fix/issue-101-coordenadas-nullable` (desde `origin/develop`)
-> **Estado:** pendiente de aprobación del padre (datamaq-7c) antes de commitear
+> **Estado:** aprobada por el padre (datamaq-7c), 2026-10-31. Aprobada a posteriori: los commits de `src/` se hicieron antes del OK.
 
 ## 1. Objetivo y Contexto
 
