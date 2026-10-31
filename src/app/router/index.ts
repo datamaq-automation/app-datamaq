@@ -136,12 +136,18 @@ const router = createRouter({
           },
         ]
       : []),
-    {
-      path: '/suscripcion',
-      name: 'suscripcion',
-      component: () => import('@/app/views/SuscripcionPage.vue'),
-      meta: { requiresAuth: true, requiereRol: ['superadmin', 'admin'] },
-    },
+    // Oculta en el release (decisions/2026-10-31_suscripcion-oculta-en-release.md, #100). Se activa
+    // con VITE_FEATURE_SUSCRIPCION=true. Mismo patrón que VITE_FEATURE_CAMBIO_CONTRASENA.
+    ...(import.meta.env.VITE_FEATURE_SUSCRIPCION === 'true'
+      ? [
+          {
+            path: '/suscripcion',
+            name: 'suscripcion',
+            component: () => import('@/app/views/SuscripcionPage.vue'),
+            meta: { requiresAuth: true, requiereRol: ['superadmin', 'admin'] },
+          },
+        ]
+      : []),
     {
       path: '/asistente',
       name: 'asistente',
