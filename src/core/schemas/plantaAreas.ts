@@ -35,3 +35,7 @@ export const PlantaAreasSchema = z.object({
   superficie_total_m2: z.number().nullable(),
   areas: z.array(AreaPlantaSchema),
 })
+// Cabecera de la respuesta: las áreas llegan sin validar y se validan una a una (#101).
+export const PlantaAreasRespuestaSchema = PlantaAreasSchema.extend({
+  areas: z.array(z.unknown()),
+})
