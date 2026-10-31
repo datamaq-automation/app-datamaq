@@ -22,7 +22,11 @@ describe('parsearAreasTolerante (#101 CU3)', () => {
     const r = parsearAreasTolerante({
       planta_id: 'planta-1',
       superficie_total_m2: null,
-      areas: [area({ area_id: 'zone-a' }), area({ area_id: 'zone-rota', lineas_count: 'x' }), area({ area_id: 'zone-b' })],
+      areas: [
+        area({ area_id: 'zone-a' }),
+        area({ area_id: 'zone-rota', lineas_count: 'x' }),
+        area({ area_id: 'zone-b' }),
+      ],
     })
     expect(r.areas.map((a) => a.area_id)).toEqual(['zone-a', 'zone-b'])
     expect(r.planta_id).toBe('planta-1')

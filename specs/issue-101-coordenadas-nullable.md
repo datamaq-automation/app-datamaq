@@ -12,6 +12,7 @@
 completa queda vacía por una sola zona.
 
 Verificado (solo lectura):
+
 - `src/core/schemas/plantaAreas.ts`: `AreaPlantaSchema.coordenadas_layout` era `CoordenadasLayoutSchema` (no nullable).
 - `src/core/services/telemetry.ts:89`: `obtenerAreasPlanta` usa `parsearSeguro(PlantaAreasSchema, ...)`, todo-o-nada.
 - `src/features/telemetria/stores/jerarquiaDispositivos.ts:61`: `Promise.all([obtenerAreasPlanta, obtenerNodosUnifilar])`.
@@ -30,12 +31,12 @@ Sin cambios de dominio. Contrato de entrada: `AreaPlanta.coordenadas_layout: Coo
 
 ## 4. Matriz de pruebas
 
-| Caso | Test | Esperado |
-|------|------|----------|
-| CU1 null | `tests/unit/plantaAreasSinCoordenadas.test.ts` | `success: true` |
-| CU1 jerarquía | mismo archivo | 2 áreas, `coordenadas_layout` null preservado |
-| CU2 inválido | mismo archivo | `success: false` |
-| CU3 tolerante | `parsearAreasTolerante` (mismo archivo) | descarta solo el área inválida, conserva las válidas |
+| Caso          | Test                                           | Esperado                                             |
+| ------------- | ---------------------------------------------- | ---------------------------------------------------- |
+| CU1 null      | `tests/unit/plantaAreasSinCoordenadas.test.ts` | `success: true`                                      |
+| CU1 jerarquía | mismo archivo                                  | 2 áreas, `coordenadas_layout` null preservado        |
+| CU2 inválido  | mismo archivo                                  | `success: false`                                     |
+| CU3 tolerante | `parsearAreasTolerante` (mismo archivo)        | descarta solo el área inválida, conserva las válidas |
 
 ## 5. Criterios del gauntlet
 

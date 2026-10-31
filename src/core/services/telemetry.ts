@@ -7,10 +7,7 @@ import {
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlantaSchema } from '@/core/schemas/planta'
-import {
-  AreaPlantaSchema,
-  PlantaAreasRespuestaSchema,
-} from '@/core/schemas/plantaAreas'
+import { AreaPlantaSchema, PlantaAreasRespuestaSchema } from '@/core/schemas/plantaAreas'
 import {
   NodoResumenHistoricoItemSchema,
   NodoResumenSchema,
