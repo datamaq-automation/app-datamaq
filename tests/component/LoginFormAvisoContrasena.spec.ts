@@ -8,17 +8,21 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ query: queryMock }),
 }))
 
-vi.mock('@/features/auth/composables/useLogin', () => ({
-  useLogin: () => ({
-    cargando: false,
-    error: null,
-    iniciarSesion: vi.fn(),
-    verificarCodigo2FA: vi.fn(),
-    solicitarRecuperacion: vi.fn(),
-    cerrarSesion: vi.fn(),
-  }),
-}))
+vi.mock('@/features/auth/composables/useLogin', async () => {
+  const { ref } = await import('vue')
+  return {
+    useLogin: () => ({
+      cargando: ref(false),
+      error: ref<string | null>(null),
+      iniciarSesion: vi.fn(),
+      verificarCodigo2FA: vi.fn(),
+      solicitarRecuperacion: vi.fn(),
+      cerrarSesion: vi.fn(),
+    }),
+  }
+})
 
+import { AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
 import LoginForm from '@/features/auth/components/LoginForm.vue'
 
 describe('LoginForm: aviso tras cambiar la contraseña', () => {
@@ -33,6 +37,13 @@ describe('LoginForm: aviso tras cambiar la contraseña', () => {
     expect(wrapper.find('[data-test="aviso-login"]').text()).toBe(
       'Cambiaste tu contraseña. Iniciá sesión con la nueva.',
     )
+  })
+
+  it('muestra el aviso de rol retirado en el canal de error (rojo), no en el de éxito', () => {
+    queryMock.aviso = 'rol_retirado'
+    const wrapper = mount(LoginForm)
+    expect(wrapper.find('[role="alert"]').text()).toBe(AVISO_ROL_RETIRADO)
+    expect(wrapper.find('[data-test="aviso-login"]').exists()).toBe(false)
   })
 
   it('no muestra el aviso sin el parámetro', () => {

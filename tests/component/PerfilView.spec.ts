@@ -1,4 +1,4 @@
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -46,6 +46,22 @@ describe('PerfilView', () => {
     const wrapper = mount(PerfilView)
     expect(wrapper.text()).toContain('agustin')
     expect(wrapper.text()).toContain('admin')
+  })
+
+  it('con rol retirado en /me cierra la sesión por useLogin', async () => {
+    obtenerUsuarioActualMock.mockResolvedValue({
+      usuario: 'cuenta_vieja',
+      rol: null,
+      rolRetirado: true,
+      totp_enabled: false,
+    })
+    useAuthStore().iniciarSesion('cuenta_vieja', {
+      token: 'jwt',
+      expira_en: '2099-01-01T00:00:00Z',
+    })
+    mount(PerfilView)
+    await flushPromises()
+    expect(cerrarSesionMock).toHaveBeenCalledOnce()
   })
 
   it('muestra "—" cuando el rol es null', () => {
