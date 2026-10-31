@@ -46,6 +46,8 @@ export interface MeResponse {
   usuario: string
   /** `null` si el backend devuelve un rol desconocido (cuentas viejas): sin acceso de escritura. */
   rol: RolUsuario | null
+  /** `true` si el backend devolvió un rol retirado: la sesión debe cerrarse con aviso. */
+  rolRetirado?: boolean
   totp_enabled?: boolean
   id?: number
   nombre?: string | null

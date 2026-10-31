@@ -36,15 +36,31 @@ describe('features/auth/stores/authStore', () => {
     expect(store.rol).toBeNull()
   })
 
-  it('una cuenta con rol retirado (invitado) queda sin rol y sin opciones de escritura', () => {
+  it('una cuenta con rol retirado (invitado) no deja sesión y deja el aviso de cierre', () => {
     const store = useAuthStore()
     const me = MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol: 'invitado_global' })
     store.restaurarSesion(me, null)
-    expect(store.estaAutenticado).toBe(true)
-    expect(store.rol).toBeNull()
+    expect(store.sesion).toBeNull()
+    expect(store.estaAutenticado).toBe(false)
     expect(store.puedeEscribir).toBe(false)
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
+    expect(store.avisoCierre).toBe('rol_retirado')
+  })
+
+  it('consumirAvisoCierre devuelve el aviso una sola vez', () => {
+    const store = useAuthStore()
+    store.restaurarSesion(MeResponseSchema.parse({ usuario: 'c', rol: 'invitado' }), null)
+    expect(store.consumirAvisoCierre()).toBe('rol_retirado')
+    expect(store.consumirAvisoCierre()).toBeNull()
+    expect(store.avisoCierre).toBeNull()
+  })
+
+  it('un rol vigente no deja aviso de cierre', () => {
+    const store = useAuthStore()
+    store.restaurarSesion(MeResponseSchema.parse({ usuario: 'op', rol: 'operador' }), null)
+    expect(store.estaAutenticado).toBe(true)
+    expect(store.avisoCierre).toBeNull()
   })
 
   it('estaAutenticado es true con sesión vigente', () => {

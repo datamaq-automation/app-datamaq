@@ -296,6 +296,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(MeResponseSchema.parse({ usuario: 'operador', rol: 'operador' })).toEqual({
       usuario: 'operador',
       rol: 'operador',
+      rolRetirado: false,
       totp_enabled: false,
     })
     expect(
@@ -307,6 +308,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     ).toEqual({
       usuario: 'admin_master',
       rol: 'superadmin',
+      rolRetirado: false,
       totp_enabled: true,
     })
     expect(
@@ -323,6 +325,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       id: 1,
       usuario: 'contacto@datamaq.com.ar',
       rol: 'admin',
+      rolRetirado: false,
       nombre: 'Agustín',
       apellido: 'González',
       organization_id: 1,
@@ -331,9 +334,11 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 
-  it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null)', () => {
+  it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null) con rolRetirado', () => {
     for (const rol of ['invitado', 'invitado_global', 'root']) {
-      expect(MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol }).rol).toBeNull()
+      const me = MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol })
+      expect(me.rol).toBeNull()
+      expect(me.rolRetirado).toBe(true)
     }
   })
 
@@ -342,6 +347,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       {
         usuario: 'coop',
         rol: 'admin',
+        rolRetirado: false,
         totp_enabled: false,
         es_cooperativa: true,
       },
@@ -351,12 +357,14 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     ).toEqual({
       usuario: 'empresa',
       rol: 'admin',
+      rolRetirado: false,
       totp_enabled: false,
       es_cooperativa: false,
     })
     expect(MeResponseSchema.parse({ usuario: 'operador', rol: 'operador' })).toEqual({
       usuario: 'operador',
       rol: 'operador',
+      rolRetirado: false,
       totp_enabled: false,
     })
     expect(() =>
