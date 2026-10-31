@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  DEFAULT_DEV_API_URL,
   DEFAULT_LOCAL_API_URL,
   DEFAULT_LOCAL_WS_URL,
   DEFAULT_PROD_API_URL,
@@ -12,8 +13,28 @@ describe('resolverProxyConfig', () => {
   it('expone constantes de targets por defecto', () => {
     expect(DEFAULT_LOCAL_API_URL).toBe('http://localhost:8000')
     expect(DEFAULT_LOCAL_WS_URL).toBe('ws://localhost:8000')
+    expect(DEFAULT_DEV_API_URL).toBe('https://api-dev.datamaq.com.ar')
     expect(DEFAULT_PROD_API_URL).toBe('https://api.datamaq.com.ar')
     expect(DEFAULT_PROD_WS_URL).toBe('wss://api.datamaq.com.ar')
+  })
+
+  it('target dev apunta a api-dev por HTTPS público, /api y /ws en el mismo destino (#39)', () => {
+    const proxy = resolverProxyConfig('dev', { VITE_BACKEND_TARGET: 'dev' })
+
+    expect(proxy['/api']?.target).toBe(DEFAULT_DEV_API_URL)
+    expect(proxy['/api']?.secure).toBe(true)
+    expect(proxy['/ws']?.target).toBe(DEFAULT_DEV_API_URL)
+    expect(proxy['/ws']?.ws).toBe(true)
+  })
+
+  it('target dev respeta VITE_DEV_API_URL', () => {
+    const proxy = resolverProxyConfig('dev', {
+      VITE_BACKEND_TARGET: 'dev',
+      VITE_DEV_API_URL: 'https://otro-staging.example.test',
+    })
+
+    expect(proxy['/api']?.target).toBe('https://otro-staging.example.test')
+    expect(proxy['/ws']?.target).toBe('https://otro-staging.example.test')
   })
 
   it('resuelve el backend local por defecto cuando mode es development', () => {

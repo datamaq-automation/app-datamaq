@@ -4,9 +4,9 @@ export const SgeRoleLevelSchema = z.enum([
   'operador',
   'mantenimiento',
   'ingeniero',
-  'administrador',
+  'admin',
   'auditor',
-  'invitado',
+  'superadmin',
 ])
 
 export type SgeRoleLevel = z.infer<typeof SgeRoleLevelSchema>
@@ -30,7 +30,7 @@ export const SgeDocArticleSchema = z.object({
   puntosClave: z.array(z.string()),
   accionesInmediatas: z.array(z.string()),
   referenciaIso: z.string(),
-  documentoUrl: z.string().optional(),
+  documentoUrl: z.string().nullish(),
 })
 
 export type SgeDocArticle = z.infer<typeof SgeDocArticleSchema>
@@ -59,7 +59,7 @@ export type EstadoCompetenciasUsuario = z.infer<typeof EstadoCompetenciasUsuario
 
 /**
  * Filtra los artículos de la documentación del SGE aplicables según el rol del usuario.
- * Si el rol no se encuentra o es nulo/invitado, aplica un fallback seguro mostrando guías públicas/políticas.
+ * Si el rol no se encuentra o es nulo o sin rol, aplica un fallback seguro mostrando guías públicas/políticas.
  */
 export function obtenerGuiasPorRol(
   rol: string | null | undefined,
@@ -72,6 +72,9 @@ export function obtenerGuiasPorRol(
   }
 
   const rolNormalizado = rol.toLowerCase().trim() as SgeRoleLevel
+
+  // El backend le sirve a superadmin el catálogo completo (listar_todos): la UI hace lo mismo.
+  if (rolNormalizado === 'superadmin') return articulos
 
   const filtrados = articulos.filter((a) => {
     return (
@@ -95,14 +98,7 @@ export const PAUTAS_UNIVERSALES_EFICIENCIA: SgeDocArticle[] = [
     id: 'universal-fp-01',
     titulo: 'Control del Factor de Potencia (cos φ ≥ 0.95)',
     categoria: 'normativa_enre',
-    rolesPermitidos: [
-      'operador',
-      'mantenimiento',
-      'ingeniero',
-      'administrador',
-      'auditor',
-      'invitado',
-    ],
+    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin', 'auditor'],
     resumen:
       'Mantener el factor de potencia dentro de la banda contractual ENRE evita recargos del 10% al 40% en la factura eléctrica.',
     puntosClave: [
@@ -137,7 +133,7 @@ export const PAUTAS_UNIVERSALES_EFICIENCIA: SgeDocArticle[] = [
     id: 'universal-pico-01',
     titulo: 'Control de Potencia en Horario de Punta (18:00 a 23:00)',
     categoria: 'operacion',
-    rolesPermitidos: ['operador', 'mantenimiento', 'administrador'],
+    rolesPermitidos: ['operador', 'mantenimiento', 'admin'],
     resumen:
       'La demanda máxima registrada en horas pico define el cargo por capacidad de suministro contratada.',
     puntosClave: [

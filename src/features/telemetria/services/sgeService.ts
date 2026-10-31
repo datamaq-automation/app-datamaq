@@ -1,5 +1,6 @@
 import { httpClient } from '@/core/http/client'
 import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
+import { logError } from '@/shared/utils/logger'
 import {
   EstadoCompetenciasUsuarioSchema,
   RegistroCapacitacionSchema,
@@ -12,15 +13,16 @@ import { z } from 'zod'
 
 export async function obtenerDocumentacionSge(rol?: string): Promise<SgeDocArticle[]> {
   try {
-    const params = rol ? { rol } : {}
-    const respuesta = await httpClient.get('/api/v1/sge/documentacion', { params })
+    const respuesta = rol
+      ? await httpClient.get('/api/v1/sge/documentacion', { params: { rol } })
+      : await httpClient.get('/api/v1/sge/documentacion')
     const validado = z.array(SgeDocArticleSchema).safeParse(respuesta.data)
 
     if (validado.success && validado.data.length > 0) {
       return validado.data
     }
-  } catch (_error) {
-    // Fallback silencioso y resiliente al catálogo estático procesado localmente
+  } catch (error) {
+    logError('sge:error_cargar_documentacion', { error, rol })
   }
 
   return SGE_DEFAULT_CATALOGO

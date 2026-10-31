@@ -131,6 +131,11 @@ const vistaDisponible = computed(() => {
       <div v-else-if="fechaFacturaFormateada" class="mt-2 text-xs text-dm-text-muted">
         Tarifa vigente desde {{ fechaFacturaFormateada }}
       </div>
+
+      <!-- Leyenda: el costo es una estimación provisoria (decisión 2026-10-14, M-2 pendiente) -->
+      <p data-test="leyenda-provisoria" class="mt-2 text-xs text-dm-text-muted">
+        Estimación provisoria: puede sobreestimar en meses sin exceso de potencia.
+      </p>
     </template>
   </div>
 </template>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
+import { MeResponseSchema } from '@/core/schemas/auth'
 import { sesionExpirada } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
@@ -35,6 +36,17 @@ describe('features/auth/stores/authStore', () => {
     expect(store.rol).toBeNull()
   })
 
+  it('una cuenta con rol retirado (invitado) queda sin rol y sin opciones de escritura', () => {
+    const store = useAuthStore()
+    const me = MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol: 'invitado_global' })
+    store.restaurarSesion(me, null)
+    expect(store.estaAutenticado).toBe(true)
+    expect(store.rol).toBeNull()
+    expect(store.puedeEscribir).toBe(false)
+    expect(store.esAdmin).toBe(false)
+    expect(store.esSuperAdmin).toBe(false)
+  })
+
   it('estaAutenticado es true con sesión vigente', () => {
     const store = useAuthStore()
     store.iniciarSesion('operador', respuesta('t', '2099-01-01T00:00:00Z'))
@@ -64,55 +76,26 @@ describe('features/auth/stores/authStore', () => {
     expect(store.rol).toBe('operador')
   })
 
-  it('inicia sesión como invitado con rol invitado y expiraEnMs parseada', () => {
-    const store = useAuthStore()
-    store.iniciarSesionInvitado(respuesta('jwt-invitado', '2099-01-01T00:00:00Z'))
-    expect(store.estaAutenticado).toBe(true)
-    expect(store.usuario).toBe('invitado')
-    expect(store.rol).toBe('invitado')
-    expect(store.sesion?.expiraEnMs).toBe(Date.parse('2099-01-01T00:00:00Z'))
-  })
-
   it('evalúa getters de permisos según jerarquía de roles', () => {
     const store = useAuthStore()
     expect(store.puedeEscribir).toBe(false)
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
 
     store.restaurarSesion({ usuario: 'super', rol: 'superadmin' })
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(true)
     expect(store.esSuperAdmin).toBe(true)
-    expect(store.esInvitado).toBe(false)
 
     store.restaurarSesion({ usuario: 'adm', rol: 'admin' })
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(true)
     expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
 
     store.restaurarSesion({ usuario: 'op', rol: 'operador' })
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(false)
     expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
-
-    store.restaurarSesion({ usuario: 'inv', rol: 'invitado' })
-    expect(store.puedeEscribir).toBe(false)
-    expect(store.esAdmin).toBe(false)
-    expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(true)
-    expect(store.esInvitadoGlobal).toBe(false)
-    expect(store.esSoloLectura).toBe(true)
-
-    store.restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
-    expect(store.puedeEscribir).toBe(false)
-    expect(store.esAdmin).toBe(false)
-    expect(store.esSuperAdmin).toBe(false)
-    expect(store.esInvitado).toBe(false)
-    expect(store.esInvitadoGlobal).toBe(true)
-    expect(store.esSoloLectura).toBe(true)
   })
 
   it('gestiona el flujo de mfaPendiente y cancelacion', () => {
@@ -185,9 +168,9 @@ describe('features/auth/stores/authStore', () => {
     expect(store.notificacionesHabilitadas).toBe(false)
   })
 
-  it('un invitado (que no llama a /me) se trata como free', () => {
+  it('una sesión sin dato de plan (que no llama a /me) se trata como free', () => {
     const store = useAuthStore()
-    store.iniciarSesionInvitado(respuesta('jwt-invitado', '2099-01-01T00:00:00Z'))
+    store.restaurarSesion({ usuario: 'operador1', rol: 'operador' })
 
     expect(store.modoFree).toBe(true)
     expect(store.notificacionesHabilitadas).toBe(false)

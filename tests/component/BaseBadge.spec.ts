@@ -7,7 +7,7 @@ describe('shared/ui/BaseBadge', () => {
   it('renderiza etiqueta con variante por defecto', () => {
     const wrapper = mount(BaseBadge, { props: { etiqueta: 'Activo' } })
     expect(wrapper.text()).toBe('Activo')
-    expect(wrapper.classes()).toContain('bg-dm-text-0/10')
+    expect(wrapper.classes()).toContain('text-dm-primary')
   })
 
   it('aplica variante peligro', () => {

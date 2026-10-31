@@ -30,9 +30,7 @@ describe('app/views/DispositivosPage.vue', () => {
     expect(wrapper.findComponent({ name: 'DispositivosView' }).props('puedeEscribir')).toBe(true)
   })
 
-  it('pasa puedeEscribir=false para un usuario invitado', () => {
-    useAuthStore().iniciarSesionInvitado({})
-
+  it('pasa puedeEscribir=false sin sesión iniciada', () => {
     const wrapper = mount(DispositivosPage)
     expect(wrapper.findComponent({ name: 'DispositivosView' }).props('puedeEscribir')).toBe(false)
   })

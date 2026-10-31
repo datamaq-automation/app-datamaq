@@ -2,8 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { ALCANCE_PERMISO_MCP, textoAceptacionPorRol } from '@/core/constants/aceptacionMcp'
 import { ApiError } from '@/core/http/client'
 import { OAuthConsentRequestSchema } from '@/core/schemas/oauth'
+import { obtenerUsuarioActual } from '@/core/services/auth'
 import { obtenerConsentInfo, procesarConsentimiento } from '@/core/services/oauth'
 import type { OAuthConsentInfoResponse, OAuthConsentRequest } from '@/core/types/oauth'
 import { MARCA } from '@/shared/config/marca'
@@ -81,8 +83,24 @@ function volverAlPanel(): void {
   void router.push('/')
 }
 
+// El rol solo elige el texto de aceptación. No es un control de seguridad: el acceso lo decide el backend.
+// Se lee de core (no de authStore) porque features/oauth no puede importar de features/auth.
+const rolSesion = ref<string | null>(null)
+const textoAceptacion = computed(() => textoAceptacionPorRol(rolSesion.value))
+
+async function cargarRolSesion(): Promise<void> {
+  try {
+    const me = await obtenerUsuarioActual()
+    rolSesion.value = me.rol ?? null
+  } catch {
+    // Sin rol disponible se muestra el texto del cliente, que es el caso por defecto.
+    rolSesion.value = null
+  }
+}
+
 onMounted(() => {
   void cargarConsentInfo()
+  void cargarRolSesion()
 })
 
 const ETIQUETAS_CAMPO: Readonly<Record<string, string>> = {
@@ -396,11 +414,18 @@ async function cancelar(): Promise<void> {
             <div class="flex items-center justify-between text-xs">
               <span class="text-dm-text-muted">Planta asociada:</span>
               <BaseBadge
-                :etiqueta="consentInfo?.planta_activa_nombre ?? 'Planta Principal'"
+                v-if="consentInfo?.planta_activa_nombre"
+                :etiqueta="consentInfo.planta_activa_nombre"
                 variante="info"
               />
+              <span v-else data-test="sin-planta" class="font-semibold text-dm-text-0">
+                Sin planta asignada
+              </span>
             </div>
-            <p class="text-[11px] text-dm-text-muted/80 pt-1">
+            <p
+              v-if="consentInfo?.planta_activa_nombre"
+              class="text-[11px] text-dm-text-muted/80 pt-1"
+            >
               La conexión solo tendrá visibilidad de los medidores y analíticas pertenecientes a
               esta planta.
             </p>
@@ -472,6 +497,22 @@ async function cancelar(): Promise<void> {
             class="rounded-xl border border-dm-danger/30 bg-dm-danger/10 p-3 text-xs text-dm-danger"
           >
             {{ error }}
+          </div>
+
+          <!-- Datos que recibe la IA: texto de aceptación según rol (Issue #52) -->
+          <div
+            class="space-y-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-3.5"
+            data-test="aceptacion-datos-mcp"
+          >
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-dm-text-muted">
+              Datos que recibe la IA
+            </h3>
+            <p class="text-xs text-dm-text-0" data-test="texto-aceptacion-consent">
+              {{ textoAceptacion }}
+            </p>
+            <p class="text-[11px] text-dm-text-muted" data-test="alcance-permiso-consent">
+              {{ ALCANCE_PERMISO_MCP }}
+            </p>
           </div>
 
           <!-- Botones de Acción -->

@@ -17,13 +17,11 @@ vi.mock('@/shared/config/marca', () => {
 const mockLogin = vi.fn()
 const mockLogout = vi.fn()
 const mockMe = vi.fn()
-const mockEntrarInvitado = vi.fn()
 
 vi.mock('@/core/services/auth', () => ({
   login: (...args: unknown[]) => mockLogin(...args),
   logout: (...args: unknown[]) => mockLogout(...args),
   obtenerUsuarioActual: (...args: unknown[]) => mockMe(...args),
-  entrarComoInvitado: (...args: unknown[]) => mockEntrarInvitado(...args),
   verificar2FAService: vi.fn(),
   solicitarRecuperacionService: vi.fn(),
   restablecerClaveService: vi.fn(),
@@ -83,14 +81,5 @@ describe('features/auth/composables/useLogin — restricción Cybersyn soloCoope
     expect(error.value).toBeNull()
     expect(useAuthStore().estaAutenticado).toBe(true)
     expect(mockPush).toHaveBeenCalledWith('/')
-  })
-
-  it('bloquea entrarComoInvitado en Cybersyn', async () => {
-    const { entrarComoInvitado, error } = useLogin()
-    const ok = await entrarComoInvitado()
-
-    expect(ok).toBe(false)
-    expect(error.value).toContain('modo invitado no está disponible')
-    expect(mockEntrarInvitado).not.toHaveBeenCalled()
   })
 })

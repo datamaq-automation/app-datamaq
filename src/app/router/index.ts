@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import type { RolUsuario } from '@/core/types/auth'
-import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { esUuid, useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { CLAVE_REINTENTO_CHUNK, manejarErrorModuloDinamico } from '@/app/router/errorModulos'
@@ -95,9 +94,9 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/plantas/:plantaId/aprendizaje',
-      name: 'aprendizaje',
-      component: () => import('@/app/views/AprendizajePage.vue'),
+      path: '/modelo-negocio',
+      name: 'modelo-negocio',
+      component: () => import('@/features/modelo-negocio/views/ModeloNegocioView.vue'),
       meta: { requiresAuth: true },
     },
     {
@@ -137,12 +136,18 @@ const router = createRouter({
           },
         ]
       : []),
-    {
-      path: '/suscripcion',
-      name: 'suscripcion',
-      component: () => import('@/app/views/SuscripcionPage.vue'),
-      meta: { requiresAuth: true, requiereRol: ['superadmin', 'admin'] },
-    },
+    // Oculta en el release (decisions/2026-10-31_suscripcion-oculta-en-release.md, #100). Se activa
+    // con VITE_FEATURE_SUSCRIPCION=true. Mismo patrón que VITE_FEATURE_CAMBIO_CONTRASENA.
+    ...(import.meta.env.VITE_FEATURE_SUSCRIPCION === 'true'
+      ? [
+          {
+            path: '/suscripcion',
+            name: 'suscripcion',
+            component: () => import('@/app/views/SuscripcionPage.vue'),
+            meta: { requiresAuth: true, requiereRol: ['superadmin', 'admin'] },
+          },
+        ]
+      : []),
     {
       path: '/asistente',
       name: 'asistente',
@@ -161,13 +166,7 @@ const router = createRouter({
 })
 
 function esRol(valor: unknown): valor is RolUsuario {
-  return (
-    valor === 'superadmin' ||
-    valor === 'admin' ||
-    valor === 'operador' ||
-    valor === 'invitado' ||
-    valor === 'invitado_global'
-  )
+  return valor === 'superadmin' || valor === 'admin' || valor === 'operador'
 }
 
 function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean {
@@ -180,20 +179,6 @@ function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   const requiereAuth = to.meta.requiresAuth === true
-
-  const esModoInvitado =
-    !MARCA.soloCooperativas &&
-    (to.query.guest === 'true' ||
-      to.query.guest === '1' ||
-      to.query.demo === 'true' ||
-      to.query.invitado === 'true' ||
-      to.path === '/demo')
-
-  if (esModoInvitado && !auth.estaAutenticado) {
-    const { entrarComoInvitado } = useLogin()
-    const exito = await entrarComoInvitado()
-    if (exito) return { name: 'dashboard' }
-  }
 
   if (requiereAuth && !auth.estaAutenticado) {
     if (to.path === '/oauth/authorize' || to.name === 'oauth-authorize') {

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { cerrarSesionMock, routeState } = vi.hoisted(() => ({
   cerrarSesionMock: vi.fn(),
@@ -105,11 +105,22 @@ describe('App', () => {
     expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).toContain('Mi cuenta')
   })
 
-  it('un admin de organización no cooperativa ve el enlace Facturación en el menu de cuenta', async () => {
+  it('un admin de organización no cooperativa ve el enlace Facturación con VITE_FEATURE_SUSCRIPCION=true', async () => {
+    vi.stubEnv('VITE_FEATURE_SUSCRIPCION', 'true')
     useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
     const wrapper = mount(App, { global: { stubs } })
     await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
     expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).toContain('Facturación')
+  })
+  it('con VITE_FEATURE_SUSCRIPCION apagado, el admin no ve el enlace Facturación (#100)', async () => {
+    vi.stubEnv('VITE_FEATURE_SUSCRIPCION', 'false')
+    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
+    const wrapper = mount(App, { global: { stubs } })
+    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
+    expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).not.toContain('Facturación')
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('un admin de organización cooperativa no ve el enlace Facturación en el menu de cuenta', async () => {
@@ -330,8 +341,8 @@ describe('App', () => {
     expect(activos).toEqual(['Dashboard'])
   })
 
-  it('muestra el selector de planta a invitado_global con más de una planta', () => {
-    useAuthStore().restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
+  it('muestra el selector de planta a superadmin con más de una planta', () => {
+    useAuthStore().restaurarSesion({ usuario: 'superadmin1', rol: 'superadmin' })
     const dispositivos = useDispositivosStore()
     dispositivos.plantas = [
       { id: 'p1', slug: 'pA', nombre: 'Planta A' },
@@ -357,7 +368,7 @@ describe('App', () => {
   })
 
   it('muestra el selector de planta también en el menú móvil, con un id distinto al del desktop', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'estudiantes', rol: 'invitado_global' })
+    useAuthStore().restaurarSesion({ usuario: 'superadmin1', rol: 'superadmin' })
     const dispositivos = useDispositivosStore()
     dispositivos.plantas = [
       { id: 'p1', slug: 'pA', nombre: 'Planta A' },
@@ -389,5 +400,10 @@ describe('App', () => {
 
     expect(wrapper.find('[data-test="selector-planta-movil"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="badge-planta-activa-movil"]').exists()).toBe(true)
+  })
+
+  it('no renderiza BannerDev en el layout', () => {
+    const wrapper = mount(App, { global: { stubs } })
+    expect(wrapper.find('[data-test="banner-dev"]').exists()).toBe(false)
   })
 })

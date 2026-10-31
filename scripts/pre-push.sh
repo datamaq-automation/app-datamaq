@@ -22,8 +22,9 @@ npm run test:unit -- --coverage
 # desde cero — solo corre el build, que esta corrida manual no cubre. Se invalida sola si HEAD
 # cambia (nuevo commit) o si hay cambios sin commitear al momento del push.
 if [ -z "$(git status --porcelain)" ]; then
-  git rev-parse HEAD > .git/gauntlet-cache
-  date +%s >> .git/gauntlet-cache
+  CACHE_FILE=$(git rev-parse --git-path gauntlet-cache)
+  git rev-parse HEAD > "$CACHE_FILE"
+  date +%s >> "$CACHE_FILE"
 fi
 
 echo "✅ Guantelete pre-push superado"

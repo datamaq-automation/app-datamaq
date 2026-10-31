@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
-import { evaluarEstadoSgen, obtenerGuiasPorRol } from '@/core/types/sgeDocs'
+import { SgeRoleLevelSchema, evaluarEstadoSgen, obtenerGuiasPorRol } from '@/core/types/sgeDocs'
 
 describe('Dominio SGE - Filtrado de Guías por Rol', () => {
+  it('rechaza el nivel invitado, que ya no existe como rol (#39)', () => {
+    expect(SgeRoleLevelSchema.safeParse('invitado').success).toBe(false)
+  })
+
+  it('acepta superadmin, que el backend atiende en el listado y la previsualización (#47)', () => {
+    expect(SgeRoleLevelSchema.safeParse('superadmin').success).toBe(true)
+  })
+
+  it('superadmin ve todo el catálogo SGE, como el backend (listar_todos) (#47)', () => {
+    const guias = obtenerGuiasPorRol('superadmin', SGE_DEFAULT_CATALOGO)
+    expect(guias.map((g) => g.id)).toEqual(SGE_DEFAULT_CATALOGO.map((g) => g.id))
+    expect(guias.length).toBeGreaterThan(
+      obtenerGuiasPorRol('operador', SGE_DEFAULT_CATALOGO).length,
+    )
+  })
+
+  it('el rol superadmin no depende de mayúsculas ni espacios (#47)', () => {
+    const guias = obtenerGuiasPorRol(' SuperAdmin ', SGE_DEFAULT_CATALOGO)
+    expect(guias.length).toBe(SGE_DEFAULT_CATALOGO.length)
+  })
+
   it('retorna guías de operación y política para el rol operador', () => {
     const guias = obtenerGuiasPorRol('operador', SGE_DEFAULT_CATALOGO)
     expect(guias.length).toBeGreaterThan(0)
@@ -23,8 +44,8 @@ describe('Dominio SGE - Filtrado de Guías por Rol', () => {
     expect(ids).toContain('sge-ing-01')
   })
 
-  it('retorna guías tarifarias y de gestión para el rol administrador', () => {
-    const guias = obtenerGuiasPorRol('administrador', SGE_DEFAULT_CATALOGO)
+  it('retorna guías tarifarias y de gestión para el rol admin', () => {
+    const guias = obtenerGuiasPorRol('admin', SGE_DEFAULT_CATALOGO)
     const ids = guias.map((g) => g.id)
     expect(ids).toContain('sge-adm-01')
   })

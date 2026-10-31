@@ -86,6 +86,21 @@ describe('DistorsionArmonicaCard', () => {
     })
 
     expect(wrapper.find('[data-test="thd-v-estado-r"]').text()).toBe('Sin dato')
-    expect(wrapper.find('[data-test="thd-i-sin-dato-r"]').text()).toBe('Sin dato fiable')
+    expect(wrapper.find('[data-test="thd-i-sin-dato-r"]').text()).toBe('Sin dato')
+    expect(wrapper.find('[data-test="thd-i-motivo-r"]').text()).toBe('Sin medición')
+    expect(wrapper.text()).not.toContain('corriente baja')
+  })
+
+  it('muestra "Sin medición" cuando la fase no trae THD_I, sin decir que la corriente es baja', () => {
+    const wrapper = mount(DistorsionArmonicaCard, {
+      props: {
+        instantanea: conFases({ thd_i_pct: undefined, thd_i_fiable: undefined }, {}, {}),
+      },
+    })
+
+    expect(wrapper.find('[data-test="thd-i-sin-dato-r"]').text()).toBe('Sin dato')
+    expect(wrapper.find('[data-test="thd-i-motivo-r"]').text()).toBe('Sin medición')
+    expect(wrapper.find('[data-test="thd-i-detalle-r"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('corriente baja')
   })
 })

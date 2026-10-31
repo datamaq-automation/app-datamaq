@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { obtenerUsuarioActual } from '@/core/services/auth'
 import ModalDesactivar2FA from '@/features/auth/components/ModalDesactivar2FA.vue'
@@ -21,6 +22,10 @@ const modalDesactivarAbierto = ref(false)
 const cargandoPerfil = ref(false)
 
 const totpHabilitado = computed(() => auth.totpHabilitado)
+// Misma bandera que la ruta en app/router: sin ruta registrada no hay enlace.
+const cambioContrasenaHabilitado = computed(
+  () => import.meta.env.VITE_FEATURE_CAMBIO_CONTRASENA === 'true',
+)
 const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
 
 async function cargarEstadoPerfil(): Promise<void> {
@@ -48,10 +53,6 @@ onMounted(() => {
 })
 
 function abrirModalSetup(): void {
-  if (auth.esSoloLectura) {
-    logWarn('auth:2fa:setup_bloqueado_invitado')
-    return
-  }
   try {
     logDebug('auth:2fa:abrir_modal_setup')
     modalSetupAbierto.value = true
@@ -114,7 +115,15 @@ async function on2FADesactivado(): Promise<void> {
           <dd class="text-lg font-semibold text-dm-text-0">{{ auth.rol ?? '—' }}</dd>
         </div>
       </dl>
-      <div class="mt-5 border-t border-dm-text-0/10 pt-4">
+      <div class="mt-5 border-t border-dm-text-0/10 pt-4 space-y-3">
+        <RouterLink
+          v-if="cambioContrasenaHabilitado"
+          to="/perfil/cambiar-contrasena"
+          data-test="enlace-cambiar-contrasena"
+          class="block text-sm font-semibold text-dm-primary underline hover:text-dm-text-0"
+        >
+          Cambiar contraseña
+        </RouterLink>
         <BaseButton variante="secundario" class="w-full sm:w-auto" @click="cerrarSesion">
           Salir
         </BaseButton>
@@ -142,15 +151,8 @@ async function on2FADesactivado(): Promise<void> {
           </div>
 
           <div>
-            <span
-              v-if="auth.esSoloLectura"
-              data-test="2fa-no-disponible-invitado"
-              class="text-xs text-dm-text-muted"
-            >
-              No disponible para cuentas de invitado
-            </span>
             <BaseButton
-              v-else-if="!totpHabilitado"
+              v-if="!totpHabilitado"
               data-test="btn-configurar-2fa"
               variante="primario"
               class="text-xs"
@@ -173,7 +175,7 @@ async function on2FADesactivado(): Promise<void> {
     </BaseCard>
 
     <!-- Conexiones Activas / Integraciones OAuth 2.0 y Servidor MCP -->
-    <PerfilIntegracionesCard />
+    <PerfilIntegracionesCard :rol="auth.rol" />
 
     <!-- Privacidad y Protección de Datos (Ley 25.326 / ISO 27001) -->
     <BaseCard titulo="Privacidad y Protección de Datos (Ley 25.326)" data-test="card-privacidad">

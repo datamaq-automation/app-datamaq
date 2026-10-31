@@ -106,10 +106,6 @@ function recargarJerarquia(): void {
         />
       </div>
     </div>
-    <CargasView
-      :device-id="dispositivos.seleccionadoId"
-      :puede-escribir="auth.puedeEscribir"
-      :es-invitado="auth.esSoloLectura"
-    />
+    <CargasView :device-id="dispositivos.seleccionadoId" :puede-escribir="auth.puedeEscribir" />
   </div>
 </template>

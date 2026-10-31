@@ -96,6 +96,7 @@ const {
   estado: estadoTuya,
   cargando: cargandoTuya,
   error: errorTuya,
+  habilitado: tuyaHabilitado,
   cargar: cargarTuya,
 } = useTuyaNotificador(null)
 
@@ -122,6 +123,11 @@ const umbralPuntaNodo = computed(() => {
 const umbralFueraPuntaNodo = computed(() => {
   const kw = resumenNodo.value?.potencia_contratada_fuera_punta_kw
   return kw != null && kw > 0 ? kw * 1000 : null
+})
+// Enmienda D1 (#32): la contratada entra en el techo del eje solo en la acometida MT.
+const esAcometidaMTSeleccionada = computed(() => {
+  const nodo = jerarquia.nodos.find((n) => n.id === nodoSeleccionadoId.value)
+  return nodo?.tipo === 'acometida' && nodo.nivel_tension === 'MT'
 })
 
 const tieneDemandaMensual = computed(() => {
@@ -521,6 +527,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :potencia-referencia-w="potenciaReferenciaNodo"
               :umbral-punta-w="umbralPuntaNodo"
               :umbral-fuera-punta-w="umbralFueraPuntaNodo"
+              :incluir-umbrales-en-escala="esAcometidaMTSeleccionada"
               sin-fases
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"
@@ -552,8 +559,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
           />
         </div>
 
-        <!-- 5. Notificador Tuya de Potencia -->
-        <div v-if="estadoTuya" data-test="contenedor-tuya-notificador" class="order-5 lg:order-5">
+        <!-- 5. Notificador Tuya de Potencia, detrás de VITE_FEATURE_TUYA_NOTIFICADOR (apagado por defecto, #97) -->
+        <div
+          v-if="tuyaHabilitado && estadoTuya"
+          data-test="contenedor-tuya-notificador"
+          class="order-5 lg:order-5"
+        >
           <TuyaNotificadorCard
             :estado="estadoTuya"
             :cargando="cargandoTuya"

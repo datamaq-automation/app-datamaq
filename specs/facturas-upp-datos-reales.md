@@ -3,6 +3,7 @@
 > **Documento:** `specs/facturas-upp-datos-reales.md`
 > **Estado:** `aprobado` (2026-09-28, pedido del dueño: "Aprobar e implementar")
 > **Fecha:** 2026-09-28
+> **Última revisión de estado:** 2026-10-29 (ver sección 0; el contexto de la sección 1 es histórico)
 > **Origen:** mensaje de la sesión `datamaq-telemetry` (2026-09-28) tras corregir los datos de UPP.
 > **Módulos:**
 >
@@ -16,12 +17,33 @@
 
 ---
 
+## 0. Corrección de estado (2026-10-29)
+
+Lo que sigue corrige el estado descrito el 2026-09-28 en la sección 1. Las decisiones del spec no cambian.
+
+**Datos (`datamaq-telemetry/data/facturas_distribuidora.yml`, 24 documentos, sin cambios locales):**
+
+- 12 documentos de **potencia**, EDELAP, períodos 2023-12 a 2024-11, **incluido 2024-02**.
+- 12 documentos de **energía**, CAMMESA, `tipo_dato: "energia"`, períodos 2023-11 a 2024-10, con `energia_activa_total_kwh`.
+- En los documentos EDELAP, `energia_registrada_*_kwh` es la energía que midió el medidor 241609298. **No es energía facturada.** Así lo dice el propio YAML (comentario de cabecera).
+- Los commits de energía CAMMESA (`fd05806`, `1e0fab6`) y la última regeneración del archivo (`bac4994`) están en `origin/main` del repo de datos.
+
+**Código (`origin/develop`):**
+
+- Ya existen `src/core/dominio/serieMensual.ts`, `src/features/facturas/components/MarcasSinFactura.vue` y los tests de la matriz (T1–T12) en `tests/unit/dominio/serieMensual.test.ts` y `tests/component/GraficosFacturas.spec.ts`.
+- El fixture de `tests/unit/dominio/agruparFacturas.test.ts` ya usa identificadores sintéticos (`planta-1`, `CAM-SINTETICA-1`). Eso cubre el alcance 3, excepto el docstring.
+
+**Pendiente:**
+
+- El docstring de `src/core/schemas/facturas.ts:31-32` dice que "UPP en producción tiene solo documentos de potencia de EDELAP". Ya no es cierto. Corregirlo toca `src/`, así que va en una tarea aparte.
+- Con los documentos de energía, el gráfico de energía de UPP dejará de mostrar "Sin factura de energía cargada" **solo si el backend mapea `energia_activa_total_kwh` a `energiaFacturadaKwh`**. Ese mapeo vive en `datamaq-telemetry` y no se verificó desde este repo. Hasta confirmarlo, el gráfico puede seguir vacío sin error.
+
 ## 1. Objetivo y Contexto
 
 **Objetivo:** que la página de Facturas diga la verdad con los datos reales de UPP: sin barras falsas de
 energía cuando no hay factura de energía, y con el mes faltante visible en el eje en vez de oculto.
 
-**Contexto (certezas verificadas 2026-09-28):**
+**Contexto histórico (certezas verificadas 2026-09-28; superado por la sección 0):**
 
 - El contrato de `GET /api/v1/sge/plantas/{plantaId}/facturas-distribuidora` **no cambió**. Cambiaron
   los datos de UPP: se quitó el par falso "2026-08" (EDELAP mal fechada + CAMMESA inventada). Ahora hay

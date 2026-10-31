@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Carga } from '@/core/types/cargas'
+import { ETIQUETA_ORIGEN_FIRMA, type Carga } from '@/core/types/cargas'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
@@ -132,7 +132,7 @@ const emit = defineEmits<{
               <BaseBadge
                 :etiqueta="
                   carga.firma
-                    ? 'Firma calibrada'
+                    ? ETIQUETA_ORIGEN_FIRMA[carga.firma.origen]
                     : carga.esta_caracterizada
                       ? 'Precalibrada'
                       : 'Sin firma'

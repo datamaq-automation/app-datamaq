@@ -1,17 +1,23 @@
 import { mount } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RolUsuario } from '@/core/types/auth'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import * as sgeService from '@/features/telemetria/services/sgeService'
 
 describe('SgeDocumentationModal.vue', () => {
+  let pinia: Pinia
+
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = createPinia()
+    setActivePinia(pinia)
   })
 
   it('no renderiza nada cuando abierto es false', () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: false },
+      global: { plugins: [pinia] },
     })
     expect(wrapper.find('[data-test="modal-sge-contenedor"]').exists()).toBe(false)
   })
@@ -22,6 +28,7 @@ describe('SgeDocumentationModal.vue', () => {
 
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
+      global: { plugins: [pinia] },
       attachTo: document.body,
     })
 
@@ -31,9 +38,57 @@ describe('SgeDocumentationModal.vue', () => {
     wrapper.unmount()
   })
 
+  it.each(['operador', 'mantenimiento', 'ingeniero', 'admin'] as const)(
+    'sin prop, la consulta usa el rol de la sesion (%s) y no envia rol al servicio',
+    async (rolSesion) => {
+      const spyDocs = vi.spyOn(sgeService, 'obtenerDocumentacionSge').mockResolvedValue([])
+      const auth = useAuthStore()
+      auth.sesion = {
+        usuario: `user_${rolSesion}`,
+        rol: rolSesion as unknown as RolUsuario,
+        expiraEnMs: Date.now() + 100000,
+      }
+
+      const wrapper = mount(SgeDocumentationModal, {
+        props: { abierto: true },
+        global: { plugins: [pinia] },
+        attachTo: document.body,
+      })
+
+      expect(wrapper.find('[data-test="sge-rol-badge"]').text()).toContain(rolSesion)
+      expect(spyDocs).toHaveBeenCalledWith(undefined)
+
+      wrapper.unmount()
+      spyDocs.mockRestore()
+    },
+  )
+
+  it('con prop rol, la consulta usa la prop y la envia al servicio como previsualizacion', async () => {
+    const spyDocs = vi.spyOn(sgeService, 'obtenerDocumentacionSge').mockResolvedValue([])
+    const auth = useAuthStore()
+    auth.sesion = {
+      usuario: 'user_admin',
+      rol: 'admin',
+      expiraEnMs: Date.now() + 100000,
+    }
+
+    const wrapper = mount(SgeDocumentationModal, {
+      props: { abierto: true, rol: 'auditor' },
+      global: { plugins: [pinia] },
+      attachTo: document.body,
+    })
+
+    expect(wrapper.find('[data-test="sge-rol-badge"]').text()).toContain('auditor')
+    expect(spyDocs).toHaveBeenCalledWith('auditor')
+
+    wrapper.unmount()
+    spyDocs.mockRestore()
+  })
+
   it('emite el evento cerrar al hacer clic en el botón de cerrar', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
+      global: { plugins: [pinia] },
       attachTo: document.body,
     })
 
@@ -48,6 +103,7 @@ describe('SgeDocumentationModal.vue', () => {
   it('emite el evento cerrar al hacer clic en el backdrop', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
+      global: { plugins: [pinia] },
       attachTo: document.body,
     })
 
@@ -61,6 +117,7 @@ describe('SgeDocumentationModal.vue', () => {
   it('permite cambiar entre las pestañas de navegación y procedimientos', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
+      global: { plugins: [pinia] },
       attachTo: document.body,
     })
 
@@ -85,6 +142,7 @@ describe('SgeDocumentationModal.vue', () => {
   it('emite el evento cerrar al presionar la tecla Escape', async () => {
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
+      global: { plugins: [pinia] },
       attachTo: document.body,
     })
 
@@ -97,6 +155,7 @@ describe('SgeDocumentationModal.vue', () => {
     // Mockeamos servicio para devolver lista vacia (sin SGEN especifico)
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },
+      global: { plugins: [pinia] },
       attachTo: document.body,
     })
 

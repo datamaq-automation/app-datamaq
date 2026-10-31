@@ -203,20 +203,6 @@ describe('core/http/client', () => {
       })
     })
 
-    it('no emite auth:unauthorized ante 401 del endpoint guest', async () => {
-      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
-      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
-      const error = {
-        config: { url: '/api/v1/auth/guest', method: 'post' },
-        response: { status: 401, data: { detail: 'limite_alcanzado' } },
-        message: 'x',
-      }
-
-      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
-      expect(dispatchMock).not.toHaveBeenCalled()
-      dispatchMock.mockRestore()
-    })
-
     it('normaliza detail array (422) a mensaje genérico', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const error = {
@@ -294,7 +280,7 @@ describe('core/http/client', () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const error = {
-        config: { url: '/api/v1/auth/guest', method: 'post' },
+        config: { url: '/api/v1/cargas', method: 'post' },
         response: { status: 404, data: { detail: 'no encontrado' } },
         message: 'x',
       }
@@ -305,7 +291,7 @@ describe('core/http/client', () => {
         expect.stringMatching(/^\[datamaq\] /),
         'http:error',
         expect.objectContaining({
-          endpoint: '/api/v1/auth/guest',
+          endpoint: '/api/v1/cargas',
           metodo: 'post',
           status: 404,
           detalle: 'No se encontró el recurso solicitado.',
@@ -315,7 +301,7 @@ describe('core/http/client', () => {
       consoleSpy.mockRestore()
     })
 
-    it('no emite http:error si /auth/me responde 401 (probe anónimo esperado)', async () => {
+    it('no emite http:error si /auth/me responde 401: es sonda http:probe en debug', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const error = {

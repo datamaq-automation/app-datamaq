@@ -21,7 +21,7 @@ const modelo = defineModel<string>({ required: true })
       type="text"
       :required="requerido ?? false"
       :data-test="dataTest"
-      class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+      class="w-full rounded-xl border border-dm-border-1 bg-dm-surface-1 px-4 py-3 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
       :placeholder="placeholder"
     />
   </div>

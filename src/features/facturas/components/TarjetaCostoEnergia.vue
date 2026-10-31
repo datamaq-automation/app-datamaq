@@ -133,6 +133,11 @@ const vistaDisponible = computed(() => {
           {{ costoTotalFormateado }}
         </div>
       </div>
+
+      <!-- Leyenda: el costo es una estimación provisoria (decisión 2026-10-14, M-2 pendiente) -->
+      <p data-test="leyenda-provisoria" class="text-xs text-dm-text-muted">
+        Estimación provisoria: puede sobreestimar en meses sin exceso de potencia.
+      </p>
     </template>
 
     <!-- Sin datos disponibles -->

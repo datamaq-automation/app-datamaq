@@ -4,7 +4,6 @@ import { ApiError, httpClient } from '@/core/http/client'
 import {
   activar2FA,
   desactivar2FA,
-  entrarComoInvitado,
   login,
   logout,
   obtenerUsuarioActual,
@@ -26,6 +25,11 @@ const postMock = vi.mocked(httpClient.post)
 const getMock = vi.mocked(httpClient.get)
 
 describe('core/services/auth', () => {
+  it('no exporta acceso de invitado (entrarComoInvitado eliminado)', async () => {
+    const modulo = await import('@/core/services/auth')
+    expect(Object.keys(modulo)).not.toContain('entrarComoInvitado')
+  })
+
   beforeEach(() => {
     postMock.mockReset()
     getMock.mockReset()
@@ -116,30 +120,19 @@ describe('core/services/auth', () => {
     expect(getMock).toHaveBeenCalledWith('/api/v1/auth/me')
   })
 
-  it('obtenerUsuarioActual rechaza rol inválido', async () => {
-    getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'rol_invalido' } } as never)
+  it('obtenerUsuarioActual trata un rol desconocido como sin rol (cuentas viejas)', async () => {
+    getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'invitado' } } as never)
+    await expect(obtenerUsuarioActual()).resolves.toMatchObject({ usuario: 'x', rol: null })
+  })
+
+  it('obtenerUsuarioActual rechaza una respuesta sin rol', async () => {
+    getMock.mockResolvedValue({ data: { usuario: 'x' } } as never)
     await expect(obtenerUsuarioActual()).rejects.toThrow()
   })
 
   it('obtenerUsuarioActual propaga ApiError 401', async () => {
     getMock.mockRejectedValue(new ApiError('no_autenticado', 401))
     await expect(obtenerUsuarioActual()).rejects.toMatchObject({ status: 401 })
-  })
-
-  it('entrarComoInvitado llama POST /api/v1/auth/guest y valida la respuesta', async () => {
-    postMock.mockResolvedValue({
-      data: { token: 'jwt-invitado', expira_en: '2026-08-17T13:00:00Z' },
-    } as never)
-
-    const respuesta = await entrarComoInvitado()
-
-    expect(respuesta).toEqual({ token: 'jwt-invitado', expira_en: '2026-08-17T13:00:00Z' })
-    expect(postMock).toHaveBeenCalledWith('/api/v1/auth/guest')
-  })
-
-  it('entrarComoInvitado propaga ApiError 429', async () => {
-    postMock.mockRejectedValue(new ApiError('Demasiados intentos, reintentá más tarde', 429))
-    await expect(entrarComoInvitado()).rejects.toMatchObject({ status: 429 })
   })
 
   it('verificar2FA llama al endpoint con el código, token efímero y flag recordar_dispositivo', async () => {

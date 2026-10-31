@@ -66,7 +66,8 @@
   - Si `adquiridaEnCursoKw < contratadaKw * 0.9`: `{ estado: 'normal', excesoKw: 0, porcentajeUso: ... }`.
 - **Independencia del Techo Y (D1):**
   - La potencia contratada expresada en Watts (`umbralPuntaW`, `umbralFueraPuntaW`) se renderiza como línea discontinua de umbral (`threshold`).
-  - `valorMaximo` no considera estos umbrales en `Math.max(...)`. La escala vertical queda exclusivamente gobernada por las lecturas visibles y el P99 de 30 días (`potenciaReferenciaW`).
+  - Regla general: `valorMaximo` no considera estos umbrales en `Math.max(...)`. La escala vertical queda exclusivamente gobernada por las lecturas visibles y el P99 de 30 días (`potenciaReferenciaW`).
+  - **Enmienda 2026-10-13 (#32), solo acometida MT:** cuando `DashboardView` pasa `incluirUmbralesEnEscala=true` (nodo acometida MT), el techo sí incluye los umbrales, para que la línea de contratada quede siempre dentro del área del gráfico. En el resto de los nodos (`incluirUmbralesEnEscala=false`) sigue la regla general. El badge "⚡ Límite contratado" no cambia de texto. Decisión de origen: `decisions/2026-10-01_potencia-contratada-y-adquirida-en-curso.md` (D1, enmienda 2026-10-13), en el repo padre.
   - La línea de umbral solo se dibuja si se encuentra dentro del rango vertical visible de la gráfica ($y \ge \text{PADDING\_TOP}$ e $y \le \text{PADDING\_TOP} + \text{PLOT\_HEIGHT}$).
 - **Pedagogía Metrológica (Heurística Nielsen 2: Coincidencia sistema y mundo real):**
   - Todo componente que visualice umbrales o excesos debe comunicar explícitamente que las penalizaciones se rigen por la **potencia media en bloques de 15 minutos** y no por arranques o picos transitorios de segundos.

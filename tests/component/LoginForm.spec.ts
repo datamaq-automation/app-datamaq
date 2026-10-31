@@ -4,19 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
-const {
-  estado,
-  iniciarSesionMock,
-  verificarCodigo2FAMock,
-  solicitarRecuperacionMock,
-  entrarComoInvitadoMock,
-} = vi.hoisted(() => ({
-  estado: { cargando: false, error: null as string | null },
-  iniciarSesionMock: vi.fn(),
-  verificarCodigo2FAMock: vi.fn(),
-  solicitarRecuperacionMock: vi.fn(),
-  entrarComoInvitadoMock: vi.fn(),
-}))
+const { estado, iniciarSesionMock, verificarCodigo2FAMock, solicitarRecuperacionMock } = vi.hoisted(
+  () => ({
+    estado: { cargando: false, error: null as string | null },
+    iniciarSesionMock: vi.fn(),
+    verificarCodigo2FAMock: vi.fn(),
+    solicitarRecuperacionMock: vi.fn(),
+  }),
+)
 
 vi.mock('@/features/auth/composables/useLogin', () => ({
   useLogin: () => ({
@@ -25,7 +20,6 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
     iniciarSesion: iniciarSesionMock,
     verificarCodigo2FA: verificarCodigo2FAMock,
     solicitarRecuperacion: solicitarRecuperacionMock,
-    entrarComoInvitado: entrarComoInvitadoMock,
     cerrarSesion: vi.fn(),
   }),
 }))
@@ -44,7 +38,6 @@ describe('features/auth/components/LoginForm', () => {
     iniciarSesionMock.mockReset()
     verificarCodigo2FAMock.mockReset()
     solicitarRecuperacionMock.mockReset()
-    entrarComoInvitadoMock.mockReset()
   })
 
   it('renderiza inputs y botón de envío', () => {
@@ -52,6 +45,12 @@ describe('features/auth/components/LoginForm', () => {
     expect(wrapper.find('#usuario').exists()).toBe(true)
     expect(wrapper.find('#contrasena').exists()).toBe(true)
     expect(wrapper.find('button[type="submit"]').exists()).toBe(true)
+  })
+
+  it('no ofrece acceso de invitado (decisión del dueño: frontend sin invitado)', () => {
+    const wrapper = mount(LoginForm)
+    expect(wrapper.text().toLowerCase()).not.toContain('invitado')
+    expect(wrapper.find('[data-testid="entrar-invitado"]').exists()).toBe(false)
   })
 
   it('envía credenciales al enviar el formulario', async () => {
@@ -74,16 +73,6 @@ describe('features/auth/components/LoginForm', () => {
     const botonSubmit = wrapper.find('button[type="submit"]')
     expect(botonSubmit.text()).toContain('Ingresando')
     expect(botonSubmit.attributes('disabled')).toBeDefined()
-  })
-
-  it('renderiza botón de invitado y lo invoca al pulsarlo', async () => {
-    const wrapper = mount(LoginForm)
-    const botonInvitado = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Entrar como invitado'))
-    expect(botonInvitado).toBeTruthy()
-    await botonInvitado?.trigger('click')
-    expect(entrarComoInvitadoMock).toHaveBeenCalledTimes(1)
   })
 
   it('renderiza paso de 2FA cuando el store tiene mfaPendiente activo y permite cambiar checkbox de recordar dispositivo', async () => {

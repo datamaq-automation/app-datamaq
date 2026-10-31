@@ -72,7 +72,7 @@ describe('app/router — guarda de sesión', () => {
   })
 
   it('permite /perfil con sesión vigente (cualquier rol)', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'invitado', rol: 'invitado' })
+    useAuthStore().restaurarSesion({ usuario: 'operador1', rol: 'operador' })
     await router.push('/perfil')
     expect(router.currentRoute.value.name).toBe('perfil')
   })
@@ -147,12 +147,6 @@ describe('app/router — guarda de sesión', () => {
     useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: true })
     await router.push('/suscripcion')
     expect(router.currentRoute.value.name).toBe('dashboard')
-  })
-
-  it('permite /suscripcion con rol admin y organización no cooperativa', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
-    await router.push('/suscripcion')
-    expect(router.currentRoute.value.name).toBe('suscripcion')
   })
 
   it('resuelve /asistente con layoutInmersivo y redirige /soporte a /asistente', async () => {

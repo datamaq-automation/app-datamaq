@@ -86,6 +86,17 @@ const filas = computed<FilaThd[]>(() => {
               >{{ formatear(fila.thdI.valorPct) }} %</span
             >
           </span>
+          <span
+            v-else-if="fila.thdI.tipo === 'sin_medicion'"
+            class="flex flex-col items-end text-right"
+          >
+            <span :data-test="`thd-i-sin-dato-${fila.letra}`" class="text-xs font-medium">
+              Sin dato
+            </span>
+            <span :data-test="`thd-i-motivo-${fila.letra}`" class="text-xs text-dm-text-muted">
+              {{ fila.thdI.motivo }}
+            </span>
+          </span>
           <span v-else class="flex flex-col items-end text-right">
             <span :data-test="`thd-i-sin-dato-${fila.letra}`" class="text-xs font-medium">
               Sin dato fiable

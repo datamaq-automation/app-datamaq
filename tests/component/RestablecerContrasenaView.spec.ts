@@ -21,7 +21,6 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
     verificarCodigo2FA: vi.fn(),
     solicitarRecuperacion: vi.fn(),
     restablecerClave: restablecerClaveMock,
-    entrarComoInvitado: vi.fn(),
     cerrarSesion: vi.fn(),
   }),
 }))

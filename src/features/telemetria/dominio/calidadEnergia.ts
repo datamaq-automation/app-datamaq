@@ -21,8 +21,12 @@ export type EstadoThd = 'optimo' | 'critico' | 'vacio'
 /** Texto que acompaña a un THD_I que la app no puede presentar como representativo. */
 export const MOTIVO_THD_I_NO_FIABLE = 'corriente baja: THD no representativo'
 
+/** Texto cuando no llega ninguna medición de THD_I (no es un problema de fiabilidad). */
+export const MOTIVO_THD_I_SIN_MEDICION = 'Sin medición'
+
 export type PresentacionThdI =
   | { tipo: 'valor'; valorPct: number }
+  | { tipo: 'sin_medicion'; motivo: string }
   | { tipo: 'sin_dato_fiable'; motivo: string; valorCrudoPct: number | null }
 
 /**
@@ -85,6 +89,7 @@ export function presentarThdI(
 ): PresentacionThdI {
   const valorValido = thdIPct !== null && thdIPct !== undefined && !Number.isNaN(thdIPct)
   if (fiable === true && valorValido) return { tipo: 'valor', valorPct: thdIPct }
+  if (!valorValido) return { tipo: 'sin_medicion', motivo: MOTIVO_THD_I_SIN_MEDICION }
   return {
     tipo: 'sin_dato_fiable',
     motivo: MOTIVO_THD_I_NO_FIABLE,

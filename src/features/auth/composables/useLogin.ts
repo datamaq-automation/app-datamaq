@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import { ApiError } from '@/core/http/client'
 import { LoginRequestSchema } from '@/core/schemas/auth'
 import {
-  entrarComoInvitado as entrarComoInvitadoService,
   login,
   logout,
   obtenerUsuarioActual,
@@ -35,7 +34,10 @@ function mensajeDeError(error: unknown): string {
 
 function metadatosDeError(error: unknown): Record<string, unknown> {
   if (error instanceof ApiError) {
-    return { status: error.status, detalle: error.message }
+    const metadatos: Record<string, unknown> = { status: error.status, detalle: error.message }
+    if (error.codigo !== undefined) metadatos['codigo'] = error.codigo
+    if (error.requestId !== undefined) metadatos['request_id'] = error.requestId
+    return metadatos
   }
   return { detalle: error instanceof Error ? error.message : String(error) }
 }
@@ -61,10 +63,15 @@ export function useLogin() {
     try {
       const me = await obtenerUsuarioActual()
       auth.restaurarSesion(me, expiraEnMs)
-      logDebug('auth:login:perfil_hidratado', { usuario: me.usuario, rol: me.rol })
+      logDebug('auth:me:ok', { usuario: me.usuario, rol: me.rol })
     } catch (e) {
-      // La sesión sigue siendo válida (la cookie existe); solo falta el rol.
-      logWarn('auth:login:perfil_no_hidratado', metadatosDeError(e))
+      // Falla el paso posterior al login (GET /me), no el login: el detalle es de /me.
+      // La sesión puede seguir válida; solo falta el perfil (rol, organización, plan).
+      logWarn('auth:me:fallo', {
+        endpoint: 'GET /api/v1/auth/me',
+        paso: 'carga_perfil_tras_login',
+        ...metadatosDeError(e),
+      })
     }
   }
   async function iniciarSesion(credenciales: LoginRequest): Promise<boolean> {
@@ -160,28 +167,6 @@ export function useLogin() {
     }
   }
 
-  async function entrarComoInvitado(): Promise<boolean> {
-    if (MARCA.soloCooperativas) {
-      error.value = 'El modo invitado no está disponible en este portal.'
-      return false
-    }
-    cargando.value = true
-    error.value = null
-    try {
-      const respuesta = await entrarComoInvitadoService()
-      auth.iniciarSesionInvitado(respuesta)
-      logInfo('auth:invitado:ok')
-      await router.push(resolverDestinoRedireccion())
-      return true
-    } catch (e) {
-      error.value = mensajeDeError(e)
-      logError('auth:invitado:fallo', metadatosDeError(e))
-      return false
-    } finally {
-      cargando.value = false
-    }
-  }
-
   async function cerrarSesion(): Promise<void> {
     try {
       await logout()
@@ -201,7 +186,6 @@ export function useLogin() {
     verificarCodigo2FA,
     solicitarRecuperacion,
     restablecerClave,
-    entrarComoInvitado,
     cerrarSesion,
   }
 }

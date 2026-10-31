@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { httpClient } from '@/core/http/client'
 import { SGE_DEFAULT_CATALOGO } from '@/core/constants/sgeDefaultCatalogo'
+import * as logger from '@/shared/utils/logger'
 import {
   obtenerDocumentacionSge,
   obtenerMisCompetencias,
@@ -8,6 +9,28 @@ import {
 } from '@/features/telemetria/services/sgeService'
 
 describe('sgeService.ts', () => {
+  it('sin rol no envia query param a la API', async () => {
+    const mockData = [
+      {
+        id: 'sge-test-01',
+        titulo: 'Procedimiento Mock',
+        categoria: 'operacion',
+        rolesPermitidos: ['operador'],
+        resumen: 'Resumen mock',
+        puntosClave: ['Punto 1'],
+        accionesInmediatas: ['Accion 1'],
+        referenciaIso: 'Clausula 8.1',
+      },
+    ]
+
+    const spyGet = vi.spyOn(httpClient, 'get').mockResolvedValueOnce({ data: mockData })
+    const res = await obtenerDocumentacionSge()
+
+    expect(res).toEqual(mockData)
+    expect(spyGet).toHaveBeenCalledWith('/api/v1/sge/documentacion')
+    spyGet.mockRestore()
+  })
+
   it('retorna articulos validados cuando la API responde exitosamente', async () => {
     const mockData = [
       {
@@ -32,12 +55,19 @@ describe('sgeService.ts', () => {
     spyGet.mockRestore()
   })
 
-  it('conmuta silenciosamente al catalogo local si la API falla', async () => {
-    const spyGet = vi.spyOn(httpClient, 'get').mockRejectedValueOnce(new Error('Network error'))
+  it('registra el error y cae al catalogo local si la API falla', async () => {
+    const spyLog = vi.spyOn(logger, 'logError').mockImplementation(() => {})
+    const errorRed = new Error('Network error')
+    const spyGet = vi.spyOn(httpClient, 'get').mockRejectedValueOnce(errorRed)
     const res = await obtenerDocumentacionSge()
 
     expect(res).toEqual(SGE_DEFAULT_CATALOGO)
+    expect(spyLog).toHaveBeenCalledWith(
+      'sge:error_cargar_documentacion',
+      expect.objectContaining({ error: errorRed, rol: undefined }),
+    )
     spyGet.mockRestore()
+    spyLog.mockRestore()
   })
 
   it('conmuta al catalogo local si la respuesta no tiene articulos validos', async () => {

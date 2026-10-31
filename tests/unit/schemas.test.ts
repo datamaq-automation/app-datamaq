@@ -282,10 +282,13 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
-    for (const rol of ['superadmin', 'admin', 'operador', 'invitado', 'invitado_global']) {
+    for (const rol of ['superadmin', 'admin', 'operador']) {
       expect(RolUsuarioSchema.parse(rol)).toBe(rol)
     }
     expect(RolUsuarioSchema.safeParse('root').success).toBe(false)
+    // Los roles de invitado se eliminaron del sistema (decisión 2026-10-15, #39).
+    expect(RolUsuarioSchema.safeParse('invitado').success).toBe(false)
+    expect(RolUsuarioSchema.safeParse('invitado_global').success).toBe(false)
     expect(RolUsuarioSchema.safeParse('').success).toBe(false)
   })
 
@@ -325,8 +328,13 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       organization_id: 1,
       totp_enabled: true,
     })
-    expect(() => MeResponseSchema.parse({ usuario: 'operador', rol: 'root' })).toThrow()
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
+  })
+
+  it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null)', () => {
+    for (const rol of ['invitado', 'invitado_global', 'root']) {
+      expect(MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol }).rol).toBeNull()
+    }
   })
 
   it('MeResponseSchema acepta es_cooperativa boolean y rechaza tipos no booleanos', () => {
