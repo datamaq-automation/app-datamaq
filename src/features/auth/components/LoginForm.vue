@@ -30,14 +30,16 @@ const { cargando, error, iniciarSesion, verificarCodigo2FA, solicitarRecuperacio
 if (route?.query?.bloqueo === 'no_cooperativa') {
   error.value = `Acceso exclusivo para cooperativas y empresas autogestionadas. Podés acceder a tu cuenta comercial en ${MARCA_COMERCIAL.appUrl}.`
 }
+// Acceso retirado: es una negativa, no una confirmación, así que va por el canal de error (rojo).
+if (route?.query?.aviso === 'rol_retirado') {
+  error.value = AVISO_ROL_RETIRADO
+}
 
 // Tras cambiar la contraseña, el backend revocó las sesiones: se pide volver a entrar (no es error).
 const avisoLogin = ref<string | null>(
   route?.query?.aviso === 'contrasena_cambiada'
     ? 'Cambiaste tu contraseña. Iniciá sesión con la nueva.'
-    : route?.query?.aviso === 'rol_retirado'
-      ? AVISO_ROL_RETIRADO
-      : null,
+    : null,
 )
 
 async function enviar(): Promise<void> {
