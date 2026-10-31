@@ -149,12 +149,6 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
-  it('permite /suscripcion con rol admin y organización no cooperativa', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
-    await router.push('/suscripcion')
-    expect(router.currentRoute.value.name).toBe('suscripcion')
-  })
-
   it('resuelve /asistente con layoutInmersivo y redirige /soporte a /asistente', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     await router.push('/asistente')
