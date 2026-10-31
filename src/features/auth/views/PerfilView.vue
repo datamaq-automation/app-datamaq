@@ -34,6 +34,11 @@ async function cargarEstadoPerfil(): Promise<void> {
     logDebug('auth:perfil:cargar_iniciado', { usuario: auth.usuario })
     const me = await obtenerUsuarioActual()
     auth.restaurarSesion(me)
+    if (me.rolRetirado) {
+      // Rol retirado: cierre de sesión y el guard lleva a /login con el aviso.
+      await cerrarSesion()
+      return
+    }
     logDebug('auth:perfil:estado_cargado', {
       usuario: me.usuario,
       rol: me.rol,

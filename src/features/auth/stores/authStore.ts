@@ -7,6 +7,8 @@ export const useAuthStore = defineStore('auth', {
   state: () => ({
     sesion: null as SesionUsuario | null,
     mfaPendiente: null as { usuario: string; mfaToken: string } | null,
+    /** Aviso pendiente de mostrar en /login al cerrar la sesión (en memoria, nunca persistido). */
+    avisoCierre: null as 'rol_retirado' | null,
   }),
   getters: {
     estaAutenticado: (state) => state.sesion !== null && !sesionExpirada(state.sesion),
@@ -61,6 +63,15 @@ export const useAuthStore = defineStore('auth', {
       this.sesion = null
       this.mfaPendiente = null
     },
+    marcarAvisoCierre(): void {
+      this.avisoCierre = 'rol_retirado'
+    },
+    /** Devuelve el aviso pendiente y lo limpia: se muestra una sola vez en /login. */
+    consumirAvisoCierre(): 'rol_retirado' | null {
+      const aviso = this.avisoCierre
+      this.avisoCierre = null
+      return aviso
+    },
     setTotpHabilitado(habilitado: boolean): void {
       if (this.sesion) {
         this.sesion.totpHabilitado = habilitado
@@ -68,6 +79,12 @@ export const useAuthStore = defineStore('auth', {
     },
     /** `expiraEnMs` solo se conoce tras un login (lo devuelve `expira_en`); `/me` no lo trae. */
     restaurarSesion(me: MeResponse, expiraEnMs: number | null = null): void {
+      // Un rol retirado nunca deja una sesión utilizable: se limpia y queda el aviso para /login.
+      if (me.rolRetirado) {
+        this.sesion = null
+        this.avisoCierre = 'rol_retirado'
+        return
+      }
       this.sesion = {
         usuario: me.usuario,
         rol: me.rol,

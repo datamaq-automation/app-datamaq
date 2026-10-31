@@ -40,6 +40,19 @@ vi.mock('vue-router', () => ({
 const CHALLENGE_VALIDO = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
 
 describe('OAuthConsentView', () => {
+  it('con rol retirado dispara auth:rol-retirado para cerrar la sesión', async () => {
+    obtenerUsuarioActualMock.mockResolvedValue({
+      usuario: 'cuenta_vieja',
+      rol: null,
+      rolRetirado: true,
+    })
+    const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
+    mount(OAuthConsentView)
+    await flushPromises()
+    expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:rol-retirado' }))
+    dispatchSpy.mockRestore()
+  })
+
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
