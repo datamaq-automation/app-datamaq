@@ -25,7 +25,9 @@ export const AreaPlantaSchema = z.object({
   dispositivos_total_count: z.number(),
   carga_promedio_kw: z.number(),
   dispositivo_ids: z.array(z.string()).optional(),
-  coordenadas_layout: CoordenadasLayoutSchema,
+  // Nullable (#101): el backend deja `coordenadas_layout` en null cuando la zona no tiene coordenadas.
+  // La zona sigue en la jerarquía; solo no tiene posición en el plano.
+  coordenadas_layout: CoordenadasLayoutSchema.nullish(),
 })
 
 export const PlantaAreasSchema = z.object({
