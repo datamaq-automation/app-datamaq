@@ -42,9 +42,8 @@ export function logError(contexto: string, metadatos: Metadatos = {}): void {
   )
 }
 
-/** Mismo criterio que `logDebug`: `info` solo sale con el flag activo, así producción no lo imprime. */
+/** Eventos de negocio: salen en dev y en producción. No llevar datos personales en el contexto. */
 export function logInfo(contexto: string, metadatos: Metadatos = {}): void {
-  if (!debugHabilitado()) return
   console.info(
     `[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`,
     contexto,
@@ -60,14 +59,22 @@ export function logWarn(contexto: string, metadatos: Metadatos = {}): void {
   )
 }
 
-/** Silenciado por defecto (incluso en `npm run dev`): activar con `localStorage.${MARCA.nombreCorto.toLowerCase()}_debug = 'true'`. */
+/**
+ * Diagnóstico detallado. Sale en build de desarrollo; en producción solo con el flag
+ * `localStorage.${MARCA.nombreCorto.toLowerCase()}_debug = 'true'`.
+ */
 export function logDebug(contexto: string, metadatos: Metadatos = {}): void {
-  if (!debugHabilitado()) return
+  if (!esBuildDev() && !debugHabilitado()) return
   console.debug(
     `[${MARCA.nombreCorto.toLowerCase()}] ${extraerOrigenDelLog()}`,
     contexto,
     conVersion(metadatos),
   )
+}
+
+/** Se evalúa en cada llamada: el build de desarrollo (`vite dev`, tests) imprime todo el debug. */
+function esBuildDev(): boolean {
+  return Boolean(import.meta.env.DEV)
 }
 
 function debugHabilitado(): boolean {
