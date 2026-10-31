@@ -4,7 +4,7 @@ import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 /** Fija el build (dev o prod) y el flag `datamaq_debug` para el caso. */
 function fijarBuild(esDev: boolean, flagDebug: boolean): void {
-  vi.stubEnv('DEV', esDev ? 'true' : '')
+  vi.stubEnv('DEV', esDev)
   if (flagDebug) localStorage.setItem('datamaq_debug', 'true')
   else localStorage.removeItem('datamaq_debug')
 }
