@@ -39,7 +39,7 @@ async function resolver(): Promise<void> {
     slugDePlanta: (plantaId) => dispositivos.plantaPorSlugOId(plantaId)?.slug ?? null,
   })
   if (destino) {
-    logInfo('router:ruta_legada_resuelta', { desde: route.fullPath, hacia: destino.name })
+    logInfo('router:ruta_legada_resuelta', { desde: route.name ?? null, hacia: destino.name })
     await router.replace(destino)
     return
   }

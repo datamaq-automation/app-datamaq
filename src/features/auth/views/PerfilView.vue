@@ -12,7 +12,7 @@ import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { CONTACTO_PRIVACIDAD_EMAIL, LEGAL_URL, SITIO_URL } from '@/shared/config/constants'
-import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logWarn } from '@/shared/utils/logger'
 
 const auth = useAuthStore()
 const { cerrarSesion } = useLogin()
@@ -82,7 +82,7 @@ function abrirModalDesactivar(): void {
 async function on2FAActivado(): Promise<void> {
   try {
     auth.setTotpHabilitado(true)
-    logInfo('auth:2fa:activado_local', { usuario: auth.usuario })
+    logDebug('auth:2fa:activado_local', { usuario: auth.usuario })
     await cargarEstadoPerfil()
   } catch (err) {
     logWarn('auth:2fa:error_on_activado', {
@@ -94,7 +94,7 @@ async function on2FAActivado(): Promise<void> {
 async function on2FADesactivado(): Promise<void> {
   try {
     auth.setTotpHabilitado(false)
-    logInfo('auth:2fa:desactivado_local', { usuario: auth.usuario })
+    logDebug('auth:2fa:desactivado_local', { usuario: auth.usuario })
     await cargarEstadoPerfil()
   } catch (err) {
     logWarn('auth:2fa:error_on_desactivado', {

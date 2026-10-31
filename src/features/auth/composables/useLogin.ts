@@ -17,7 +17,7 @@ import { cerrarSesionPorRolRetirado } from '@/features/auth/services/cerrarSesio
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { MARCA } from '@/shared/config/marca'
 import { MARCA_COMERCIAL } from '@/shared/config/marcas'
-import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
+import { logDebug, logError, logWarn } from '@/shared/utils/logger'
 
 function mensajeDeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -99,11 +99,11 @@ export function useLogin() {
       if (respuesta.require_2fa || respuesta.requiere_2fa) {
         const mfaToken = respuesta.mfa_token ?? respuesta.pre_auth_token ?? ''
         auth.setMfaPendiente(validas.usuario, mfaToken)
-        logInfo('auth:login:requiere_2fa', { usuario: validas.usuario })
+        logDebug('auth:login:requiere_2fa', { usuario: validas.usuario })
         return false
       }
       auth.iniciarSesion(validas.usuario, respuesta)
-      logInfo('auth:login:ok', { usuario: validas.usuario })
+      logDebug('auth:login:ok', { usuario: validas.usuario })
       if (await hidratarPerfil()) {
         await cerrarPorRolRetirado()
         return false
@@ -136,7 +136,7 @@ export function useLogin() {
         recordar_dispositivo: recordarDispositivo,
       })
       auth.iniciarSesion(auth.mfaPendiente.usuario, respuesta)
-      logInfo('auth:2fa:ok', { usuario: auth.usuario, recordar: recordarDispositivo })
+      logDebug('auth:2fa:ok', { usuario: auth.usuario, recordar: recordarDispositivo })
       if (await hidratarPerfil()) {
         await cerrarPorRolRetirado()
         return false

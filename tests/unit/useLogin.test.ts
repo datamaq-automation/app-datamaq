@@ -278,20 +278,20 @@ describe('features/auth/composables/useLogin', () => {
     consoleSpy.mockRestore()
   })
 
-  it('loguea auth:login:ok al iniciar sesión', async () => {
+  it('loguea auth:login:ok como debug (con usuario, fuera de producción sin flag)', async () => {
     loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     localStorage.setItem('datamaq_debug', 'true')
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
     const { iniciarSesion } = useLogin()
 
     await iniciarSesion({ usuario: 'operador', contrasena: 'secreto' })
 
-    expect(infoSpy).toHaveBeenCalledWith(
+    expect(debugSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\[datamaq\] /),
       'auth:login:ok',
       expect.objectContaining({ usuario: 'operador' }),
     )
-    infoSpy.mockRestore()
+    debugSpy.mockRestore()
     localStorage.removeItem('datamaq_debug')
   })
 
