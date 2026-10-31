@@ -5,10 +5,14 @@ import { ApiError } from '@/core/http/client'
 import { restaurarSesion } from '@/features/auth/services/restaurarSesion'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
-const obtenerUsuarioActualMock = vi.hoisted(() => vi.fn())
+const { obtenerUsuarioActualMock, logoutMock } = vi.hoisted(() => ({
+  obtenerUsuarioActualMock: vi.fn(),
+  logoutMock: vi.fn(),
+}))
 
 vi.mock('@/core/services/auth', () => ({
   obtenerUsuarioActual: obtenerUsuarioActualMock,
+  logout: logoutMock,
 }))
 
 describe('features/auth/services/restaurarSesion', () => {
@@ -18,6 +22,22 @@ describe('features/auth/services/restaurarSesion', () => {
     pinia = createPinia()
     setActivePinia(pinia)
     obtenerUsuarioActualMock.mockReset()
+    logoutMock.mockReset()
+    logoutMock.mockResolvedValue(undefined)
+  })
+
+  it('con rol retirado cierra la sesión en el backend y deja el aviso para /login', async () => {
+    obtenerUsuarioActualMock.mockResolvedValue({
+      usuario: 'cuenta_vieja',
+      rol: null,
+      rolRetirado: true,
+    })
+
+    await restaurarSesion(pinia)
+
+    expect(logoutMock).toHaveBeenCalledOnce()
+    expect(useAuthStore(pinia).estaAutenticado).toBe(false)
+    expect(useAuthStore(pinia).avisoCierre).toBe('rol_retirado')
   })
 
   it('restaura sesión con usuario y rol cuando /me responde 200', async () => {

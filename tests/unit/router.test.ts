@@ -66,6 +66,15 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('dispositivos')
   })
 
+  it('con aviso de rol retirado pendiente, la navegación termina en login con el aviso (una vez)', async () => {
+    const auth = useAuthStore()
+    auth.marcarAvisoCierre()
+    await router.push('/perfil')
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.aviso).toBe('rol_retirado')
+    expect(auth.avisoCierre).toBeNull()
+  })
+
   it('redirige a login si no hay sesión en /perfil', async () => {
     await router.push('/perfil')
     expect(router.currentRoute.value.name).toBe('login')

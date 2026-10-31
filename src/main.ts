@@ -8,6 +8,7 @@ import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { useTelemetriaStore } from '@/features/telemetria/stores/telemetria'
+import { cerrarSesionPorRolRetirado } from '@/features/auth/services/cerrarSesionPorRolRetirado'
 import { restaurarSesion } from '@/features/auth/services/restaurarSesion'
 import { logInfo } from '@/shared/utils/logger'
 import App from '@/App.vue'
@@ -47,6 +48,15 @@ async function arrancar(): Promise<void> {
     useAuthStore(pinia).cerrarSesion()
     resetearStoresSesion()
     void router.push({ name: 'login', query: { aviso: 'contrasena_cambiada' } })
+  })
+
+  // Rol retirado detectado fuera del store de sesión (p. ej. la vista de OAuth, que no puede importar
+  // de features/auth): cierre local y el guard del router lleva a /login con el aviso.
+  window.addEventListener('auth:rol-retirado', () => {
+    logInfo('auth:rol_retirado', {})
+    const auth = useAuthStore(pinia)
+    auth.marcarAvisoCierre()
+    void cerrarSesionPorRolRetirado(auth).then(() => router.push('/login'))
   })
 
   // Captura fallos de carga diferida emitidos por el runtime de Vite (chunks obsoletos tras deploy)

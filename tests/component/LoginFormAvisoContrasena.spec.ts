@@ -19,6 +19,7 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
   }),
 }))
 
+import { AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
 import LoginForm from '@/features/auth/components/LoginForm.vue'
 
 describe('LoginForm: aviso tras cambiar la contraseña', () => {
@@ -33,6 +34,12 @@ describe('LoginForm: aviso tras cambiar la contraseña', () => {
     expect(wrapper.find('[data-test="aviso-login"]').text()).toBe(
       'Cambiaste tu contraseña. Iniciá sesión con la nueva.',
     )
+  })
+
+  it('muestra el aviso de rol retirado cuando la URL trae aviso=rol_retirado', () => {
+    queryMock.aviso = 'rol_retirado'
+    const wrapper = mount(LoginForm)
+    expect(wrapper.find('[data-test="aviso-login"]').text()).toBe(AVISO_ROL_RETIRADO)
   })
 
   it('no muestra el aviso sin el parámetro', () => {

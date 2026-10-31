@@ -91,6 +91,11 @@ const textoAceptacion = computed(() => textoAceptacionPorRol(rolSesion.value))
 async function cargarRolSesion(): Promise<void> {
   try {
     const me = await obtenerUsuarioActual()
+    if (me.rolRetirado) {
+      // La cuenta ya no tiene acceso: la sesión se cierra en features/auth (listener de main.ts).
+      window.dispatchEvent(new CustomEvent('auth:rol-retirado'))
+      return
+    }
     rolSesion.value = me.rol ?? null
   } catch {
     // Sin rol disponible se muestra el texto del cliente, que es el caso por defecto.

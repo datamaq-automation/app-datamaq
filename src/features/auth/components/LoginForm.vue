@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { SITIO_URL } from '@/shared/config/constants'
@@ -34,7 +35,9 @@ if (route?.query?.bloqueo === 'no_cooperativa') {
 const avisoLogin = ref<string | null>(
   route?.query?.aviso === 'contrasena_cambiada'
     ? 'Cambiaste tu contraseña. Iniciá sesión con la nueva.'
-    : null,
+    : route?.query?.aviso === 'rol_retirado'
+      ? AVISO_ROL_RETIRADO
+      : null,
 )
 
 async function enviar(): Promise<void> {

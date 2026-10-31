@@ -2,17 +2,21 @@ import type { Pinia } from 'pinia'
 
 import { ApiError } from '@/core/http/client'
 import { obtenerUsuarioActual } from '@/core/services/auth'
+import { cerrarSesionPorRolRetirado } from '@/features/auth/services/cerrarSesionPorRolRetirado'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { logDebug, logError } from '@/shared/utils/logger'
 
 /**
  * Restaura la sesión al arrancar mediante `GET /api/auth/me` (D-01).
  * La cookie HttpOnly viaja automáticamente; 200 confirma sesión activa y provee usuario/rol.
+ * Con rol retirado cierra la sesión: el guard del router lleva a /login con el aviso.
  */
 export async function restaurarSesion(pinia: Pinia): Promise<void> {
   try {
     const me = await obtenerUsuarioActual()
-    useAuthStore(pinia).restaurarSesion(me)
+    const auth = useAuthStore(pinia)
+    auth.restaurarSesion(me)
+    if (auth.avisoCierre) await cerrarSesionPorRolRetirado(auth)
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       // Sin cookie válida: la sesión queda anónima (caso normal).

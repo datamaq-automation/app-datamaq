@@ -174,6 +174,12 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   const requiereAuth = to.meta.requiresAuth === true
 
+  // Cierre por rol retirado: cualquier navegación termina en /login con el aviso (se muestra una vez).
+  if (auth.avisoCierre) {
+    const aviso = auth.consumirAvisoCierre()
+    if (aviso && to.query.aviso !== aviso) return { name: 'login', query: { aviso } }
+  }
+
   if (requiereAuth && !auth.estaAutenticado) {
     if (to.path === '/oauth/authorize' || to.name === 'oauth-authorize') {
       return { name: 'login', query: { redirect: to.fullPath } }
