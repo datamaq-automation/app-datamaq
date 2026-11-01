@@ -282,7 +282,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
-    for (const rol of ['superadmin', 'admin', 'operador']) {
+    for (const rol of ['superadmin', 'admin', 'operador', 'solo_lectura']) {
       expect(RolUsuarioSchema.parse(rol)).toBe(rol)
     }
     expect(RolUsuarioSchema.safeParse('root').success).toBe(false)
@@ -334,6 +334,12 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       totp_enabled: true,
     })
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
+  })
+
+  it('MeResponseSchema acepta solo_lectura como rol vigente (sin rolRetirado) (#123)', () => {
+    const me = MeResponseSchema.parse({ usuario: 'lector', rol: 'solo_lectura' })
+    expect(me.rol).toBe('solo_lectura')
+    expect(me.rolRetirado).toBe(false)
   })
 
   it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null) con rolRetirado', () => {

@@ -66,6 +66,20 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('dispositivos')
   })
 
+  it('solo_lectura entra al dashboard y a /dispositivos sin que el guard lo expulse (#123)', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'solo_lectura' })
+    await router.push('/')
+    expect(router.currentRoute.value.name).toBe('dashboard')
+    await router.push('/dispositivos')
+    expect(router.currentRoute.value.name).toBe('dispositivos')
+  })
+
+  it('redirige a dashboard si la ruta exige rol admin y la sesión es solo_lectura (#123)', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'solo_lectura' })
+    await router.push('/solo-admin')
+    expect(router.currentRoute.value.name).toBe('dashboard')
+  })
+
   it('con aviso de rol retirado pendiente, la navegación termina en login con el aviso (una vez)', async () => {
     const auth = useAuthStore()
     auth.marcarAvisoCierre()
