@@ -12,7 +12,7 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
     id: 'sge-pol-01',
     titulo: 'Política Energética Institucional (ISO 50001:2018)',
     categoria: 'politica',
-    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin', 'auditor'],
+    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin'],
     resumen:
       'Compromiso de la organización para la reducción continua del consumo específico de energía y la mitigación de sobrecostos tarifarios ENRE.',
     puntosClave: [
@@ -65,7 +65,7 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
     id: 'sge-ing-01',
     titulo: 'Criterios de Calidad de Energía y Análisis de Armónicos (THD)',
     categoria: 'normativa_enre',
-    rolesPermitidos: ['ingeniero', 'admin', 'auditor'],
+    rolesPermitidos: ['ingeniero', 'admin'],
     resumen:
       'Límites normativos ENRE / IEC para distorsión armónica y desbalance en instalaciones industriales.',
     puntosClave: [
@@ -83,7 +83,7 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
     id: 'sge-adm-01',
     titulo: 'Gestión Tarifaria, Facturación y Auditoría ISO 50001',
     categoria: 'metas_enpi',
-    rolesPermitidos: ['admin', 'auditor', 'ingeniero'],
+    rolesPermitidos: ['admin', 'ingeniero'],
     resumen:
       'Monitoreo de recargos tarifarios por reactiva e indicadores clave (EnPI kWh/unidad producida).',
     puntosClave: [
@@ -101,7 +101,7 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
     id: 'sge-diag-01',
     titulo: 'Diagnóstico Energético PAC & Línea de Base: Consumo de Base',
     categoria: 'metas_enpi',
-    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin', 'auditor'],
+    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin'],
     resumen:
       'Auditoría inicial PAC: gran parte del consumo puede corresponder a una base permanente en vacío (transformadores e instalaciones auxiliares) que conviene identificar y reducir.',
     puntosClave: [

@@ -7,6 +7,11 @@ describe('Dominio SGE - Filtrado de Guías por Rol', () => {
     expect(SgeRoleLevelSchema.safeParse('invitado').success).toBe(false)
   })
 
+  it('rechaza el rol auditor, retirado por decisión 2026-10-31 (#122)', () => {
+    expect(SgeRoleLevelSchema.safeParse('auditor').success).toBe(false)
+    expect(SGE_DEFAULT_CATALOGO.flatMap((g) => g.rolesPermitidos)).not.toContain('auditor')
+  })
+
   it('acepta superadmin, que el backend atiende en el listado y la previsualización (#47)', () => {
     expect(SgeRoleLevelSchema.safeParse('superadmin').success).toBe(true)
   })

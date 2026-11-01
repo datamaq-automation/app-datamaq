@@ -73,13 +73,13 @@ describe('SgeDocumentationModal.vue', () => {
     }
 
     const wrapper = mount(SgeDocumentationModal, {
-      props: { abierto: true, rol: 'auditor' },
+      props: { abierto: true, rol: 'ingeniero' },
       global: { plugins: [pinia] },
       attachTo: document.body,
     })
 
-    expect(wrapper.find('[data-test="sge-rol-badge"]').text()).toContain('auditor')
-    expect(spyDocs).toHaveBeenCalledWith('auditor')
+    expect(wrapper.find('[data-test="sge-rol-badge"]').text()).toContain('ingeniero')
+    expect(spyDocs).toHaveBeenCalledWith('ingeniero')
 
     wrapper.unmount()
     spyDocs.mockRestore()
