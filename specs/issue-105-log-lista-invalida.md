@@ -1,8 +1,10 @@
 # SPEC — Diagnóstico de `contrato:lista_invalida`: el log debe decir qué llegó
 
 > **Documento:** `specs/issue-105-log-lista-invalida.md`
-> **Versión:** `1.0.0`
-> **Estado:** `propuesto` (pendiente de aprobación de `app-datamaq-36`)
+> **Versión:** `1.0.1`
+> **Estado:** `aprobada` (por `app-datamaq-36`, orquestador por indicación del dueño, 2026-11-01)
+> **Historial:** `1.0.1` (2026-11-01) — ajuste de privacidad: `vistaPrevia` solo si el texto parece
+> HTML; para el resto de los textos se registran `largo` y `primerCaracter`, nunca contenido.
 > **Fecha:** `2026-11-01`
 > **Issue:** `datamaq-automation/datamaq#105`
 > **Archivo de producto:** `src/core/schemas/parseo.ts` (`parsearLista`)
@@ -37,14 +39,17 @@ Verificación del 2026-11-01 (solo lectura, sin credenciales):
 - **Dado** que `parsearLista` recibe un `string` que empieza con `<!doctype` o `<html` (sin importar
   mayúsculas ni espacios iniciales),
 - **Cuando** valida la lista,
-- **Entonces** loguea `contrato:lista_invalida` con `tipoRecibido: "string"`, `pareceHtml: true` y
-  `vistaPrevia` (primeros 120 caracteres),
+- **Entonces** loguea `contrato:lista_invalida` con `tipoRecibido: "string"`, `pareceHtml: true`,
+  `largo`, `primerCaracter` (`<`) y `vistaPrevia` (primeros 120 caracteres),
 - **Y** lanza el mismo `Error("Respuesta inesperada del backend (<contexto>)")` de hoy.
 
 ### Escenario 2: respuesta de texto que no es HTML
 
-- **Dado** un `string` cualquiera (por ejemplo JSON truncado),
-- **Entonces** el log trae `pareceHtml: false` y `vistaPrevia` truncada a 120 caracteres.
+- **Dado** un `string` que no parece HTML (por ejemplo un JSON truncado que axios dejó como texto),
+- **Entonces** el log trae `pareceHtml: false`, `largo` (longitud del texto recibido) y
+  `primerCaracter` (primer carácter que no sea espacio en blanco: `[`, `{`, `"`…; vacío si el texto
+  es vacío o solo espacios),
+- **Y** el log **no** incluye `vistaPrevia` ni ningún fragmento del contenido.
 
 ### Escenario 3: objeto o valor no lista
 
@@ -54,15 +59,20 @@ Verificación del 2026-11-01 (solo lectura, sin credenciales):
 
 ### Restricción de privacidad
 
-La vista previa se limita a textos (nunca a objetos) y a 120 caracteres; de los objetos solo se
-registran nombres de claves. El mensaje que ve el usuario no cambia.
+`logError` sale también en producción, y un JSON truncado puede traer datos reales (nombres de
+plantas, emails en un listado de usuarios). Por eso `vistaPrevia` (120 caracteres) existe **solo**
+cuando el texto parece HTML (la página de la SPA, sin datos del backend). Para cualquier otro texto
+se registran únicamente `largo` y `primerCaracter`, que bastan para distinguir las tres hipótesis
+(HTML de la SPA `<`, JSON truncado `[`/`{`, JSON que es un string `"`). De los objetos solo se
+registran nombres de claves. El mensaje que ve el usuario no cambia. Ver
+`decisions/2026-10-31_logger-info-visible-en-produccion` (#49) del repo padre.
 
 ## 3. Matriz de Pruebas (TDD RED → GREEN)
 
 `tests/unit/parseoLista.test.ts` (espía de `console.error`, mismo patrón que el test de `warn`):
 
-1. `it('con un string HTML loguea pareceHtml=true y una vista previa de 120 caracteres')`
-2. `it('con un string que no es HTML loguea pareceHtml=false')`
+1. `it('con un string HTML loguea pareceHtml=true, largo, primerCaracter y una vista previa de 120 caracteres')`
+2. `it('con un string que no es HTML loguea largo y primerCaracter y no incluye vistaPrevia ni contenido')`
 3. `it('con un objeto loguea solo los nombres de sus claves, sin valores')`
 4. `it('sigue lanzando el error legible en los tres casos')`
 
