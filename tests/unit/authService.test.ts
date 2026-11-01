@@ -142,6 +142,14 @@ describe('core/services/auth', () => {
     })
   })
 
+  it('obtenerUsuarioActual no marca rolRetirado con solo_lectura (#123)', async () => {
+    getMock.mockResolvedValue({ data: { usuario: 'lector', rol: 'solo_lectura' } } as never)
+    await expect(obtenerUsuarioActual()).resolves.toMatchObject({
+      rol: 'solo_lectura',
+      rolRetirado: false,
+    })
+  })
+
   it('obtenerUsuarioActual no marca rolRetirado con un rol vigente', async () => {
     getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'admin' } } as never)
     await expect(obtenerUsuarioActual()).resolves.toMatchObject({

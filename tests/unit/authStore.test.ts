@@ -55,6 +55,17 @@ describe('features/auth/stores/authStore', () => {
     expect(store.avisoCierre).toBe('rol_retirado')
   })
 
+  it('solo_lectura inicia sesión vigente sin aviso y sin permisos de escritura ni admin (#123)', () => {
+    const store = useAuthStore()
+    store.restaurarSesion(MeResponseSchema.parse({ usuario: 'lector', rol: 'solo_lectura' }), null)
+    expect(store.estaAutenticado).toBe(true)
+    expect(store.avisoCierre).toBeNull()
+    expect(store.rol).toBe('solo_lectura')
+    expect(store.puedeEscribir).toBe(false)
+    expect(store.esAdmin).toBe(false)
+    expect(store.esSuperAdmin).toBe(false)
+  })
+
   it('consumirAvisoCierre devuelve el aviso una sola vez', () => {
     const store = useAuthStore()
     store.restaurarSesion(MeResponseSchema.parse({ usuario: 'c', rol: 'invitado' }), null)
