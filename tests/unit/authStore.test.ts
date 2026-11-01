@@ -48,6 +48,13 @@ describe('features/auth/stores/authStore', () => {
     expect(store.avisoCierre).toBe('rol_retirado')
   })
 
+  it('un rol auditor retirado cierra la sesión con aviso, igual que invitado (#122)', () => {
+    const store = useAuthStore()
+    store.restaurarSesion(MeResponseSchema.parse({ usuario: 'a', rol: 'auditor' }), null)
+    expect(store.estaAutenticado).toBe(false)
+    expect(store.avisoCierre).toBe('rol_retirado')
+  })
+
   it('consumirAvisoCierre devuelve el aviso una sola vez', () => {
     const store = useAuthStore()
     store.restaurarSesion(MeResponseSchema.parse({ usuario: 'c', rol: 'invitado' }), null)

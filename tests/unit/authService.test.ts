@@ -134,6 +134,14 @@ describe('core/services/auth', () => {
     })
   })
 
+  it('obtenerUsuarioActual marca como retirado el rol auditor (#122)', async () => {
+    getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'auditor' } } as never)
+    await expect(obtenerUsuarioActual()).resolves.toMatchObject({
+      rol: null,
+      rolRetirado: true,
+    })
+  })
+
   it('obtenerUsuarioActual no marca rolRetirado con un rol vigente', async () => {
     getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'admin' } } as never)
     await expect(obtenerUsuarioActual()).resolves.toMatchObject({
