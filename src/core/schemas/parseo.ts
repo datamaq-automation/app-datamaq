@@ -39,7 +39,7 @@ export function parsearLista<S extends z.ZodTypeAny>(
   contexto: string,
 ): Array<z.infer<S>> {
   if (!Array.isArray(data)) {
-    logError('contrato:lista_invalida', { contexto, tipoRecibido: typeof data })
+    logError('contrato:lista_invalida', { contexto, ...describirNoLista(data) })
     throw new Error(`Respuesta inesperada del backend (${contexto})`)
   }
 
@@ -63,6 +63,38 @@ export function parsearLista<S extends z.ZodTypeAny>(
     })
   }
   return validos
+}
+
+const LARGO_VISTA_PREVIA_HTML = 120
+const MAX_CLAVES_LOGUEADAS = 10
+const PARECE_HTML = /^\s*<(?:!doctype|html)/i
+
+/**
+ * Describe para el log qué llegó en lugar de una lista, sin exponer datos del backend: `logError`
+ * sale también en producción y un JSON truncado puede traer datos reales (decisión #49).
+ *
+ * - Texto que parece HTML (la página de la SPA cuando falta el proxy `/api`): no lleva datos, así
+ *   que se registra una vista previa.
+ * - Cualquier otro texto: solo `largo` y `primerCaracter`, que alcanzan para distinguir un JSON
+ *   truncado (`[`, `{`) de un JSON que es un string (`"`).
+ * - Objeto: solo los nombres de sus claves.
+ */
+function describirNoLista(data: unknown): Record<string, unknown> {
+  const tipoRecibido = typeof data
+  if (typeof data === 'string') {
+    const pareceHtml = PARECE_HTML.test(data)
+    return {
+      tipoRecibido,
+      pareceHtml,
+      largo: data.length,
+      primerCaracter: data.trimStart().charAt(0),
+      ...(pareceHtml && { vistaPrevia: data.slice(0, LARGO_VISTA_PREVIA_HTML) }),
+    }
+  }
+  if (typeof data === 'object' && data !== null) {
+    return { tipoRecibido, claves: Object.keys(data).slice(0, MAX_CLAVES_LOGUEADAS) }
+  }
+  return { tipoRecibido }
 }
 
 interface IssueAgrupado {
