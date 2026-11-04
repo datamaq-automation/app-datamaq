@@ -58,6 +58,23 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => PlanSchema.parse({ ...planValido, visibilidad: 'X' })).toThrow()
   })
 
+  it('PlanSchema acepta payload con precio_mensual_ars numérico', () => {
+    const payload = { ...planValido, precio_mensual_ars: 25000 }
+    const resultado = PlanSchema.parse(payload)
+    expect(resultado.precio_mensual_ars).toBe(25000)
+  })
+
+  it('PlanSchema tolera y parsea precio_mensual_ars como string decimal (#100)', () => {
+    const payload = { ...planValido, precio_mensual_ars: '25000.00' }
+    const resultado = PlanSchema.parse(payload)
+    expect(resultado.precio_mensual_ars).toBe(25000)
+  })
+
+  it('PlanSchema rechaza precio_mensual_ars string no numérico', () => {
+    const payload = { ...planValido, precio_mensual_ars: 'invalido' }
+    expect(() => PlanSchema.parse(payload)).toThrow()
+  })
+
   it('PlantaSchema acepta payload válido y null en geolocalización', () => {
     expect(PlantaSchema.parse(plantaValida)).toEqual(plantaValida)
     expect(
