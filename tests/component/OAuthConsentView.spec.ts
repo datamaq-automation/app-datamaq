@@ -40,6 +40,19 @@ vi.mock('vue-router', () => ({
 const CHALLENGE_VALIDO = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
 
 describe('OAuthConsentView', () => {
+  it('con rol retirado dispara auth:rol-retirado para cerrar la sesión', async () => {
+    obtenerUsuarioActualMock.mockResolvedValue({
+      usuario: 'cuenta_vieja',
+      rol: null,
+      rolRetirado: true,
+    })
+    const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
+    mount(OAuthConsentView)
+    await flushPromises()
+    expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:rol-retirado' }))
+    dispatchSpy.mockRestore()
+  })
+
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
@@ -409,6 +422,127 @@ describe('OAuthConsentView', () => {
       const texto = wrapper.find('[data-test="aceptacion-datos-mcp"]').text()
       expect(texto).not.toMatch(/corte inmediato/i)
       expect(texto).not.toMatch(/AAIP/)
+    })
+  })
+
+  describe('validación de redirect_url antes de navegar (#139)', () => {
+    const CONSENT_INFO = {
+      client_id: 'claude-ai',
+      client_name: 'Claude (Anthropic)',
+      client_icon: 'anthropic',
+      organizacion_id: 'org-durax',
+      planta_activa_id: 'planta-durax',
+      planta_activa_nombre: 'Planta Durax',
+      scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
+    }
+
+    function simularLocation(): () => void {
+      const originalLocation = window.location
+      // @ts-expect-error simulación de window.location para pruebas
+      delete window.location
+      window.location = { href: '' } as unknown as Location
+      return () => {
+        window.location = originalLocation
+      }
+    }
+
+    async function montarConConsentInfo() {
+      obtenerConsentInfoMock.mockResolvedValueOnce(CONSENT_INFO)
+      const wrapper = mount(OAuthConsentView)
+      await wrapper.vm.$nextTick()
+      await wrapper.vm.$nextTick()
+      return wrapper
+    }
+
+    it.each([
+      'javascript:alert(document.cookie)',
+      'data:text/html,<script>alert(1)</script>',
+      'vbscript:msgbox("x")',
+    ])(
+      'al autorizar, no navega si redirect_url es %s y muestra error sin repetir la URL',
+      async (url) => {
+        procesarConsentimientoMock.mockResolvedValueOnce({ redirect_url: url })
+        const restaurar = simularLocation()
+        try {
+          const wrapper = await montarConConsentInfo()
+          await wrapper.find('[data-test="btn-autorizar"]').trigger('click')
+          await flushPromises()
+
+          expect(window.location.href).toBe('')
+          expect(wrapper.text()).toContain('No se completó la autorización')
+          expect(wrapper.text()).not.toContain(url)
+          expect(wrapper.text()).not.toContain('alert(')
+        } finally {
+          restaurar()
+        }
+      },
+    )
+
+    it('al autorizar, navega a https:', async () => {
+      const destino = 'https://claude.ai/api/mcp/oauth/callback?code=code-xyz&state=state-xyz'
+      procesarConsentimientoMock.mockResolvedValueOnce({ redirect_url: destino })
+      const restaurar = simularLocation()
+      try {
+        const wrapper = await montarConConsentInfo()
+        await wrapper.find('[data-test="btn-autorizar"]').trigger('click')
+        await flushPromises()
+
+        expect(window.location.href).toBe(destino)
+      } finally {
+        restaurar()
+      }
+    })
+
+    it('al autorizar, navega a http://localhost', async () => {
+      const destino = 'http://localhost:5173/callback?code=code-xyz'
+      procesarConsentimientoMock.mockResolvedValueOnce({ redirect_url: destino })
+      const restaurar = simularLocation()
+      try {
+        const wrapper = await montarConConsentInfo()
+        await wrapper.find('[data-test="btn-autorizar"]').trigger('click')
+        await flushPromises()
+
+        expect(window.location.href).toBe(destino)
+      } finally {
+        restaurar()
+      }
+    })
+
+    it('al cancelar, no navega al fallback si redirect_uri es javascript:', async () => {
+      mockRouteQuery = {
+        ...mockRouteQuery,
+        redirect_uri: 'javascript:alert(1)//',
+      }
+      procesarConsentimientoMock.mockRejectedValueOnce(new Error('red caída'))
+      const restaurar = simularLocation()
+      try {
+        const wrapper = await montarConConsentInfo()
+        await wrapper.find('[data-test="btn-cancelar"]').trigger('click')
+        await flushPromises()
+
+        expect(window.location.href).toBe('')
+        expect(wrapper.text()).toContain('No se completó la autorización')
+        expect(wrapper.text()).not.toContain('alert(1)')
+      } finally {
+        restaurar()
+      }
+    })
+
+    it('al cancelar, no navega si la respuesta trae redirect_url con data:', async () => {
+      procesarConsentimientoMock.mockResolvedValueOnce({
+        redirect_url: 'data:text/html,<script>alert(1)</script>',
+      })
+      const restaurar = simularLocation()
+      try {
+        const wrapper = await montarConConsentInfo()
+        await wrapper.find('[data-test="btn-cancelar"]').trigger('click')
+        await flushPromises()
+
+        expect(window.location.href).toBe('')
+        expect(wrapper.text()).not.toContain('<script>')
+      } finally {
+        restaurar()
+      }
     })
   })
 

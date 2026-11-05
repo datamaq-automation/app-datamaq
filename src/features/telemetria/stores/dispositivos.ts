@@ -119,7 +119,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
         if (index !== -1) {
           this.catalogo[index] = actualizado
         }
-        logInfo('dispositivos:configuracion_actualizada', { id, cambios })
+        logDebug('dispositivos:configuracion_actualizada', { id, cambios })
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al actualizar configuración'
         logError('dispositivos:error_actualizar_configuracion', { error: this.error })

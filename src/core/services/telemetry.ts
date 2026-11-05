@@ -7,7 +7,7 @@ import {
 import { DispositivoSchema } from '@/core/schemas/dispositivo'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlantaSchema } from '@/core/schemas/planta'
-import { PlantaAreasSchema } from '@/core/schemas/plantaAreas'
+import { AreaPlantaSchema, PlantaAreasRespuestaSchema } from '@/core/schemas/plantaAreas'
 import {
   NodoResumenHistoricoItemSchema,
   NodoResumenSchema,
@@ -83,10 +83,23 @@ export async function listarPlantas(organizacionId?: string): Promise<Planta[]> 
   return parsearLista(PlantaSchema, data, 'plantas')
 }
 
+/**
+ * Valida la respuesta de áreas de planta zona por zona (#101). Una zona malformada se descarta
+ * con log; la cabecera de la planta y las zonas válidas siguen. Sin esto, un solo área rota
+ * tiraba la jerarquía entera.
+ */
+export function parsearAreasTolerante(data: unknown): PlantaAreas {
+  const cabecera = parsearSeguro(PlantaAreasRespuestaSchema, data, 'planta_areas')
+  return {
+    ...cabecera,
+    areas: parsearLista(AreaPlantaSchema, cabecera.areas, 'planta_areas.areas'),
+  }
+}
+
 export async function obtenerAreasPlanta(plantaId?: string): Promise<PlantaAreas> {
   const endpoint = plantaId ? `/api/v1/plantas/${plantaId}/areas` : '/api/v1/planta/areas'
   const { data } = await httpClient.get<unknown>(endpoint)
-  return parsearSeguro(PlantaAreasSchema, data, 'planta_areas')
+  return parsearAreasTolerante(data)
 }
 
 export async function obtenerNodosUnifilar(plantaId?: string): Promise<PlantaUnifilar> {

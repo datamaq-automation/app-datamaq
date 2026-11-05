@@ -58,6 +58,23 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => PlanSchema.parse({ ...planValido, visibilidad: 'X' })).toThrow()
   })
 
+  it('PlanSchema acepta payload con precio_mensual_ars numérico', () => {
+    const payload = { ...planValido, precio_mensual_ars: 25000 }
+    const resultado = PlanSchema.parse(payload)
+    expect(resultado.precio_mensual_ars).toBe(25000)
+  })
+
+  it('PlanSchema tolera y parsea precio_mensual_ars como string decimal (#100)', () => {
+    const payload = { ...planValido, precio_mensual_ars: '25000.00' }
+    const resultado = PlanSchema.parse(payload)
+    expect(resultado.precio_mensual_ars).toBe(25000)
+  })
+
+  it('PlanSchema rechaza precio_mensual_ars string no numérico', () => {
+    const payload = { ...planValido, precio_mensual_ars: 'invalido' }
+    expect(() => PlanSchema.parse(payload)).toThrow()
+  })
+
   it('PlantaSchema acepta payload válido y null en geolocalización', () => {
     expect(PlantaSchema.parse(plantaValida)).toEqual(plantaValida)
     expect(
@@ -282,13 +299,15 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
-    for (const rol of ['superadmin', 'admin', 'operador']) {
+    for (const rol of ['superadmin', 'admin', 'operador', 'solo_lectura']) {
       expect(RolUsuarioSchema.parse(rol)).toBe(rol)
     }
     expect(RolUsuarioSchema.safeParse('root').success).toBe(false)
     // Los roles de invitado se eliminaron del sistema (decisión 2026-10-15, #39).
     expect(RolUsuarioSchema.safeParse('invitado').success).toBe(false)
     expect(RolUsuarioSchema.safeParse('invitado_global').success).toBe(false)
+    // El rol auditor se retiró (decisión 2026-10-31, #122).
+    expect(RolUsuarioSchema.safeParse('auditor').success).toBe(false)
     expect(RolUsuarioSchema.safeParse('').success).toBe(false)
   })
 
@@ -296,6 +315,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(MeResponseSchema.parse({ usuario: 'operador', rol: 'operador' })).toEqual({
       usuario: 'operador',
       rol: 'operador',
+      rolRetirado: false,
       totp_enabled: false,
     })
     expect(
@@ -307,6 +327,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     ).toEqual({
       usuario: 'admin_master',
       rol: 'superadmin',
+      rolRetirado: false,
       totp_enabled: true,
     })
     expect(
@@ -323,6 +344,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       id: 1,
       usuario: 'contacto@datamaq.com.ar',
       rol: 'admin',
+      rolRetirado: false,
       nombre: 'Agustín',
       apellido: 'González',
       organization_id: 1,
@@ -331,9 +353,17 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 
-  it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null)', () => {
-    for (const rol of ['invitado', 'invitado_global', 'root']) {
-      expect(MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol }).rol).toBeNull()
+  it('MeResponseSchema acepta solo_lectura como rol vigente (sin rolRetirado) (#123)', () => {
+    const me = MeResponseSchema.parse({ usuario: 'lector', rol: 'solo_lectura' })
+    expect(me.rol).toBe('solo_lectura')
+    expect(me.rolRetirado).toBe(false)
+  })
+
+  it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null) con rolRetirado', () => {
+    for (const rol of ['invitado', 'invitado_global', 'root', 'auditor']) {
+      const me = MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol })
+      expect(me.rol).toBeNull()
+      expect(me.rolRetirado).toBe(true)
     }
   })
 
@@ -342,6 +372,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       {
         usuario: 'coop',
         rol: 'admin',
+        rolRetirado: false,
         totp_enabled: false,
         es_cooperativa: true,
       },
@@ -351,12 +382,14 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     ).toEqual({
       usuario: 'empresa',
       rol: 'admin',
+      rolRetirado: false,
       totp_enabled: false,
       es_cooperativa: false,
     })
     expect(MeResponseSchema.parse({ usuario: 'operador', rol: 'operador' })).toEqual({
       usuario: 'operador',
       rol: 'operador',
+      rolRetirado: false,
       totp_enabled: false,
     })
     expect(() =>

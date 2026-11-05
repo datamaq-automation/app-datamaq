@@ -5,7 +5,6 @@ export const SgeRoleLevelSchema = z.enum([
   'mantenimiento',
   'ingeniero',
   'admin',
-  'auditor',
   'superadmin',
 ])
 
@@ -98,7 +97,7 @@ export const PAUTAS_UNIVERSALES_EFICIENCIA: SgeDocArticle[] = [
     id: 'universal-fp-01',
     titulo: 'Control del Factor de Potencia (cos φ ≥ 0.95)',
     categoria: 'normativa_enre',
-    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin', 'auditor'],
+    rolesPermitidos: ['operador', 'mantenimiento', 'ingeniero', 'admin'],
     resumen:
       'Mantener el factor de potencia dentro de la banda contractual ENRE evita recargos del 10% al 40% en la factura eléctrica.',
     puntosClave: [

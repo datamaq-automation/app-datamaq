@@ -101,7 +101,7 @@ export const useCargasStore = defineStore('cargas', {
       try {
         const nueva = await crearCargaService(payload)
         this.cargas.push(nueva)
-        logInfo('cargas:creada', { id: nueva.id, nombre: nueva.nombre })
+        logDebug('cargas:creada', { id: nueva.id, nombre: nueva.nombre })
         return nueva
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al crear carga'
@@ -121,7 +121,7 @@ export const useCargasStore = defineStore('cargas', {
         if (idx !== -1) {
           this.cargas[idx] = actualizada
         }
-        logInfo('cargas:actualizada', { id, nombre: actualizada.nombre })
+        logDebug('cargas:actualizada', { id, nombre: actualizada.nombre })
         return actualizada
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al actualizar carga'

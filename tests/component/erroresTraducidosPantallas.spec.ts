@@ -8,22 +8,15 @@ import { useFacturasStore } from '@/features/facturas/stores/facturasStore'
 import CostoEstimadoFacturaCard from '@/features/facturas/components/CostoEstimadoFacturaCard.vue'
 import TarjetaCostoEnergia from '@/features/facturas/components/TarjetaCostoEnergia.vue'
 import ModalCalibrarMaquina from '@/features/maquinas/components/ModalCalibrarMaquina.vue'
-import SuscripcionPage from '@/app/views/SuscripcionPage.vue'
 import { maquinaValida } from '../fixtures'
 
-const {
-  listarMaquinasMock,
-  obtenerHistogramaMock,
-  listarFacturasMock,
-  obtenerCostoEstimadoMock,
-  listarPlanesPublicosMock,
-} = vi.hoisted(() => ({
-  listarMaquinasMock: vi.fn(),
-  obtenerHistogramaMock: vi.fn(),
-  listarFacturasMock: vi.fn(),
-  obtenerCostoEstimadoMock: vi.fn(),
-  listarPlanesPublicosMock: vi.fn(),
-}))
+const { listarMaquinasMock, obtenerHistogramaMock, listarFacturasMock, obtenerCostoEstimadoMock } =
+  vi.hoisted(() => ({
+    listarMaquinasMock: vi.fn(),
+    obtenerHistogramaMock: vi.fn(),
+    listarFacturasMock: vi.fn(),
+    obtenerCostoEstimadoMock: vi.fn(),
+  }))
 
 vi.mock('@/core/services/maquinasService', () => ({
   listarMaquinas: listarMaquinasMock,
@@ -37,10 +30,6 @@ vi.mock('@/core/services/facturasService', () => ({
 }))
 vi.mock('@/features/facturas/services/costoEstimadoService', () => ({
   costoEstimadoService: { obtenerCostoEstimado: obtenerCostoEstimadoMock },
-}))
-vi.mock('@/core/services/suscripcionService', () => ({
-  listarPlanesPublicos: listarPlanesPublicosMock,
-  iniciarCheckoutSuscripcion: vi.fn(),
 }))
 
 /**
@@ -121,24 +110,5 @@ describe('pantallas: errores del backend se muestran en español', () => {
     expect(error.exists()).toBe(true)
     expect(error.text()).toContain('No se encontró el dispositivo.')
     expect(error.text()).not.toContain('dispositivo_no_encontrado')
-  })
-
-  it('SuscripcionPage muestra el error de carga de planes traducido', async () => {
-    listarPlanesPublicosMock.mockRejectedValueOnce(
-      await errorDelBackend(500, { mensaje: 'Ocurrió un error interno en el servidor.' }),
-    )
-    const wrapper = mount(SuscripcionPage, { global: { stubs: { RouterLink: true } } })
-    await flushPromises()
-    expect(wrapper.text()).toContain('Ocurrió un error interno en el servidor.')
-  })
-
-  it('SuscripcionPage no muestra un código snake_case desconocido: va el genérico por status', async () => {
-    listarPlanesPublicosMock.mockRejectedValueOnce(
-      await errorDelBackend(404, { detail: 'plan_inexistente_x' }),
-    )
-    const wrapper = mount(SuscripcionPage, { global: { stubs: { RouterLink: true } } })
-    await flushPromises()
-    expect(wrapper.text()).toContain('No se encontró el recurso solicitado.')
-    expect(wrapper.text()).not.toContain('plan_inexistente_x')
   })
 })

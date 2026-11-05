@@ -23,8 +23,6 @@ const route = useRoute()
 const router = useRouter()
 const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
-// Suscripción oculta en el release (#100): el enlace sigue al flag de la ruta (router/index.ts).
-const suscripcionHabilitada = import.meta.env.VITE_FEATURE_SUSCRIPCION === 'true'
 
 /** Planta de la ruta actual (`/plantas/:plantaId/…`), si la hay. */
 const plantaRuta = computed(() => {
@@ -508,15 +506,6 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
               @click="cerrarMenuCuenta"
             >
               Mi cuenta
-            </RouterLink>
-            <RouterLink
-              v-if="auth.esAdmin && !auth.esCooperativa && suscripcionHabilitada"
-              to="/suscripcion"
-              role="menuitem"
-              class="flex w-full items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 no-underline transition-colors hover:bg-dm-surface-2"
-              @click="cerrarMenuCuenta"
-            >
-              Facturación
             </RouterLink>
             <button
               data-test="boton-tema"

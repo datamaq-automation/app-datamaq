@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { ApiError } from '@/core/http/client'
+import { AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
@@ -208,6 +209,35 @@ describe('features/auth/composables/useLogin', () => {
     expect(error.value).toBe('Error de red inesperado')
   })
 
+  it('rol retirado tras el login: cierra la sesión, muestra el aviso y no navega', async () => {
+    loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    meMock.mockResolvedValue({ usuario: 'cuenta_vieja', rol: null, rolRetirado: true })
+    logoutMock.mockResolvedValue(undefined)
+    const { iniciarSesion, error } = useLogin()
+
+    const ok = await iniciarSesion({ usuario: 'cuenta_vieja', contrasena: 'secreto' })
+
+    expect(ok).toBe(false)
+    expect(logoutMock).toHaveBeenCalled()
+    expect(useAuthStore().estaAutenticado).toBe(false)
+    expect(useAuthStore().avisoCierre).toBeNull()
+    expect(error.value).toBe(AVISO_ROL_RETIRADO)
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('rol retirado tras el login cierra la sesión local aunque /logout falle', async () => {
+    loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    meMock.mockResolvedValue({ usuario: 'cuenta_vieja', rol: null, rolRetirado: true })
+    logoutMock.mockRejectedValue(new ApiError('sin cookie', 401))
+    const { iniciarSesion, error } = useLogin()
+
+    await iniciarSesion({ usuario: 'cuenta_vieja', contrasena: 'secreto' })
+
+    expect(useAuthStore().estaAutenticado).toBe(false)
+    expect(error.value).toBe(AVISO_ROL_RETIRADO)
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
   it('cierra sesión llamando al backend, limpia y navega a login', async () => {
     logoutMock.mockResolvedValue(undefined)
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
@@ -248,20 +278,20 @@ describe('features/auth/composables/useLogin', () => {
     consoleSpy.mockRestore()
   })
 
-  it('loguea auth:login:ok al iniciar sesión', async () => {
+  it('loguea auth:login:ok como debug (con usuario, fuera de producción sin flag)', async () => {
     loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     localStorage.setItem('datamaq_debug', 'true')
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
     const { iniciarSesion } = useLogin()
 
     await iniciarSesion({ usuario: 'operador', contrasena: 'secreto' })
 
-    expect(infoSpy).toHaveBeenCalledWith(
+    expect(debugSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\[datamaq\] /),
       'auth:login:ok',
       expect.objectContaining({ usuario: 'operador' }),
     )
-    infoSpy.mockRestore()
+    debugSpy.mockRestore()
     localStorage.removeItem('datamaq_debug')
   })
 

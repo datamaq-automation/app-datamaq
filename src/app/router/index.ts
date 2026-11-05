@@ -136,18 +136,6 @@ const router = createRouter({
           },
         ]
       : []),
-    // Oculta en el release (decisions/2026-10-31_suscripcion-oculta-en-release.md, #100). Se activa
-    // con VITE_FEATURE_SUSCRIPCION=true. Mismo patrón que VITE_FEATURE_CAMBIO_CONTRASENA.
-    ...(import.meta.env.VITE_FEATURE_SUSCRIPCION === 'true'
-      ? [
-          {
-            path: '/suscripcion',
-            name: 'suscripcion',
-            component: () => import('@/app/views/SuscripcionPage.vue'),
-            meta: { requiresAuth: true, requiereRol: ['superadmin', 'admin'] },
-          },
-        ]
-      : []),
     {
       path: '/asistente',
       name: 'asistente',
@@ -166,7 +154,9 @@ const router = createRouter({
 })
 
 function esRol(valor: unknown): valor is RolUsuario {
-  return valor === 'superadmin' || valor === 'admin' || valor === 'operador'
+  return (
+    valor === 'superadmin' || valor === 'admin' || valor === 'operador' || valor === 'solo_lectura'
+  )
 }
 
 function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean {
@@ -180,6 +170,12 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   const requiereAuth = to.meta.requiresAuth === true
 
+  // Cierre por rol retirado: cualquier navegación termina en /login con el aviso (se muestra una vez).
+  if (auth.avisoCierre) {
+    const aviso = auth.consumirAvisoCierre()
+    if (aviso && to.query.aviso !== aviso) return { name: 'login', query: { aviso } }
+  }
+
   if (requiereAuth && !auth.estaAutenticado) {
     if (to.path === '/oauth/authorize' || to.name === 'oauth-authorize') {
       return { name: 'login', query: { redirect: to.fullPath } }
@@ -192,7 +188,6 @@ router.beforeEach(async (to) => {
   }
   if (requiereAuth && !tieneRolRequerido(to.meta.requiereRol, auth.rol))
     return { name: 'dashboard' }
-  if (to.name === 'suscripcion' && auth.esCooperativa) return { name: 'dashboard' }
   // El backend solo acepta UUID de planta: con un slug en la URL y el catálogo sin cargar (entrada
   // en frío), se espera a cargarlo para que la vista resuelva el slug antes de su primer pedido
   // (`specs/slug-planta-entrada-en-frio.md`).

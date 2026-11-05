@@ -7,6 +7,10 @@ import { ApiError } from '@/core/http/client'
 import { OAuthConsentRequestSchema } from '@/core/schemas/oauth'
 import { obtenerUsuarioActual } from '@/core/services/auth'
 import { obtenerConsentInfo, procesarConsentimiento } from '@/core/services/oauth'
+import {
+  MENSAJE_REDIRECCION_INSEGURA,
+  validarUrlRedireccion,
+} from '@/core/services/redireccionOAuth'
 import type { OAuthConsentInfoResponse, OAuthConsentRequest } from '@/core/types/oauth'
 import { MARCA } from '@/shared/config/marca'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
@@ -91,6 +95,11 @@ const textoAceptacion = computed(() => textoAceptacionPorRol(rolSesion.value))
 async function cargarRolSesion(): Promise<void> {
   try {
     const me = await obtenerUsuarioActual()
+    if (me.rolRetirado) {
+      // La cuenta ya no tiene acceso: la sesión se cierra en features/auth (listener de main.ts).
+      window.dispatchEvent(new CustomEvent('auth:rol-retirado'))
+      return
+    }
     rolSesion.value = me.rol ?? null
   } catch {
     // Sin rol disponible se muestra el texto del cliente, que es el caso por defecto.
@@ -129,6 +138,22 @@ function errorValidacionConsentimiento(
   }
 }
 
+/**
+ * Único punto de navegación hacia redirect_url (#139). Si la URL no es http(s) ni un esquema
+ * nativo configurado, no navega: muestra un error genérico sin repetir la URL.
+ */
+function navegarARedireccion(url: string): boolean {
+  const resultado = validarUrlRedireccion(url)
+  if (!resultado.ok) {
+    logError('oauth:consent:redireccion_rechazada', { motivo: resultado.motivo })
+    error.value = MENSAJE_REDIRECCION_INSEGURA
+    procesando.value = false
+    return false
+  }
+  window.location.href = url
+  return true
+}
+
 async function autorizar(): Promise<void> {
   if (!parametrosValidos.value || procesando.value) return
   const solicitud: OAuthConsentRequest = {
@@ -151,7 +176,7 @@ async function autorizar(): Promise<void> {
   try {
     logInfo('oauth:consent:autorizando', { clientId: clientId.value })
     const res = await procesarConsentimiento(solicitud)
-    window.location.href = res.redirect_url
+    navegarARedireccion(res.redirect_url)
   } catch (err) {
     error.value =
       err instanceof Error ? err.message : 'No se pudo procesar la autorización. Reintentá.'
@@ -178,7 +203,7 @@ async function cancelar(): Promise<void> {
       state: state.value,
       aprobado: false,
     })
-    window.location.href = res.redirect_url
+    navegarARedireccion(res.redirect_url)
   } catch (err) {
     logError('oauth:consent:cancelar_error', {
       error: err instanceof Error ? err.message : String(err),
@@ -187,7 +212,7 @@ async function cancelar(): Promise<void> {
     const sep = redirectUri.value.includes('?') ? '&' : '?'
     let fallback = `${redirectUri.value}${sep}error=access_denied&error_description=El+usuario+cancelo+la+autorizacion`
     if (state.value) fallback += `&state=${encodeURIComponent(state.value)}`
-    window.location.href = fallback
+    navegarARedireccion(fallback)
   }
 }
 </script>

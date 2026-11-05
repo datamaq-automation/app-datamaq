@@ -11,7 +11,7 @@ import type {
   MaquinaCreate,
   MaquinaUpdate,
 } from '@/core/types/maquina'
-import { logDebug, logError, logInfo } from '@/shared/utils/logger'
+import { logDebug, logError } from '@/shared/utils/logger'
 
 export const useMaquinasStore = defineStore('maquinas', {
   state: () => ({
@@ -44,7 +44,7 @@ export const useMaquinasStore = defineStore('maquinas', {
       try {
         const nueva = await crearMaquinaService(payload)
         this.maquinas.push(nueva)
-        logInfo('maquinas:creada', { id: nueva.id, nombre: nueva.nombre })
+        logDebug('maquinas:creada', { id: nueva.id, nombre: nueva.nombre })
         return nueva
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al crear máquina'
@@ -64,7 +64,7 @@ export const useMaquinasStore = defineStore('maquinas', {
         if (idx !== -1) {
           this.maquinas[idx] = actualizada
         }
-        logInfo('maquinas:actualizada', { id, nombre: actualizada.nombre })
+        logDebug('maquinas:actualizada', { id, nombre: actualizada.nombre })
         return actualizada
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al actualizar máquina'

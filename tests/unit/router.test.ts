@@ -66,6 +66,29 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('dispositivos')
   })
 
+  it('solo_lectura entra al dashboard y a /dispositivos sin que el guard lo expulse (#123)', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'solo_lectura' })
+    await router.push('/')
+    expect(router.currentRoute.value.name).toBe('dashboard')
+    await router.push('/dispositivos')
+    expect(router.currentRoute.value.name).toBe('dispositivos')
+  })
+
+  it('redirige a dashboard si la ruta exige rol admin y la sesión es solo_lectura (#123)', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'solo_lectura' })
+    await router.push('/solo-admin')
+    expect(router.currentRoute.value.name).toBe('dashboard')
+  })
+
+  it('con aviso de rol retirado pendiente, la navegación termina en login con el aviso (una vez)', async () => {
+    const auth = useAuthStore()
+    auth.marcarAvisoCierre()
+    await router.push('/perfil')
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.aviso).toBe('rol_retirado')
+    expect(auth.avisoCierre).toBeNull()
+  })
+
   it('redirige a login si no hay sesión en /perfil', async () => {
     await router.push('/perfil')
     expect(router.currentRoute.value.name).toBe('login')
@@ -141,12 +164,6 @@ describe('app/router — guarda de sesión', () => {
     useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin' })
     await router.push('/solo-admin')
     expect(router.currentRoute.value.name).toBe('solo-admin')
-  })
-
-  it('redirige a dashboard si /suscripcion se navega con una organización cooperativa', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: true })
-    await router.push('/suscripcion')
-    expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
   it('resuelve /asistente con layoutInmersivo y redirige /soporte a /asistente', async () => {
