@@ -47,13 +47,13 @@
 ### 2.1. Entidades y Modelado de Demanda
 
 - **Tríada de Potencias (kW):**
-  - **Potencia Contratada ($P_{\text{contratada}}$):** Demanda convenida en el contrato de suministro con la distribuidora en kW, desglosada por franja horaria:
+  - **Potencia Contratada ($P\_{\text{contratada}}$):** Demanda convenida en el contrato de suministro con la distribuidora en kW, desglosada por franja horaria:
     - `potencia_contratada_punta_kw: number | null` (18:00 a 23:00 h).
     - `potencia_contratada_fuera_punta_kw: number | null` (00:00 a 18:00 y 23:00 a 24:00 h).
-  - **Potencia Adquirida en Curso ($P_{\text{adquirida}}$):** Demanda máxima integrada en ventanas móviles de 15 minutos en lo que va del período de facturación actual en kW:
+  - **Potencia Adquirida en Curso ($P\_{\text{adquirida}}$):** Demanda máxima integrada en ventanas móviles de 15 minutos en lo que va del período de facturación actual en kW:
     - `potencia_adquirida_punta_en_curso_kw: number | null`.
     - `potencia_adquirida_fuera_punta_en_curso_kw: number | null`.
-  - **Última Potencia Adquirida ($P_{\text{facturada\_ant}}$):** Demanda máxima registrada en la última factura mensual cerrada en kW:
+  - **Última Potencia Adquirida ($P\_{\text{facturada\_ant}}$):** Demanda máxima registrada en la última factura mensual cerrada en kW:
     - `ultima_potencia_adquirida_punta_kw: number | null`.
     - `ultima_potencia_adquirida_fuera_punta_kw: number | null`.
 
