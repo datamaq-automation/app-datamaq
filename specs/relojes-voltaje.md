@@ -25,7 +25,7 @@
          mantenerse sincronizados si cambian.
 
 2. **Consolidado Trifásico:**
-   - **Voltaje Promedio ($V_{prom}$):** Media aritmética de las fases con lectura:
+   - **Voltaje Promedio ($V\_{prom}$):** Media aritmética de las fases con lectura:
      $$V_{prom} = \frac{\sum V_i}{N}$$
    - **Desbalance de Tensión (%):**
      $$\text{Desbalance} = \frac{\max_i |V_i - V_{prom}|}{V_{prom}} \times 100$$
