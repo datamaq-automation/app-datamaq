@@ -25,7 +25,6 @@ export const CODIGOS_ERROR: Readonly<Record<string, string>> = {
 
 // Textos humanos que el backend envía en `detail` o `mensaje` y que sí se muestran tal cual.
 export const TEXTOS_BACKEND_HUMANOS: ReadonlySet<string> = new Set([
-  'El servicio de billing está deshabilitado.',
   'Usuario no encontrado.',
   'Firma inválida.',
   'Cambio no encontrado',

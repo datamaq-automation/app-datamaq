@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h } from 'vue'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { cerrarSesionMock, routeState } = vi.hoisted(() => ({
   cerrarSesionMock: vi.fn(),
@@ -105,26 +105,8 @@ describe('App', () => {
     expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).toContain('Mi cuenta')
   })
 
-  it('un admin de organización no cooperativa ve el enlace Facturación con VITE_FEATURE_SUSCRIPCION=true', async () => {
-    vi.stubEnv('VITE_FEATURE_SUSCRIPCION', 'true')
+  it('el menu de cuenta no incluye enlace a Facturación (#168)', async () => {
     useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
-    const wrapper = mount(App, { global: { stubs } })
-    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
-    expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).toContain('Facturación')
-  })
-  it('con VITE_FEATURE_SUSCRIPCION apagado, el admin no ve el enlace Facturación (#100)', async () => {
-    vi.stubEnv('VITE_FEATURE_SUSCRIPCION', 'false')
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
-    const wrapper = mount(App, { global: { stubs } })
-    await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
-    expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).not.toContain('Facturación')
-  })
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
-  it('un admin de organización cooperativa no ve el enlace Facturación en el menu de cuenta', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'coop-admin', rol: 'admin', es_cooperativa: true })
     const wrapper = mount(App, { global: { stubs } })
     await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
     expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).not.toContain('Facturación')
