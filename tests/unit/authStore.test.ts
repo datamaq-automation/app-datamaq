@@ -48,22 +48,13 @@ describe('features/auth/stores/authStore', () => {
     expect(store.avisoCierre).toBe('rol_retirado')
   })
 
-  it('un rol auditor retirado cierra la sesión con aviso, igual que invitado (#122)', () => {
-    const store = useAuthStore()
-    store.restaurarSesion(MeResponseSchema.parse({ usuario: 'a', rol: 'auditor' }), null)
-    expect(store.estaAutenticado).toBe(false)
-    expect(store.avisoCierre).toBe('rol_retirado')
-  })
-
-  it('solo_lectura inicia sesión vigente sin aviso y sin permisos de escritura ni admin (#123)', () => {
-    const store = useAuthStore()
-    store.restaurarSesion(MeResponseSchema.parse({ usuario: 'lector', rol: 'solo_lectura' }), null)
-    expect(store.estaAutenticado).toBe(true)
-    expect(store.avisoCierre).toBeNull()
-    expect(store.rol).toBe('solo_lectura')
-    expect(store.puedeEscribir).toBe(false)
-    expect(store.esAdmin).toBe(false)
-    expect(store.esSuperAdmin).toBe(false)
+  it('un rol retirado (admin, solo_lectura, auditor, invitado) cierra la sesión con aviso (#61)', () => {
+    for (const rol of ['admin', 'solo_lectura', 'auditor', 'invitado'] as const) {
+      const store = useAuthStore()
+      store.restaurarSesion(MeResponseSchema.parse({ usuario: 'u', rol }), null)
+      expect(store.estaAutenticado).toBe(false)
+      expect(store.avisoCierre).toBe('rol_retirado')
+    }
   })
 
   it('consumirAvisoCierre devuelve el aviso una sola vez', () => {
@@ -121,11 +112,6 @@ describe('features/auth/stores/authStore', () => {
     expect(store.esAdmin).toBe(true)
     expect(store.esSuperAdmin).toBe(true)
 
-    store.restaurarSesion({ usuario: 'adm', rol: 'admin' })
-    expect(store.puedeEscribir).toBe(true)
-    expect(store.esAdmin).toBe(true)
-    expect(store.esSuperAdmin).toBe(false)
-
     store.restaurarSesion({ usuario: 'op', rol: 'operador' })
     expect(store.puedeEscribir).toBe(true)
     expect(store.esAdmin).toBe(false)
@@ -179,7 +165,7 @@ describe('features/auth/stores/authStore', () => {
     const store = useAuthStore()
     store.restaurarSesion({
       usuario: 'contacto@datamaq.com.ar',
-      rol: 'admin',
+      rol: 'superadmin',
       plan_nombre: 'PRO',
       modo_free: false,
       retention_days: 365,
@@ -214,19 +200,19 @@ describe('features/auth/stores/authStore', () => {
     const store = useAuthStore()
     expect(store.esCooperativa).toBe(false)
 
-    store.restaurarSesion({ usuario: 'admin', rol: 'admin' })
+    store.restaurarSesion({ usuario: 'admin', rol: 'superadmin' })
     expect(store.esCooperativa).toBe(false)
   })
 
   it('restaura esCooperativa=true desde /me para una organización cooperativa', () => {
     const store = useAuthStore()
-    store.restaurarSesion({ usuario: 'coop-admin', rol: 'admin', es_cooperativa: true })
+    store.restaurarSesion({ usuario: 'coop-admin', rol: 'operador', es_cooperativa: true })
     expect(store.esCooperativa).toBe(true)
   })
 
   it('restaura esCooperativa=false desde /me para una organización no cooperativa', () => {
     const store = useAuthStore()
-    store.restaurarSesion({ usuario: 'empresa-admin', rol: 'admin', es_cooperativa: false })
+    store.restaurarSesion({ usuario: 'empresa-admin', rol: 'operador', es_cooperativa: false })
     expect(store.esCooperativa).toBe(false)
   })
 })

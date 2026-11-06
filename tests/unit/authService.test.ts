@@ -142,18 +142,32 @@ describe('core/services/auth', () => {
     })
   })
 
-  it('obtenerUsuarioActual no marca rolRetirado con solo_lectura (#123)', async () => {
+  it('obtenerUsuarioActual marca como retirado el rol solo_lectura (#61)', async () => {
     getMock.mockResolvedValue({ data: { usuario: 'lector', rol: 'solo_lectura' } } as never)
     await expect(obtenerUsuarioActual()).resolves.toMatchObject({
-      rol: 'solo_lectura',
-      rolRetirado: false,
+      rol: null,
+      rolRetirado: true,
     })
   })
 
-  it('obtenerUsuarioActual no marca rolRetirado con un rol vigente', async () => {
+  it('obtenerUsuarioActual marca como retirado el rol admin (#61)', async () => {
     getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'admin' } } as never)
     await expect(obtenerUsuarioActual()).resolves.toMatchObject({
-      rol: 'admin',
+      rol: null,
+      rolRetirado: true,
+    })
+  })
+
+  it('obtenerUsuarioActual no marca rolRetirado con un rol vigente (superadmin u operador)', async () => {
+    getMock.mockResolvedValue({ data: { usuario: 's', rol: 'superadmin' } } as never)
+    await expect(obtenerUsuarioActual()).resolves.toMatchObject({
+      rol: 'superadmin',
+      rolRetirado: false,
+    })
+
+    getMock.mockResolvedValue({ data: { usuario: 'op', rol: 'operador' } } as never)
+    await expect(obtenerUsuarioActual()).resolves.toMatchObject({
+      rol: 'operador',
       rolRetirado: false,
     })
   })
