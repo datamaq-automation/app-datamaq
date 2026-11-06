@@ -18,7 +18,7 @@ describe('shared/ui/PlanEstadoBadge', () => {
   it('con plan PRO vigente muestra el nombre del plan', () => {
     useAuthStore().restaurarSesion({
       usuario: 'agustin',
-      rol: 'admin',
+      rol: 'superadmin',
       plan_nombre: 'PRO',
       modo_free: false,
       retention_days: 365,
@@ -44,7 +44,7 @@ describe('shared/ui/PlanEstadoBadge', () => {
   it('una organización cooperativa no ve "Plan Free" (su retención real es ilimitada, no 7 días)', () => {
     useAuthStore().restaurarSesion({
       usuario: 'coop-admin',
-      rol: 'admin',
+      rol: 'operador',
       es_cooperativa: true,
       // El backend hoy no ajusta modo_free/retention_days para cooperativas
       // (_resolver_estado_plan no considera es_cooperativa): llegan como si fuera

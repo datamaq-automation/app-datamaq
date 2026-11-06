@@ -299,9 +299,11 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
-    for (const rol of ['superadmin', 'admin', 'operador', 'solo_lectura']) {
+    for (const rol of ['superadmin', 'operador']) {
       expect(RolUsuarioSchema.parse(rol)).toBe(rol)
     }
+    expect(RolUsuarioSchema.safeParse('admin').success).toBe(false)
+    expect(RolUsuarioSchema.safeParse('solo_lectura').success).toBe(false)
     expect(RolUsuarioSchema.safeParse('root').success).toBe(false)
     // Los roles de invitado se eliminaron del sistema (decisión 2026-10-15, #39).
     expect(RolUsuarioSchema.safeParse('invitado').success).toBe(false)
@@ -334,7 +336,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       MeResponseSchema.parse({
         id: 1,
         username: 'contacto@datamaq.com.ar',
-        role: 'admin',
+        role: 'superadmin',
         nombre: 'Agustín',
         apellido: 'González',
         organization_id: 1,
@@ -343,7 +345,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     ).toEqual({
       id: 1,
       usuario: 'contacto@datamaq.com.ar',
-      rol: 'admin',
+      rol: 'superadmin',
       rolRetirado: false,
       nombre: 'Agustín',
       apellido: 'González',
@@ -353,14 +355,8 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 
-  it('MeResponseSchema acepta solo_lectura como rol vigente (sin rolRetirado) (#123)', () => {
-    const me = MeResponseSchema.parse({ usuario: 'lector', rol: 'solo_lectura' })
-    expect(me.rol).toBe('solo_lectura')
-    expect(me.rolRetirado).toBe(false)
-  })
-
-  it('MeResponseSchema tolera roles desconocidos y los trata como sin rol (null) con rolRetirado', () => {
-    for (const rol of ['invitado', 'invitado_global', 'root', 'auditor']) {
+  it('MeResponseSchema marca roles retirados (admin, solo_lectura, auditor, invitado) con rolRetirado (#61)', () => {
+    for (const rol of ['admin', 'solo_lectura', 'invitado', 'invitado_global', 'root', 'auditor']) {
       const me = MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol })
       expect(me.rol).toBeNull()
       expect(me.rolRetirado).toBe(true)
@@ -368,20 +364,20 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('MeResponseSchema acepta es_cooperativa boolean y rechaza tipos no booleanos', () => {
-    expect(MeResponseSchema.parse({ usuario: 'coop', rol: 'admin', es_cooperativa: true })).toEqual(
-      {
-        usuario: 'coop',
-        rol: 'admin',
-        rolRetirado: false,
-        totp_enabled: false,
-        es_cooperativa: true,
-      },
-    )
     expect(
-      MeResponseSchema.parse({ usuario: 'empresa', rol: 'admin', es_cooperativa: false }),
+      MeResponseSchema.parse({ usuario: 'coop', rol: 'operador', es_cooperativa: true }),
+    ).toEqual({
+      usuario: 'coop',
+      rol: 'operador',
+      rolRetirado: false,
+      totp_enabled: false,
+      es_cooperativa: true,
+    })
+    expect(
+      MeResponseSchema.parse({ usuario: 'empresa', rol: 'superadmin', es_cooperativa: false }),
     ).toEqual({
       usuario: 'empresa',
-      rol: 'admin',
+      rol: 'superadmin',
       rolRetirado: false,
       totp_enabled: false,
       es_cooperativa: false,
