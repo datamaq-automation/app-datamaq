@@ -20,7 +20,7 @@ export const LoginResponseSchema = z.object({
   pre_auth_token: z.string().nullable().optional(),
 })
 
-export const RolUsuarioSchema = z.enum(['superadmin', 'admin', 'operador', 'solo_lectura'])
+export const RolUsuarioSchema = z.enum(['superadmin', 'operador'])
 
 /**
  * Rol de `GET /auth/me`. El backend conserva compatibilidad con cuentas viejas que aún devuelven
