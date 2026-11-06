@@ -32,7 +32,7 @@ describe('app/router — restricción Cybersyn soloCooperativas', () => {
 
   it('bloquea y redirige a login con query bloqueo=no_cooperativa si la organización no es cooperativa', async () => {
     const auth = useAuthStore()
-    auth.restaurarSesion({ usuario: 'empresa_privada', rol: 'admin', es_cooperativa: false })
+    auth.restaurarSesion({ usuario: 'empresa_privada', rol: 'operador', es_cooperativa: false })
     await router.push('/')
     expect(router.currentRoute.value.name).toBe('login')
     expect(router.currentRoute.value.query.bloqueo).toBe('no_cooperativa')

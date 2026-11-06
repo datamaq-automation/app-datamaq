@@ -69,7 +69,7 @@ describe('features/perfil/components/GuiaConexionMcpClaude.vue (#52)', () => {
 
   it('T4: muestra el texto de aceptación del cliente, no [Pendiente]', () => {
     vi.stubEnv('VITE_FEATURE_GUIA_MCP', 'true')
-    const wrapper = mount(GuiaConexionMcpClaude, { props: { rol: 'admin' } })
+    const wrapper = mount(GuiaConexionMcpClaude, { props: { rol: 'operador' } })
 
     expect(wrapper.find('[data-test="texto-aceptacion-mcp"]').text()).toBe(TEXTO_ACEPTACION_CLIENTE)
     expect(wrapper.find('[data-test="alcance-permiso-mcp"]').text()).toBe(ALCANCE_PERMISO_MCP)
