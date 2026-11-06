@@ -42,4 +42,12 @@ describe('features/telemetria/content/criteriosNormativos', () => {
     const letras = conductores?.conductores?.map((cond) => cond.fase)
     expect(letras).toEqual(['R', 'S', 'T', 'N'])
   })
+
+  it('el criterio de factor de potencia cita la Res. ENRE 628/2024 y menciona Edenor y Edesur (#63)', () => {
+    const fp = CRITERIOS_NORMATIVOS.find((c) => c.id === 'factor-potencia')
+    expect(fp).toBeDefined()
+    expect(fp?.norma).toContain('Res. ENRE 628/2024 (derogatoria de la 85/2024)')
+    expect(fp?.descripcion).toContain('Edenor y Edesur')
+    expect(fp?.descripcion).toContain('cuadro tarifario')
+  })
 })
