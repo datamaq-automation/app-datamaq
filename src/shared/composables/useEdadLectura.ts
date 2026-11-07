@@ -33,7 +33,10 @@ import { esObsoleto, formatearEdadRelativa, formatearFecha } from '@/shared/util
  * )
  * ```
  */
-export function useEdadLectura(fuenteRegistradoEn: MaybeRefOrGetter<string | null | undefined>): {
+export function useEdadLectura(
+  fuenteRegistradoEn: MaybeRefOrGetter<string | null | undefined>,
+  umbralObsoletaMs: number = EDAD_LECTURA_OBSOLETA_MS,
+): {
   edadTexto: ComputedRef<string>
   obsoleto: ComputedRef<boolean>
   fechaLectura: ComputedRef<string>
@@ -59,7 +62,7 @@ export function useEdadLectura(fuenteRegistradoEn: MaybeRefOrGetter<string | nul
   )
 
   const obsoleto = computed(() =>
-    esObsoleto(toValue(fuenteRegistradoEn) ?? null, now.value, EDAD_LECTURA_OBSOLETA_MS),
+    esObsoleto(toValue(fuenteRegistradoEn) ?? null, now.value, umbralObsoletaMs),
   )
 
   const fechaLectura = computed(() => formatearFecha(toValue(fuenteRegistradoEn) ?? null))
