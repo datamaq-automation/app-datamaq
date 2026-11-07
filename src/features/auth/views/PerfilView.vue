@@ -22,10 +22,6 @@ const modalDesactivarAbierto = ref(false)
 const cargandoPerfil = ref(false)
 
 const totpHabilitado = computed(() => auth.totpHabilitado)
-// Misma bandera que la ruta en app/router: sin ruta registrada no hay enlace.
-const cambioContrasenaHabilitado = computed(
-  () => import.meta.env.VITE_FEATURE_CAMBIO_CONTRASENA === 'true',
-)
 const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
 
 async function cargarEstadoPerfil(): Promise<void> {
@@ -122,7 +118,6 @@ async function on2FADesactivado(): Promise<void> {
       </dl>
       <div class="mt-5 border-t border-dm-text-0/10 pt-4 space-y-3">
         <RouterLink
-          v-if="cambioContrasenaHabilitado"
           to="/perfil/cambiar-contrasena"
           data-test="enlace-cambiar-contrasena"
           class="block text-sm font-semibold text-dm-primary underline hover:text-dm-text-0"
