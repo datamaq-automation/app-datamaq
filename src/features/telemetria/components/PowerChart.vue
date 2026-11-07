@@ -22,6 +22,8 @@ import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotenci
 import NavegacionVentanaTemporal from '@/features/telemetria/components/NavegacionVentanaTemporal.vue'
 import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
 import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
+import { useEdadLectura } from '@/shared/composables/useEdadLectura'
+import { EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
 import { formatearPotencia } from '@/shared/utils/format'
 import { logDebug } from '@/shared/utils/logger'
 
@@ -32,6 +34,8 @@ const props = withDefaults(
     cargando?: boolean
     estadoConexion?: 'conectado' | 'conectando' | 'desconectado'
     obsoleto?: boolean
+    /** Error de la última petición de instantáneas: se muestra en lugar de "Sin datos" (#175). */
+    error?: string | null
     fasesConTi?: string | null
     /**
      * Telemetría agregada de un nodo unifilar (suma de varios dispositivos): no tiene desglose
@@ -57,6 +61,7 @@ const props = withDefaults(
     cargando: false,
     estadoConexion: 'conectado',
     obsoleto: false,
+    error: null,
     fasesConTi: 'R,S,T',
     sinFases: false,
     hasta: null,
@@ -527,6 +532,21 @@ const ultimaLectura = computed(
 const posicionVivoX = computed(() =>
   ultimaLectura.value ? escalarX(new Date(ultimaLectura.value.registrado_en).getTime()) : 0,
 )
+
+// Aviso en vivo (#175): con la ventana anclada a "ahora", si la última lectura es vieja el gráfico
+// dice "últimas 24 h" sin datos recientes. Solo aplica en modo en vivo (hasta === null).
+const { edadTexto: edadUltimaLectura, obsoleto: sinDatosNuevos } = useEdadLectura(
+  () => (props.hasta === null ? (ultimaLectura.value?.registrado_en ?? null) : null),
+  EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS,
+)
+const avisoSinDatosNuevos = computed(
+  () => props.hasta === null && tieneDatos.value && sinDatosNuevos.value,
+)
+
+// Con error de carga, el gráfico no dice "Sin datos" como si la respuesta hubiera venido vacía.
+const textoSinDatos = computed(() =>
+  props.error ? 'No se pudieron cargar los datos' : 'Sin datos',
+)
 </script>
 
 <template>
@@ -648,6 +668,17 @@ const posicionVivoX = computed(() =>
         <span class="hidden sm:inline">Fase T (Rojo)</span>
       </button>
     </div>
+
+    <!-- Aviso: modo en vivo sin lecturas nuevas desde hace más de EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS -->
+    <p
+      v-if="avisoSinDatosNuevos"
+      data-test="aviso-sin-datos-nuevos"
+      role="status"
+      class="rounded-lg border border-dm-warning/40 bg-dm-warning/10 px-2 py-1 text-xs text-dm-warning"
+    >
+      Sin datos nuevos: la última lectura es {{ edadUltimaLectura }}. El gráfico no está recibiendo
+      datos en vivo.
+    </p>
 
     <!-- Contenedor del Gráfico de Líneas -->
     <div
@@ -913,7 +944,12 @@ const posicionVivoX = computed(() =>
         />
 
         <!-- Mensaje de estado sin datos -->
-        <MensajeSinDatos :tiene-datos="tieneDatos" :ancho="ANCHO" :alto="ALTO" />
+        <MensajeSinDatos
+          :tiene-datos="tieneDatos"
+          :ancho="ANCHO"
+          :alto="ALTO"
+          :texto="textoSinDatos"
+        />
       </svg>
 
       <!-- Botón para restablecer el zoom aplicado por arrastre -->
