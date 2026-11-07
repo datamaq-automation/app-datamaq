@@ -13,7 +13,7 @@ Decisión técnica del padre: mantener el comportamiento actual de producción, 
 
 ## 2. Dominio y Puertos
 
-No hay dominio nuevo. La regla del flag, igual que `VITE_FEATURE_GUIA_MCP` y `VITE_FEATURE_CAMBIO_CONTRASENA`: está **encendido solo si vale exactamente `'true'`**. Ausente, vacío o `'false'` cuentan como apagado.
+No hay dominio nuevo. La regla del flag, igual que `VITE_FEATURE_GUIA_MCP`: está **encendido solo si vale exactamente `'true'`**. Ausente, vacío o `'false'` cuentan como apagado.
 
 - Puerto afectado: `obtenerEstadoNotificador` (`src/core/services/tuya.service.ts`), sin cambios.
 - Punto de corte: `useTuyaNotificador` (`src/features/telemetria/composables/useTuyaNotificador.ts`). Ahí se decide si se llama al servicio, así ningún consumidor puede saltearse el flag.
