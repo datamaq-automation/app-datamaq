@@ -600,6 +600,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
               :hasta="hastaPotencia"
               :datos-desde="telemetria.datosDesdeInstantaneas ?? null"
+              :error="telemetria.errorInstantaneas"
               :potencia-referencia-w="telemetria.potenciaReferenciaInstantaneas"
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"
