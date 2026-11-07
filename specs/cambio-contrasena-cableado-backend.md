@@ -7,8 +7,9 @@
 > **Fecha:** 2026-10-09 · **Traspaso:** tarea 6 del padre `datamaq-2c`
 > **Relacionados:** `docs/delegacion-backend-cambio-contrasena.md` (**desactualizado**, ver §1),
 > `specs/cambio-contrasena-validado.md` (spec del repo padre)
-> **Flag:** `VITE_FEATURE_CAMBIO_CONTRASENA` queda **apagado por defecto**. Esta spec no lo enciende ni
-> toca `.github/workflows/deploy.yml`.
+> **Flag:** `VITE_FEATURE_CAMBIO_CONTRASENA` estaba **apagado por defecto** al redactar esta spec. Desde la
+> decisión 2026-11-05 el flag se retiró y la ruta está activa sin variable. Esta spec no toca
+> `.github/workflows/deploy.yml`.
 
 ---
 
@@ -144,9 +145,9 @@ Todos los casos con `httpClient` mockeado. Sin mocks de la función de servicio 
 - Gauntlet completo (`npm run gauntlet`) verde.
 - `grep -rn "mockRequestPasswordChangeCode\|mockConfirmPasswordChange" src` vacío (los mocks no quedan en
   producción). Si quedan en tests, documentado.
-- `VITE_FEATURE_CAMBIO_CONTRASENA` **sin cambios** en `router/index.ts` y `deploy.yml`.
+- `VITE_FEATURE_CAMBIO_CONTRASENA` **sin cambios** en `router/index.ts` y `deploy.yml` (criterio de 2026-10-09; superado por la decisión 2026-11-05, que retiró el flag).
 - Sin push. Sin tocar `datamaq-telemetry`.
-- Antes de encender el flag (fuera de esta spec): verificar en el VPS que `OTP_HMAC_KEY` existe y que
+- Antes de activar la funcionalidad (fuera de esta spec; hoy ya activa): verificar en el VPS que `OTP_HMAC_KEY` existe y que
   el backend desplegado tiene `dbdecf8` o posterior.
 
 ---
