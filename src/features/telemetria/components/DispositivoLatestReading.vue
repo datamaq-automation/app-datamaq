@@ -4,7 +4,10 @@ import { computed } from 'vue'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
-import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
+import {
+  clasificarFactorPotencia,
+  obtenerTooltipFactorPotencia,
+} from '@/features/telemetria/dominio/calidadEnergia'
 import { caracterReactivo } from '@/shared/electrotecnia/potencia'
 import { formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
@@ -78,6 +81,8 @@ const estadoFp = computed(() => {
     : props.instantanea?.factor_potencia_total
   return clasificarFactorPotencia(fpParaClasificar, analitica.value?.estado_fp)
 })
+
+const tooltipEstadoFp = computed(() => obtenerTooltipFactorPotencia(estadoFp.value))
 
 // El backend distingue "FP crítico" (umbral) de "penalización confirmada" (requiere_compensacion):
 // una categoría tarifaria exenta puede tener FP crítico sin que se le cargue penalización (D-11).
@@ -182,18 +187,21 @@ const etiquetaEstadoFp = computed(() => {
         <div class="mt-1 flex items-baseline justify-between gap-1">
           <span
             data-test="kpi-factor-potencia"
+            :title="tooltipEstadoFp"
             class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
           >
             {{ factorPotencia }}
           </span>
           <span
             v-if="!esEstimacionSimetricaFp && estadoFp !== 'vacio'"
+            data-test="badge-estado-fp"
             class="rounded px-1.5 py-0.5 text-[10px] font-bold"
             :class="{
               'bg-dm-success/15 text-dm-success': estadoFp === 'optimo',
               'bg-dm-warning/15 text-dm-warning': estadoFp === 'advertencia',
-              'bg-dm-fase-r/20 text-[#d97706]': estadoFp === 'critico',
+              'bg-red-500/20 text-red-500': estadoFp === 'critico',
             }"
+            :title="tooltipEstadoFp"
           >
             {{ etiquetaEstadoFp }}
           </span>
