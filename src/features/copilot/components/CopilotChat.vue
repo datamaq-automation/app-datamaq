@@ -2,22 +2,22 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useCopilotStore } from '@/features/copilot/stores/copilotStore'
-import ModalConectarMcp from '@/features/perfil/components/ModalConectarMcp.vue'
 import { MARCA } from '@/shared/config/marca'
+import ModalConectarMcp from '@/shared/ui/ModalConectarMcp.vue'
 
 const props = withDefaults(
   defineProps<{
     modoKiosk?: boolean
+    rol?: string | null
   }>(),
   {
     modoKiosk: false,
+    rol: null,
   },
 )
 
 const router = useRouter()
-const authStore = useAuthStore()
 const copilotStore = useCopilotStore()
 
 const modalMcpAbierto = ref(false)
@@ -283,7 +283,7 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
     <!-- Modal de Configuración y Autoservicio MCP -->
     <ModalConectarMcp
       :abierto="modalMcpAbierto"
-      :rol="authStore.rol"
+      :rol="props.rol"
       @cerrar="modalMcpAbierto = false"
     />
   </div>

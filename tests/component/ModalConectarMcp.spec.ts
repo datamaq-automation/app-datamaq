@@ -7,9 +7,9 @@ import {
   TEXTO_ACEPTACION_SUPERADMIN,
 } from '@/core/constants/aceptacionMcp'
 import * as tokensMcpService from '@/core/services/tokensMcp'
-import ModalConectarMcp from '@/features/perfil/components/ModalConectarMcp.vue'
+import ModalConectarMcp from '@/shared/ui/ModalConectarMcp.vue'
 
-describe('features/perfil/components/ModalConectarMcp.vue (#188)', () => {
+describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
   let clickMock: ReturnType<typeof vi.fn>
 
   beforeEach(() => {

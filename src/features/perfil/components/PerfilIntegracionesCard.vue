@@ -4,10 +4,10 @@ import { onMounted, ref } from 'vue'
 import { listarIntegracionesUsuario, revocarIntegracionUsuario } from '@/core/services/oauth'
 import type { IntegracionUsuario } from '@/core/types/oauth'
 import GuiaConexionMcpClaude from '@/features/perfil/components/GuiaConexionMcpClaude.vue'
-import ModalConectarMcp from '@/features/perfil/components/ModalConectarMcp.vue'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
+import ModalConectarMcp from '@/shared/ui/ModalConectarMcp.vue'
 import { logError, logInfo } from '@/shared/utils/logger'
 
 // El rol lo pasa la vista de perfil (features/auth). Solo elige el texto de aceptación de la guía.
