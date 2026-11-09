@@ -29,6 +29,24 @@ export type PresentacionThdI =
   | { tipo: 'sin_medicion'; motivo: string }
   | { tipo: 'sin_dato_fiable'; motivo: string; valorCrudoPct: number | null }
 
+export const TOOLTIP_FP_OPTIMO = 'Conforme a Norma (Res. ENRE 628/2024)'
+export const TOOLTIP_FP_ADVERTENCIA = 'Riesgo de penalización bajo Res. ENRE 628/2024'
+export const TOOLTIP_FP_CRITICO = 'Incumplimiento crítico de factor de potencia'
+
+export function obtenerTooltipFactorPotencia(estado: EstadoFactorPotencia): string | undefined {
+  switch (estado) {
+    case 'optimo':
+      return TOOLTIP_FP_OPTIMO
+    case 'advertencia':
+      return TOOLTIP_FP_ADVERTENCIA
+    case 'critico':
+      return TOOLTIP_FP_CRITICO
+    case 'vacio':
+    default:
+      return undefined
+  }
+}
+
 /**
  * Clasifica el factor de potencia según la normativa ENRE o veredicto de backend.
  */

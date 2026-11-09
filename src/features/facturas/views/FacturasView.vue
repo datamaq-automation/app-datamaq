@@ -3,9 +3,11 @@ import { computed, watchEffect } from 'vue'
 
 import CostoEstimadoFacturaCard from '@/features/facturas/components/CostoEstimadoFacturaCard.vue'
 import DetalleFacturaPeriodo from '@/features/facturas/components/DetalleFacturaPeriodo.vue'
+import FormularioCargaFactura from '@/features/facturas/components/FormularioCargaFactura.vue'
 import FormularioSubidaFactura from '@/features/facturas/components/FormularioSubidaFactura.vue'
 import GraficoEnergiaFactura from '@/features/facturas/components/GraficoEnergiaFactura.vue'
 import GraficoPotenciaFactura from '@/features/facturas/components/GraficoPotenciaFactura.vue'
+import RecomendadorCscCard from '@/features/facturas/components/RecomendadorCscCard.vue'
 import TarjetaCostoEnergia from '@/features/facturas/components/TarjetaCostoEnergia.vue'
 import TablaHistoricoFacturas from '@/features/facturas/components/TablaHistoricoFacturas.vue'
 import { useFacturaSeleccionadaUrl } from '@/features/facturas/composables/useFacturaSeleccionadaUrl'
@@ -44,6 +46,12 @@ watchEffect(() => {
   <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 sm:px-6">
     <BaseCard titulo="Subir factura">
       <FormularioSubidaFactura />
+    </BaseCard>
+    <BaseCard titulo="Carga manual de factura con balance contable">
+      <FormularioCargaFactura />
+    </BaseCard>
+    <BaseCard titulo="Optimización de Capacidad Convenida (CSC)">
+      <RecomendadorCscCard />
     </BaseCard>
     <BaseCard titulo="Costo estimado del período">
       <CostoEstimadoFacturaCard :planta-id="plantaId" />

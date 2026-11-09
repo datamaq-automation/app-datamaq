@@ -423,6 +423,52 @@ describe('features/telemetria/components/LatestReadingCard: diagnóstico y poten
     expect(wrapper.find('[data-test="badge-fp-estimado"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="kpi-fp-bruto-subtitulo"]').exists()).toBe(false)
   })
+
+  describe('Semáforo de Factor de Potencia (Res. ENRE 628/2024)', () => {
+    it('muestra verde y tooltip Conforme a Norma para cos φ >= 0.95', () => {
+      const lecturaVerde: LecturaInstantanea = {
+        ...lecturaInstantanea,
+        factor_potencia_total: 0.96,
+        analitica: null,
+      }
+      const wrapper = mount(LatestReadingCard, {
+        props: { instantanea: lecturaVerde },
+      })
+      const badge = wrapper.get('[data-test="badge-estado-fp"]')
+      expect(badge.text()).toBe('ÓPTIMO')
+      expect(badge.classes()).toContain('text-dm-success')
+      expect(badge.attributes('title')).toBe('Conforme a Norma (Res. ENRE 628/2024)')
+    })
+
+    it('muestra amarillo y tooltip Alerta Preventiva para 0.85 <= cos φ < 0.95', () => {
+      const lecturaAmarilla: LecturaInstantanea = {
+        ...lecturaInstantanea,
+        factor_potencia_total: 0.9,
+        analitica: null,
+      }
+      const wrapper = mount(LatestReadingCard, {
+        props: { instantanea: lecturaAmarilla },
+      })
+      const badge = wrapper.get('[data-test="badge-estado-fp"]')
+      expect(badge.text()).toBe('ALERTA')
+      expect(badge.classes()).toContain('text-dm-warning')
+      expect(badge.attributes('title')).toBe('Riesgo de penalización bajo Res. ENRE 628/2024')
+    })
+
+    it('muestra rojo y tooltip Incumplimiento crítico para cos φ < 0.85', () => {
+      const lecturaRoja: LecturaInstantanea = {
+        ...lecturaInstantanea,
+        factor_potencia_total: 0.8,
+        analitica: null,
+      }
+      const wrapper = mount(LatestReadingCard, {
+        props: { instantanea: lecturaRoja },
+      })
+      const badge = wrapper.get('[data-test="badge-estado-fp"]')
+      expect(badge.classes()).toContain('text-red-500')
+      expect(badge.attributes('title')).toBe('Incumplimiento crítico de factor de potencia')
+    })
+  })
 })
 
 describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () => {
