@@ -84,4 +84,17 @@ describe('PerfilIntegracionesCard (#52)', () => {
     expect(wrapper.find('[role="alert"]').text()).toContain('Sin conexión')
     expect(wrapper.text()).toContain('Reintentar')
   })
+
+  it('renderiza el botón para configurar conector IA y abre el modal MCP al hacer clic (Issue #188)', async () => {
+    const wrapper = mount(PerfilIntegracionesCard)
+    await flushPromises()
+
+    const btnModal = wrapper.find('[data-test="btn-abrir-modal-mcp"]')
+    expect(btnModal.exists()).toBe(true)
+    expect(btnModal.text()).toContain('Configurar Conector IA')
+
+    expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(false)
+    await btnModal.trigger('click')
+    expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(true)
+  })
 })

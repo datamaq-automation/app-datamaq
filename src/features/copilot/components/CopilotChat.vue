@@ -4,18 +4,27 @@ import { useRouter } from 'vue-router'
 
 import { useCopilotStore } from '@/features/copilot/stores/copilotStore'
 import { MARCA } from '@/shared/config/marca'
+import ModalConectarMcp from '@/shared/ui/ModalConectarMcp.vue'
 
 const props = withDefaults(
   defineProps<{
     modoKiosk?: boolean
+    rol?: string | null
   }>(),
   {
     modoKiosk: false,
+    rol: null,
   },
 )
 
 const router = useRouter()
 const copilotStore = useCopilotStore()
+
+const modalMcpAbierto = ref(false)
+
+function abrirModalMcp() {
+  modalMcpAbierto.value = true
+}
 
 const consultaTexto = ref('')
 const enviando = ref(false)
@@ -138,6 +147,18 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
             </div>
           </div>
         </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-test="btn-conectar-mcp"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-dm-primary/30 bg-dm-primary/10 px-3 py-1.5 text-xs font-semibold text-dm-primary transition hover:bg-dm-primary/20 hover:border-dm-primary/50 cursor-pointer active:scale-95"
+            @click="abrirModalMcp"
+          >
+            <span aria-hidden="true" class="text-sm">⚡</span>
+            <span>Conectar Claude Desktop</span>
+          </button>
+        </div>
       </header>
 
       <!-- Banner Discreto de Desarrollo (D4) -->
@@ -258,5 +279,12 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
         </form>
       </footer>
     </div>
+
+    <!-- Modal de Configuración y Autoservicio MCP -->
+    <ModalConectarMcp
+      :abierto="modalMcpAbierto"
+      :rol="props.rol"
+      @cerrar="modalMcpAbierto = false"
+    />
   </div>
 </template>
