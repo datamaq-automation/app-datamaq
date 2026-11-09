@@ -25,6 +25,7 @@ import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPoten
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
 import { EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
 import { formatearPotencia } from '@/shared/utils/format'
+import { exportarTelemetriaCsv } from '@/shared/utils/csvExporter'
 import { logDebug } from '@/shared/utils/logger'
 
 const props = withDefaults(
@@ -55,6 +56,8 @@ const props = withDefaults(
     umbralFueraPuntaW?: number | null
     /** Solo en la acometida MT: la contratada entra en el techo del eje Y (enmienda D1, #32). */
     incluirUmbralesEnEscala?: boolean
+    /** Identificador del dispositivo o nodo (se utiliza para el nombre del archivo CSV exportado). */
+    identificador?: string | null
   }>(),
   {
     rangoHoras: 24,
@@ -70,6 +73,7 @@ const props = withDefaults(
     umbralPuntaW: null,
     umbralFueraPuntaW: null,
     incluirUmbralesEnEscala: false,
+    identificador: null,
   },
 )
 
@@ -547,6 +551,13 @@ const avisoSinDatosNuevos = computed(
 const textoSinDatos = computed(() =>
   props.error ? 'No se pudieron cargar los datos' : 'Sin datos',
 )
+
+function alExportarCsv(): void {
+  if (!tieneDatos.value || lecturasVisibles.value.length === 0) return
+  exportarTelemetriaCsv(lecturasVisibles.value, {
+    identificador: props.identificador,
+  })
+}
 </script>
 
 <template>
@@ -1023,17 +1034,39 @@ const textoSinDatos = computed(() =>
       </TooltipGrafico>
     </div>
 
-    <!-- Barra inferior: posición de la ventana (◀ ▶ Ahora) a la izquierda, ancho a la derecha -->
+    <!-- Barra inferior: posición de la ventana (◀ ▶ Ahora) y exportación a la izquierda, ancho a la derecha -->
     <div
       class="flex flex-wrap items-center justify-between gap-2 border-t border-dm-text-0/5 pt-2.5 px-1 text-xs"
     >
-      <NavegacionVentanaTemporal
-        :hasta="props.hasta"
-        :rango-horas="rangoActivo"
-        :datos-desde="props.datosDesde"
-        @desplazar="(direccion) => emit('desplazarVentana', direccion)"
-        @volver-ahora="emit('volverAhora')"
-      />
+      <div class="flex flex-wrap items-center gap-2">
+        <NavegacionVentanaTemporal
+          :hasta="props.hasta"
+          :rango-horas="rangoActivo"
+          :datos-desde="props.datosDesde"
+          @desplazar="(direccion) => emit('desplazarVentana', direccion)"
+          @volver-ahora="emit('volverAhora')"
+        />
+
+        <button
+          type="button"
+          data-test="btn-exportar-csv"
+          :disabled="!tieneDatos || props.cargando"
+          aria-label="Exportar telemetría a archivo CSV"
+          title="Exportar datos visibles a CSV"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 text-xs font-medium text-dm-text-muted transition-all duration-150 ease-out active:scale-95 touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed hover:text-dm-text-0 hover:border-dm-text-0/20"
+          @click="alExportarCsv"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span class="hidden sm:inline">Exportar CSV</span>
+          <span class="sm:hidden">CSV</span>
+        </button>
+      </div>
       <div
         role="group"
         aria-label="Ancho de la ventana temporal"
