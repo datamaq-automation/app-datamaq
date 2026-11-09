@@ -528,6 +528,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :umbral-punta-w="umbralPuntaNodo"
               :umbral-fuera-punta-w="umbralFueraPuntaNodo"
               :incluir-umbrales-en-escala="esAcometidaMTSeleccionada"
+              :identificador="nodoSeleccionadoId ? `nodo_${nodoSeleccionadoId}` : null"
               sin-fases
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"
@@ -602,6 +603,9 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
               :datos-desde="telemetria.datosDesdeInstantaneas ?? null"
               :error="telemetria.errorInstantaneas"
               :potencia-referencia-w="telemetria.potenciaReferenciaInstantaneas"
+              :identificador="
+                dispositivos.seleccionado?.id ?? dispositivos.seleccionado?.nombre ?? null
+              "
               @cambiar-rango="alCambiarRangoPotencia"
               @desplazar-ventana="alDesplazarVentana"
               @volver-ahora="alVolverAhora"

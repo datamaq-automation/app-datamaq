@@ -1,8 +1,9 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import { redondearMaximoLimpio } from '@/shared/charts/escalas'
+import * as csvExporter from '@/shared/utils/csvExporter'
 import { formatearPotencia } from '@/shared/utils/format'
 import { lecturaInstantanea } from '../fixtures'
 
@@ -1039,6 +1040,39 @@ describe('features/telemetria/components/PowerChart', () => {
 
         expect(textos[0]).toContain('⚡ Límite contratado')
         expect(textos[1]).toBe(textos[0])
+      })
+    })
+
+    describe('Exportación CSV', () => {
+      it('renderiza boton exportar csv deshabilitado si no hay datos', () => {
+        const wrapper = mount(PowerChart, { props: { lecturas: [] } })
+        const btn = wrapper.find<HTMLButtonElement>('[data-test="btn-exportar-csv"]')
+        expect(btn.exists()).toBe(true)
+        expect(btn.element.disabled).toBe(true)
+      })
+
+      it('habilita boton exportar csv con datos y dispara exportacion ante click', async () => {
+        const exportSpy = vi.spyOn(csvExporter, 'exportarTelemetriaCsv').mockReturnValue(true)
+        const wrapper = mount(PowerChart, {
+          props: {
+            lecturas: [lecturaInstantanea],
+            identificador: 'dev-medidor-1',
+          },
+        })
+        const btn = wrapper.find<HTMLButtonElement>('[data-test="btn-exportar-csv"]')
+        expect(btn.exists()).toBe(true)
+        expect(btn.element.disabled).toBe(false)
+
+        await btn.trigger('click')
+        expect(exportSpy).toHaveBeenCalledTimes(1)
+        expect(exportSpy).toHaveBeenCalledWith(
+          expect.arrayContaining([
+            expect.objectContaining({
+              registrado_en: lecturaInstantanea.registrado_en,
+            }),
+          ]),
+          expect.objectContaining({ identificador: 'dev-medidor-1' }),
+        )
       })
     })
   })
