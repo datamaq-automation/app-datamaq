@@ -56,7 +56,7 @@ describe('OAuthConsentView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
-    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'durax', rol: 'admin' })
+    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'durax', rol: 'operador' })
     mockRouteQuery = {
       client_id: 'claude-ai',
       redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
@@ -372,7 +372,7 @@ describe('OAuthConsentView', () => {
     }
 
     it('el cliente ve el texto del cliente junto al botón Autorizar Conexión', async () => {
-      obtenerUsuarioActualMock.mockResolvedValueOnce({ usuario: 'durax', rol: 'admin' })
+      obtenerUsuarioActualMock.mockResolvedValueOnce({ usuario: 'durax', rol: 'operador' })
       obtenerConsentInfoMock.mockResolvedValueOnce(CONSENT_INFO)
 
       const wrapper = mount(OAuthConsentView)

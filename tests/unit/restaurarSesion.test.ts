@@ -54,12 +54,12 @@ describe('features/auth/services/restaurarSesion', () => {
     expect(useAuthStore(pinia).estaAutenticado).toBe(true)
   })
 
-  it('restaura sesión con rol admin', async () => {
-    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'admin', rol: 'admin' })
+  it('restaura sesión con rol superadmin', async () => {
+    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'superadmin', rol: 'superadmin' })
 
     await restaurarSesion(pinia)
 
-    expect(useAuthStore(pinia).rol).toBe('admin')
+    expect(useAuthStore(pinia).rol).toBe('superadmin')
   })
 
   it('queda anónima cuando /me rechaza (401)', async () => {

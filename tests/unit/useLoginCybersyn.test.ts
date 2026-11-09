@@ -46,7 +46,7 @@ describe('features/auth/composables/useLogin — restricción Cybersyn soloCoope
     mockLogin.mockResolvedValue({ expira_en: 28800 })
     mockMe.mockResolvedValue({
       usuario: 'privado@empresa.com',
-      rol: 'admin',
+      rol: 'operador',
       es_cooperativa: false,
     })
 
@@ -67,7 +67,7 @@ describe('features/auth/composables/useLogin — restricción Cybersyn soloCoope
     mockLogin.mockResolvedValue({ expira_en: 28800 })
     mockMe.mockResolvedValue({
       usuario: 'coop@recuperada.org',
-      rol: 'admin',
+      rol: 'operador',
       es_cooperativa: true,
     })
 

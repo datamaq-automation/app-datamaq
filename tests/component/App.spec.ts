@@ -106,7 +106,11 @@ describe('App', () => {
   })
 
   it('el menu de cuenta no incluye enlace a Facturación (#168)', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin', es_cooperativa: false })
+    useAuthStore().restaurarSesion({
+      usuario: 'superadmin',
+      rol: 'superadmin',
+      es_cooperativa: false,
+    })
     const wrapper = mount(App, { global: { stubs } })
     await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
     expect(wrapper.find('[data-test="menu-cuenta-panel"]').text()).not.toContain('Facturación')
@@ -244,7 +248,7 @@ describe('App', () => {
     const auth = useAuthStore()
     auth.restaurarSesion({
       usuario: 'coop-admin',
-      rol: 'admin',
+      rol: 'superadmin',
       organizacion_nombre: 'Cooperativa de Trabajo Cristal Avellaneda (Vajillas Durax)',
     })
     const wrapper = mount(App, { global: { stubs } })

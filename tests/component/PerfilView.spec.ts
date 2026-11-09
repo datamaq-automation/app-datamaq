@@ -1,4 +1,4 @@
-import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { config, flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -28,6 +28,10 @@ vi.mock('@/features/auth/composables/useLogin', () => ({
 import PerfilView from '@/features/auth/views/PerfilView.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
+// PerfilView renderiza siempre el enlace de cambio de contraseña (#48): sin router instalado, un
+// RouterLink real fallaría. Se stubea globalmente en este archivo.
+config.global.stubs = { ...config.global.stubs, RouterLink: RouterLinkStub }
+
 describe('PerfilView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -36,16 +40,16 @@ describe('PerfilView', () => {
     obtenerUsuarioActualMock.mockReset()
     obtenerUsuarioActualMock.mockResolvedValue({
       usuario: 'agustin',
-      rol: 'admin',
+      rol: 'superadmin',
       totp_enabled: false,
     })
   })
 
   it('muestra usuario y rol de la sesión', () => {
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin', totp_enabled: false })
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin', totp_enabled: false })
     const wrapper = mount(PerfilView)
     expect(wrapper.text()).toContain('agustin')
-    expect(wrapper.text()).toContain('admin')
+    expect(wrapper.text()).toContain('superadmin')
   })
 
   it('con rol retirado en /me cierra la sesión por useLogin', async () => {
@@ -76,7 +80,7 @@ describe('PerfilView', () => {
   })
 
   it('llama a cerrarSesion al pulsar Salir', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin' })
     const wrapper = mount(PerfilView)
     const botonSalir = wrapper.findAll('button').find((b) => b.text().includes('Salir'))
     expect(botonSalir).toBeTruthy()
@@ -85,7 +89,7 @@ describe('PerfilView', () => {
   })
 
   it('renderiza sección de 2FA y permite abrir el modal de configuración', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin' })
     const wrapper = mount(PerfilView)
 
     expect(wrapper.text()).toContain('Autenticador TOTP')
@@ -113,7 +117,7 @@ describe('PerfilView', () => {
   })
 
   it('renderiza sección de Privacidad y Derechos ARCO (Ley 25.326)', () => {
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin' })
     const wrapper = mount(PerfilView)
 
     const cardPrivacidad = wrapper.find('[data-test="card-privacidad"]')
@@ -132,7 +136,7 @@ describe('PerfilView', () => {
   })
 
   it('renderiza sección de Aplicaciones Conectadas / Integraciones', () => {
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin' })
     const wrapper = mount(PerfilView)
 
     const cardIntegraciones = wrapper.find('[data-test="card-integraciones"]')
@@ -141,42 +145,33 @@ describe('PerfilView', () => {
   })
 })
 
-describe('PerfilView — enlace Cambiar contraseña (VITE_FEATURE_CAMBIO_CONTRASENA)', () => {
+describe('PerfilView — enlace Cambiar contraseña (issue #48, sin flag)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     obtenerUsuarioActualMock.mockReset()
-    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'agustin', rol: 'admin' })
+    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'agustin', rol: 'superadmin' })
   })
 
   afterEach(() => {
     vi.unstubAllEnvs()
   })
 
-  it('no muestra el enlace con el flag apagado', () => {
-    vi.stubEnv('VITE_FEATURE_CAMBIO_CONTRASENA', 'false')
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
-    const wrapper = mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
-
-    expect(wrapper.find('[data-test="enlace-cambiar-contrasena"]').exists()).toBe(false)
-    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
-  })
-
-  it('no muestra el enlace si el flag no está definido', () => {
+  it('muestra el enlace hacia /perfil/cambiar-contrasena sin ninguna variable de entorno', () => {
     vi.stubEnv('VITE_FEATURE_CAMBIO_CONTRASENA', '')
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
-    const wrapper = mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
-
-    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
-  })
-
-  it('muestra el enlace hacia /perfil/cambiar-contrasena con el flag encendido', () => {
-    vi.stubEnv('VITE_FEATURE_CAMBIO_CONTRASENA', 'true')
-    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin' })
     const wrapper = mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
 
     const enlace = wrapper.findComponent(RouterLinkStub)
     expect(enlace.exists()).toBe(true)
     expect(enlace.props('to')).toBe('/perfil/cambiar-contrasena')
     expect(enlace.text()).toContain('Cambiar contraseña')
+  })
+
+  it('sigue visible aunque una variable heredada diga "false" (el flag ya no existe)', () => {
+    vi.stubEnv('VITE_FEATURE_CAMBIO_CONTRASENA', 'false')
+    useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin' })
+    const wrapper = mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
+
+    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/perfil/cambiar-contrasena')
   })
 })

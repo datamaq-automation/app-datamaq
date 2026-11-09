@@ -6,10 +6,10 @@ import { router } from '@/app/router'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 router.addRoute({
-  path: '/solo-admin',
-  name: 'solo-admin',
+  path: '/solo-superadmin',
+  name: 'solo-superadmin',
   component: defineComponent({}),
-  meta: { requiresAuth: true, requiereRol: ['admin'] },
+  meta: { requiresAuth: true, requiereRol: ['superadmin'] },
 })
 
 describe('app/router — guarda de sesión', () => {
@@ -66,17 +66,17 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('dispositivos')
   })
 
-  it('solo_lectura entra al dashboard y a /dispositivos sin que el guard lo expulse (#123)', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'solo_lectura' })
+  it('operador entra al dashboard y a /dispositivos sin que el guard lo expulse', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'operador' })
     await router.push('/')
     expect(router.currentRoute.value.name).toBe('dashboard')
     await router.push('/dispositivos')
     expect(router.currentRoute.value.name).toBe('dispositivos')
   })
 
-  it('redirige a dashboard si la ruta exige rol admin y la sesión es solo_lectura (#123)', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'solo_lectura' })
-    await router.push('/solo-admin')
+  it('redirige a dashboard si la ruta exige rol superadmin y la sesión es operador', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'lector', rol: 'operador' })
+    await router.push('/solo-superadmin')
     expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
@@ -148,22 +148,22 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
-  it('redirige a dashboard si la ruta exige rol admin y la sesión es operador', async () => {
+  it('redirige a dashboard si la ruta exige rol superadmin y la sesión es operador', async () => {
     useAuthStore().restaurarSesion({ usuario: 'operador', rol: 'operador' })
-    await router.push('/solo-admin')
+    await router.push('/solo-superadmin')
     expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
-  it('redirige a dashboard si la ruta exige rol admin y el rol es null', async () => {
+  it('redirige a dashboard si la ruta exige rol superadmin y el rol es null', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    await router.push('/solo-admin')
+    await router.push('/solo-superadmin')
     expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
-  it('permite ruta con rol admin cuando la sesión es admin', async () => {
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin' })
-    await router.push('/solo-admin')
-    expect(router.currentRoute.value.name).toBe('solo-admin')
+  it('permite ruta con rol superadmin cuando la sesión es superadmin', async () => {
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
+    await router.push('/solo-superadmin')
+    expect(router.currentRoute.value.name).toBe('solo-superadmin')
   })
 
   it('resuelve /asistente con layoutInmersivo y redirige /soporte a /asistente', async () => {

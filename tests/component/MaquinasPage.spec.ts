@@ -91,7 +91,7 @@ describe('app/views/MaquinasPage.vue', () => {
   it('mantiene el modal de creación abierto si falla la creación de la máquina', async () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [dispositivoValido]
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
 
     const service = await import('@/core/services/maquinasService')
     vi.mocked(service.listarMaquinas).mockResolvedValueOnce([])
@@ -127,7 +127,7 @@ describe('app/views/MaquinasPage.vue', () => {
   it('crea una máquina desde el modal y abre la calibración automáticamente', async () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [dispositivoValido]
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
 
     const service = await import('@/core/services/maquinasService')
     vi.mocked(service.listarMaquinas).mockResolvedValueOnce([])
@@ -165,7 +165,7 @@ describe('app/views/MaquinasPage.vue', () => {
   it('guarda la calibración de una máquina existente y cierra el modal', async () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [dispositivoValido]
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
 
     const service = await import('@/core/services/maquinasService')
     const calibrada = {
@@ -209,7 +209,7 @@ describe('app/views/MaquinasPage.vue', () => {
   it('cierra los modales de crear y calibrar máquina al emitir cerrar', async () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [dispositivoValido]
-    useAuthStore().restaurarSesion({ usuario: 'admin', rol: 'admin' })
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
 
     const wrapper = mount(MaquinasPage)
     await flushPromises()

@@ -38,14 +38,14 @@ describe('SgeDocumentationModal.vue', () => {
     wrapper.unmount()
   })
 
-  it.each(['operador', 'mantenimiento', 'ingeniero', 'admin'] as const)(
+  it.each<RolUsuario>(['operador', 'superadmin'])(
     'sin prop, la consulta usa el rol de la sesion (%s) y no envia rol al servicio',
-    async (rolSesion) => {
+    async (rolSesion: RolUsuario) => {
       const spyDocs = vi.spyOn(sgeService, 'obtenerDocumentacionSge').mockResolvedValue([])
       const auth = useAuthStore()
       auth.sesion = {
         usuario: `user_${rolSesion}`,
-        rol: rolSesion as unknown as RolUsuario,
+        rol: rolSesion,
         expiraEnMs: Date.now() + 100000,
       }
 
@@ -67,8 +67,8 @@ describe('SgeDocumentationModal.vue', () => {
     const spyDocs = vi.spyOn(sgeService, 'obtenerDocumentacionSge').mockResolvedValue([])
     const auth = useAuthStore()
     auth.sesion = {
-      usuario: 'user_admin',
-      rol: 'admin',
+      usuario: 'user_superadmin',
+      rol: 'superadmin',
       expiraEnMs: Date.now() + 100000,
     }
 

@@ -124,18 +124,12 @@ const router = createRouter({
       component: () => import('@/features/auth/views/PerfilView.vue'),
       meta: { requiresAuth: true },
     },
-    // Apagada por defecto: en producción el backend responde 503 hasta cargar OTP_HMAC_KEY en el VPS,
-    // y la página usa los endpoints reales. Activar con VITE_FEATURE_CAMBIO_CONTRASENA=true.
-    ...(import.meta.env.VITE_FEATURE_CAMBIO_CONTRASENA === 'true'
-      ? [
-          {
-            path: '/perfil/cambiar-contrasena',
-            name: 'cambiar-contrasena',
-            component: () => import('@/features/perfil/pages/CambiarContraseñaPage.vue'),
-            meta: { requiresAuth: true },
-          },
-        ]
-      : []),
+    {
+      path: '/perfil/cambiar-contrasena',
+      name: 'cambiar-contrasena',
+      component: () => import('@/features/perfil/pages/CambiarContraseñaPage.vue'),
+      meta: { requiresAuth: true },
+    },
     {
       path: '/asistente',
       name: 'asistente',
@@ -154,9 +148,7 @@ const router = createRouter({
 })
 
 function esRol(valor: unknown): valor is RolUsuario {
-  return (
-    valor === 'superadmin' || valor === 'admin' || valor === 'operador' || valor === 'solo_lectura'
-  )
+  return valor === 'superadmin' || valor === 'operador'
 }
 
 function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean {
