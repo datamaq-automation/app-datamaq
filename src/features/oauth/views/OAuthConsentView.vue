@@ -433,27 +433,41 @@ async function cancelar(): Promise<void> {
 
           <!-- Planta y Organización asociada -->
           <div
-            class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-3.5 space-y-1"
+            class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-3.5 space-y-2"
             data-test="contexto-planta"
           >
             <div class="flex items-center justify-between text-xs">
-              <span class="text-dm-text-muted">Planta asociada:</span>
+              <span class="text-dm-text-muted">Planta autorizada:</span>
               <BaseBadge
                 v-if="consentInfo?.planta_activa_nombre"
                 :etiqueta="consentInfo.planta_activa_nombre"
                 variante="info"
+                data-test="badge-planta-autorizada"
               />
               <span v-else data-test="sin-planta" class="font-semibold text-dm-text-0">
                 Sin planta asignada
               </span>
             </div>
-            <p
-              v-if="consentInfo?.planta_activa_nombre"
-              class="text-[11px] text-dm-text-muted/80 pt-1"
-            >
+            <p v-if="consentInfo?.planta_activa_nombre" class="text-[11px] text-dm-text-muted/80">
               La conexión solo tendrá visibilidad de los medidores y analíticas pertenecientes a
-              esta planta.
+              esta planta (<strong class="text-dm-text-0">{{
+                consentInfo.planta_activa_nombre
+              }}</strong
+              >).
             </p>
+            <div
+              class="rounded-lg border border-dm-primary/20 bg-dm-primary/10 p-2.5 text-xs text-dm-primary"
+              data-test="aviso-solo-lectura-bonificada"
+            >
+              <div class="flex items-center gap-1.5 font-bold">
+                <span aria-hidden="true">🔒</span>
+                <span>Conexión Segura de Solo Lectura</span>
+              </div>
+              <p class="text-[11px] text-dm-text-0/90 mt-1 leading-relaxed">
+                Lectura de potencias, curvas de demanda y diagnóstico tarifario. Telemetría e IA
+                100% bonificadas de cortesía con tu servicio DataMaq.
+              </p>
+            </div>
           </div>
 
           <!-- Lista detallada de permisos (scopes) -->

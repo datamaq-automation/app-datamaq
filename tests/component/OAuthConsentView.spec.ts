@@ -581,5 +581,17 @@ describe('OAuthConsentView', () => {
       expect(wrapper.find('[data-test="sin-planta"]').exists()).toBe(true)
       expect(wrapper.text()).not.toContain('Planta Principal')
     })
+
+    it('muestra la leyenda de solo lectura y bonificación 100% de telemetría e IA (#192)', async () => {
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      const aviso = wrapper.find('[data-test="aviso-solo-lectura-bonificada"]')
+      expect(aviso.exists()).toBe(true)
+      expect(aviso.text()).toContain(
+        'Telemetría e IA 100% bonificadas de cortesía con tu servicio DataMaq',
+      )
+      expect(aviso.text()).toContain('Conexión Segura de Solo Lectura')
+    })
   })
 })

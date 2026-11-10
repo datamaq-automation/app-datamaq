@@ -149,23 +149,26 @@ function permisosDe(scope: string): string {
           <div class="space-y-1">
             <div class="flex items-center gap-2">
               <span class="text-base" aria-hidden="true">⚡</span>
-              <h3 class="text-sm font-semibold text-dm-text-0">
-                Conectar con Claude Desktop y Claude Code (MCP)
-              </h3>
+              <h3 class="text-sm font-semibold text-dm-text-0">Conectar con Claude.ai</h3>
+              <BaseBadge
+                etiqueta="Web 1-Clic"
+                variante="exito"
+                data-test="badge-perfil-web-1clic"
+              />
             </div>
             <p class="text-xs text-dm-text-muted">
-              Conexión directa por Server-Sent Events (SSE). Generá credenciales PAT y descargá la
-              configuración en 1 clic.
+              Conexión directa por Server-Sent Events (SSE) y OAuth 2.0 PKCE. Sin instalar software
+              ni descargar archivos.
             </p>
           </div>
           <BaseButton
             variante="primario"
             tipo="button"
-            class="text-xs shrink-0"
+            class="text-xs shrink-0 flex items-center gap-1.5"
             data-test="btn-abrir-modal-mcp"
             @click="modalMcpAbierto = true"
           >
-            Configurar Conector IA
+            <span>Conectar con Claude.ai</span>
           </BaseButton>
         </section>
 

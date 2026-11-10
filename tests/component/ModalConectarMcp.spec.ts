@@ -51,20 +51,45 @@ describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
     expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(false)
   })
 
-  it('T2: se renderiza con abierto=true mostrando el banner de SSE Remoto Directo', () => {
+  it('T2: se renderiza con abierto=true mostrando el badge Web 1-Clic y la pestaña Web predeterminada', () => {
     const wrapper = mount(ModalConectarMcp, {
       props: { abierto: true },
     })
 
     expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="banner-sse-directo"]').text()).toContain('SSE Remoto Directo')
+    expect(wrapper.find('[data-test="badge-modal-web-1clic"]').text()).toContain('Web 1-Clic')
     expect(wrapper.find('#modal-mcp-titulo').text()).toContain('Conectar Asistente de IA')
+    expect(wrapper.find('[data-test="contenido-tab-web"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="banner-web-cero-friccion"]').text()).toContain(
+      'Conexión Directa en la Web',
+    )
   })
 
-  it('T3: en la pestaña Claude Desktop muestra el JSON con SSE directo y cabecera Authorization', () => {
+  it('T2b: en la pestaña Web muestra la URL del conector y botones de acción rápida', async () => {
     const wrapper = mount(ModalConectarMcp, {
       props: { abierto: true },
     })
+
+    const urlCode = wrapper.find('[data-test="url-conector-web"]')
+    expect(urlCode.text()).toBe('https://mcp.datamaq.com.ar/mcp')
+
+    const btnAbrir = wrapper.find('[data-test="btn-abrir-claude-web"]')
+    expect(btnAbrir.attributes('href')).toBe('https://claude.ai/settings/integrations')
+    expect(btnAbrir.attributes('target')).toBe('_blank')
+
+    const btnCopiar = wrapper.find('[data-test="btn-copiar-url-web"]')
+    expect(btnCopiar.exists()).toBe(true)
+    await btnCopiar.trigger('click')
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://mcp.datamaq.com.ar/mcp')
+  })
+
+  it('T3: en la pestaña Claude Desktop y CLI (Avanzado) muestra el JSON con SSE directo y cabecera Authorization', async () => {
+    const wrapper = mount(ModalConectarMcp, {
+      props: { abierto: true },
+    })
+
+    await wrapper.find('[data-test="tab-avanzado"]').trigger('click')
+    expect(wrapper.find('[data-test="contenido-tab-avanzado"]').exists()).toBe(true)
 
     const bloqueJson = wrapper.find('[data-test="bloque-codigo-json"]').text()
     expect(bloqueJson).toContain('"url": "https://api.datamaq.com.ar/mcp"')
@@ -72,14 +97,15 @@ describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
     expect(bloqueJson).not.toContain('"command"')
   })
 
-  it('T4: en la pestaña Claude Code CLI muestra el comando con flag --transport sse', async () => {
+  it('T4: en la subpestaña Claude Code CLI muestra el comando con flag --transport sse', async () => {
     const wrapper = mount(ModalConectarMcp, {
       props: { abierto: true },
     })
 
-    await wrapper.find('[data-test="tab-cli"]').trigger('click')
+    await wrapper.find('[data-test="tab-avanzado"]').trigger('click')
+    await wrapper.find('[data-test="subtab-cli"]').trigger('click')
 
-    expect(wrapper.find('[data-test="contenido-tab-cli"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="contenido-cli-avanzado"]').exists()).toBe(true)
     const comando = wrapper.find('[data-test="bloque-codigo-cli"]').text()
     expect(comando).toContain(
       'claude mcp add --transport sse datamaq https://api.datamaq.com.ar/mcp',
@@ -109,6 +135,7 @@ describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
       props: { abierto: true },
     })
 
+    await wrapper.find('[data-test="tab-avanzado"]').trigger('click')
     await wrapper.find('[data-test="btn-descargar-json"]').trigger('click')
     expect(clickMock).toHaveBeenCalled()
   })
@@ -124,6 +151,8 @@ describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
       props: { abierto: true },
     })
 
+    await wrapper.find('[data-test="tab-tokens"]').trigger('click')
+
     const inputNombre = wrapper.find('[data-test="input-nombre-token"]')
     await inputNombre.setValue('Oficina Central')
     await wrapper.find('[data-test="btn-crear-token"]').trigger('click')
@@ -136,7 +165,8 @@ describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
       'dmk_live_nuevo_secreto_super_seguro_123',
     )
 
-    // Snippet JSON ahora tiene el token nuevo
+    // Snippet JSON ahora tiene el token nuevo en la pestaña avanzado
+    await wrapper.find('[data-test="tab-avanzado"]').trigger('click')
     const bloqueJson = wrapper.find('[data-test="bloque-codigo-json"]').text()
     expect(bloqueJson).toContain('Bearer dmk_live_nuevo_secreto_super_seguro_123')
   })
