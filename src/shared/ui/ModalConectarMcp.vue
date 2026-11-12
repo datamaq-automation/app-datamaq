@@ -18,10 +18,18 @@ const emit = defineEmits<{
   cerrar: []
 }>()
 
-// Pestañas activas: 'desktop' | 'cli' | 'prompts' | 'tokens'
-const pestañaActiva = ref<'desktop' | 'cli' | 'prompts' | 'tokens'>('desktop')
+// Pestañas activas: 'web' | 'avanzado' | 'prompts' | 'tokens'
+// Pestaña 1 (Predeterminada): 'web' ("Claude en la Web (claude.ai)")
+const pestañaActiva = ref<'web' | 'avanzado' | 'prompts' | 'tokens'>('web')
 
-// URL de conexión SSE Directa (oficial sin trailing slash)
+// Sub-pestaña en Avanzado: 'desktop' | 'cli'
+const subPestañaAvanzada = ref<'desktop' | 'cli'>('desktop')
+
+// URL oficial del conector para Claude.ai Web (OAuth 2.0 PKCE)
+const urlConectorWeb = 'https://mcp.datamaq.com.ar/mcp'
+const enlaceConfiguracionClaudeWeb = 'https://claude.ai/settings/integrations'
+
+// URL de conexión SSE Directa para clientes desktop/CLI
 const urlSse = computed(() => {
   const url = resolverMcpUrl()
   if (!url) return 'https://api.datamaq.com.ar/mcp'
@@ -95,6 +103,7 @@ const promptsSugeridos = [
 ]
 
 // Feedbacks de copiado al portapapeles
+const copiadoUrlWeb = ref(false)
 const copiadoJson = ref(false)
 const copiadoCli = ref(false)
 const copiadoTokenSecreto = ref(false)
@@ -107,6 +116,15 @@ async function copiarTexto(texto: string, callback: () => void): Promise<void> {
   } catch (err) {
     logError('mcp:modal:copiar_error', { error: String(err) })
   }
+}
+
+function copiarUrlConectorWeb(): void {
+  void copiarTexto(urlConectorWeb, () => {
+    copiadoUrlWeb.value = true
+    setTimeout(() => {
+      copiadoUrlWeb.value = false
+    }, 2500)
+  })
 }
 
 function copiarConfigJson(): void {
@@ -168,7 +186,6 @@ async function cargarTokens(): Promise<void> {
   try {
     tokens.value = await listarTokensMcp()
   } catch {
-    // Si el endpoint aún no está cableado en backend, toleramos en cliente sin romper modal
     tokens.value = []
   } finally {
     cargandoTokens.value = false
@@ -223,6 +240,7 @@ watch(
   () => props.abierto,
   (abierto) => {
     if (abierto) {
+      pestañaActiva.value = 'web'
       void cargarTokens()
     } else {
       errorTokens.value = null
@@ -256,12 +274,13 @@ onMounted(() => {
           <div class="flex items-center gap-2">
             <span class="text-xl" aria-hidden="true">⚡</span>
             <h2 id="modal-mcp-titulo" class="text-base font-bold text-dm-text-0">
-              Conectar Asistente de IA (Claude Desktop / Claude Code)
+              Conectar Asistente de IA (Claude.ai / Claude Desktop / Code)
             </h2>
+            <BaseBadge etiqueta="Web 1-Clic" variante="exito" data-test="badge-modal-web-1clic" />
           </div>
           <p class="text-xs text-dm-text-muted mt-1 leading-relaxed">
-            Conexión remota directa mediante Server-Sent Events (SSE). Consultá telemetría, potencia
-            y auditoría de facturas en lenguaje natural sin instalar software auxiliar.
+            Conexión segura 100% remota mediante Server-Sent Events (SSE). Consultá telemetría,
+            potencia y auditoría de facturas en lenguaje natural sin instalar software auxiliar.
           </p>
         </div>
         <button
@@ -288,125 +307,43 @@ onMounted(() => {
         </button>
       </div>
 
-      <!-- Banner de Principio Tecnológico: SSE Remoto Directo -->
-      <div
-        data-test="banner-sse-directo"
-        class="flex items-center gap-2 rounded-xl border border-dm-primary/30 bg-dm-primary/10 px-3.5 py-2.5 text-xs text-dm-primary"
-      >
-        <span class="font-bold">✓ SSE Remoto Directo:</span>
-        <span
-          >Conexión HTTPS cifrada contra <code class="font-mono font-semibold">{{ urlSse }}</code
-          >. Prohibido el uso de wrappers o proxies locales.</span
-        >
-      </div>
-
-      <!-- Sección de Generación / Inyección de Token PAT -->
-      <div
-        class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-3.5 space-y-3"
-        data-test="seccion-token-pat"
-      >
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs font-semibold text-dm-text-0">Token de Acceso Personal (PAT)</h3>
-            <p class="text-[11px] text-dm-text-muted">
-              Identifica a tu asistente de IA con los permisos de tu organización.
-            </p>
-          </div>
-          <span
-            v-if="tokenSecretoGenerado"
-            class="text-[11px] font-medium text-dm-success flex items-center gap-1"
-          >
-            ● Token activo inyectado
-          </span>
-        </div>
-
-        <!-- Alerta de Token recién generado -->
-        <div
-          v-if="tokenSecretoGenerado"
-          data-test="alerta-token-generado"
-          class="rounded-xl border border-dm-success/40 bg-dm-success/10 p-3 space-y-2 text-xs"
-        >
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-dm-success"
-              >¡Token generado con éxito! Guardalo ahora:</span
-            >
-            <button
-              type="button"
-              data-test="btn-copiar-token-secreto"
-              class="text-xs font-bold text-dm-primary underline cursor-pointer"
-              @click="copiarTokenSecreto"
-            >
-              {{ copiadoTokenSecreto ? '¡Copiado!' : 'Copiar Token' }}
-            </button>
-          </div>
-          <code class="block font-mono text-[11px] text-dm-text-0 break-all select-all">
-            {{ tokenSecretoGenerado }}
-          </code>
-          <p class="text-[11px] text-dm-text-muted">
-            Por seguridad, este secreto no volverá a mostrarse. Ya se encuentra inyectado en los
-            snippets a continuación.
-          </p>
-        </div>
-
-        <!-- Formulario para crear nuevo token o pegar uno -->
-        <div v-else class="flex flex-col sm:flex-row gap-2">
-          <input
-            v-model="nombreNuevoToken"
-            type="text"
-            data-test="input-nombre-token"
-            placeholder="Nombre (ej. Claude Desktop Oficina)"
-            class="flex-1 rounded-xl border border-dm-text-0/15 bg-dm-surface-0 px-3 py-1.5 text-xs text-dm-text-0 placeholder:text-dm-text-muted/60 outline-none focus:border-dm-primary focus:ring-1 focus:ring-dm-primary"
-            @keydown.enter.prevent="manejarCrearToken"
-          />
-          <BaseButton
-            variante="primario"
-            tipo="button"
-            class="!py-1.5 !px-3 text-xs shrink-0"
-            :deshabilitado="generandoToken || !nombreNuevoToken.trim()"
-            data-test="btn-crear-token"
-            @click="manejarCrearToken"
-          >
-            {{ generandoToken ? 'Generando…' : 'Generar Token PAT' }}
-          </BaseButton>
-        </div>
-
-        <p v-if="errorTokens" class="text-[11px] text-dm-danger" role="alert">
-          {{ errorTokens }}
-        </p>
-      </div>
-
       <!-- Barra de Navegación de Pestañas -->
-      <div class="flex border-b border-dm-text-0/10 text-xs">
+      <div class="flex flex-wrap border-b border-dm-text-0/10 text-xs gap-1">
         <button
           type="button"
-          data-test="tab-desktop"
-          class="border-b-2 px-4 py-2 font-medium transition cursor-pointer"
+          data-test="tab-web"
+          class="border-b-2 px-3 sm:px-4 py-2 font-semibold transition cursor-pointer flex items-center gap-1.5"
           :class="
-            pestañaActiva === 'desktop'
+            pestañaActiva === 'web'
               ? 'border-dm-primary text-dm-primary'
               : 'border-transparent text-dm-text-muted hover:text-dm-text-0'
           "
-          @click="pestañaActiva = 'desktop'"
+          @click="pestañaActiva = 'web'"
         >
-          Claude Desktop
+          <span>Claude en la Web (claude.ai)</span>
+          <span class="rounded bg-dm-success/20 text-dm-success text-[10px] px-1 py-0.2 font-bold"
+            >1-Clic</span
+          >
         </button>
+
         <button
           type="button"
-          data-test="tab-cli"
-          class="border-b-2 px-4 py-2 font-medium transition cursor-pointer"
+          data-test="tab-avanzado"
+          class="border-b-2 px-3 sm:px-4 py-2 font-medium transition cursor-pointer"
           :class="
-            pestañaActiva === 'cli'
+            pestañaActiva === 'avanzado'
               ? 'border-dm-primary text-dm-primary'
               : 'border-transparent text-dm-text-muted hover:text-dm-text-0'
           "
-          @click="pestañaActiva = 'cli'"
+          @click="pestañaActiva = 'avanzado'"
         >
-          Claude Code CLI
+          Claude Desktop y CLI (Avanzado)
         </button>
+
         <button
           type="button"
           data-test="tab-prompts"
-          class="border-b-2 px-4 py-2 font-medium transition cursor-pointer"
+          class="border-b-2 px-3 sm:px-4 py-2 font-medium transition cursor-pointer"
           :class="
             pestañaActiva === 'prompts'
               ? 'border-dm-primary text-dm-primary'
@@ -416,10 +353,11 @@ onMounted(() => {
         >
           Prompts Sugeridos
         </button>
+
         <button
           type="button"
           data-test="tab-tokens"
-          class="border-b-2 px-4 py-2 font-medium transition cursor-pointer"
+          class="border-b-2 px-3 sm:px-4 py-2 font-medium transition cursor-pointer"
           :class="
             pestañaActiva === 'tokens'
               ? 'border-dm-primary text-dm-primary'
@@ -427,85 +365,230 @@ onMounted(() => {
           "
           @click="pestañaActiva = 'tokens'"
         >
-          Tokens Activos ({{ tokens.length }})
+          Tokens PAT Activos ({{ tokens.length }})
         </button>
       </div>
 
-      <!-- Contenido Pestaña 1: Claude Desktop -->
-      <div v-if="pestañaActiva === 'desktop'" class="space-y-3" data-test="contenido-tab-desktop">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <p class="text-xs text-dm-text-muted">
-            Agregá este bloque en tu archivo
-            <code class="font-mono text-dm-text-0">claude_desktop_config.json</code>:
-          </p>
+      <!-- ============================================== -->
+      <!-- PESTAÑA 1: Claude en la Web (claude.ai) - PREFERIDA -->
+      <!-- ============================================== -->
+      <div v-if="pestañaActiva === 'web'" class="space-y-4" data-test="contenido-tab-web">
+        <!-- Banner Destacado Cero Fricción -->
+        <div
+          class="rounded-xl border border-dm-primary/30 bg-dm-primary/10 p-4 space-y-2"
+          data-test="banner-web-cero-friccion"
+        >
           <div class="flex items-center gap-2">
-            <BaseButton
-              variante="secundario"
-              tipo="button"
-              class="!py-1 !px-2.5 text-xs"
-              data-test="btn-descargar-json"
-              @click="descargarConfigJson"
-            >
-              Descargar JSON
-            </BaseButton>
-            <BaseButton
-              variante="primario"
-              tipo="button"
-              class="!py-1 !px-2.5 text-xs"
-              data-test="btn-copiar-json"
-              @click="copiarConfigJson"
-            >
-              {{ copiadoJson ? '¡Copiado!' : 'Copiar Configuración' }}
-            </BaseButton>
+            <span class="text-lg" aria-hidden="true">🌐</span>
+            <h3 class="text-sm font-bold text-dm-text-0">
+              Conexión Directa en la Web (Sin Descargas ni Archivos)
+            </h3>
+          </div>
+          <p class="text-xs text-dm-text-0/90 leading-relaxed font-medium">
+            Conectá tu planta directamente desde tu navegador o celular sin instalar software ni
+            descargar archivos.
+          </p>
+          <p class="text-[11px] text-dm-text-muted">
+            Autenticación segura mediante OAuth 2.0 PKCE. No requiere generar ni copiar tokens
+            personales (PAT).
+          </p>
+        </div>
+
+        <!-- URL Oficial del Conector y Acciones 1-Clic -->
+        <div class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-dm-text-0"> URL Oficial del Conector: </label>
+            <div class="flex items-center gap-2">
+              <BaseButton
+                variante="primario"
+                tipo="button"
+                class="!py-1.5 !px-3 text-xs flex items-center gap-1.5"
+                data-test="btn-copiar-url-web"
+                @click="copiarUrlConectorWeb"
+              >
+                <span>{{ copiadoUrlWeb ? '¡Copiado!' : 'Copiar URL del Conector' }}</span>
+              </BaseButton>
+
+              <a
+                :href="enlaceConfiguracionClaudeWeb"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-dm-primary/40 bg-dm-primary/15 px-3 py-1.5 text-xs font-semibold text-dm-primary hover:bg-dm-primary/25 transition cursor-pointer"
+                data-test="btn-abrir-claude-web"
+              >
+                <span>Abrir Claude.ai e Integrar</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+
+          <code
+            class="block rounded-lg bg-dm-surface-0 px-3.5 py-2 font-mono text-xs font-bold text-dm-primary break-all select-all border border-dm-text-0/10"
+            data-test="url-conector-web"
+          >
+            {{ urlConectorWeb }}
+          </code>
+        </div>
+
+        <!-- Pasos Guiados Visuales -->
+        <div
+          class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/20 p-4 space-y-2.5"
+          data-test="pasos-guiados-web"
+        >
+          <h4 class="text-xs font-bold uppercase tracking-wider text-dm-text-muted">
+            Pasos guiados para conectar en 1 minuto:
+          </h4>
+          <ol class="space-y-2 text-xs text-dm-text-0">
+            <li class="flex items-start gap-2.5">
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-dm-primary text-dm-on-primary text-[11px] font-bold"
+                >1</span
+              >
+              <span
+                >En <strong>Claude.ai</strong> (o configuración de integraciones), pegá la URL
+                <code
+                  class="font-mono text-dm-primary bg-dm-surface-0 px-1 py-0.5 rounded border border-dm-text-0/10"
+                  >{{ urlConectorWeb }}</code
+                >.</span
+              >
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-dm-primary text-dm-on-primary text-[11px] font-bold"
+                >2</span
+              >
+              <span>Autorizá la conexión en la ventana emergente de DataMaq con 1 solo clic.</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- ============================================== -->
+      <!-- PESTAÑA 2: Claude Desktop y CLI (Avanzado)     -->
+      <!-- ============================================== -->
+      <div v-if="pestañaActiva === 'avanzado'" class="space-y-4" data-test="contenido-tab-avanzado">
+        <div
+          class="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200"
+        >
+          <span class="font-semibold">Modo Avanzado:</span> Para ingenieros y auditores avanzados
+          que utilizan la aplicación de escritorio o terminal.
+        </div>
+
+        <!-- Sub-selector Desktop vs CLI -->
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition"
+            :class="
+              subPestañaAvanzada === 'desktop'
+                ? 'bg-dm-primary text-dm-on-primary'
+                : 'bg-dm-surface-1 text-dm-text-muted hover:text-dm-text-0'
+            "
+            data-test="subtab-desktop"
+            @click="subPestañaAvanzada = 'desktop'"
+          >
+            Claude Desktop (JSON)
+          </button>
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition"
+            :class="
+              subPestañaAvanzada === 'cli'
+                ? 'bg-dm-primary text-dm-on-primary'
+                : 'bg-dm-surface-1 text-dm-text-muted hover:text-dm-text-0'
+            "
+            data-test="subtab-cli"
+            @click="subPestañaAvanzada = 'cli'"
+          >
+            Claude Code CLI (Terminal)
+          </button>
+        </div>
+
+        <!-- Contenido Sub-Pestaña: Claude Desktop -->
+        <div
+          v-if="subPestañaAvanzada === 'desktop'"
+          class="space-y-3"
+          data-test="contenido-desktop-avanzado"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p class="text-xs text-dm-text-muted">
+              Agregá este bloque en tu archivo
+              <code class="font-mono text-dm-text-0">claude_desktop_config.json</code>:
+            </p>
+            <div class="flex items-center gap-2">
+              <BaseButton
+                variante="secundario"
+                tipo="button"
+                class="!py-1 !px-2.5 text-xs"
+                data-test="btn-descargar-json"
+                @click="descargarConfigJson"
+              >
+                Descargar JSON
+              </BaseButton>
+              <BaseButton
+                variante="primario"
+                tipo="button"
+                class="!py-1 !px-2.5 text-xs"
+                data-test="btn-copiar-json"
+                @click="copiarConfigJson"
+              >
+                {{ copiadoJson ? '¡Copiado!' : 'Copiar Configuración' }}
+              </BaseButton>
+            </div>
+          </div>
+
+          <pre
+            class="overflow-x-auto rounded-xl border border-dm-text-0/10 bg-dm-surface-1/70 p-3.5 font-mono text-xs text-dm-text-0 leading-relaxed"
+            data-test="bloque-codigo-json"
+          ><code>{{ jsonClaudeDesktop }}</code></pre>
+
+          <div class="text-[11px] text-dm-text-muted space-y-1">
+            <p class="font-semibold text-dm-text-0">Ubicación del archivo de configuración:</p>
+            <p>
+              • <strong>macOS:</strong>
+              <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
+            </p>
+            <p>
+              • <strong>Windows:</strong> <code>%APPDATA%\Claude\claude_desktop_config.json</code>
+            </p>
           </div>
         </div>
 
-        <pre
-          class="overflow-x-auto rounded-xl border border-dm-text-0/10 bg-dm-surface-1/70 p-3.5 font-mono text-xs text-dm-text-0 leading-relaxed"
-          data-test="bloque-codigo-json"
-        ><code>{{ jsonClaudeDesktop }}</code></pre>
+        <!-- Contenido Sub-Pestaña: Claude Code CLI -->
+        <div
+          v-if="subPestañaAvanzada === 'cli'"
+          class="space-y-3"
+          data-test="contenido-cli-avanzado"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p class="text-xs text-dm-text-muted">
+              Ejecutá este comando en tu terminal para registrar el servidor MCP con transporte SSE:
+            </p>
+            <BaseButton
+              variante="primario"
+              tipo="button"
+              class="!py-1 !px-2.5 text-xs shrink-0"
+              data-test="btn-copiar-cli"
+              @click="copiarComandoCli"
+            >
+              {{ copiadoCli ? '¡Copiado!' : 'Copiar Comando' }}
+            </BaseButton>
+          </div>
 
-        <div class="text-[11px] text-dm-text-muted space-y-1">
-          <p class="font-semibold text-dm-text-0">Ubicación del archivo de configuración:</p>
-          <p>
-            • <strong>macOS:</strong>
-            <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
-          </p>
-          <p>
-            • <strong>Windows:</strong> <code>%APPDATA%\Claude\claude_desktop_config.json</code>
+          <pre
+            class="overflow-x-auto rounded-xl border border-dm-text-0/10 bg-dm-surface-1/70 p-3.5 font-mono text-xs text-dm-primary break-all leading-relaxed"
+            data-test="bloque-codigo-cli"
+          ><code>{{ comandoClaudeCode }}</code></pre>
+
+          <p class="text-[11px] text-dm-text-muted">
+            Transporte SSE Remoto Directo. No requiere compilar ni instalar extensiones.
           </p>
         </div>
       </div>
 
-      <!-- Contenido Pestaña 2: Claude Code CLI -->
-      <div v-if="pestañaActiva === 'cli'" class="space-y-3" data-test="contenido-tab-cli">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <p class="text-xs text-dm-text-muted">
-            Ejecutá este comando en tu terminal para registrar el servidor MCP con transporte SSE:
-          </p>
-          <BaseButton
-            variante="primario"
-            tipo="button"
-            class="!py-1 !px-2.5 text-xs shrink-0"
-            data-test="btn-copiar-cli"
-            @click="copiarComandoCli"
-          >
-            {{ copiadoCli ? '¡Copiado!' : 'Copiar Comando' }}
-          </BaseButton>
-        </div>
-
-        <pre
-          class="overflow-x-auto rounded-xl border border-dm-text-0/10 bg-dm-surface-1/70 p-3.5 font-mono text-xs text-dm-primary break-all leading-relaxed"
-          data-test="bloque-codigo-cli"
-        ><code>{{ comandoClaudeCode }}</code></pre>
-
-        <p class="text-[11px] text-dm-text-muted">
-          Este comando registra el servidor de herramientas de DataMaq sin necesidad de clonar
-          repositorios ni ejecutar scripts locales.
-        </p>
-      </div>
-
-      <!-- Contenido Pestaña 3: Prompts Sugeridos -->
+      <!-- ============================================== -->
+      <!-- PESTAÑA 3: Prompts Sugeridos                  -->
+      <!-- ============================================== -->
       <div v-if="pestañaActiva === 'prompts'" class="space-y-3" data-test="contenido-tab-prompts">
         <p class="text-xs text-dm-text-muted">
           Ejemplos probados para consultar directamente desde Claude una vez conectado:
@@ -538,8 +621,75 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Contenido Pestaña 4: Tokens Activos -->
-      <div v-if="pestañaActiva === 'tokens'" class="space-y-3" data-test="contenido-tab-tokens">
+      <!-- ============================================== -->
+      <!-- PESTAÑA 4: Tokens PAT Activos                 -->
+      <!-- ============================================== -->
+      <div v-if="pestañaActiva === 'tokens'" class="space-y-4" data-test="contenido-tab-tokens">
+        <div class="space-y-1">
+          <h3 class="text-xs font-semibold text-dm-text-0">
+            Gestión de Tokens de Acceso Personal (PAT)
+          </h3>
+          <p class="text-[11px] text-dm-text-muted">
+            Tokens de larga duración para Claude Desktop o scripts automatizados. Conectados a
+            <code class="font-mono">/api/v1/auth/tokens-mcp</code>.
+          </p>
+        </div>
+
+        <!-- Alerta de Token recién generado -->
+        <div
+          v-if="tokenSecretoGenerado"
+          data-test="alerta-token-generado"
+          class="rounded-xl border border-dm-success/40 bg-dm-success/10 p-3 space-y-2 text-xs"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-dm-success"
+              >¡Token generado con éxito! Guardalo ahora:</span
+            >
+            <button
+              type="button"
+              data-test="btn-copiar-token-secreto"
+              class="text-xs font-bold text-dm-primary underline cursor-pointer"
+              @click="copiarTokenSecreto"
+            >
+              {{ copiadoTokenSecreto ? '¡Copiado!' : 'Copiar Token' }}
+            </button>
+          </div>
+          <code class="block font-mono text-[11px] text-dm-text-0 break-all select-all">
+            {{ tokenSecretoGenerado }}
+          </code>
+          <p class="text-[11px] text-dm-text-muted">
+            Por seguridad, este secreto no volverá a mostrarse. Ya se encuentra inyectado en los
+            snippets de la pestaña Avanzado.
+          </p>
+        </div>
+
+        <!-- Formulario para crear nuevo token -->
+        <div v-else class="flex flex-col sm:flex-row gap-2">
+          <input
+            v-model="nombreNuevoToken"
+            type="text"
+            data-test="input-nombre-token"
+            placeholder="Nombre (ej. Claude Desktop Oficina)"
+            class="flex-1 rounded-xl border border-dm-text-0/15 bg-dm-surface-0 px-3 py-1.5 text-xs text-dm-text-0 placeholder:text-dm-text-muted/60 outline-none focus:border-dm-primary focus:ring-1 focus:ring-dm-primary"
+            @keydown.enter.prevent="manejarCrearToken"
+          />
+          <BaseButton
+            variante="primario"
+            tipo="button"
+            class="!py-1.5 !px-3 text-xs shrink-0"
+            :deshabilitado="generandoToken || !nombreNuevoToken.trim()"
+            data-test="btn-crear-token"
+            @click="manejarCrearToken"
+          >
+            {{ generandoToken ? 'Generando…' : 'Generar Token PAT' }}
+          </BaseButton>
+        </div>
+
+        <p v-if="errorTokens" class="text-[11px] text-dm-danger" role="alert">
+          {{ errorTokens }}
+        </p>
+
+        <!-- Lista de tokens existentes -->
         <div v-if="cargandoTokens" class="py-6 text-center text-xs text-dm-text-muted">
           Cargando tokens de acceso...
         </div>

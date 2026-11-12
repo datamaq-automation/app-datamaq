@@ -156,7 +156,13 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
             @click="abrirModalMcp"
           >
             <span aria-hidden="true" class="text-sm">⚡</span>
-            <span>Conectar Claude Desktop</span>
+            <span>Conectar con Claude.ai</span>
+            <span
+              data-test="badge-web-1clic"
+              class="rounded-md bg-dm-primary text-[10px] font-bold text-dm-surface-0 px-1.5 py-0.5 leading-none shadow-xs"
+            >
+              Web 1-Clic
+            </span>
           </button>
         </div>
       </header>

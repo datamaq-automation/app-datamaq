@@ -85,13 +85,14 @@ describe('PerfilIntegracionesCard (#52)', () => {
     expect(wrapper.text()).toContain('Reintentar')
   })
 
-  it('renderiza el botón para configurar conector IA y abre el modal MCP al hacer clic (Issue #188)', async () => {
+  it('renderiza el botón para conectar con Claude.ai y abre el modal MCP al hacer clic (Issue #188 / #192)', async () => {
     const wrapper = mount(PerfilIntegracionesCard)
     await flushPromises()
 
     const btnModal = wrapper.find('[data-test="btn-abrir-modal-mcp"]')
     expect(btnModal.exists()).toBe(true)
-    expect(btnModal.text()).toContain('Configurar Conector IA')
+    expect(btnModal.text()).toContain('Conectar con Claude.ai')
+    expect(wrapper.find('[data-test="badge-perfil-web-1clic"]').text()).toContain('Web 1-Clic')
 
     expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(false)
     await btnModal.trigger('click')
