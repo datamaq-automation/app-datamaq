@@ -133,4 +133,16 @@ describe('features/copilot/components/CopilotChat.vue', () => {
     expect(aviso.exists()).toBe(true)
     expect(aviso.text()).toContain('análisis avanzado')
   })
+
+  it('renderiza el botón de conectar Claude.ai y abre el modal MCP al hacer clic (T13, Issue #188 / #192)', async () => {
+    const wrapper = mount(CopilotChat)
+    const btnMcp = wrapper.find('[data-test="btn-conectar-mcp"]')
+    expect(btnMcp.exists()).toBe(true)
+    expect(btnMcp.text()).toContain('Conectar con Claude.ai')
+    expect(wrapper.find('[data-test="badge-web-1clic"]').text()).toContain('Web 1-Clic')
+
+    expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(false)
+    await btnMcp.trigger('click')
+    expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(true)
+  })
 })

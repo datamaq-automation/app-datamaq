@@ -1,8 +1,15 @@
 export type {
+  ClaudeDesktopSseMcpServer,
+  ClaudeDesktopStdioMcpServer,
   ClaudeDesktopMcpServerConfig,
   ClaudeDesktopConfig,
   McpTokenResponse,
   AplicacionConectada,
   AplicacionesConectadasResponse,
   RevocarConexionResponse,
+  TokenMcp,
+  TokensMcpResponse,
+  CrearTokenMcpRequest,
+  CrearTokenMcpResponse,
+  RevocarTokenMcpResponse,
 } from '@/core/schemas/integraciones'

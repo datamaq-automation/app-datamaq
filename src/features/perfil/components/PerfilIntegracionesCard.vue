@@ -7,6 +7,7 @@ import GuiaConexionMcpClaude from '@/features/perfil/components/GuiaConexionMcpC
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
+import ModalConectarMcp from '@/shared/ui/ModalConectarMcp.vue'
 import { logError, logInfo } from '@/shared/utils/logger'
 
 // El rol lo pasa la vista de perfil (features/auth). Solo elige el texto de aceptación de la guía.
@@ -14,6 +15,7 @@ defineProps<{ rol?: string | null }>()
 
 // Conexiones activas desde /api/v1/usuarios/integraciones (conector OAuth). Sin token personal.
 const integraciones = ref<IntegracionUsuario[]>([])
+const modalMcpAbierto = ref(false)
 
 const cargando = ref(true)
 const error = ref<string | null>(null)
@@ -139,6 +141,37 @@ function permisosDe(scope: string): string {
       </div>
 
       <div v-else class="space-y-6">
+        <!-- Conectar Asistente de IA (SSE Remoto Directo) -->
+        <section
+          data-test="seccion-conectar-mcp-directo"
+          class="rounded-xl border border-dm-primary/30 bg-dm-primary/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-base" aria-hidden="true">⚡</span>
+              <h3 class="text-sm font-semibold text-dm-text-0">Conectar con Claude.ai</h3>
+              <BaseBadge
+                etiqueta="Web 1-Clic"
+                variante="exito"
+                data-test="badge-perfil-web-1clic"
+              />
+            </div>
+            <p class="text-xs text-dm-text-muted">
+              Conexión directa por Server-Sent Events (SSE) y OAuth 2.0 PKCE. Sin instalar software
+              ni descargar archivos.
+            </p>
+          </div>
+          <BaseButton
+            variante="primario"
+            tipo="button"
+            class="text-xs shrink-0 flex items-center gap-1.5"
+            data-test="btn-abrir-modal-mcp"
+            @click="modalMcpAbierto = true"
+          >
+            <span>Conectar con Claude.ai</span>
+          </BaseButton>
+        </section>
+
         <!-- Guía de conexión con el conector OAuth, detrás de VITE_FEATURE_GUIA_MCP (apagada por defecto) -->
         <GuiaConexionMcpClaude :rol="rol" />
 
@@ -209,6 +242,9 @@ function permisosDe(scope: string): string {
         </section>
       </div>
     </div>
+
+    <!-- Modal de Onboarding y Configuración MCP (Issue #188) -->
+    <ModalConectarMcp :abierto="modalMcpAbierto" :rol="rol" @cerrar="modalMcpAbierto = false" />
   </BaseCard>
 </template>
 
