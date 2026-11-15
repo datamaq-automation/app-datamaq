@@ -79,4 +79,29 @@ Los operarios industriales frecuentemente manipulan terminales táctiles montada
 Cualquier nuevo componente que incorpore selectores táctiles o visualización de variables por fase debe validarse mediante la batería de tests de integración:
 
 - Archivo de pruebas: ↗ [tests/unit/features/telemetria/ergonomiaFasesA11y.spec.ts](file://tests/unit/features/telemetria/ergonomiaFasesA11y.spec.ts).
-- Verificación de clases CSS `min-h-[48px]` y presencia de etiquetas de fase `[R / L1]`, `[S / L2]`, `[T / L3]`, `[N]`.
+- Archivo de pruebas del monitor de enlace: ↗ [tests/unit/features/telemetria/bannerEstadoEnlace.spec.ts](file://tests/unit/features/telemetria/bannerEstadoEnlace.spec.ts).
+- Verificación de clases CSS `min-h-[48px]`, presencia de etiquetas de fase `[R / L1]`, `[S / L2]`, `[T / L3]`, `[N]`, clases tabulares `font-mono tabular-nums` y atributo accesible `aria-live="polite"`.
+
+---
+
+## 5. Tipografía Técnica Tabular y Monitor de Enlace No Intrusivo (Fase 2 / ISO 9241-210 & 220)
+
+### 5.1 Cifras Tabulares (`font-mono tabular-nums`)
+
+Para garantizar la estabilidad perceptual a distancia (>1,5 m) sin oscilaciones horizontales ni fluctuaciones visuales ("jitter" por cambio de ancho de glifos en refrescos continuos de telemetría de 1 segundo), todas las lecturas cuantitativas adoptan tipografía monoespaciada con cifras tabulares:
+
+- **Potencia Activa P (kW / W):** Aplicada en ↗ [PhaseReadingsTable.vue](file://src/features/telemetria/components/PhaseReadingsTable.vue), ↗ [DispositivoLatestReading.vue](file://src/features/telemetria/components/DispositivoLatestReading.vue) y ↗ [NodoTelemetriaAgregada.vue](file://src/features/telemetria/components/NodoTelemetriaAgregada.vue).
+- **Potencia Reactiva Q (kVAr / VAR) y Aparente S (kVA / VA):** Alineación fija por fase y consolidado trifásico.
+- **Factor de Potencia (cos φ) y Ángulo de Fase (ϕ):** Presentación monoespaciada tabular para rápida comparación entre fases.
+- **Tensiones y Corrientes:** Valores digitales en voltímetros analógicos (↗ [GaugeFase.vue](file://src/features/telemetria/components/GaugeFase.vue), ↗ [VoltageGaugesCard.vue](file://src/features/telemetria/components/VoltageGaugesCard.vue)) y tablas de conductores.
+
+### 5.2 Monitor de Estado de Enlace Accesible y No Intrusivo
+
+El estado de conexión del canal de telemetría en tiempo real (WebSocket) se comunica a través del componente ↗ [BannerEstadoEnlace.vue](file://src/features/telemetria/components/BannerEstadoEnlace.vue) y el encabezado accesible de ↗ [DashboardView.vue](file://src/features/telemetria/views/DashboardView.vue):
+
+- **Rol y Región Viva Accesible:** `role="status"` y `aria-live="polite"` para anunciar cambios de conexión en tecnologías de asistencia sin interrumpir el foco de trabajo.
+- **Diseño No Intrusivo:** Disposición en el flujo natural del layout (`pointer-events-auto`), sin modales bloqueantes ni capas superpuestas fijas que impidan la interacción con las curvas de potencia o los selectores de rango temporal.
+- **Estados Visibles Claros:**
+  - `Conectado`: Identificador no cromático textual, indicador verde con pulso sutil y descripción _"Telemetría en tiempo real activa (WebSocket)"_.
+  - `Reconectando`: Indicador ámbar pulsante y descripción _"Restableciendo enlace de telemetría..."_.
+  - `Fuera de línea`: Indicador de peligro, descripción de operación en modo degradado/caché y botón accesible de reconexión rápida (`min-h-[48px]`).

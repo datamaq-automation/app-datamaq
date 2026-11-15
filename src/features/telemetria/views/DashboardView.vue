@@ -12,6 +12,7 @@ import DemandaMensualCard from '@/features/telemetria/components/DemandaMensualC
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import DistorsionArmonicaCard from '@/features/telemetria/components/DistorsionArmonicaCard.vue'
+import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
 import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
@@ -328,7 +329,23 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
 
 <template>
   <div class="p-3 sm:p-4">
-    <div class="mb-4 flex flex-wrap items-center gap-3">
+    <!-- Monitor de Enlace Accesible No Intrusivo (ISO 9241-210 & 220) -->
+    <BannerEstadoEnlace
+      v-if="telemetria.desconectado || telemetria.conectando"
+      class="mb-3"
+      :estado="
+        telemetria.conectado ? 'conectado' : telemetria.conectando ? 'conectando' : 'desconectado'
+      "
+      @reconectar="reconectar"
+    />
+
+    <!-- Banner de Estado del Enlace No Intrusivo (ISO 9241-210 / 220) -->
+    <div
+      data-test="banner-estado-enlace-contenedor"
+      role="status"
+      aria-live="polite"
+      class="mb-4 flex flex-wrap items-center gap-3 pointer-events-auto"
+    >
       <span
         data-test="estado-conexion"
         class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium transition-colors"
@@ -361,12 +378,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
         }}
       </span>
 
-      <!-- Botón de Reconexión Manual cuando está desconectado -->
+      <!-- Botón de Reconexión Manual cuando está desconectado (touch target industrial >=48px) -->
       <button
         v-if="telemetria.desconectado"
         data-test="boton-reconectar"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
+        class="inline-flex min-h-[48px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
         @click="reconectar"
       >
         <svg

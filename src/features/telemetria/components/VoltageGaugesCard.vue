@@ -298,7 +298,10 @@ const estadoDesbalance = computed(() => {
     >
       <div class="px-2">
         <span class="text-dm-text-muted">{{ esMonofasico ? 'Tensión Fase: ' : 'Promedio: ' }}</span>
-        <strong data-test="voltaje-promedio" class="font-bold text-dm-text-0">
+        <strong
+          data-test="voltaje-promedio"
+          class="font-bold text-dm-text-0 font-mono tabular-nums"
+        >
           {{ formatearTension(promedioTrifasico) }}
         </strong>
       </div>
@@ -306,7 +309,7 @@ const estadoDesbalance = computed(() => {
         <span class="text-dm-text-muted">Desbalance (VUR): </span>
         <strong
           data-test="desbalance-voltaje"
-          class="font-bold"
+          class="font-bold font-mono tabular-nums"
           :class="{
             'text-dm-danger': estadoDesbalance === 'critico',
             'text-dm-warning': estadoDesbalance === 'advertencia',

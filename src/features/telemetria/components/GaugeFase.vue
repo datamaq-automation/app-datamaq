@@ -256,7 +256,7 @@ const clasesEstado: Record<EstadoTension, string> = {
         </span>
         <span
           :data-test="`voltaje-${id}`"
-          class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+          class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
         >
           {{ formateado }}
         </span>

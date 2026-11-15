@@ -388,17 +388,17 @@ async function copiarTablaMarkdown(): Promise<void> {
             </td>
             <td
               :data-test="`tension-${fila.nombre}`"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ fila.tension }}
             </td>
-            <td class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0">
+            <td class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums">
               <div class="flex items-center justify-center gap-1.5">
                 <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
                 <span
                   v-if="fila.sinTi"
                   :data-test="`badge-sinti-${fila.nombre}`"
-                  class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
+                  class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-dm-text-muted"
                   title="Transformador de corriente no instalado en esta fase"
                 >
                   Sin TI
@@ -406,7 +406,7 @@ async function copiarTablaMarkdown(): Promise<void> {
                 <span
                   v-else-if="fila.duplicadoConFase"
                   :data-test="`badge-duplicado-${fila.nombre}`"
-                  class="rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400"
+                  class="rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-amber-400"
                   :title="`Sensor toroidal del canal ${fila.nombre} está abrazando el conductor de Fase ${fila.duplicadoConFase}. El FP aparente no es confiable.`"
                 >
                   ⚠️ TI en Fase {{ fila.duplicadoConFase }}
@@ -414,7 +414,7 @@ async function copiarTablaMarkdown(): Promise<void> {
                 <span
                   v-else-if="fila.esStandby"
                   :data-test="`badge-standby-${fila.nombre}`"
-                  class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-semibold text-dm-text-muted"
+                  class="rounded bg-dm-text-muted/15 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-dm-text-muted"
                   title="Tensión nominal sin carga o TI en standby"
                 >
                   Standby
@@ -423,26 +423,26 @@ async function copiarTablaMarkdown(): Promise<void> {
             </td>
             <td
               :data-test="`potencia-activa-${fila.nombre}`"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ fila.potenciaActiva }}
             </td>
             <td
               :data-test="`potencia-reactiva-${fila.nombre}`"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ fila.potenciaReactiva }}
             </td>
             <td
               :data-test="`factor-potencia-${fila.nombre}`"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               <div class="flex items-center justify-center gap-1">
                 <span>{{ fila.factorPotencia }}</span>
                 <span
                   v-if="fila.phiGrados !== null"
                   :data-test="`phi-${fila.nombre}`"
-                  class="text-[11px] font-normal text-dm-text-muted"
+                  class="text-[11px] font-normal text-dm-text-muted font-mono tabular-nums"
                   :title="`Ángulo de desfasaje tensión-corriente (ϕ): ${fila.phiGrados > 0 ? '+' : ''}${fila.phiGrados}°${fila.tipoReactiva ? ' ' + fila.tipoReactiva : ''}`"
                 >
                   ({{ fila.phiGrados > 0 ? '+' : '' }}{{ fila.phiGrados }}°{{
@@ -450,14 +450,14 @@ async function copiarTablaMarkdown(): Promise<void> {
                   }}<span
                     v-if="fila.tipoReactiva"
                     :data-test="`tipo-reactiva-${fila.nombre}`"
-                    class="ml-0.5"
+                    class="ml-0.5 font-sans"
                     >{{ fila.tipoReactiva }}</span
                   >)
                 </span>
                 <span
                   v-if="fila.anguloCorreccion !== null && fila.anguloCorreccion !== undefined"
                   :data-test="`badge-calibracion-sw-${fila.nombre}`"
-                  class="ml-0.5 inline-flex items-center rounded border border-cyan-500/40 bg-cyan-500/15 px-1 py-0.5 text-[9px] font-semibold text-cyan-300"
+                  class="ml-0.5 inline-flex items-center rounded border border-cyan-500/40 bg-cyan-500/15 px-1 py-0.5 text-[9px] font-sans font-semibold text-cyan-300"
                   :title="`Fase calibrada por software: ajuste fasorial de ${fila.anguloCorreccion > 0 ? '+' : ''}${fila.anguloCorreccion}°`"
                 >
                   SW {{ fila.anguloCorreccion > 0 ? '+' : '' }}{{ fila.anguloCorreccion }}°
@@ -472,7 +472,7 @@ async function copiarTablaMarkdown(): Promise<void> {
               <div class="flex items-center justify-center">
                 <span
                   data-test="badge-fase-total"
-                  class="inline-flex h-5 w-6 items-center justify-center rounded border border-dm-primary/40 bg-dm-primary/15 text-[10px] font-extrabold text-dm-primary"
+                  class="inline-flex h-5 w-6 items-center justify-center rounded border border-dm-primary/40 bg-dm-primary/15 text-[10px] font-extrabold text-dm-primary font-mono"
                   title="Consolidado Trifásico Total (3Φ)"
                 >
                   3Φ
@@ -481,45 +481,47 @@ async function copiarTablaMarkdown(): Promise<void> {
             </td>
             <td
               data-test="tension-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ formatearTension(tensionPromedio) }}
             </td>
             <td
               data-test="corriente-total"
-              class="px-2 py-2 whitespace-nowrap font-normal text-dm-text-muted"
+              class="px-2 py-2 whitespace-nowrap font-normal text-dm-text-muted font-mono tabular-nums"
             >
               —
             </td>
             <td
               data-test="potencia-activa-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary font-mono tabular-nums text-base"
             >
               {{ potenciaActivaTotal }}
             </td>
             <td
               data-test="potencia-reactiva-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ potenciaReactivaTotal }}
             </td>
             <td
               data-test="factor-potencia-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               <div class="flex items-center justify-center gap-1">
                 <span>{{ factorPotenciaTotal }}</span>
                 <span
                   v-if="phiTotalGrados !== null"
                   data-test="phi-total"
-                  class="text-[11px] font-normal text-dm-text-muted"
+                  class="text-[11px] font-normal text-dm-text-muted font-mono tabular-nums"
                   :title="`Ángulo de desfasaje total (ϕ): ${phiTotalGrados > 0 ? '+' : ''}${phiTotalGrados}°${tipoReactivaTotal ? ' ' + tipoReactivaTotal : ''}`"
                 >
                   ({{ phiTotalGrados > 0 ? '+' : '' }}{{ phiTotalGrados }}°{{
                     tipoReactivaTotal ? ' ' : ''
-                  }}<span v-if="tipoReactivaTotal" data-test="tipo-reactiva-total" class="ml-0.5">{{
-                    tipoReactivaTotal
-                  }}</span
+                  }}<span
+                    v-if="tipoReactivaTotal"
+                    data-test="tipo-reactiva-total"
+                    class="ml-0.5 font-sans"
+                    >{{ tipoReactivaTotal }}</span
                   >)
                 </span>
               </div>

@@ -200,4 +200,74 @@ describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue
       expect(btn7d.classes()).toContain('min-w-[48px]')
     })
   })
+
+  describe('C. Ergonomía de Visualización a Distancia y Tipografía Técnica (Fase 2)', () => {
+    it('PhaseReadingsTable aplica tipografía font-mono y tabular-nums a métricas numéricas', () => {
+      const wrapper = mount(PhaseReadingsTable, {
+        props: {
+          instantanea: lecturaInstantanea,
+          fasesConTi: 'R,S,T',
+        },
+      })
+
+      // Potencia activa P por fase y total 3Φ
+      const celdaPotenciaR = wrapper.get('[data-test="potencia-activa-R"]')
+      expect(celdaPotenciaR.classes()).toContain('font-mono')
+      expect(celdaPotenciaR.classes()).toContain('tabular-nums')
+
+      const celdaPotenciaTotal = wrapper.get('[data-test="potencia-activa-total"]')
+      expect(celdaPotenciaTotal.classes()).toContain('font-mono')
+      expect(celdaPotenciaTotal.classes()).toContain('tabular-nums')
+
+      // Potencia reactiva Q por fase y total
+      const celdaReactivaR = wrapper.get('[data-test="potencia-reactiva-R"]')
+      expect(celdaReactivaR.classes()).toContain('font-mono')
+      expect(celdaReactivaR.classes()).toContain('tabular-nums')
+
+      const celdaReactivaTotal = wrapper.get('[data-test="potencia-reactiva-total"]')
+      expect(celdaReactivaTotal.classes()).toContain('font-mono')
+      expect(celdaReactivaTotal.classes()).toContain('tabular-nums')
+
+      // Factor de potencia (cos φ) por fase y total
+      const celdaFpR = wrapper.get('[data-test="factor-potencia-R"]')
+      expect(celdaFpR.classes()).toContain('font-mono')
+      expect(celdaFpR.classes()).toContain('tabular-nums')
+
+      const celdaFpTotal = wrapper.get('[data-test="factor-potencia-total"]')
+      expect(celdaFpTotal.classes()).toContain('font-mono')
+      expect(celdaFpTotal.classes()).toContain('tabular-nums')
+
+      // Tensiones por fase y consolidada
+      const celdaTensionR = wrapper.get('[data-test="tension-R"]')
+      expect(celdaTensionR.classes()).toContain('font-mono')
+      expect(celdaTensionR.classes()).toContain('tabular-nums')
+
+      const celdaTensionTotal = wrapper.get('[data-test="tension-total"]')
+      expect(celdaTensionTotal.classes()).toContain('font-mono')
+      expect(celdaTensionTotal.classes()).toContain('tabular-nums')
+    })
+
+    it('VoltageGaugesCard y GaugeFase aplican tipografía monoespaciada tabular a lecturas de tensión', () => {
+      const wrapper = mount(VoltageGaugesCard, {
+        props: {
+          instantanea: lecturaInstantanea,
+          fasesConTi: 'R,S,T',
+        },
+      })
+
+      // Lectura digital en reloj de fase
+      const lecturaDigitalR = wrapper.get('[data-test="voltaje-r"]')
+      expect(lecturaDigitalR.classes()).toContain('font-mono')
+      expect(lecturaDigitalR.classes()).toContain('tabular-nums')
+
+      // Consolidado al pie: Promedio y Desbalance VUR
+      const promedio = wrapper.get('[data-test="voltaje-promedio"]')
+      expect(promedio.classes()).toContain('font-mono')
+      expect(promedio.classes()).toContain('tabular-nums')
+
+      const desbalance = wrapper.get('[data-test="desbalance-voltaje"]')
+      expect(desbalance.classes()).toContain('font-mono')
+      expect(desbalance.classes()).toContain('tabular-nums')
+    })
+  })
 })

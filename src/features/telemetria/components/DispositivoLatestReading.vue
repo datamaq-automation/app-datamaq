@@ -151,7 +151,7 @@ const etiquetaEstadoFp = computed(() => {
         <div class="mt-1 flex items-baseline justify-between gap-1">
           <span
             data-test="kpi-potencia-trifasica"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
           >
             {{ potenciaTotal }}
           </span>
@@ -188,7 +188,7 @@ const etiquetaEstadoFp = computed(() => {
           <span
             data-test="kpi-factor-potencia"
             :title="tooltipEstadoFp"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
           >
             {{ factorPotencia }}
           </span>
