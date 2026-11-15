@@ -58,6 +58,7 @@ const filas = computed(() => {
     {
       nombre: 'R',
       etiqueta: esLinea.value ? 'R-S' : 'R',
+      glifoFase: esLinea.value ? '[R-S / L1-L2]' : '[R / L1]',
       colorNombre: 'Marrón',
       badgeColor: 'bg-dm-fase-r/20 text-[#d97706] border-dm-fase-r/40',
       tension: esLinea.value
@@ -80,6 +81,7 @@ const filas = computed(() => {
     {
       nombre: 'S',
       etiqueta: esLinea.value ? 'S-T' : 'S',
+      glifoFase: esLinea.value ? '[S-T / L2-L3]' : '[S / L2]',
       colorNombre: 'Negro',
       badgeColor: 'bg-neutral-800 text-neutral-200 border-neutral-600',
       tension: esLinea.value
@@ -102,6 +104,7 @@ const filas = computed(() => {
     {
       nombre: 'T',
       etiqueta: esLinea.value ? 'T-R' : 'T',
+      glifoFase: esLinea.value ? '[T-R / L3-L1]' : '[T / L3]',
       colorNombre: 'Rojo',
       badgeColor: 'bg-red-500/20 text-red-400 border-red-500/40',
       tension: esLinea.value
@@ -124,6 +127,7 @@ const filas = computed(() => {
     {
       nombre: 'N',
       etiqueta: 'N',
+      glifoFase: '[N]',
       colorNombre: 'Celeste (Neutro)',
       badgeColor: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
       tension: formatearTensionNeutro(props.instantanea?.tension_neutro_estimada_V ?? null),
@@ -365,7 +369,7 @@ async function copiarTablaMarkdown(): Promise<void> {
               v-if="!esMonofasico"
               class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0"
             >
-              <div class="flex items-center justify-center">
+              <div class="flex items-center justify-center gap-1.5">
                 <span
                   :data-test="`badge-fase-${fila.nombre}`"
                   class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
@@ -373,6 +377,12 @@ async function copiarTablaMarkdown(): Promise<void> {
                   :title="`Conductor ${fila.nombre} (${fila.colorNombre})`"
                 >
                   {{ fila.etiqueta }}
+                </span>
+                <span
+                  :data-test="`glifo-fase-${fila.nombre}`"
+                  class="font-mono text-xs font-bold text-dm-text-0 tracking-tight"
+                >
+                  {{ fila.glifoFase }}
                 </span>
               </div>
             </td>

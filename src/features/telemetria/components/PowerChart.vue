@@ -604,7 +604,7 @@ function alExportarCsv(): void {
 
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verTotal
             ? 'border-dm-primary/40 bg-dm-primary/15 text-dm-primary shadow-sm font-semibold'
@@ -613,17 +613,17 @@ function alExportarCsv(): void {
         @click="verTotal = !verTotal"
       >
         <span class="h-2.5 w-2.5 rounded-full bg-dm-primary"></span>
-        <span class="sm:hidden">Total</span>
+        <span class="sm:hidden font-mono font-bold">[3Φ]</span>
         <span class="hidden sm:inline">{{
-          esMonofasico ? 'Potencia Total' : 'Total Trifásico'
+          esMonofasico ? 'Potencia Total' : 'Total Trifásico [3Φ]'
         }}</span>
       </button>
 
-      <!-- Fase R: Marrón (oculta en monofásico: coincide con "Potencia Total") -->
+      <!-- Fase R: Marrón [R / L1] (oculta en monofásico: coincide con "Potencia Total") -->
       <button
         v-if="tieneFaseR && !esMonofasico"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verFaseR
             ? 'border-dm-fase-r/50 bg-dm-fase-r/25 text-[#d97706] shadow-sm font-semibold'
@@ -635,15 +635,15 @@ function alExportarCsv(): void {
           class="h-2.5 w-2.5 rounded-full"
           :class="verFaseR ? 'bg-dm-fase-r' : 'bg-dm-text-muted/40'"
         ></span>
-        <span class="sm:hidden">R</span>
-        <span class="hidden sm:inline">Fase R (Marrón)</span>
+        <span class="sm:hidden font-mono font-bold">[R / L1]</span>
+        <span class="hidden sm:inline">Fase R (Marrón) [R / L1]</span>
       </button>
 
-      <!-- Fase S: Negro -->
+      <!-- Fase S: Negro [S / L2] -->
       <button
         v-if="tieneFaseS"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verFaseS
             ? 'border-neutral-500 bg-neutral-800 text-neutral-100 shadow-sm font-semibold'
@@ -655,15 +655,15 @@ function alExportarCsv(): void {
           class="h-2.5 w-2.5 rounded-full border border-neutral-400"
           :class="verFaseS ? 'bg-neutral-900' : 'bg-dm-text-muted/40'"
         ></span>
-        <span class="sm:hidden">S</span>
-        <span class="hidden sm:inline">Fase S (Negro)</span>
+        <span class="sm:hidden font-mono font-bold">[S / L2]</span>
+        <span class="hidden sm:inline">Fase S (Negro) [S / L2]</span>
       </button>
 
-      <!-- Fase T: Rojo -->
+      <!-- Fase T: Rojo [T / L3] -->
       <button
         v-if="tieneFaseT"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
         :class="
           verFaseT
             ? 'border-red-500/50 bg-red-500/20 text-red-400 shadow-sm font-semibold'
@@ -675,8 +675,8 @@ function alExportarCsv(): void {
           class="h-2.5 w-2.5 rounded-full"
           :class="verFaseT ? 'bg-red-500' : 'bg-dm-text-muted/40'"
         ></span>
-        <span class="sm:hidden">T</span>
-        <span class="hidden sm:inline">Fase T (Rojo)</span>
+        <span class="sm:hidden font-mono font-bold">[T / L3]</span>
+        <span class="hidden sm:inline">Fase T (Rojo) [T / L3]</span>
       </button>
     </div>
 
@@ -963,12 +963,12 @@ function alExportarCsv(): void {
         />
       </svg>
 
-      <!-- Botón para restablecer el zoom aplicado por arrastre -->
+      <!-- Botón para restablecer el zoom aplicado por arrastre (ISO 9241-210) -->
       <button
         v-if="rangoZoom"
         type="button"
         data-test="btn-reset-zoom"
-        class="absolute top-2 right-2 z-20 inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-neutral-900/90 px-2.5 py-1 text-xs font-medium text-primary shadow-md backdrop-blur transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation hover:bg-neutral-800"
+        class="absolute top-2 right-2 z-20 inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-neutral-900/90 px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-semibold text-primary shadow-md backdrop-blur transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation hover:bg-neutral-800"
         @click="restablecerZoom"
       >
         <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
@@ -1011,6 +1011,7 @@ function alExportarCsv(): void {
             <div v-if="verFaseR" class="flex items-center justify-between gap-3 text-[#d97706]">
               <span class="inline-flex items-center gap-1">
                 <span class="h-2 w-2 rounded-full bg-dm-fase-r"></span>
+                <span class="font-mono text-xs font-bold">[R / L1]</span>
                 Fase R (Marrón):
               </span>
               <span>{{ formatearPotencia(lecturaActiva.fase_r.net_active_power_W) }}</span>
@@ -1018,6 +1019,7 @@ function alExportarCsv(): void {
             <div v-if="verFaseS" class="flex items-center justify-between gap-3 text-neutral-200">
               <span class="inline-flex items-center gap-1">
                 <span class="h-2 w-2 rounded-full bg-neutral-900 border border-neutral-400"></span>
+                <span class="font-mono text-xs font-bold">[S / L2]</span>
                 Fase S (Negro):
               </span>
               <span>{{ formatearPotencia(lecturaActiva.fase_s.net_active_power_W) }}</span>
@@ -1025,6 +1027,7 @@ function alExportarCsv(): void {
             <div v-if="verFaseT" class="flex items-center justify-between gap-3 text-red-400">
               <span class="inline-flex items-center gap-1">
                 <span class="h-2 w-2 rounded-full bg-red-500"></span>
+                <span class="font-mono text-xs font-bold">[T / L3]</span>
                 Fase T (Rojo):
               </span>
               <span>{{ formatearPotencia(lecturaActiva.fase_t.net_active_power_W) }}</span>
@@ -1053,7 +1056,7 @@ function alExportarCsv(): void {
           :disabled="!tieneDatos || props.cargando"
           aria-label="Exportar telemetría a archivo CSV"
           title="Exportar datos visibles a CSV"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 text-xs font-medium text-dm-text-muted transition-all duration-150 ease-out active:scale-95 touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed hover:text-dm-text-0 hover:border-dm-text-0/20"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-semibold text-dm-text-muted transition-all duration-150 ease-out active:scale-95 touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed hover:text-dm-text-0 hover:border-dm-text-0/20"
           @click="alExportarCsv"
         >
           <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -1075,7 +1078,7 @@ function alExportarCsv(): void {
         <button
           data-test="rango-1h"
           type="button"
-          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
+          class="rounded-md px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
             rangoActivo === 1
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -1090,7 +1093,7 @@ function alExportarCsv(): void {
         <button
           data-test="rango-8h"
           type="button"
-          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
+          class="rounded-md px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
             rangoActivo === 8
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -1105,7 +1108,7 @@ function alExportarCsv(): void {
         <button
           data-test="rango-24h"
           type="button"
-          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
+          class="rounded-md px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
             rangoActivo === 24
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'
@@ -1120,7 +1123,7 @@ function alExportarCsv(): void {
         <button
           data-test="rango-7d"
           type="button"
-          class="rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
+          class="rounded-md px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
           :class="
             rangoActivo === 168
               ? 'bg-dm-primary/20 text-dm-primary font-bold shadow-sm'

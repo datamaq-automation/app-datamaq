@@ -24,7 +24,7 @@ function alCambiar(evento: Event): void {
     <select
       :id="idSelect"
       :value="plantaActivaId ?? ''"
-      class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-sm text-dm-text-0 outline-none transition-all duration-150 ease-out cursor-pointer hover:border-dm-border-1 focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50 touch-manipulation"
+      class="rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 min-h-[48px] min-w-[48px] text-sm text-dm-text-0 outline-none transition-all duration-150 ease-out cursor-pointer hover:border-dm-border-1 focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50 touch-manipulation"
       @change="alCambiar"
     >
       <option v-if="plantas.length === 0" value="" disabled>Sin plantas</option>

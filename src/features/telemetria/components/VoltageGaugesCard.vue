@@ -177,6 +177,7 @@ const fases = computed(() => {
       id: 'r',
       faseKey: 'R' as FaseLetra,
       nombre: estaLinea ? 'R-S' : 'Fase R',
+      etiquetaNoCromatica: estaLinea ? '[R-S / L1-L2]' : '[R / L1]',
       voltaje: r,
       formateado: formatearTension(r),
       estado: clasificarTension(r),
@@ -186,6 +187,7 @@ const fases = computed(() => {
       id: 's',
       faseKey: 'S' as FaseLetra,
       nombre: estaLinea ? 'S-T' : 'Fase S',
+      etiquetaNoCromatica: estaLinea ? '[S-T / L2-L3]' : '[S / L2]',
       voltaje: s,
       formateado: formatearTension(s),
       estado: clasificarTension(s),
@@ -195,6 +197,7 @@ const fases = computed(() => {
       id: 't',
       faseKey: 'T' as FaseLetra,
       nombre: estaLinea ? 'T-R' : 'Fase T',
+      etiquetaNoCromatica: estaLinea ? '[T-R / L3-L1]' : '[T / L3]',
       voltaje: t,
       formateado: formatearTension(t),
       estado: clasificarTension(t),
@@ -273,6 +276,7 @@ const estadoDesbalance = computed(() => {
         :id="fase.id"
         :key="fase.id"
         :nombre="fase.nombre"
+        :etiqueta-no-cromatica="fase.etiquetaNoCromatica"
         :formateado="fase.formateado"
         :estado="fase.estado"
         :angulo="fase.angulo"

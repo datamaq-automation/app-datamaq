@@ -49,9 +49,27 @@ const fasesConTcInvertido = computed(() => {
 })
 
 const fasesArray = computed(() => [
-  { clave: 'R', nombre: 'Fase R (Marrón)', datos: props.diagnostico.fases.R, color: '#B45309' },
-  { clave: 'S', nombre: 'Fase S (Negro)', datos: props.diagnostico.fases.S, color: '#6B7280' },
-  { clave: 'T', nombre: 'Fase T (Rojo)', datos: props.diagnostico.fases.T, color: '#DC2626' },
+  {
+    clave: 'R',
+    nombre: 'Fase R (Marrón)',
+    etiquetaNoCromatica: '[R / L1]',
+    datos: props.diagnostico.fases.R,
+    color: '#B45309',
+  },
+  {
+    clave: 'S',
+    nombre: 'Fase S (Negro)',
+    etiquetaNoCromatica: '[S / L2]',
+    datos: props.diagnostico.fases.S,
+    color: '#6B7280',
+  },
+  {
+    clave: 'T',
+    nombre: 'Fase T (Rojo)',
+    etiquetaNoCromatica: '[T / L3]',
+    datos: props.diagnostico.fases.T,
+    color: '#DC2626',
+  },
 ])
 
 const fallaInstalacionTIs = computed(() => {
@@ -379,6 +397,12 @@ const detallesFallasTIs = computed(() => {
                     :style="{ backgroundColor: fase.color }"
                   ></span>
                   <span>{{ fase.clave }}</span>
+                  <span
+                    :data-test="`glifo-fase-${fase.clave}`"
+                    class="font-mono text-[11px] font-bold text-dm-text-muted"
+                  >
+                    {{ fase.etiquetaNoCromatica }}
+                  </span>
                 </td>
                 <td class="py-2 px-2 font-mono">
                   {{ (fase.datos.tension_v ?? 0).toFixed(1) }}

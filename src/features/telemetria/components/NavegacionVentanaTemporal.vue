@@ -35,7 +35,7 @@ function desplazar(direccion: DireccionDesplazamiento): void {
 }
 
 const claseFlecha =
-  'rounded-md px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 min-w-[40px] sm:min-w-0 text-xs font-bold transition-all duration-150 ease-out flex items-center justify-center touch-manipulation text-dm-text-muted enabled:hover:text-dm-text-0 enabled:active:scale-95 enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed'
+  'rounded-md px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-bold transition-all duration-150 ease-out flex items-center justify-center touch-manipulation text-dm-text-muted enabled:hover:text-dm-text-0 enabled:active:scale-95 enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed'
 </script>
 
 <template>
@@ -89,7 +89,7 @@ const claseFlecha =
       v-if="!enVivo"
       data-test="btn-volver-ahora"
       type="button"
-      class="rounded-lg border border-dm-primary/40 bg-dm-primary/15 px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/25 active:scale-95 cursor-pointer touch-manipulation"
+      class="rounded-lg border border-dm-primary/40 bg-dm-primary/15 px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/25 active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center"
       @click="emit('volverAhora')"
     >
       Ahora

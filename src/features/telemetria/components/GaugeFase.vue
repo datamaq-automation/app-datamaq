@@ -28,6 +28,7 @@ interface CoordsGradiente {
 defineProps<{
   id: string
   nombre: string
+  etiquetaNoCromatica?: string
   formateado: string
   estado: EstadoTension
   angulo: number
@@ -243,14 +244,23 @@ const clasesEstado: Record<EstadoTension, string> = {
       </svg>
     </div>
 
-    <!-- Valor digital al pie del reloj -->
+    <!-- Valor digital al pie del reloj con redundancia no cromática (ISO 9241-220 / Issue #75) -->
     <div class="mt-1 flex flex-col items-center">
-      <span
-        :data-test="`voltaje-${id}`"
-        class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
-      >
-        {{ formateado }}
-      </span>
+      <div class="flex items-center gap-1.5">
+        <span
+          v-if="etiquetaNoCromatica"
+          :data-test="`etiqueta-no-cromatica-${id}`"
+          class="rounded border px-1 py-0.5 font-mono text-[11px] font-bold tracking-tight text-dm-text-0 border-dm-border-0 bg-dm-surface-1"
+        >
+          {{ etiquetaNoCromatica }}
+        </span>
+        <span
+          :data-test="`voltaje-${id}`"
+          class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
+        >
+          {{ formateado }}
+        </span>
+      </div>
       <span
         class="mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
         :class="{
