@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import IndicadorRangoCosPhi from '@/features/telemetria/components/IndicadorRangoCosPhi.vue'
+import SparklineTendencia from '@/features/telemetria/components/SparklineTendencia.vue'
 import { esCargaStandby } from '@/features/telemetria/dominio/calidadEnergia'
 import { esMagnitudLinea } from '@/features/telemetria/dominio/tensionCanonica'
 import {
@@ -24,7 +25,44 @@ const props = defineProps<{
   instantanea: LecturaInstantanea | null
   fasesConTi?: string | null
   resumenNodo?: NodoResumen | null
+  historialPotenciaActiva?: number[]
+  historialFactorPotencia?: number[]
 }>()
+
+const bufferPotenciaInterno = ref<number[]>([])
+const bufferCosPhiInterno = ref<number[]>([])
+
+watch(
+  () => props.instantanea,
+  (nueva) => {
+    if (!nueva) return
+    const potenciaVal =
+      nueva.potencia_activa_total_W ??
+      (nueva as unknown as { potencia_activa_total_w?: number }).potencia_activa_total_w
+    if (typeof potenciaVal === 'number' && !Number.isNaN(potenciaVal)) {
+      bufferPotenciaInterno.value = [...bufferPotenciaInterno.value.slice(-19), potenciaVal]
+    }
+    if (nueva.factor_potencia_total !== null && nueva.factor_potencia_total !== undefined) {
+      bufferCosPhiInterno.value = [
+        ...bufferCosPhiInterno.value.slice(-19),
+        nueva.factor_potencia_total,
+      ]
+    }
+  },
+  { immediate: true },
+)
+
+const historialPotencia = computed(() =>
+  props.historialPotenciaActiva && props.historialPotenciaActiva.length > 0
+    ? props.historialPotenciaActiva
+    : bufferPotenciaInterno.value,
+)
+
+const historialCosPhi = computed(() =>
+  props.historialFactorPotencia && props.historialFactorPotencia.length > 0
+    ? props.historialFactorPotencia
+    : bufferCosPhiInterno.value,
+)
 
 function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
   return tieneTiInstaladoEnFases(props.fasesConTi, faseLetra)
@@ -505,7 +543,15 @@ async function copiarTablaMarkdown(): Promise<void> {
               data-test="potencia-activa-total"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary font-mono tabular-nums text-base"
             >
-              {{ potenciaActivaTotal }}
+              <div class="flex items-center justify-center gap-1.5">
+                <span>{{ potenciaActivaTotal }}</span>
+                <SparklineTendencia
+                  v-if="historialPotencia.length > 0"
+                  :valores="historialPotencia"
+                  etiqueta="Micro-tendencia de potencia activa total"
+                  data-test="sparkline-potencia-total"
+                />
+              </div>
             </td>
             <td
               data-test="potencia-reactiva-total"
@@ -526,6 +572,12 @@ async function copiarTablaMarkdown(): Promise<void> {
                   "
                   :valor="props.instantanea.factor_potencia_total"
                   data-test="indicador-cosphi-total"
+                />
+                <SparklineTendencia
+                  v-if="historialCosPhi.length > 0"
+                  :valores="historialCosPhi"
+                  etiqueta="Micro-tendencia de factor de potencia total"
+                  data-test="sparkline-cosphi-total"
                 />
                 <span
                   v-if="phiTotalGrados !== null"

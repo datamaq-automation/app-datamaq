@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
+import SparklineTendencia from '@/features/telemetria/components/SparklineTendencia.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
 import {
   esMagnitudLinea,
@@ -25,7 +26,47 @@ const props = defineProps<{
   resumenNodo?: NodoResumen | null
   cargandoNodo?: boolean
   errorNodo?: string | null
+  historialPotencia?: number[]
+  historialCosPhi?: number[]
 }>()
+
+const bufferPotenciaNodo = ref<number[]>([])
+const bufferCosPhiNodo = ref<number[]>([])
+
+watch(
+  () => props.resumenNodo,
+  (resumen) => {
+    if (!resumen) return
+    if (resumen.potencia_activa_total_w !== null && resumen.potencia_activa_total_w !== undefined) {
+      bufferPotenciaNodo.value = [
+        ...bufferPotenciaNodo.value.slice(-19),
+        resumen.potencia_activa_total_w,
+      ]
+    }
+    if (
+      resumen.factor_desplazamiento_total !== null &&
+      resumen.factor_desplazamiento_total !== undefined
+    ) {
+      bufferCosPhiNodo.value = [
+        ...bufferCosPhiNodo.value.slice(-19),
+        resumen.factor_desplazamiento_total,
+      ]
+    }
+  },
+  { immediate: true },
+)
+
+const historialPotenciaNodo = computed(() =>
+  props.historialPotencia && props.historialPotencia.length > 0
+    ? props.historialPotencia
+    : bufferPotenciaNodo.value,
+)
+
+const historialCosPhiNodo = computed(() =>
+  props.historialCosPhi && props.historialCosPhi.length > 0
+    ? props.historialCosPhi
+    : bufferCosPhiNodo.value,
+)
 
 const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.resumenNodo?.registrado_en)
 
@@ -269,12 +310,20 @@ const tensionFilaT = computed(() =>
           >Potencia Activa 3Φ (Agregada)</span
         >
         <div class="mt-1 flex items-baseline justify-between gap-1">
-          <span
-            data-test="kpi-potencia-activa-nodo"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
-          >
-            {{ potenciaActivaNodo }}
-          </span>
+          <div class="flex items-center gap-1.5">
+            <span
+              data-test="kpi-potencia-activa-nodo"
+              class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
+            >
+              {{ potenciaActivaNodo }}
+            </span>
+            <SparklineTendencia
+              v-if="historialPotenciaNodo.length > 0"
+              :valores="historialPotenciaNodo"
+              etiqueta="Micro-tendencia potencia activa nodo"
+              data-test="sparkline-potencia-nodo"
+            />
+          </div>
           <span
             class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
           >
@@ -288,12 +337,20 @@ const tensionFilaT = computed(() =>
       >
         <span class="text-[11px] font-semibold text-dm-text-muted">cos φ agregado ⓘ</span>
         <div class="mt-1 flex items-baseline justify-between gap-1">
-          <span
-            data-test="kpi-cos-phi-agregado"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
-          >
-            {{ cosPhiAgregadoTexto }}
-          </span>
+          <div class="flex items-center gap-1.5">
+            <span
+              data-test="kpi-cos-phi-agregado"
+              class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
+            >
+              {{ cosPhiAgregadoTexto }}
+            </span>
+            <SparklineTendencia
+              v-if="historialCosPhiNodo.length > 0"
+              :valores="historialCosPhiNodo"
+              etiqueta="Micro-tendencia factor de potencia nodo"
+              data-test="sparkline-cosphi-nodo"
+            />
+          </div>
           <span
             v-if="estadoCosPhiNodo !== 'vacio'"
             class="rounded px-1.5 py-0.5 text-[10px] font-bold"

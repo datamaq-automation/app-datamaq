@@ -73,3 +73,19 @@ Penalización contractual activa     Apercibimiento preventivo  Óptimo (sin rec
 ### 4.3 Componente Dedicado
 
 El componente ↗ [IndicadorRangoCosPhi.vue](file://src/features/telemetria/components/IndicadorRangoCosPhi.vue) encapsula esta representación gráfica analógica mediante un indicador SVG compacto con `role="meter"` integrado en las celdas de factor de potencia de ↗ [PhaseReadingsTable.vue](file://src/features/telemetria/components/PhaseReadingsTable.vue).
+
+---
+
+## 5. Micro-tendencias en Tiempo Real (Sparklines HPHMI)
+
+Conforme a las recomendaciones de ANSI/ISA-101.01 para HMI de alto desempeño, el operador no solo necesita conocer el valor instantáneo de una variable crítica sino también su **comportamiento dinámico reciente** (estabilidad, ruido o deriva de proceso):
+
+1. **Diseño Visual Sobrio:**
+   - Sin ejes, escalas numéricas ni mallas invasivas que generen ruido cognitivo.
+   - Trazo fino y continuo en gris/azul desaturado técnico (`currentColor` / `slate-400`).
+   - Punto final destacado (`circle` r=2.5) en celeste accesible (`sky-400`) para fijar la lectura más reciente.
+2. **Horizonte Temporal Deslizante:**
+   - Graficación reactiva de las últimas 10 a 20 muestras en vivo recibidas vía telemetría o WebSocket.
+3. **Componentes Integrados:**
+   - ↗ [SparklineTendencia.vue](file://src/features/telemetria/components/SparklineTendencia.vue): componente SVG ultraligero con rol accesible `role="img"`.
+   - Integrado en ↗ [PhaseReadingsTable.vue](file://src/features/telemetria/components/PhaseReadingsTable.vue) (Potencia Activa Total 3Φ y cos φ total) y en ↗ [NodoTelemetriaAgregada.vue](file://src/features/telemetria/components/NodoTelemetriaAgregada.vue).
