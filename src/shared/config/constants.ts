@@ -83,5 +83,12 @@ export const DIAS_HISTORICO_DEFAULT = 7
 /** Ventana amplia para el histograma de distribución de consumo (intenta cubrir ambos regímenes: parada y marcha). */
 export const HORAS_HISTOGRAMA_DEFAULT = 168
 
+/**
+ * Inactividad de sesión (ISO 27001 A.5.15 y A.8.11 / Issue #74).
+ * Terminales industriales compartidas: aviso a los 15 min y cierre forzoso a los 20 min.
+ */
+export const TIEMPO_INACTIVIDAD_AVISO_MS = 15 * 60 * 1000
+export const TIEMPO_INACTIVIDAD_EXPIRACION_MS = 20 * 60 * 1000
+
 /** Claves de persistencia local (sin secretos). */
 export const TEMA_STORAGE_KEY = 'datamaq.tema'

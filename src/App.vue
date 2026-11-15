@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import ModalInactividad from '@/features/auth/components/ModalInactividad.vue'
 import PlanEstadoBadge from '@/features/auth/components/PlanEstadoBadge.vue'
 import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
@@ -768,5 +769,6 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
     </div>
     <VersionBadge />
     <ToastAviso />
+    <ModalInactividad v-if="auth.estaAutenticado" />
   </div>
 </template>

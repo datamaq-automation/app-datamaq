@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 
+import { purgarSesion } from '@/core/services/purgaSesion'
 import type { LoginResponse, MeResponse, RolUsuario, SesionUsuario } from '@/core/types/auth'
 import { sesionExpirada } from '@/core/types/auth'
 
@@ -59,6 +60,7 @@ export const useAuthStore = defineStore('auth', {
     cerrarSesion(): void {
       this.sesion = null
       this.mfaPendiente = null
+      purgarSesion()
     },
     marcarAvisoCierre(): void {
       this.avisoCierre = 'rol_retirado'

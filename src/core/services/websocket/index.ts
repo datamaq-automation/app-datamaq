@@ -1,6 +1,8 @@
 export {
   resolverUrlWebSocket,
   WebSocketClient,
+  desconectarTodosLosWebSockets,
+  contarSocketsActivos,
   type EscuchadorMensaje,
   type EscuchadorEstado,
 } from '@/core/services/websocket/cliente'
