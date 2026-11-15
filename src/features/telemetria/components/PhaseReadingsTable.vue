@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
+import IndicadorRangoCosPhi from '@/features/telemetria/components/IndicadorRangoCosPhi.vue'
 import { esCargaStandby } from '@/features/telemetria/dominio/calidadEnergia'
 import { esMagnitudLinea } from '@/features/telemetria/dominio/tensionCanonica'
 import {
@@ -70,6 +71,7 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(r?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiR ? '—' : formatearFactorPotencia(r?.power_factor ?? null),
+      valorFp: !tieneTiR ? null : (r?.power_factor ?? null),
       phiGrados:
         !tieneTiR || r?.phi_grados === null || r?.phi_grados === undefined ? null : r.phi_grados,
       tipoReactiva: tieneTiR ? obtenerTipoReactiva(r?.phi_grados, r?.net_reactive_power_VAR) : null,
@@ -93,6 +95,7 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(s?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiS ? '—' : formatearFactorPotencia(s?.power_factor ?? null),
+      valorFp: !tieneTiS ? null : (s?.power_factor ?? null),
       phiGrados:
         !tieneTiS || s?.phi_grados === null || s?.phi_grados === undefined ? null : s.phi_grados,
       tipoReactiva: tieneTiS ? obtenerTipoReactiva(s?.phi_grados, s?.net_reactive_power_VAR) : null,
@@ -116,6 +119,7 @@ const filas = computed(() => {
         ? '—'
         : formatearPotenciaReactiva(t?.net_reactive_power_VAR ?? null),
       factorPotencia: !tieneTiT ? '—' : formatearFactorPotencia(t?.power_factor ?? null),
+      valorFp: !tieneTiT ? null : (t?.power_factor ?? null),
       phiGrados:
         !tieneTiT || t?.phi_grados === null || t?.phi_grados === undefined ? null : t.phi_grados,
       tipoReactiva: tieneTiT ? obtenerTipoReactiva(t?.phi_grados, t?.net_reactive_power_VAR) : null,
@@ -135,6 +139,7 @@ const filas = computed(() => {
       potenciaActiva: '—',
       potenciaReactiva: '—',
       factorPotencia: '—',
+      valorFp: null,
       phiGrados: null,
       tipoReactiva: null,
       anguloCorreccion: null,
@@ -437,8 +442,13 @@ async function copiarTablaMarkdown(): Promise<void> {
               :data-test="`factor-potencia-${fila.nombre}`"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
-              <div class="flex items-center justify-center gap-1">
+              <div class="flex items-center justify-center gap-1.5">
                 <span>{{ fila.factorPotencia }}</span>
+                <IndicadorRangoCosPhi
+                  v-if="fila.valorFp !== null"
+                  :valor="fila.valorFp"
+                  :data-test="`indicador-cosphi-${fila.nombre}`"
+                />
                 <span
                   v-if="fila.phiGrados !== null"
                   :data-test="`phi-${fila.nombre}`"
@@ -507,8 +517,16 @@ async function copiarTablaMarkdown(): Promise<void> {
               data-test="factor-potencia-total"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
-              <div class="flex items-center justify-center gap-1">
+              <div class="flex items-center justify-center gap-1.5">
                 <span>{{ factorPotenciaTotal }}</span>
+                <IndicadorRangoCosPhi
+                  v-if="
+                    props.instantanea?.factor_potencia_total !== null &&
+                    props.instantanea?.factor_potencia_total !== undefined
+                  "
+                  :valor="props.instantanea.factor_potencia_total"
+                  data-test="indicador-cosphi-total"
+                />
                 <span
                   v-if="phiTotalGrados !== null"
                   data-test="phi-total"
