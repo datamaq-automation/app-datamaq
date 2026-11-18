@@ -1,4 +1,4 @@
-import axios, { AxiosError, type AxiosInstance } from 'axios'
+import axios, { AxiosError, type AxiosInstance, type GenericAbortSignal } from 'axios'
 
 import { API_URL, HTTP_TIMEOUT_MS } from '@/shared/config/constants'
 import { logDebug, logError } from '@/shared/utils/logger'
@@ -70,29 +70,128 @@ function segundosDeRetryAfter(valor: string | undefined): number | undefined {
   return Number.isFinite(n) && n >= 0 ? n : undefined
 }
 
+/** Endpoints públicos o de autenticación exentos del bloqueo y cancelación por expiración de sesión. */
+export const ENDPOINTS_EXENTOS_SESION: readonly string[] = [
+  '/api/v1/auth/login',
+  '/api/v1/auth/logout',
+  '/api/v1/auth/2fa/verificar',
+  '/api/v1/auth/recuperar-contrasena',
+  '/api/v1/auth/restablecer-contrasena',
+]
+
+export function esEndpointExento(url: string | undefined): boolean {
+  if (!url) return false
+  const path = (url.split('?')[0] ?? '').split('#')[0] ?? ''
+  return ENDPOINTS_EXENTOS_SESION.some((ep) => path === ep || path.endsWith(ep))
+}
+
+let sesionExpirada = false
+let sesionAbortController = new AbortController()
+
+export function estaSesionExpirada(): boolean {
+  return sesionExpirada
+}
+
+export function obtenerSenalSesion(): AbortSignal {
+  return sesionAbortController.signal
+}
+
+export function resetearControlSesion(): void {
+  sesionExpirada = false
+  sesionAbortController = new AbortController()
+}
+
+export function abortarPeticionesPorSesionExpirada(): void {
+  if (sesionExpirada) return
+  sesionExpirada = true
+  sesionAbortController.abort()
+}
+
+function vincularSenales(
+  senalA?: GenericAbortSignal | null,
+  senalB?: AbortSignal | null,
+): GenericAbortSignal | undefined {
+  if (!senalA) return senalB ?? undefined
+  if (!senalB) return senalA
+  if (senalA.aborted || senalB.aborted) {
+    const controller = new AbortController()
+    controller.abort()
+    return controller.signal
+  }
+  const controller = new AbortController()
+  senalA.addEventListener?.('abort', () => controller.abort(), { once: true })
+  senalB.addEventListener('abort', () => controller.abort(), { once: true })
+  return controller.signal
+}
+
 export const httpClient: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: HTTP_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json' },
 })
 
+httpClient.interceptors.request.use(
+  (config) => {
+    const url = config.url ?? ''
+    const exento = esEndpointExento(url)
+
+    if (sesionExpirada && !exento) {
+      return Promise.reject(new ApiError('Tu sesión venció. Volvé a iniciar sesión.', 401))
+    }
+
+    if (!exento) {
+      config.signal = vincularSenales(config.signal, sesionAbortController.signal)
+    }
+
+    return config
+  },
+  (error: unknown) => Promise.reject(error),
+)
+
 httpClient.interceptors.response.use(
-  (response) => response,
-  (error: AxiosError) => {
-    const status = error.response?.status
-    const data = error.response?.data
-    const headers = error.response?.headers
+  (response) => {
+    const urlLimpia = (response.config.url ?? '').split('?')[0] ?? ''
+    if (urlLimpia.endsWith('/api/v1/auth/login')) {
+      resetearControlSesion()
+    }
+    return response
+  },
+  (error: AxiosError | Error) => {
+    if (axios.isCancel(error)) {
+      const errAxios = error as AxiosError
+      logDebug('http:cancelado', {
+        endpoint: errAxios.config?.url,
+        metodo: errAxios.config?.method,
+      })
+      return Promise.reject(error)
+    }
+
+    if (error instanceof ApiError) {
+      return Promise.reject(error)
+    }
+
+    const axiosError = error as AxiosError
+    const status = axiosError.response?.status
+    const data = axiosError.response?.data
+    const headers = axiosError.response?.headers
 
     if (status === 401) {
-      const url = error.config?.url ?? ''
-      const esEndpointAuth = url === '/api/v1/auth/login'
+      const url = (axiosError.config?.url ?? '').split('?')[0] ?? ''
+      const esEndpointAuth = url.endsWith('/api/v1/auth/login')
+      const esSondaLogout = url.endsWith('/api/v1/auth/logout')
       // Contraseña actual incorrecta: la sesión sigue vigente, no hay que cerrarla.
       const esContrasenaActualIncorrecta =
-        url === '/api/v1/auth/request-password-change-code' &&
+        url.endsWith('/api/v1/auth/request-password-change-code') &&
         esObjeto(data) &&
         data['detail'] === 'credenciales_invalidas'
-      if (!esEndpointAuth && !esContrasenaActualIncorrecta) {
-        window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+
+      if (!esEndpointAuth && !esSondaLogout && !esContrasenaActualIncorrecta) {
+        if (!sesionExpirada) {
+          abortarPeticionesPorSesionExpirada()
+          window.dispatchEvent(
+            new CustomEvent('auth:unauthorized', { detail: { motivo: 'sesion_expirada' } }),
+          )
+        }
       }
     }
 
@@ -109,17 +208,17 @@ httpClient.interceptors.response.use(
       textoBackend !== undefined ? traducirErrorBackend(textoBackend, status) : undefined
     const message =
       traducido?.mensaje ??
-      (error.code === 'ECONNABORTED' ? MENSAJE_TIMEOUT : mensajeGenericoPorStatus(status))
+      (axiosError.code === 'ECONNABORTED' ? MENSAJE_TIMEOUT : mensajeGenericoPorStatus(status))
     const codigo = traducido?.codigo
     const detalles =
       status === 422 && esObjeto(data) ? detallesDeValidacion(data['detail']) : undefined
 
-    const esProbeAuthMe401 = status === 401 && Boolean(error.config?.url?.includes('/auth/me'))
+    const esProbeAuthMe401 = status === 401 && Boolean(axiosError.config?.url?.includes('/auth/me'))
 
     const metadatos = {
       baseURL: httpClient.defaults.baseURL,
-      endpoint: error.config?.url,
-      metodo: error.config?.method,
+      endpoint: axiosError.config?.url,
+      metodo: axiosError.config?.method,
       status,
       detalle: message,
       campos: detalles,

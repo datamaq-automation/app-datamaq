@@ -36,9 +36,11 @@ async function arrancar(): Promise<void> {
 
   window.addEventListener('auth:unauthorized', () => {
     logInfo('auth:unauthorized', { ruta: router.currentRoute.value.name })
-    useAuthStore(pinia).cerrarSesion()
+    const auth = useAuthStore(pinia)
+    auth.marcarAvisoCierre('sesion_expirada')
+    auth.cerrarSesion()
     resetearStoresSesion()
-    void router.push('/login')
+    void router.push({ name: 'login', query: { aviso: 'sesion_expirada' } })
   })
 
   // Tras cambiar la contraseña el backend revoca todas las sesiones: cierre local, sin llamar a

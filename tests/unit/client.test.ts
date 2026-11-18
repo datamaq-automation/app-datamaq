@@ -1,8 +1,18 @@
-import { describe, expect, it, vi } from 'vitest'
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, httpClient } from '@/core/http/client'
+import {
+  ApiError,
+  estaSesionExpirada,
+  httpClient,
+  obtenerSenalSesion,
+  resetearControlSesion,
+} from '@/core/http/client'
 
 describe('core/http/client', () => {
+  beforeEach(() => {
+    resetearControlSesion()
+  })
   it('ApiError expone name, status, retryAfterSegundos y requestId', () => {
     const err = new ApiError('mensaje', 404)
     expect(err).toBeInstanceOf(Error)
@@ -172,6 +182,21 @@ describe('core/http/client', () => {
       dispatchMock.mockRestore()
     })
 
+    it('no emite auth:unauthorized ante 401 de logout (sonda de logout intencional)', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+      const error = {
+        config: { url: '/api/v1/auth/logout', method: 'post' },
+        response: { status: 401, data: {} },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
+      expect(dispatchMock).not.toHaveBeenCalled()
+      expect(estaSesionExpirada()).toBe(false)
+      dispatchMock.mockRestore()
+    })
+
     it('sí emite auth:unauthorized si el token del cambio de contraseña venció', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
@@ -314,6 +339,160 @@ describe('core/http/client', () => {
 
       expect(consoleSpy).not.toHaveBeenCalled()
       consoleSpy.mockRestore()
+    })
+  })
+
+  describe('control de cancelación y guard ante ráfagas 401', () => {
+    it('aborta peticiones en curso con AbortController ante el primer 401', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+      const senalPrevia = obtenerSenalSesion()
+      expect(senalPrevia.aborted).toBe(false)
+
+      const error = {
+        config: { url: '/api/v1/plantas', method: 'get' },
+        response: { status: 401, data: { detail: 'token_expirado' } },
+        message: 'Request failed with status code 401',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({ status: 401 })
+
+      expect(dispatchMock).toHaveBeenCalledTimes(1)
+      expect(dispatchMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'auth:unauthorized',
+          detail: { motivo: 'sesion_expirada' },
+        }),
+      )
+      expect(estaSesionExpirada()).toBe(true)
+      expect(senalPrevia.aborted).toBe(true)
+      expect(obtenerSenalSesion().aborted).toBe(true)
+
+      dispatchMock.mockRestore()
+    })
+
+    it('un segundo 401 concurrente no vuelve a despachar auth:unauthorized ni duplica el aborto', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const dispatchMock = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true)
+
+      // Primera respuesta 401
+      const error1 = {
+        config: { url: '/api/v1/plantas', method: 'get' },
+        response: { status: 401, data: { detail: 'token_expirado' } },
+        message: 'Request failed',
+      }
+      await expect(manejador?.(error1)).rejects.toMatchObject({ status: 401 })
+      expect(dispatchMock).toHaveBeenCalledTimes(1)
+
+      // Segunda respuesta 401 de una ráfaga concurrente
+      const error2 = {
+        config: { url: '/api/v1/telemetria/instantaneous/dev-1', method: 'get' },
+        response: { status: 401, data: { detail: 'token_expirado' } },
+        message: 'Request failed',
+      }
+      await expect(manejador?.(error2)).rejects.toMatchObject({ status: 401 })
+
+      // Sigue habiéndose emitido una sola vez
+      expect(dispatchMock).toHaveBeenCalledTimes(1)
+      dispatchMock.mockRestore()
+    })
+
+    it('el interceptor de request bloquea inmediatamente peticiones a endpoints protegidos si la sesión expiró', async () => {
+      const manejadorResponse = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const manejadorRequest = httpClient.interceptors.request?.handlers?.[0]?.fulfilled
+
+      // Provocamos expiración de sesión con un 401
+      await expect(
+        manejadorResponse?.({
+          config: { url: '/api/v1/areas', method: 'get' },
+          response: { status: 401, data: {} },
+          message: 'x',
+        }),
+      ).rejects.toMatchObject({ status: 401 })
+
+      expect(estaSesionExpirada()).toBe(true)
+
+      // Nueva petición saliente hacia endpoint protegido
+      const configProtegida = {
+        url: '/api/v1/dispositivos',
+        method: 'get',
+      } as unknown as InternalAxiosRequestConfig
+      await expect(manejadorRequest?.(configProtegida)).rejects.toMatchObject({
+        name: 'ApiError',
+        status: 401,
+        message: 'Tu sesión venció. Volvé a iniciar sesión.',
+      })
+    })
+
+    it('el interceptor de request permite peticiones a endpoints exentos aun con sesión expirada', async () => {
+      const manejadorResponse = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const manejadorRequest = httpClient.interceptors.request?.handlers?.[0]?.fulfilled
+
+      // Expiramos sesión
+      await expect(
+        manejadorResponse?.({
+          config: { url: '/api/v1/areas', method: 'get' },
+          response: { status: 401, data: {} },
+          message: 'x',
+        }),
+      ).rejects.toMatchObject({ status: 401 })
+
+      // Petición hacia login
+      const configLogin = {
+        url: '/api/v1/auth/login',
+        method: 'post',
+      } as unknown as InternalAxiosRequestConfig
+      const resConfig = await manejadorRequest?.(configLogin)
+      expect(resConfig).toBe(configLogin)
+    })
+
+    it('el interceptor de response no emite http:error ante peticiones canceladas', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      const errorCancelado = {
+        name: 'CanceledError',
+        message: 'canceled',
+        code: 'ERR_CANCELED',
+        __CANCEL__: true,
+        config: { url: '/api/v1/unifilar', method: 'get' },
+      }
+
+      await expect(manejador?.(errorCancelado)).rejects.toMatchObject({
+        name: 'CanceledError',
+      })
+
+      expect(consoleSpy).not.toHaveBeenCalled()
+      consoleSpy.mockRestore()
+    })
+
+    it('un login exitoso restablece la bandera de sesión expirada y genera un nuevo AbortController', async () => {
+      const manejadorResponseRejected = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const manejadorResponseFulfilled = httpClient.interceptors.response?.handlers?.[0]?.fulfilled
+
+      // Provocamos expiración
+      await expect(
+        manejadorResponseRejected?.({
+          config: { url: '/api/v1/cargas', method: 'get' },
+          response: { status: 401, data: {} },
+          message: 'x',
+        }),
+      ).rejects.toMatchObject({ status: 401 })
+
+      expect(estaSesionExpirada()).toBe(true)
+
+      // Respuesta 200 de login
+      const responseLogin = {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: { url: '/api/v1/auth/login', method: 'post' },
+        data: { expira_en: '2026-12-01T00:00:00Z' },
+      } as unknown as AxiosResponse
+      manejadorResponseFulfilled?.(responseLogin)
+
+      expect(estaSesionExpirada()).toBe(false)
+      expect(obtenerSenalSesion().aborted).toBe(false)
     })
   })
 })
