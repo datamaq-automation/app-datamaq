@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { Maquina } from '@/core/types/maquina'
+import type { Maquina, MaquinaInferida } from '@/core/types/maquina'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import {
+  BadgeMaquinaInferida,
   ModalCalibrarMaquina,
+  ModalConfirmarMaquinaInferida,
   ModalCrearMaquina,
   SelectorMaquina,
   useMaquinasStore,
@@ -20,11 +22,14 @@ const maquinaSeleccionadaId = ref<string | null>(null)
 const mostrarModalCrear = ref(false)
 const mostrarModalCalibrar = ref(false)
 const maquinaEnCalibracion = ref<Maquina | null>(null)
+const mostrarModalConfirmarInferida = ref(false)
+const maquinaInferidaSeleccionada = ref<MaquinaInferida | null>(null)
 
 onMounted(async () => {
   await Promise.all([
     dispositivos.catalogo.length === 0 ? dispositivos.cargarCatalogo() : Promise.resolve(),
     maquinas.listarMaquinas(),
+    maquinas.listarMaquinasInferidas(),
   ])
 })
 
@@ -89,6 +94,29 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
     // El error queda reflejado en maquinas.error; el modal permanece abierto para reintentar.
   }
 }
+
+function abrirConfirmacionInferida(inferida: MaquinaInferida): void {
+  maquinaInferidaSeleccionada.value = inferida
+  mostrarModalConfirmarInferida.value = true
+}
+
+async function confirmarMaquinaInferida(payload: {
+  id: string
+  nombre: string
+  umbral_marcha_w?: number
+}): Promise<void> {
+  try {
+    const confirmada = await maquinas.confirmarMaquinaInferida(payload.id, {
+      nombre: payload.nombre,
+      umbral_marcha_w: payload.umbral_marcha_w,
+    })
+    mostrarModalConfirmarInferida.value = false
+    maquinaInferidaSeleccionada.value = null
+    maquinaSeleccionadaId.value = confirmada.id
+  } catch {
+    // El error queda reflejado en maquinas.error
+  }
+}
 </script>
 
 <template>
@@ -106,6 +134,79 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
       </div>
 
       <div class="flex flex-col gap-5">
+        <!-- Banner / Bloque de Propuestas NILM de Máquinas Inferidas -->
+        <section
+          v-if="maquinas.tieneMaquinasInferidas"
+          data-test="seccion-maquinas-inferidas"
+          class="rounded-2xl border border-dm-warning/30 bg-dm-warning/5 p-4 sm:p-5"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg" aria-hidden="true">⚡</span>
+              <div>
+                <h3 class="text-sm font-bold text-dm-text-0">
+                  Máquinas propuestas por Machine Learning (NILM)
+                </h3>
+                <p class="text-xs text-dm-text-muted">
+                  Firmas detectadas por telemetría pendientes de homologación en planta
+                </p>
+              </div>
+            </div>
+            <BadgeMaquinaInferida
+              v-if="maquinas.maquinasInferidas[0]"
+              :confianza="maquinas.maquinasInferidas[0].confianza"
+              data-test="banner-badge-maquina-inferida"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div
+              v-for="inf in maquinas.maquinasInferidas"
+              :key="inf.id"
+              data-test="card-maquina-inferida"
+              class="flex flex-col justify-between rounded-xl border border-dm-border-0 bg-dm-surface-0 p-3.5 shadow-xs"
+            >
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <span
+                    class="font-semibold text-xs text-dm-text-0 line-clamp-1"
+                    :title="inf.nombre"
+                  >
+                    {{ inf.nombre }}
+                  </span>
+                  <BadgeMaquinaInferida
+                    :confianza="inf.confianza"
+                    :texto="inf.confianza === 'alta' ? 'Alta confianza' : 'Media confianza'"
+                    :mostrar-nivel="false"
+                  />
+                </div>
+
+                <div class="mt-2.5 flex items-baseline gap-2">
+                  <span class="text-lg font-bold text-dm-text-0" data-test="potencia-inferida">
+                    {{ (inf.potencia_w / 1000).toFixed(1) }} kW
+                  </span>
+                  <span class="text-[11px] text-dm-text-muted">
+                    ±{{ (inf.dispersion_w / 1000).toFixed(1) }} kW ({{ inf.muestras }} ciclos)
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-dm-border-0 flex items-center justify-end">
+                <BaseButton
+                  v-if="auth.puedeEscribir"
+                  tipo="button"
+                  variante="primario"
+                  data-test="btn-revisar-inferida"
+                  class="py-1 px-3 text-xs"
+                  @click="abrirConfirmacionInferida(inf)"
+                >
+                  Revisar y Confirmar
+                </BaseButton>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Estado vacío: sin máquinas registradas -->
         <div
           v-if="!maquinas.cargando && !maquinas.tieneMaquinas"
@@ -187,6 +288,14 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
       :guardando="maquinas.guardando"
       @cerrar="mostrarModalCalibrar = false"
       @guardar="guardarCalibracion"
+    />
+
+    <ModalConfirmarMaquinaInferida
+      :abierto="mostrarModalConfirmarInferida"
+      :maquina="maquinaInferidaSeleccionada"
+      :guardando="maquinas.guardando"
+      @cerrar="mostrarModalConfirmarInferida = false"
+      @confirmar="confirmarMaquinaInferida"
     />
   </div>
 </template>

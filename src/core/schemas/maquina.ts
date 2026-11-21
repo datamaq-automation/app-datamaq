@@ -32,3 +32,17 @@ export const HistogramaPotenciaSchema = z.object({
   frecuencias: z.array(z.number().int()),
   umbral_sugerido_w: z.number().nullable(),
 })
+
+export const ConfianzaInferidaSchema = z.enum(['alta', 'media', 'baja'])
+export const OrigenMaquinaSchema = z.enum(['INFERIDA', 'CONFIRMADA', 'CAMPANA'])
+
+export const MaquinaInferidaSchema = z.object({
+  id: z.string(),
+  dispositivo_id: z.string(),
+  nombre: z.string(),
+  potencia_w: z.number(),
+  dispersion_w: z.number().default(0),
+  origen: z.enum(['INFERIDA', 'CONFIRMADA', 'CAMPANA']).default('INFERIDA'),
+  confianza: z.enum(['alta', 'media', 'baja']),
+  muestras: z.number().int(),
+})

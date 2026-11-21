@@ -6,6 +6,7 @@ import type { Maquina } from '@/core/types/maquina'
 
 vi.mock('@/core/services/maquinasService', () => ({
   listarMaquinas: vi.fn(),
+  listarMaquinasInferidas: vi.fn(),
   crearMaquina: vi.fn(),
   actualizarMaquina: vi.fn(),
   obtenerHistograma: vi.fn(),
@@ -32,10 +33,13 @@ describe('useMaquinasStore', () => {
   it('inicia con estado por defecto', () => {
     const store = useMaquinasStore()
     expect(store.maquinas).toEqual([])
+    expect(store.maquinasInferidas).toEqual([])
     expect(store.cargando).toBe(false)
+    expect(store.cargandoInferidas).toBe(false)
     expect(store.guardando).toBe(false)
     expect(store.error).toBeNull()
     expect(store.tieneMaquinas).toBe(false)
+    expect(store.tieneMaquinasInferidas).toBe(false)
   })
 
   it('lista máquinas exitosamente', async () => {
@@ -109,5 +113,88 @@ describe('useMaquinasStore', () => {
 
     expect(resultado).toEqual(histograma)
     expect(service.obtenerHistograma).toHaveBeenCalledWith('maq-1', undefined)
+  })
+
+  it('lista máquinas inferidas exitosamente', async () => {
+    const inferidaMock = {
+      id: 'inf-1',
+      dispositivo_id: 'dev-tgbt-arriba',
+      nombre: 'UPP ~90.7 kW TGBT Arriba',
+      potencia_w: 90700,
+      dispersion_w: 1200,
+      origen: 'INFERIDA' as const,
+      confianza: 'alta' as const,
+      muestras: 45,
+    }
+    vi.mocked(service.listarMaquinasInferidas).mockResolvedValueOnce([inferidaMock])
+    const store = useMaquinasStore()
+
+    await store.listarMaquinasInferidas()
+
+    expect(store.maquinasInferidas).toEqual([inferidaMock])
+    expect(store.tieneMaquinasInferidas).toBe(true)
+    expect(store.cargandoInferidas).toBe(false)
+  })
+
+  it('captura errores al listar máquinas inferidas', async () => {
+    vi.mocked(service.listarMaquinasInferidas).mockRejectedValueOnce(new Error('Fallo de red NILM'))
+    const store = useMaquinasStore()
+
+    await store.listarMaquinasInferidas()
+
+    expect(store.maquinasInferidas).toEqual([])
+    expect(store.error).toBe('Fallo de red NILM')
+    expect(store.cargandoInferidas).toBe(false)
+  })
+
+  it('confirma máquina inferida, la remueve de inferidas y la agrega al catálogo activo', async () => {
+    const inferidaMock = {
+      id: 'inf-1',
+      dispositivo_id: 'dev-tgbt-arriba',
+      nombre: 'UPP ~90.7 kW TGBT Arriba',
+      potencia_w: 90700,
+      dispersion_w: 1200,
+      origen: 'INFERIDA' as const,
+      confianza: 'alta' as const,
+      muestras: 45,
+    }
+    const confirmada: Maquina = {
+      id: 'inf-1',
+      dispositivo_id: 'dev-tgbt-arriba',
+      nombre: 'Pulper N° 1',
+      umbral_marcha_w: 80000,
+      ventana_persistencia_lecturas: 2,
+      ventana_persistencia_segundos: 60,
+      esta_calibrada: true,
+      creado_en: '2026-11-21T12:00:00Z',
+      actualizado_en: '2026-11-21T12:00:00Z',
+    }
+    vi.mocked(service.actualizarMaquina).mockResolvedValueOnce(confirmada)
+
+    const store = useMaquinasStore()
+    store.maquinasInferidas = [inferidaMock]
+
+    const resultado = await store.confirmarMaquinaInferida('inf-1', {
+      nombre: 'Pulper N° 1',
+      umbral_marcha_w: 80000,
+    })
+
+    expect(resultado).toEqual(confirmada)
+    expect(store.maquinasInferidas).toHaveLength(0)
+    expect(store.maquinas).toContainEqual(confirmada)
+    expect(service.actualizarMaquina).toHaveBeenCalledWith('inf-1', {
+      nombre: 'Pulper N° 1',
+      umbral_marcha_w: 80000,
+    })
+  })
+
+  it('captura error si falla confirmar máquina inferida', async () => {
+    vi.mocked(service.actualizarMaquina).mockRejectedValueOnce(new Error('Error al actualizar'))
+    const store = useMaquinasStore()
+
+    await expect(
+      store.confirmarMaquinaInferida('inf-1', { nombre: 'Pulper N° 1' }),
+    ).rejects.toThrow('Error al actualizar')
+    expect(store.error).toBe('Error al actualizar')
   })
 })

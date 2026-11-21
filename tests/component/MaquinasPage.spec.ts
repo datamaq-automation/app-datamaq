@@ -25,6 +25,7 @@ vi.mock('@/core/services/maquinasService', () => ({
       actualizado_en: '2026-08-17T12:00:00Z',
     },
   ]),
+  listarMaquinasInferidas: vi.fn().mockResolvedValue([]),
   crearMaquina: vi.fn(),
   actualizarMaquina: vi.fn(),
   obtenerHistograma: vi.fn(),
@@ -231,6 +232,66 @@ describe('app/views/MaquinasPage.vue', () => {
     })
     await wrapper.findComponent({ name: 'ModalCalibrarMaquina' }).vm.$emit('cerrar')
     expect(wrapper.findComponent({ name: 'ModalCalibrarMaquina' }).props('abierto')).toBe(false)
+  })
+
+  it('muestra sección de máquinas inferidas NILM y permite confirmarlas', async () => {
+    const dispositivosStore = useDispositivosStore()
+    dispositivosStore.catalogo = [dispositivoValido]
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
+
+    const service = await import('@/core/services/maquinasService')
+    const inferidaMock = {
+      id: 'inf-90',
+      dispositivo_id: 'dev-1',
+      nombre: 'UPP ~90.7 kW TGBT Arriba',
+      potencia_w: 90700,
+      dispersion_w: 1200,
+      origen: 'INFERIDA' as const,
+      confianza: 'alta' as const,
+      muestras: 40,
+    }
+    vi.mocked(service.listarMaquinasInferidas).mockResolvedValueOnce([inferidaMock])
+
+    const wrapper = mount(MaquinasPage)
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="seccion-maquinas-inferidas"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="potencia-inferida"]').text()).toBe('90.7 kW')
+
+    // Click en "Revisar y Confirmar"
+    await wrapper.find('[data-test="btn-revisar-inferida"]').trigger('click')
+    await flushPromises()
+
+    const modalConfirmar = wrapper.findComponent({ name: 'ModalConfirmarMaquinaInferida' })
+    expect(modalConfirmar.props('abierto')).toBe(true)
+    expect(modalConfirmar.props('maquina')).toEqual(inferidaMock)
+
+    // Confirmación exitosa
+    const confirmada = {
+      id: 'inf-90',
+      dispositivo_id: 'dev-1',
+      nombre: 'Pulper N° 1',
+      umbral_marcha_w: 75000,
+      ventana_persistencia_lecturas: 2,
+      ventana_persistencia_segundos: 60,
+      esta_calibrada: true,
+      creado_en: '2026-11-21T12:00:00Z',
+      actualizado_en: '2026-11-21T12:00:00Z',
+    }
+    vi.mocked(service.actualizarMaquina).mockResolvedValueOnce(confirmada)
+
+    await modalConfirmar.vm.$emit('confirmar', {
+      id: 'inf-90',
+      nombre: 'Pulper N° 1',
+      umbral_marcha_w: 75000,
+    })
+    await flushPromises()
+
+    expect(service.actualizarMaquina).toHaveBeenCalledWith('inf-90', {
+      nombre: 'Pulper N° 1',
+      umbral_marcha_w: 75000,
+    })
+    expect(modalConfirmar.props('abierto')).toBe(false)
   })
 })
 

@@ -1,16 +1,26 @@
 import { httpClient } from '@/core/http/client'
-import { HistogramaPotenciaSchema, MaquinaSchema } from '@/core/schemas/maquina'
+import {
+  HistogramaPotenciaSchema,
+  MaquinaInferidaSchema,
+  MaquinaSchema,
+} from '@/core/schemas/maquina'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import type {
   HistogramaPotencia,
   Maquina,
   MaquinaCreate,
+  MaquinaInferida,
   MaquinaUpdate,
 } from '@/core/types/maquina'
 
 export async function listarMaquinas(): Promise<Maquina[]> {
   const { data } = await httpClient.get<unknown>('/api/v1/disponibilidad/maquinas')
   return parsearLista(MaquinaSchema, data, 'maquinas')
+}
+
+export async function listarMaquinasInferidas(): Promise<MaquinaInferida[]> {
+  const { data } = await httpClient.get<unknown>('/api/v1/disponibilidad/maquinas/inferidas')
+  return parsearLista(MaquinaInferidaSchema, data, 'maquinas/inferidas')
 }
 
 export async function crearMaquina(dto: MaquinaCreate): Promise<Maquina> {
