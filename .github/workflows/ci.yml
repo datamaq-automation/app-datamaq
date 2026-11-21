@@ -2,8 +2,8 @@ name: CI
 
 # Gauntlet completo del frontend en GitHub, solo en PR hacia main.
 # Es el mismo `npm run gauntlet` que corre el hook pre-push local, pero queda registrado en
-# GitHub por commit. `deploy.yml` (push a main) despliega solo si este CI termina en success
-# para el mismo commit.
+# GitHub por commit. El deploy a producción (`deploy.yml`) es manual desde main y no depende de
+# este CI (decisions/2026-11-21_deploys-manuales-por-devops.md).
 # El check siempre se reporta (requerido por la protección de main). El gauntlet corre solo si
 # cambia código, config de build/tests o estos workflows (lista en el paso "Detectar cambios
 # relevantes"); si no cambió nada de eso, el job termina en éxito sin gastar minutos de build.
@@ -59,7 +59,7 @@ jobs:
           fi
           echo "relevante=$relevante" >> "$GITHUB_OUTPUT"
           echo "Cambios relevantes: $relevante"
-          # Artefacto para deploy.yml (workflow_run no ve las salidas de este job):
+          # Artefacto de detección. Hoy ningún workflow lo consume (deploy.yml es manual; ver su encabezado):
           # línea 1 = decisión, línea 2 = commit evaluado.
           mkdir -p "$RUNNER_TEMP/ci-deteccion"
           printf '%s\n%s\n' "$relevante" "$HEAD_SHA" > "$RUNNER_TEMP/ci-deteccion/relevante.txt"
@@ -85,7 +85,7 @@ jobs:
         run: echo "Sin cambios relevantes, gauntlet omitido. El check requerido queda en éxito."
 
       - name: Publicar decisión de detección
-        # Corre aunque el gauntlet falle: deploy.yml solo lee el artefacto si el CI terminó en success.
+        # Corre aunque el gauntlet falle, para que el artefacto de detección exista siempre (hoy sin consumidor).
         if: always()
         uses: actions/upload-artifact@v4
         with:

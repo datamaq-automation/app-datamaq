@@ -1,26 +1,18 @@
 name: CD Deploy
 
 # Despliegue del build estático al VPS (rsync de dist/ + nginx).
-# Gate de despliegue (job `gate`), en dos niveles:
-#  1. El workflow "CI" (ci.yml) terminó en success para el mismo commit (workflow_run).
-#  2. CI ejecutó el gauntlet por cambios relevantes (código, config o workflows): lo lee del
-#     artefacto `ci-deteccion` del run de CI. Un push solo de documentación a main corre CI,
-#     pero no construye ni despliega. Si el artefacto falta o no corresponde al commit, el
-#     gate falla (fail closed) y no se despliega.
-# Excepción explícita: workflow_dispatch (manual) despliega sin consultar la detección.
 # Trigger: solo manual (workflow_dispatch). Decisión: decisions/2026-11-21_deploys-manuales-por-devops.md
 # (repo padre): los despliegues a producción los hace DevOps en datamaq-vps con confirmación del dueño.
-# Se quitó el trigger `push` a main. Para reactivarlo (si el dueño automatiza de nuevo, por ejemplo
-# al restablecer el pago de Actions), volver a poner `push: { branches: [main] }` bajo `on:`.
-# Nota sobre la detección de cambios (verificado 2026-11-21): este workflow NO consume el artefacto
-# `ci-deteccion` que publica ci.yml, ni usa `workflow_run`. El job `gate` decide solo por el tipo de
-# evento, así que el artefacto no tiene consumidor. Disparado a mano, despliega sin consultar la
-# detección (ver el paso "Decidir si se despliega"). Sin cambio de lógica en este commit.
-# Riesgo: workflow_dispatch construye el commit del ref elegido (github.sha); elegir una rama
-# distinta de main desplegaría esa rama a producción.
-# CI en la nube solo corre en PR a main (decisions/2026-10-27_ci-solo-en-pr-a-main.md); el gate de calidad es de proceso.
+# Sin trigger `push`: el deploy al merge a main quedó quitado. Para reactivarlo, volver a poner
+# `push: { branches: [main] }` bajo `on:` (decisión aparte).
+# Guard de rama: el job `gate` falla si el workflow_dispatch no corre sobre refs/heads/main. El deploy
+# construye github.sha del ref elegido, así que una rama distinta desplegaría código no revisado.
+# Sin consulta de detección de cambios: este workflow no lee el artefacto `ci-deteccion` que publica
+# ci.yml y no usa `workflow_run`. El gate no decide por CI: disparado a mano, despliega el commit de main.
+# (Un gate por detección no existe hoy; crearlo sería una decisión aparte.)
+# CI en la nube solo corre en PR a main (decisions/2026-10-27_ci-solo-en-pr-a-main.md).
 # Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
-# Decisión original del gate: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md
+# Decisión original del gate (en lo automático, superada): decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md
 on:
   workflow_dispatch:
 
@@ -28,13 +20,23 @@ jobs:
   gate:
     name: Verificar gate de despliegue
     runs-on: ubuntu-latest
-    # Dependencia explícita: no decide si CI no terminó en success.
+    # Solo manual: el trigger push a main se quitó (decisions/2026-11-21_deploys-manuales-por-devops.md).
     if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
     permissions:
       contents: read
     outputs:
       desplegar: ${{ steps.decision.outputs.desplegar }}
     steps:
+      # Guardia (igual que www-datamaq/deploy.yml): el deploy a producción solo puede salir desde main.
+      # Un workflow_dispatch lanzado desde otra rama falla acá, antes de build y deploy (needs: gate).
+      - name: Verificar que el deploy sea desde main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::El deploy a producción solo se dispara desde main (ref actual: $REF)."
+          exit 1
+
       - name: Decidir si se despliega
         id: decision
         env:
@@ -46,9 +48,8 @@ jobs:
             echo "::notice::Despliegue manual (workflow_dispatch): excepción explícita, despliega sin consultar la detección de cambios."
             exit 0
           fi
-          # Push a main: el gate de calidad es de proceso (el padre verificó gh pr checks antes del
-          # merge a main; decisions/2026-10-27_ci-solo-en-pr-a-main.md §3). No se vuelve a correr el
-          # gauntlet en el CD.
+          # Rama de push (inalcanzable mientras el workflow no tenga trigger push; se conserva por si
+          # se reactiva). El gate de calidad sería de proceso: el padre verifica gh pr checks antes del merge.
           echo "desplegar=true" >> "$GITHUB_OUTPUT"
           echo "Push a ${{ github.ref }}: se construye y despliega (gate de proceso previo al merge)."
 
