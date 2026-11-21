@@ -8,13 +8,20 @@ name: CD Deploy
 #     pero no construye ni despliega. Si el artefacto falta o no corresponde al commit, el
 #     gate falla (fail closed) y no se despliega.
 # Excepción explícita: workflow_dispatch (manual) despliega sin consultar la detección.
-# Trigger: push a main + manual (workflow_dispatch). CI en la nube solo corre en PR a main
-# (decisions/2026-10-27_ci-solo-en-pr-a-main.md); el gate de calidad es de proceso.
+# Trigger: solo manual (workflow_dispatch). Decisión: decisions/2026-11-21_deploys-manuales-por-devops.md
+# (repo padre): los despliegues a producción los hace DevOps en datamaq-vps con confirmación del dueño.
+# Se quitó el trigger `push` a main. Para reactivarlo (si el dueño automatiza de nuevo, por ejemplo
+# al restablecer el pago de Actions), volver a poner `push: { branches: [main] }` bajo `on:`.
+# Nota sobre la detección de cambios (verificado 2026-11-21): este workflow NO consume el artefacto
+# `ci-deteccion` que publica ci.yml, ni usa `workflow_run`. El job `gate` decide solo por el tipo de
+# evento, así que el artefacto no tiene consumidor. Disparado a mano, despliega sin consultar la
+# detección (ver el paso "Decidir si se despliega"). Sin cambio de lógica en este commit.
+# Riesgo: workflow_dispatch construye el commit del ref elegido (github.sha); elegir una rama
+# distinta de main desplegaría esa rama a producción.
+# CI en la nube solo corre en PR a main (decisions/2026-10-27_ci-solo-en-pr-a-main.md); el gate de calidad es de proceso.
 # Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
-# Decisión: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md
+# Decisión original del gate: decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
