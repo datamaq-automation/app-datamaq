@@ -22,7 +22,9 @@ concurrency:
 jobs:
   gauntlet:
     name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
-    runs-on: ubuntu-latest
+    # Runner autoalojado en la estación del dueño (decisions/2026-11-21_ci-en-runner-autoalojado.md):
+    # GitHub Actions no arranca jobs por bloqueo de facturación. Etiqueta propia `datamaq-ci`.
+    runs-on: [self-hosted, linux, datamaq-ci]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
