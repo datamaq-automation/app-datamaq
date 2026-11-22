@@ -25,7 +25,8 @@ export const PatronOperacionSchema = z.enum([
 export const OrigenClasificacionCargaSchema = z.enum(['REGLA', 'CORRECCION_HUMANA'])
 
 // Fuente de verdad: `OrigenFirma` de datamaq-telemetry (domain/cargas/value_objects.py). #99
-export const OrigenFirmaSchema = z.enum(['CHAPA', 'CAMPANA', 'INFERIDA'])
+// CONFIRMADA: la firma INFERIDA que confirmó un operador (POST /cargas/{id}/firma/confirmar, #208).
+export const OrigenFirmaSchema = z.enum(['CHAPA', 'CAMPANA', 'INFERIDA', 'CONFIRMADA'])
 
 export const FirmaCargaSchema = z.object({
   potencia_w: z.number(),
@@ -134,3 +135,15 @@ export const CorregirIntervaloSchema = z.object({
   carga_id: z.string().nullable().default(null),
   notas: z.string().nullable().optional(),
 })
+
+/**
+ * Body opcional de POST /api/v1/cargas/{id}/firma/confirmar (contrato de datamaq-telemetry,
+ * specs/nilm-fase3-integracion.md). Valores en kW, no en W. `strict()` replica
+ * `additionalProperties: false` del backend. Sin campos (o null) confirma la firma tal como la inferió el motor.
+ */
+export const ConfirmarFirmaRequestSchema = z
+  .object({
+    potencia_nominal_kw: z.number().positive().nullable().optional(),
+    tolerancia_kw: z.number().positive().nullable().optional(),
+  })
+  .strict()

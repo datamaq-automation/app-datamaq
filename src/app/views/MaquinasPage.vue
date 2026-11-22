@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { Maquina, MaquinaInferida } from '@/core/types/maquina'
+import type { Carga, ConfirmarFirmaRequest } from '@/core/types/cargas'
+import type { Maquina } from '@/core/types/maquina'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import {
-  BadgeMaquinaInferida,
   ModalCalibrarMaquina,
   ModalConfirmarMaquinaInferida,
   ModalCrearMaquina,
   SelectorMaquina,
   useMaquinasStore,
 } from '@/features/maquinas'
+import { mensajeErrorConfirmacionFirma } from '@/features/maquinas/errorConfirmacionFirma'
 import SecMaquinaCard from '@/features/maquinas/components/SecMaquinaCard.vue'
+import { ErrorMaquinaNoCreada } from '@/features/maquinas/stores/maquinas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
@@ -23,7 +25,9 @@ const mostrarModalCrear = ref(false)
 const mostrarModalCalibrar = ref(false)
 const maquinaEnCalibracion = ref<Maquina | null>(null)
 const mostrarModalConfirmarInferida = ref(false)
-const maquinaInferidaSeleccionada = ref<MaquinaInferida | null>(null)
+const maquinaInferidaSeleccionada = ref<Carga | null>(null)
+const errorConfirmacionInferida = ref<string | null>(null)
+const avisoInferida = ref<string | null>(null)
 
 onMounted(async () => {
   await Promise.all([
@@ -95,26 +99,50 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
   }
 }
 
-function abrirConfirmacionInferida(inferida: MaquinaInferida): void {
+function abrirConfirmacionInferida(inferida: Carga): void {
   maquinaInferidaSeleccionada.value = inferida
+  errorConfirmacionInferida.value = null
   mostrarModalConfirmarInferida.value = true
 }
 
+function potenciaInferidaKw(inferida: Carga): string {
+  return ((inferida.firma?.potencia_w ?? 0) / 1000).toFixed(1)
+}
+
+function dispersionInferidaKw(inferida: Carga): string {
+  return ((inferida.firma?.dispersion_w ?? 0) / 1000).toFixed(1)
+}
+
+/**
+ * Confirma la firma (y da de alta la máquina). Si la firma se confirmó pero la máquina no, el
+ * modal se cierra y el aviso queda en la sección: la firma ya no está pendiente.
+ */
 async function confirmarMaquinaInferida(payload: {
   id: string
   nombre: string
   umbral_marcha_w?: number
+  ajuste?: ConfirmarFirmaRequest
 }): Promise<void> {
+  errorConfirmacionInferida.value = null
+  avisoInferida.value = null
   try {
     const confirmada = await maquinas.confirmarMaquinaInferida(payload.id, {
       nombre: payload.nombre,
       umbral_marcha_w: payload.umbral_marcha_w,
+      ajuste: payload.ajuste,
     })
     mostrarModalConfirmarInferida.value = false
     maquinaInferidaSeleccionada.value = null
     maquinaSeleccionadaId.value = confirmada.id
-  } catch {
-    // El error queda reflejado en maquinas.error
+  } catch (e) {
+    if (e instanceof ErrorMaquinaNoCreada) {
+      mostrarModalConfirmarInferida.value = false
+      maquinaInferidaSeleccionada.value = null
+      avisoInferida.value = e.message
+    } else {
+      // El modal sigue abierto con lo que cargó el operador.
+      errorConfirmacionInferida.value = mensajeErrorConfirmacionFirma(e)
+    }
   }
 }
 </script>
@@ -134,6 +162,16 @@ async function confirmarMaquinaInferida(payload: {
       </div>
 
       <div class="flex flex-col gap-5">
+        <!-- Aviso fuera de la sección: tras confirmar, la sección se oculta si ya no quedan pendientes -->
+        <p
+          v-if="avisoInferida"
+          role="alert"
+          data-test="aviso-inferida"
+          class="rounded-lg border border-dm-error/40 bg-dm-error/5 p-3 text-xs text-dm-error font-medium"
+        >
+          {{ avisoInferida }}
+        </p>
+
         <!-- Banner / Bloque de Propuestas NILM de Máquinas Inferidas -->
         <section
           v-if="maquinas.tieneMaquinasInferidas"
@@ -152,11 +190,6 @@ async function confirmarMaquinaInferida(payload: {
                 </p>
               </div>
             </div>
-            <BadgeMaquinaInferida
-              v-if="maquinas.maquinasInferidas[0]"
-              :confianza="maquinas.maquinasInferidas[0].confianza"
-              data-test="banner-badge-maquina-inferida"
-            />
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -174,19 +207,14 @@ async function confirmarMaquinaInferida(payload: {
                   >
                     {{ inf.nombre }}
                   </span>
-                  <BadgeMaquinaInferida
-                    :confianza="inf.confianza"
-                    :texto="inf.confianza === 'alta' ? 'Alta confianza' : 'Media confianza'"
-                    :mostrar-nivel="false"
-                  />
                 </div>
 
                 <div class="mt-2.5 flex items-baseline gap-2">
                   <span class="text-lg font-bold text-dm-text-0" data-test="potencia-inferida">
-                    {{ (inf.potencia_w / 1000).toFixed(1) }} kW
+                    {{ potenciaInferidaKw(inf) }} kW
                   </span>
                   <span class="text-[11px] text-dm-text-muted">
-                    ±{{ (inf.dispersion_w / 1000).toFixed(1) }} kW ({{ inf.muestras }} ciclos)
+                    ±{{ dispersionInferidaKw(inf) }} kW ({{ inf.firma?.muestras ?? 0 }} muestras)
                   </span>
                 </div>
               </div>
@@ -202,6 +230,13 @@ async function confirmarMaquinaInferida(payload: {
                 >
                   Revisar y Confirmar
                 </BaseButton>
+                <p
+                  v-else
+                  class="text-[11px] text-dm-text-muted"
+                  data-test="texto-sin-permiso-inferida"
+                >
+                  Solo un operador o un superadmin puede confirmar esta firma.
+                </p>
               </div>
             </div>
           </div>
@@ -294,6 +329,8 @@ async function confirmarMaquinaInferida(payload: {
       :abierto="mostrarModalConfirmarInferida"
       :maquina="maquinaInferidaSeleccionada"
       :guardando="maquinas.guardando"
+      :error-servidor="errorConfirmacionInferida"
+      :puede-escribir="auth.puedeEscribir"
       @cerrar="mostrarModalConfirmarInferida = false"
       @confirmar="confirmarMaquinaInferida"
     />

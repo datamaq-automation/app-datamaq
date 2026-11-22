@@ -4,7 +4,7 @@ import { CargaSchema, FirmaCargaSchema } from '@/core/schemas/cargas'
 import { parsearLista } from '@/core/schemas/parseo'
 import { ETIQUETA_ORIGEN_FIRMA } from '@/core/types/cargas'
 
-// Contrato con datamaq-telemetry (#99): OrigenFirma = CHAPA | CAMPANA | INFERIDA.
+// Contrato con datamaq-telemetry (#99, #208): OrigenFirma = CHAPA | CAMPANA | INFERIDA | CONFIRMADA.
 const FECHA = '2026-10-30T12:00:00Z'
 
 function cargaConOrigen(origen: string) {
@@ -32,7 +32,7 @@ function cargaConOrigen(origen: string) {
 }
 
 describe('origen de la firma de carga (#99)', () => {
-  it.each(['CHAPA', 'CAMPANA', 'INFERIDA'])(
+  it.each(['CHAPA', 'CAMPANA', 'INFERIDA', 'CONFIRMADA'])(
     'acepta el origen %s que emite el backend',
     (origen) => {
       expect(FirmaCargaSchema.safeParse(cargaConOrigen(origen).firma).success).toBe(true)
@@ -54,5 +54,6 @@ describe('origen de la firma de carga (#99)', () => {
     expect(ETIQUETA_ORIGEN_FIRMA.CHAPA).toBe('Firma de chapa')
     expect(ETIQUETA_ORIGEN_FIRMA.CAMPANA).toBe('Firma medida en campaña')
     expect(ETIQUETA_ORIGEN_FIRMA.INFERIDA).toBe('Firma inferida por el sistema')
+    expect(ETIQUETA_ORIGEN_FIRMA.CONFIRMADA).toBe('Firma confirmada por el operador')
   })
 })

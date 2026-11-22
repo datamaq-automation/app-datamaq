@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useMaquinasStore } from '@/features/maquinas/stores/maquinas'
+import { ErrorMaquinaNoCreada, useMaquinasStore } from '@/features/maquinas/stores/maquinas'
+import * as cargas from '@/core/services/cargasService'
 import * as service from '@/core/services/maquinasService'
+import type { Carga } from '@/core/types/cargas'
 import type { Maquina } from '@/core/types/maquina'
 
 vi.mock('@/core/services/maquinasService', () => ({
   listarMaquinas: vi.fn(),
-  listarMaquinasInferidas: vi.fn(),
   crearMaquina: vi.fn(),
   actualizarMaquina: vi.fn(),
   obtenerHistograma: vi.fn(),
+}))
+
+vi.mock('@/core/services/cargasService', () => ({
+  listarCargasInferidas: vi.fn(),
+  confirmarFirmaCarga: vi.fn(),
 }))
 
 const maquinaMock: Maquina = {
@@ -22,6 +28,54 @@ const maquinaMock: Maquina = {
   esta_calibrada: false,
   creado_en: '2026-08-17T12:00:00Z',
   actualizado_en: '2026-08-17T12:00:00Z',
+}
+
+/** Carga con firma INFERIDA tal como la devuelve GET /api/v1/cargas (CargaResponseDTO). */
+const cargaInferidaMock: Carga = {
+  id: 'carga-1',
+  dispositivo_id: 'dev-tgbt-arriba',
+  nombre: 'UPP ~90.7 kW TGBT Arriba',
+  categoria: 'FUERZA_MOTRIZ',
+  naturaleza_electrica: 'MOTOR',
+  patron_operacion: 'CICLICO_TERMOSTATICO',
+  potencia_nominal_w: null,
+  potencia_esperada_w: null,
+  firma: {
+    potencia_w: 90700,
+    dispersion_w: 1200,
+    potencia_reactiva_var: null,
+    factor_potencia: null,
+    duracion_encendido_s: null,
+    duracion_encendido_mad_s: null,
+    duracion_apagado_s: null,
+    pico_arranque_w: null,
+    origen: 'INFERIDA',
+    muestras: 45,
+    medida_en: null,
+    es_resistiva: false,
+    esta_completa: true,
+  },
+  esta_caracterizada: false,
+  activa: true,
+  creado_en: '2026-11-21T12:00:00Z',
+  actualizado_en: '2026-11-21T12:00:00Z',
+}
+
+const cargaConfirmadaMock: Carga = {
+  ...cargaInferidaMock,
+  firma: { ...cargaInferidaMock.firma!, origen: 'CONFIRMADA' },
+}
+
+const maquinaCreadaMock: Maquina = {
+  id: 'maq-nueva',
+  dispositivo_id: 'dev-tgbt-arriba',
+  nombre: 'Pulper N° 1',
+  umbral_marcha_w: null,
+  ventana_persistencia_lecturas: 2,
+  ventana_persistencia_segundos: 60,
+  esta_calibrada: false,
+  creado_en: '2026-11-21T12:00:00Z',
+  actualizado_en: '2026-11-21T12:00:00Z',
 }
 
 describe('useMaquinasStore', () => {
@@ -115,29 +169,19 @@ describe('useMaquinasStore', () => {
     expect(service.obtenerHistograma).toHaveBeenCalledWith('maq-1', undefined)
   })
 
-  it('lista máquinas inferidas exitosamente', async () => {
-    const inferidaMock = {
-      id: 'inf-1',
-      dispositivo_id: 'dev-tgbt-arriba',
-      nombre: 'UPP ~90.7 kW TGBT Arriba',
-      potencia_w: 90700,
-      dispersion_w: 1200,
-      origen: 'INFERIDA' as const,
-      confianza: 'alta' as const,
-      muestras: 45,
-    }
-    vi.mocked(service.listarMaquinasInferidas).mockResolvedValueOnce([inferidaMock])
+  it('lista las cargas con firma inferida pendiente', async () => {
+    vi.mocked(cargas.listarCargasInferidas).mockResolvedValueOnce([cargaInferidaMock])
     const store = useMaquinasStore()
 
     await store.listarMaquinasInferidas()
 
-    expect(store.maquinasInferidas).toEqual([inferidaMock])
+    expect(store.maquinasInferidas).toEqual([cargaInferidaMock])
     expect(store.tieneMaquinasInferidas).toBe(true)
     expect(store.cargandoInferidas).toBe(false)
   })
 
-  it('captura errores al listar máquinas inferidas', async () => {
-    vi.mocked(service.listarMaquinasInferidas).mockRejectedValueOnce(new Error('Fallo de red NILM'))
+  it('captura errores al listar las inferidas', async () => {
+    vi.mocked(cargas.listarCargasInferidas).mockRejectedValueOnce(new Error('Fallo de red NILM'))
     const store = useMaquinasStore()
 
     await store.listarMaquinasInferidas()
@@ -147,54 +191,106 @@ describe('useMaquinasStore', () => {
     expect(store.cargandoInferidas).toBe(false)
   })
 
-  it('confirma máquina inferida, la remueve de inferidas y la agrega al catálogo activo', async () => {
-    const inferidaMock = {
-      id: 'inf-1',
-      dispositivo_id: 'dev-tgbt-arriba',
-      nombre: 'UPP ~90.7 kW TGBT Arriba',
-      potencia_w: 90700,
-      dispersion_w: 1200,
-      origen: 'INFERIDA' as const,
-      confianza: 'alta' as const,
-      muestras: 45,
-    }
-    const confirmada: Maquina = {
-      id: 'inf-1',
-      dispositivo_id: 'dev-tgbt-arriba',
-      nombre: 'Pulper N° 1',
+  it('confirma la firma primero, luego crea la máquina y aplica el umbral', async () => {
+    vi.mocked(cargas.confirmarFirmaCarga).mockResolvedValueOnce(cargaConfirmadaMock)
+    vi.mocked(service.crearMaquina).mockResolvedValueOnce(maquinaCreadaMock)
+    const confirmadaConUmbral: Maquina = {
+      ...maquinaCreadaMock,
       umbral_marcha_w: 80000,
-      ventana_persistencia_lecturas: 2,
-      ventana_persistencia_segundos: 60,
       esta_calibrada: true,
-      creado_en: '2026-11-21T12:00:00Z',
-      actualizado_en: '2026-11-21T12:00:00Z',
     }
-    vi.mocked(service.actualizarMaquina).mockResolvedValueOnce(confirmada)
+    vi.mocked(service.actualizarMaquina).mockResolvedValueOnce(confirmadaConUmbral)
 
     const store = useMaquinasStore()
-    store.maquinasInferidas = [inferidaMock]
+    store.maquinasInferidas = [cargaInferidaMock]
 
-    const resultado = await store.confirmarMaquinaInferida('inf-1', {
+    const resultado = await store.confirmarMaquinaInferida('carga-1', {
       nombre: 'Pulper N° 1',
       umbral_marcha_w: 80000,
     })
 
-    expect(resultado).toEqual(confirmada)
-    expect(store.maquinasInferidas).toHaveLength(0)
-    expect(store.maquinas).toContainEqual(confirmada)
-    expect(service.actualizarMaquina).toHaveBeenCalledWith('inf-1', {
+    expect(resultado).toEqual(confirmadaConUmbral)
+    expect(cargas.confirmarFirmaCarga).toHaveBeenCalledWith('carga-1', undefined)
+    expect(service.crearMaquina).toHaveBeenCalledWith({
       nombre: 'Pulper N° 1',
+      dispositivo_id: 'dev-tgbt-arriba',
+    })
+    expect(service.actualizarMaquina).toHaveBeenCalledWith('maq-nueva', {
       umbral_marcha_w: 80000,
+    })
+    // Orden: firma antes que máquina, máquina antes que umbral.
+    const firma = vi.mocked(cargas.confirmarFirmaCarga).mock.invocationCallOrder[0]!
+    const crear = vi.mocked(service.crearMaquina).mock.invocationCallOrder[0]!
+    const umbral = vi.mocked(service.actualizarMaquina).mock.invocationCallOrder[0]!
+    expect(firma).toBeLessThan(crear)
+    expect(crear).toBeLessThan(umbral)
+    expect(store.maquinasInferidas).toHaveLength(0)
+    expect(store.maquinas).toContainEqual(confirmadaConUmbral)
+  })
+
+  it('sin umbral no hace el PATCH de la máquina', async () => {
+    vi.mocked(cargas.confirmarFirmaCarga).mockResolvedValueOnce(cargaConfirmadaMock)
+    vi.mocked(service.crearMaquina).mockResolvedValueOnce(maquinaCreadaMock)
+    const store = useMaquinasStore()
+
+    await store.confirmarMaquinaInferida('carga-1', { nombre: 'Pulper N° 1' })
+
+    expect(service.actualizarMaquina).not.toHaveBeenCalled()
+  })
+
+  it('envía el ajuste de potencia y tolerancia a la confirmación de firma', async () => {
+    vi.mocked(cargas.confirmarFirmaCarga).mockResolvedValueOnce(cargaConfirmadaMock)
+    vi.mocked(service.crearMaquina).mockResolvedValueOnce(maquinaCreadaMock)
+    const store = useMaquinasStore()
+
+    await store.confirmarMaquinaInferida('carga-1', {
+      nombre: 'Pulper N° 1',
+      ajuste: { potencia_nominal_kw: 37, tolerancia_kw: 2.5 },
+    })
+
+    expect(cargas.confirmarFirmaCarga).toHaveBeenCalledWith('carga-1', {
+      potencia_nominal_kw: 37,
+      tolerancia_kw: 2.5,
     })
   })
 
-  it('captura error si falla confirmar máquina inferida', async () => {
-    vi.mocked(service.actualizarMaquina).mockRejectedValueOnce(new Error('Error al actualizar'))
+  it('si la firma falla (409) no crea máquina y deja la carga pendiente', async () => {
+    const error = Object.assign(new Error('La operación no se puede completar'), { status: 409 })
+    vi.mocked(cargas.confirmarFirmaCarga).mockRejectedValueOnce(error)
+    const store = useMaquinasStore()
+    store.maquinasInferidas = [cargaInferidaMock]
+
+    await expect(store.confirmarMaquinaInferida('carga-1', { nombre: 'Pulper N° 1' })).rejects.toBe(
+      error,
+    )
+
+    expect(service.crearMaquina).not.toHaveBeenCalled()
+    expect(store.maquinasInferidas).toEqual([cargaInferidaMock])
+    expect(store.error).toBe('La operación no se puede completar')
+    expect(store.guardando).toBe(false)
+  })
+
+  it('si la firma ya estaba confirmada (200 idempotente) sigue con la máquina', async () => {
+    vi.mocked(cargas.confirmarFirmaCarga).mockResolvedValueOnce(cargaConfirmadaMock)
+    vi.mocked(service.crearMaquina).mockResolvedValueOnce(maquinaCreadaMock)
     const store = useMaquinasStore()
 
-    await expect(
-      store.confirmarMaquinaInferida('inf-1', { nombre: 'Pulper N° 1' }),
-    ).rejects.toThrow('Error al actualizar')
-    expect(store.error).toBe('Error al actualizar')
+    const maquina = await store.confirmarMaquinaInferida('carga-1', { nombre: 'Pulper N° 1' })
+
+    expect(maquina).toEqual(maquinaCreadaMock)
+  })
+
+  it('si la firma se confirmó pero la máquina no se crea, lanza ErrorMaquinaNoCreada', async () => {
+    vi.mocked(cargas.confirmarFirmaCarga).mockResolvedValueOnce(cargaConfirmadaMock)
+    vi.mocked(service.crearMaquina).mockRejectedValueOnce(new Error('dispositivo ya asociado'))
+    const store = useMaquinasStore()
+    store.maquinasInferidas = [cargaInferidaMock]
+
+    const intento = store.confirmarMaquinaInferida('carga-1', { nombre: 'Pulper N° 1' })
+
+    await expect(intento).rejects.toBeInstanceOf(ErrorMaquinaNoCreada)
+    // La firma ya no está pendiente: no vuelve a la lista.
+    expect(store.maquinasInferidas).toHaveLength(0)
+    expect(store.error).toContain('La firma quedó confirmada')
   })
 })

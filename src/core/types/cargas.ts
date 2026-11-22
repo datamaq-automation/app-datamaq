@@ -7,6 +7,7 @@ import type {
   CargaSchema,
   CargaUpdateSchema,
   CategoriaCargaSchema,
+  ConfirmarFirmaRequestSchema,
   CorregirIntervaloSchema,
   FirmaCargaSchema,
   IntervaloActividadSchema,
@@ -28,6 +29,7 @@ export const ETIQUETA_ORIGEN_FIRMA: Readonly<Record<OrigenFirma, string>> = {
   CHAPA: 'Firma de chapa',
   CAMPANA: 'Firma medida en campaña',
   INFERIDA: 'Firma inferida por el sistema',
+  CONFIRMADA: 'Firma confirmada por el operador',
 }
 
 export type FirmaCarga = z.infer<typeof FirmaCargaSchema>
@@ -40,3 +42,4 @@ export type AtribucionConsumo = z.infer<typeof AtribucionConsumoSchema>
 export type AnalisisConsumo = z.infer<typeof AnalisisConsumoSchema>
 export type IntervaloActividad = z.infer<typeof IntervaloActividadSchema>
 export type CorregirIntervaloRequest = z.infer<typeof CorregirIntervaloSchema>
+export type ConfirmarFirmaRequest = z.infer<typeof ConfirmarFirmaRequestSchema>

@@ -25,10 +25,14 @@ vi.mock('@/core/services/maquinasService', () => ({
       actualizado_en: '2026-08-17T12:00:00Z',
     },
   ]),
-  listarMaquinasInferidas: vi.fn().mockResolvedValue([]),
   crearMaquina: vi.fn(),
   actualizarMaquina: vi.fn(),
   obtenerHistograma: vi.fn(),
+}))
+
+vi.mock('@/core/services/cargasService', () => ({
+  listarCargasInferidas: vi.fn().mockResolvedValue([]),
+  confirmarFirmaCarga: vi.fn(),
 }))
 
 describe('app/views/MaquinasPage.vue', () => {
@@ -234,64 +238,198 @@ describe('app/views/MaquinasPage.vue', () => {
     expect(wrapper.findComponent({ name: 'ModalCalibrarMaquina' }).props('abierto')).toBe(false)
   })
 
-  it('muestra sección de máquinas inferidas NILM y permite confirmarlas', async () => {
-    const dispositivosStore = useDispositivosStore()
-    dispositivosStore.catalogo = [dispositivoValido]
-    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
-
-    const service = await import('@/core/services/maquinasService')
-    const inferidaMock = {
-      id: 'inf-90',
+  describe('firmas inferidas NILM (#208)', () => {
+    /** Carga con firma INFERIDA tal como la devuelve GET /api/v1/cargas. */
+    const cargaInferida = {
+      id: 'carga-90',
       dispositivo_id: 'dev-1',
       nombre: 'UPP ~90.7 kW TGBT Arriba',
-      potencia_w: 90700,
-      dispersion_w: 1200,
-      origen: 'INFERIDA' as const,
-      confianza: 'alta' as const,
-      muestras: 40,
+      categoria: 'FUERZA_MOTRIZ',
+      naturaleza_electrica: 'MOTOR',
+      patron_operacion: 'CICLICO_TERMOSTATICO',
+      potencia_nominal_w: null,
+      potencia_esperada_w: null,
+      firma: {
+        potencia_w: 90700,
+        dispersion_w: 1200,
+        potencia_reactiva_var: null,
+        factor_potencia: null,
+        duracion_encendido_s: null,
+        duracion_encendido_mad_s: null,
+        duracion_apagado_s: null,
+        pico_arranque_w: null,
+        origen: 'INFERIDA',
+        muestras: 40,
+        medida_en: null,
+        es_resistiva: false,
+        esta_completa: true,
+      },
+      esta_caracterizada: false,
+      activa: true,
+      creado_en: '2026-11-21T12:00:00Z',
+      actualizado_en: '2026-11-21T12:00:00Z',
     }
-    vi.mocked(service.listarMaquinasInferidas).mockResolvedValueOnce([inferidaMock])
+
+    const maquinaCreada = {
+      id: 'maq-90',
+      dispositivo_id: 'dev-1',
+      nombre: 'Pulper N° 1',
+      umbral_marcha_w: null,
+      ventana_persistencia_lecturas: 2,
+      ventana_persistencia_segundos: 60,
+      esta_calibrada: false,
+      creado_en: '2026-11-21T12:00:00Z',
+      actualizado_en: '2026-11-21T12:00:00Z',
+    }
+
+    async function montarConInferida() {
+      const dispositivosStore = useDispositivosStore()
+      dispositivosStore.catalogo = [dispositivoValido]
+      useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
+      const cargas = await import('@/core/services/cargasService')
+      vi.mocked(cargas.listarCargasInferidas).mockResolvedValueOnce([cargaInferida as never])
+      const wrapper = mount(MaquinasPage)
+      await flushPromises()
+      return { wrapper, cargas }
+    }
+
+    it('muestra la sección con la potencia de la firma y abre el modal con la carga', async () => {
+      const { wrapper } = await montarConInferida()
+
+      expect(wrapper.find('[data-test="seccion-maquinas-inferidas"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test="potencia-inferida"]').text()).toBe('90.7 kW')
+
+      await wrapper.find('[data-test="btn-revisar-inferida"]').trigger('click')
+      await flushPromises()
+
+      const modal = wrapper.findComponent({ name: 'ModalConfirmarMaquinaInferida' })
+      expect(modal.props('abierto')).toBe(true)
+      expect(modal.props('maquina')).toEqual(cargaInferida)
+    })
+
+    it('confirma la firma, crea la máquina y aplica el umbral', async () => {
+      const { wrapper, cargas } = await montarConInferida()
+      const maquinas = await import('@/core/services/maquinasService')
+      vi.mocked(cargas.confirmarFirmaCarga).mockResolvedValueOnce({
+        ...cargaInferida,
+        firma: { ...cargaInferida.firma, origen: 'CONFIRMADA' },
+      } as never)
+      vi.mocked(maquinas.crearMaquina).mockResolvedValueOnce(maquinaCreada)
+      vi.mocked(maquinas.actualizarMaquina).mockResolvedValueOnce({
+        ...maquinaCreada,
+        umbral_marcha_w: 75000,
+        esta_calibrada: true,
+      })
+
+      await wrapper.find('[data-test="btn-revisar-inferida"]').trigger('click')
+      await flushPromises()
+      const modal = wrapper.findComponent({ name: 'ModalConfirmarMaquinaInferida' })
+      await modal.vm.$emit('confirmar', {
+        id: 'carga-90',
+        nombre: 'Pulper N° 1',
+        umbral_marcha_w: 75000,
+        ajuste: { potencia_nominal_kw: 90.7 },
+      })
+      await flushPromises()
+
+      expect(cargas.confirmarFirmaCarga).toHaveBeenCalledWith('carga-90', {
+        potencia_nominal_kw: 90.7,
+      })
+      expect(maquinas.crearMaquina).toHaveBeenCalledWith({
+        nombre: 'Pulper N° 1',
+        dispositivo_id: 'dev-1',
+      })
+      expect(maquinas.actualizarMaquina).toHaveBeenCalledWith('maq-90', { umbral_marcha_w: 75000 })
+      expect(modal.props('abierto')).toBe(false)
+    })
+
+    it('si el backend rechaza la confirmación (409) el modal sigue abierto con el mensaje', async () => {
+      const { wrapper, cargas } = await montarConInferida()
+      vi.mocked(cargas.confirmarFirmaCarga).mockRejectedValueOnce(
+        Object.assign(new Error('conflicto'), { status: 409 }),
+      )
+
+      await wrapper.find('[data-test="btn-revisar-inferida"]').trigger('click')
+      await flushPromises()
+      const modal = wrapper.findComponent({ name: 'ModalConfirmarMaquinaInferida' })
+      await modal.vm.$emit('confirmar', { id: 'carga-90', nombre: 'Pulper N° 1' })
+      await flushPromises()
+
+      expect(modal.props('abierto')).toBe(true)
+      expect(modal.props('errorServidor')).toContain('no se puede confirmar')
+    })
+
+    it('si la firma se confirma pero la máquina no se crea, cierra el modal y avisa en la sección', async () => {
+      const { wrapper, cargas } = await montarConInferida()
+      const maquinas = await import('@/core/services/maquinasService')
+      vi.mocked(cargas.confirmarFirmaCarga).mockResolvedValueOnce({
+        ...cargaInferida,
+        firma: { ...cargaInferida.firma, origen: 'CONFIRMADA' },
+      } as never)
+      vi.mocked(maquinas.crearMaquina).mockRejectedValueOnce(new Error('dispositivo ya asociado'))
+
+      await wrapper.find('[data-test="btn-revisar-inferida"]').trigger('click')
+      await flushPromises()
+      const modal = wrapper.findComponent({ name: 'ModalConfirmarMaquinaInferida' })
+      await modal.vm.$emit('confirmar', { id: 'carga-90', nombre: 'Pulper N° 1' })
+      await flushPromises()
+
+      expect(modal.props('abierto')).toBe(false)
+      expect(wrapper.find('[data-test="aviso-inferida"]').text()).toContain(
+        'La firma quedó confirmada',
+      )
+    })
+  })
+})
+
+describe('app/views/MaquinasPage.vue: control de rol en la confirmación de firmas (#208)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('sin rol de escritura no muestra el botón y explica quién puede confirmar', async () => {
+    const dispositivosStore = useDispositivosStore()
+    dispositivosStore.catalogo = [dispositivoValido]
+    const cargas = await import('@/core/services/cargasService')
+    vi.mocked(cargas.listarCargasInferidas).mockResolvedValueOnce([
+      {
+        id: 'carga-90',
+        dispositivo_id: 'dev-1',
+        nombre: 'UPP ~90.7 kW TGBT Arriba',
+        categoria: 'FUERZA_MOTRIZ',
+        naturaleza_electrica: 'MOTOR',
+        patron_operacion: 'CICLICO_TERMOSTATICO',
+        potencia_nominal_w: null,
+        potencia_esperada_w: null,
+        firma: {
+          potencia_w: 90700,
+          dispersion_w: 1200,
+          potencia_reactiva_var: null,
+          factor_potencia: null,
+          duracion_encendido_s: null,
+          duracion_encendido_mad_s: null,
+          duracion_apagado_s: null,
+          pico_arranque_w: null,
+          origen: 'INFERIDA',
+          muestras: 40,
+          medida_en: null,
+          es_resistiva: false,
+          esta_completa: true,
+        },
+        esta_caracterizada: false,
+        activa: true,
+        creado_en: '2026-11-21T12:00:00Z',
+        actualizado_en: '2026-11-21T12:00:00Z',
+      } as never,
+    ])
 
     const wrapper = mount(MaquinasPage)
     await flushPromises()
 
     expect(wrapper.find('[data-test="seccion-maquinas-inferidas"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="potencia-inferida"]').text()).toBe('90.7 kW')
-
-    // Click en "Revisar y Confirmar"
-    await wrapper.find('[data-test="btn-revisar-inferida"]').trigger('click')
-    await flushPromises()
-
-    const modalConfirmar = wrapper.findComponent({ name: 'ModalConfirmarMaquinaInferida' })
-    expect(modalConfirmar.props('abierto')).toBe(true)
-    expect(modalConfirmar.props('maquina')).toEqual(inferidaMock)
-
-    // Confirmación exitosa
-    const confirmada = {
-      id: 'inf-90',
-      dispositivo_id: 'dev-1',
-      nombre: 'Pulper N° 1',
-      umbral_marcha_w: 75000,
-      ventana_persistencia_lecturas: 2,
-      ventana_persistencia_segundos: 60,
-      esta_calibrada: true,
-      creado_en: '2026-11-21T12:00:00Z',
-      actualizado_en: '2026-11-21T12:00:00Z',
-    }
-    vi.mocked(service.actualizarMaquina).mockResolvedValueOnce(confirmada)
-
-    await modalConfirmar.vm.$emit('confirmar', {
-      id: 'inf-90',
-      nombre: 'Pulper N° 1',
-      umbral_marcha_w: 75000,
-    })
-    await flushPromises()
-
-    expect(service.actualizarMaquina).toHaveBeenCalledWith('inf-90', {
-      nombre: 'Pulper N° 1',
-      umbral_marcha_w: 75000,
-    })
-    expect(modalConfirmar.props('abierto')).toBe(false)
+    expect(wrapper.find('[data-test="btn-revisar-inferida"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="texto-sin-permiso-inferida"]').exists()).toBe(true)
   })
 })
 

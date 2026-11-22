@@ -1,15 +1,10 @@
 import { httpClient } from '@/core/http/client'
-import {
-  HistogramaPotenciaSchema,
-  MaquinaInferidaSchema,
-  MaquinaSchema,
-} from '@/core/schemas/maquina'
+import { HistogramaPotenciaSchema, MaquinaSchema } from '@/core/schemas/maquina'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import type {
   HistogramaPotencia,
   Maquina,
   MaquinaCreate,
-  MaquinaInferida,
   MaquinaUpdate,
 } from '@/core/types/maquina'
 
@@ -18,10 +13,7 @@ export async function listarMaquinas(): Promise<Maquina[]> {
   return parsearLista(MaquinaSchema, data, 'maquinas')
 }
 
-export async function listarMaquinasInferidas(): Promise<MaquinaInferida[]> {
-  const { data } = await httpClient.get<unknown>('/api/v1/disponibilidad/maquinas/inferidas')
-  return parsearLista(MaquinaInferidaSchema, data, 'maquinas/inferidas')
-}
+// Las máquinas inferidas ya no tienen endpoint propio: ver listarCargasInferidas (cargasService).
 
 export async function crearMaquina(dto: MaquinaCreate): Promise<Maquina> {
   const { data } = await httpClient.post<unknown>('/api/v1/disponibilidad/maquinas', dto)
