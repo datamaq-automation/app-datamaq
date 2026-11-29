@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Telemetría Industrial WebApp (SPA) — Frontend que consume datamaq-telemetry (HTTP + WebSocket)",
+  "license": "AGPL-3.0-or-later",
   "engines": {
     "node": ">=20"
   },
@@ -30,6 +31,7 @@
     "test:architecture": "node test_architecture.mjs",
     "check:responsive": "node scripts/check_responsive.mjs",
     "icons:generate": "node scripts/generate_pwa_icons.mjs",
+    "check:licencias": "node scripts/check_licencias.mjs",
     "gauntlet": "npm run lint && npm run type-check && npm run format:check && npm run test:architecture && npm run test:coverage && npm run build",
     "prepare": "husky"
   },
