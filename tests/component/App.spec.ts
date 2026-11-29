@@ -63,6 +63,18 @@ describe('App', () => {
     expect(wrapper.find('footer').exists()).toBe(true)
   })
 
+  it('el footer enlaza al código fuente de la versión desplegada (AGPL §13)', () => {
+    const wrapper = mount(App, { global: { stubs } })
+    const enlace = wrapper.find('footer a[data-testid="enlace-codigo-fuente"]')
+    expect(enlace.exists()).toBe(true)
+    expect(enlace.text()).toContain('Código fuente (AGPL)')
+    expect(enlace.attributes('href')).toMatch(
+      /^https:\/\/github\.com\/datamaq-automation\/app-datamaq/,
+    )
+    expect(enlace.attributes('target')).toBe('_blank')
+    expect(enlace.attributes('rel')).toBe('noopener noreferrer')
+  })
+
   it('en rutas inmersivas (layoutInmersivo: true) no renderiza header ni footer', () => {
     routeState.meta = { layoutInmersivo: true }
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
