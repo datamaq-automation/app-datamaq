@@ -39,6 +39,22 @@ describe('LoginForm: aviso tras cambiar la contraseña', () => {
     )
   })
 
+  it('muestra el aviso cuando la URL trae aviso=sesion_expirada', () => {
+    queryMock.aviso = 'sesion_expirada'
+    const wrapper = mount(LoginForm)
+    expect(wrapper.find('[data-test="aviso-login"]').text()).toBe(
+      'Tu sesión venció. Volvé a iniciar sesión.',
+    )
+  })
+
+  it('muestra el aviso cuando la URL trae motivo=sesion_expirada', () => {
+    queryMock.motivo = 'sesion_expirada'
+    const wrapper = mount(LoginForm)
+    expect(wrapper.find('[data-test="aviso-login"]').text()).toBe(
+      'Tu sesión venció. Volvé a iniciar sesión.',
+    )
+  })
+
   it('muestra el aviso de rol retirado en el canal de error (rojo), no en el de éxito', () => {
     queryMock.aviso = 'rol_retirado'
     const wrapper = mount(LoginForm)

@@ -69,4 +69,24 @@ describe('SecMaquinaCard.vue', () => {
     expect(wrapper.emitted('consultar-instructivo')).toBeTruthy()
     expect(wrapper.emitted('consultar-instructivo')![0]).toEqual(['it-en-03'])
   })
+
+  it('renderiza BadgeMaquinaInferida si esInferida es true', () => {
+    const wrapper = mount(SecMaquinaCard, {
+      props: {
+        maquinaNombre: 'Pulper NILM',
+        sec: 0.18,
+        modoMedicion: 'AGREGADA_TGBT',
+        energiaTotalKwh: 100.0,
+        energiaProductivaKwh: 80.0,
+        energiaNoProductivaKwh: 20.0,
+        ratioDesperdicioPct: 20.0,
+        esInferida: true,
+        confianzaInferida: 'alta',
+      },
+    })
+
+    const badge = wrapper.find('[data-test="badge-maquina-inferida"]')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('Nueva máquina detectada por telemetría')
+  })
 })

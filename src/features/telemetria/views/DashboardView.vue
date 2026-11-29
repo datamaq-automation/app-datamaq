@@ -12,6 +12,7 @@ import DemandaMensualCard from '@/features/telemetria/components/DemandaMensualC
 import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import DistorsionArmonicaCard from '@/features/telemetria/components/DistorsionArmonicaCard.vue'
+import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
 import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
@@ -240,6 +241,48 @@ const {
 } = useMenuDesplegable()
 const analisisAvanzadoAbierto = ref(false)
 
+export type NivelHmiIsa101 = 1 | 2 | 3 | 4 | 'todos'
+
+const nivelJerarquico = ref<NivelHmiIsa101>('todos')
+
+const nivelesInfo: Record<NivelHmiIsa101, { titulo: string; descripcion: string }> = {
+  todos: {
+    titulo: 'Vista Integrada Completa',
+    descripcion: 'Supervisión continua con todos los bloques operativos disponibles.',
+  },
+  1: {
+    titulo: 'Nivel 1: Panorama Global de Planta',
+    descripcion:
+      'Conciencia situacional macro: KPIs consolidados, estado del enlace y potencia activa de acometida.',
+  },
+  2: {
+    titulo: 'Nivel 2: Supervisión por Centro de Carga / Transformador',
+    descripcion: 'Control seccional de distribución y demanda cuarto-horaria de centros de carga.',
+  },
+  3: {
+    titulo: 'Nivel 3: Detalle de Equipo / Analizador puntual',
+    descripcion:
+      'Inspección metrológica de analizador o máquina: tensiones, corrientes, cos φ por fase y micro-tendencias.',
+  },
+  4: {
+    titulo: 'Nivel 4: Diagnóstico Especializado',
+    descripcion:
+      'Diagnóstico de causa raíz: rotación de fases, diagrama fasorial interactivo y distorsión armónica THD.',
+  },
+}
+
+function seleccionarNivel(nivel: NivelHmiIsa101): void {
+  nivelJerarquico.value = nivel
+  if (nivel === 4) {
+    analisisAvanzadoAbierto.value = true
+  }
+}
+
+function esVisibleEnNivel(nivelesPermitidos: NivelHmiIsa101[]): boolean {
+  if (nivelJerarquico.value === 'todos') return true
+  return nivelesPermitidos.includes(nivelJerarquico.value)
+}
+
 function abrirSgeDocs(): void {
   mostrarSgeDocs.value = true
   cerrarMenuDocs()
@@ -328,7 +371,23 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
 
 <template>
   <div class="p-3 sm:p-4">
-    <div class="mb-4 flex flex-wrap items-center gap-3">
+    <!-- Monitor de Enlace Accesible No Intrusivo (ISO 9241-210 & 220) -->
+    <BannerEstadoEnlace
+      v-if="telemetria.desconectado || telemetria.conectando"
+      class="mb-3"
+      :estado="
+        telemetria.conectado ? 'conectado' : telemetria.conectando ? 'conectando' : 'desconectado'
+      "
+      @reconectar="reconectar"
+    />
+
+    <!-- Banner de Estado del Enlace No Intrusivo (ISO 9241-210 / 220) -->
+    <div
+      data-test="banner-estado-enlace-contenedor"
+      role="status"
+      aria-live="polite"
+      class="mb-4 flex flex-wrap items-center gap-3 pointer-events-auto"
+    >
       <span
         data-test="estado-conexion"
         class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium transition-colors"
@@ -361,12 +420,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
         }}
       </span>
 
-      <!-- Botón de Reconexión Manual cuando está desconectado -->
+      <!-- Botón de Reconexión Manual cuando está desconectado (touch target industrial >=48px) -->
       <button
         v-if="telemetria.desconectado"
         data-test="boton-reconectar"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
+        class="inline-flex min-h-[48px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
         @click="reconectar"
       >
         <svg
@@ -472,10 +531,110 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       </button>
     </div>
 
+    <!-- Navegación Jerárquica de 4 Niveles Operativos (ANSI/ISA-101.01 §1) -->
+    <div class="mb-3 sm:mb-4">
+      <nav
+        data-test="selector-nivel-isa-101"
+        aria-label="Nivel de visualización operativa ISA-101"
+        class="flex flex-wrap items-center gap-1.5 sm:gap-2 p-1 rounded-xl bg-dm-surface-0/60 border border-dm-text-0/10 text-xs sm:text-sm"
+      >
+        <span
+          class="px-2 text-dm-text-muted font-mono font-medium hidden sm:inline"
+          aria-hidden="true"
+        >
+          ISA-101:
+        </span>
+        <button
+          type="button"
+          data-test="tab-nivel-todos"
+          role="tab"
+          :aria-selected="nivelJerarquico === 'todos'"
+          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
+          :class="
+            nivelJerarquico === 'todos'
+              ? 'bg-dm-brand text-white shadow-sm font-semibold'
+              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
+          "
+          @click="seleccionarNivel('todos')"
+        >
+          Vista Integrada
+        </button>
+        <button
+          type="button"
+          data-test="tab-nivel-1"
+          role="tab"
+          :aria-selected="nivelJerarquico === 1"
+          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
+          :class="
+            nivelJerarquico === 1
+              ? 'bg-dm-brand text-white shadow-sm font-semibold'
+              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
+          "
+          @click="seleccionarNivel(1)"
+        >
+          Nivel 1: Panorama
+        </button>
+        <button
+          type="button"
+          data-test="tab-nivel-2"
+          role="tab"
+          :aria-selected="nivelJerarquico === 2"
+          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
+          :class="
+            nivelJerarquico === 2
+              ? 'bg-dm-brand text-white shadow-sm font-semibold'
+              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
+          "
+          @click="seleccionarNivel(2)"
+        >
+          Nivel 2: Supervisión
+        </button>
+        <button
+          type="button"
+          data-test="tab-nivel-3"
+          role="tab"
+          :aria-selected="nivelJerarquico === 3"
+          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
+          :class="
+            nivelJerarquico === 3
+              ? 'bg-dm-brand text-white shadow-sm font-semibold'
+              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
+          "
+          @click="seleccionarNivel(3)"
+        >
+          Nivel 3: Detalle
+        </button>
+        <button
+          type="button"
+          data-test="tab-nivel-4"
+          role="tab"
+          :aria-selected="nivelJerarquico === 4"
+          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
+          :class="
+            nivelJerarquico === 4
+              ? 'bg-dm-brand text-white shadow-sm font-semibold'
+              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
+          "
+          @click="seleccionarNivel(4)"
+        >
+          Nivel 4: Diagnóstico
+        </button>
+      </nav>
+      <!-- Indicador de Nivel Activo y Propósito Operativo -->
+      <div
+        data-test="indicador-nivel-activo"
+        class="mt-1.5 px-2 text-[11px] sm:text-xs text-dm-text-muted flex items-center gap-1.5"
+      >
+        <span class="font-semibold text-dm-text-0">{{ nivelesInfo[nivelJerarquico].titulo }}:</span>
+        <span>{{ nivelesInfo[nivelJerarquico].descripcion }}</span>
+      </div>
+    </div>
+
     <!-- Bloques primarios: lo que se mira a diario -->
     <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
       <!-- 1. Selector de dispositivos -->
       <div
+        v-show="esVisibleEnNivel([1, 2, 3, 4])"
         data-test="contenedor-device-selector"
         class="order-1 lg:order-1 lg:h-[520px] flex min-h-0 flex-col"
       >
@@ -501,6 +660,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <template v-if="nodoSeleccionadoId">
         <div
+          v-show="esVisibleEnNivel([1, 2, 3])"
           data-test="contenedor-nodo-resumen"
           class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col"
         >
@@ -517,7 +677,11 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
             />
           </div>
         </div>
-        <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
+        <div
+          v-show="esVisibleEnNivel([1, 2, 3])"
+          data-test="contenedor-power-chart"
+          class="order-3 lg:order-3 lg:col-span-3"
+        >
           <BaseCard :titulo="tituloPotencia">
             <PowerChart
               :lecturas="lecturasNodo"
@@ -540,6 +704,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
         <!-- 4. Control de Demanda Mensual Cuarto-Horaria (Punta vs. Fuera de Punta) -->
         <div
           v-if="tieneDemandaMensual"
+          v-show="esVisibleEnNivel([1, 2])"
           data-test="contenedor-demanda-mensual"
           class="order-4 lg:order-4 lg:col-span-3"
         >
@@ -563,6 +728,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
         <!-- 5. Notificador Tuya de Potencia, detrás de VITE_FEATURE_TUYA_NOTIFICADOR (apagado por defecto, #97) -->
         <div
           v-if="tuyaHabilitado && estadoTuya"
+          v-show="esVisibleEnNivel([1, 2])"
           data-test="contenedor-tuya-notificador"
           class="order-5 lg:order-5"
         >
@@ -579,6 +745,7 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       <template v-else>
         <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
         <div
+          v-show="esVisibleEnNivel([1, 2, 3])"
           data-test="contenedor-latest-reading"
           class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col"
         >
@@ -592,7 +759,11 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
         </div>
 
         <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->
-        <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
+        <div
+          v-show="esVisibleEnNivel([1, 3])"
+          data-test="contenedor-power-chart"
+          class="order-3 lg:order-3 lg:col-span-3"
+        >
           <BaseCard :titulo="tituloPotencia">
             <PowerChart
               :lecturas="telemetria.instantaneasAgrupadas ?? []"
@@ -620,7 +791,12 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       No aplica en modo nodo: voltímetros/fasorial son por dispositivo trifásico individual,
       y energía/histograma todavía no tienen endpoint agregado por nodo.
     -->
-    <div v-if="!nodoSeleccionadoId" class="mt-3 sm:mt-4 pb-8 sm:pb-2">
+    <div
+      v-if="!nodoSeleccionadoId"
+      v-show="esVisibleEnNivel([3, 4])"
+      data-test="seccion-analisis-avanzado"
+      class="mt-3 sm:mt-4 pb-8 sm:pb-2"
+    >
       <button
         data-test="btn-toggle-analisis-avanzado"
         type="button"

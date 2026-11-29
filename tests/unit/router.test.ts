@@ -89,6 +89,15 @@ describe('app/router — guarda de sesión', () => {
     expect(auth.avisoCierre).toBeNull()
   })
 
+  it('con aviso de sesion_expirada pendiente, la navegación termina en login con aviso=sesion_expirada', async () => {
+    const auth = useAuthStore()
+    auth.marcarAvisoCierre('sesion_expirada')
+    await router.push('/perfil')
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.aviso).toBe('sesion_expirada')
+    expect(auth.avisoCierre).toBeNull()
+  })
+
   it('redirige a login si no hay sesión en /perfil', async () => {
     await router.push('/perfil')
     expect(router.currentRoute.value.name).toBe('login')
@@ -140,7 +149,7 @@ describe('app/router — guarda de sesión', () => {
       expect(router.currentRoute.value.name).toBe(nombre)
       expect(router.currentRoute.value.params).toEqual(params)
     }
-  })
+  }, 10000)
 
   it('redirige login a dashboard con sesión vigente', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })

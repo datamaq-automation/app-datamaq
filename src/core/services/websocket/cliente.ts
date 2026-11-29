@@ -24,6 +24,23 @@ export function resolverUrlWebSocket(url: string = WS_URL): string {
 export type EscuchadorMensaje = (mensaje: MensajeWS) => void
 export type EscuchadorEstado = (estado: import('@/core/types/websocket').EstadoConexion) => void
 
+const socketsActivos = new Set<WebSocketClient>()
+
+/**
+ * Desconecta todas las instancias de WebSocketClient activas (ISO 27001 A.5.15 y A.8.11 / Issue #74).
+ */
+export function desconectarTodosLosWebSockets(): void {
+  for (const cliente of [...socketsActivos]) {
+    cliente.desconectar()
+  }
+  socketsActivos.clear()
+}
+
+/** Devuelve la cantidad de clientes WebSocket actualmente activos (utilizado en tests). */
+export function contarSocketsActivos(): number {
+  return socketsActivos.size
+}
+
 export class WebSocketClient {
   private socket: WebSocket | null = null
   private reintentos = 0
@@ -38,6 +55,7 @@ export class WebSocketClient {
   }
 
   conectar(onMensaje: EscuchadorMensaje, onEstado?: EscuchadorEstado): void {
+    socketsActivos.add(this)
     this.escuchadorMensaje = onMensaje
     this.escuchadorEstado = onEstado ?? null
     this.cerradoManualmente = false
@@ -136,6 +154,7 @@ export class WebSocketClient {
   }
 
   desconectar(): void {
+    socketsActivos.delete(this)
     this.cerradoManualmente = true
     if (this.temporizadorReconexion !== null) {
       clearTimeout(this.temporizadorReconexion)

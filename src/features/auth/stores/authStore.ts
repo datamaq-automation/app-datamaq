@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 
+import { resetearControlSesion } from '@/core/http/client'
+import { purgarSesion } from '@/core/services/purgaSesion'
 import type { LoginResponse, MeResponse, RolUsuario, SesionUsuario } from '@/core/types/auth'
 import { sesionExpirada } from '@/core/types/auth'
 
@@ -8,7 +10,7 @@ export const useAuthStore = defineStore('auth', {
     sesion: null as SesionUsuario | null,
     mfaPendiente: null as { usuario: string; mfaToken: string } | null,
     /** Aviso pendiente de mostrar en /login al cerrar la sesión (en memoria, nunca persistido). */
-    avisoCierre: null as 'rol_retirado' | null,
+    avisoCierre: null as 'rol_retirado' | 'sesion_expirada' | null,
   }),
   getters: {
     estaAutenticado: (state) => state.sesion !== null && !sesionExpirada(state.sesion),
@@ -41,6 +43,7 @@ export const useAuthStore = defineStore('auth', {
   },
   actions: {
     iniciarSesion(usuario: string, respuesta: LoginResponse): void {
+      resetearControlSesion()
       this.mfaPendiente = null
       const expiraEnMs = respuesta.expira_en ? Date.parse(respuesta.expira_en) : null
       this.sesion = {
@@ -59,12 +62,13 @@ export const useAuthStore = defineStore('auth', {
     cerrarSesion(): void {
       this.sesion = null
       this.mfaPendiente = null
+      purgarSesion()
     },
-    marcarAvisoCierre(): void {
-      this.avisoCierre = 'rol_retirado'
+    marcarAvisoCierre(aviso: 'rol_retirado' | 'sesion_expirada' = 'rol_retirado'): void {
+      this.avisoCierre = aviso
     },
     /** Devuelve el aviso pendiente y lo limpia: se muestra una sola vez en /login. */
-    consumirAvisoCierre(): 'rol_retirado' | null {
+    consumirAvisoCierre(): 'rol_retirado' | 'sesion_expirada' | null {
       const aviso = this.avisoCierre
       this.avisoCierre = null
       return aviso
@@ -82,6 +86,7 @@ export const useAuthStore = defineStore('auth', {
         this.avisoCierre = 'rol_retirado'
         return
       }
+      resetearControlSesion()
       this.sesion = {
         usuario: me.usuario,
         rol: me.rol,

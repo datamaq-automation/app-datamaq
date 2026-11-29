@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import ModalInactividad from '@/features/auth/components/ModalInactividad.vue'
 import PlanEstadoBadge from '@/features/auth/components/PlanEstadoBadge.vue'
 import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
@@ -15,6 +16,7 @@ import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import ToastAviso from '@/shared/ui/ToastAviso.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
+import { obtenerVersion, urlCodigoFuente } from '@/shared/utils/version'
 
 const auth = useAuthStore()
 const dispositivosStore = useDispositivosStore()
@@ -23,6 +25,7 @@ const route = useRoute()
 const router = useRouter()
 const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
+const enlaceCodigoFuente = urlCodigoFuente(obtenerVersion().version)
 
 /** Planta de la ruta actual (`/plantas/:plantaId/…`), si la hay. */
 const plantaRuta = computed(() => {
@@ -761,12 +764,21 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
         <div class="mx-auto max-w-7xl px-4 text-center">
           <p class="text-xs text-dm-text-muted">
             <span class="font-bold text-dm-text-0">{{ MARCA.nombreCorto }}</span>
-            <span class="opacity-60"> · © 2026</span>
+            <span class="opacity-60"> · © 2026 · </span>
+            <a
+              data-testid="enlace-codigo-fuente"
+              :href="enlaceCodigoFuente"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline-offset-2 hover:underline"
+              >Código fuente (AGPL)</a
+            >
           </p>
         </div>
       </footer>
     </div>
     <VersionBadge />
     <ToastAviso />
+    <ModalInactividad v-if="auth.estaAutenticado" />
   </div>
 </template>

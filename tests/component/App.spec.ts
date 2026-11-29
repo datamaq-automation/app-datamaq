@@ -63,6 +63,18 @@ describe('App', () => {
     expect(wrapper.find('footer').exists()).toBe(true)
   })
 
+  it('el footer enlaza al código fuente de la versión desplegada (AGPL §13)', () => {
+    const wrapper = mount(App, { global: { stubs } })
+    const enlace = wrapper.find('footer a[data-testid="enlace-codigo-fuente"]')
+    expect(enlace.exists()).toBe(true)
+    expect(enlace.text()).toContain('Código fuente (AGPL)')
+    expect(enlace.attributes('href')).toMatch(
+      /^https:\/\/github\.com\/datamaq-automation\/app-datamaq/,
+    )
+    expect(enlace.attributes('target')).toBe('_blank')
+    expect(enlace.attributes('rel')).toBe('noopener noreferrer')
+  })
+
   it('en rutas inmersivas (layoutInmersivo: true) no renderiza header ni footer', () => {
     routeState.meta = { layoutInmersivo: true }
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
@@ -232,16 +244,16 @@ describe('App', () => {
   it('muestra el badge de organizacion cuando el usuario tiene contexto de organizacion', () => {
     const auth = useAuthStore()
     auth.restaurarSesion({
-      usuario: 'operador_durax',
+      usuario: 'operador_beta',
       rol: 'operador',
       totp_enabled: false,
       organization_id: 10,
-      organizacion_nombre: 'Vajillas Durax S.A.',
+      organizacion_nombre: 'Planta Beta S.A.',
     })
     const wrapper = mount(App, { global: { stubs } })
     const badge = wrapper.find('[data-test="badge-organizacion"]')
     expect(badge.exists()).toBe(true)
-    expect(badge.text()).toContain('Vajillas Durax S.A.')
+    expect(badge.text()).toContain('Planta Beta S.A.')
   })
 
   it('el badge de organización trunca un nombre largo sin desbordar el ancho fijo del sidebar', () => {
@@ -249,7 +261,7 @@ describe('App', () => {
     auth.restaurarSesion({
       usuario: 'coop-admin',
       rol: 'superadmin',
-      organizacion_nombre: 'Cooperativa de Trabajo Cristal Avellaneda (Vajillas Durax)',
+      organizacion_nombre: 'Cooperativa de Trabajo Ejemplo (Planta Beta)',
     })
     const wrapper = mount(App, { global: { stubs } })
     const badge = wrapper.find('[data-test="badge-organizacion"]')
@@ -257,7 +269,7 @@ describe('App', () => {
     const nombreSpan = badge.find('span.truncate')
     expect(nombreSpan.exists()).toBe(true)
     expect(nombreSpan.classes()).toContain('min-w-0')
-    expect(badge.text()).toContain('Cooperativa de Trabajo Cristal Avellaneda (Vajillas Durax)')
+    expect(badge.text()).toContain('Cooperativa de Trabajo Ejemplo (Planta Beta)')
   })
 
   it('renderiza el enlace de navegacion a /asistente', async () => {

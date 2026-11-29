@@ -34,7 +34,7 @@ const numeroSerie = ref('')
 const tipoInstalacion = ref('3P4W')
 const fasesConTi = ref('R,S,T')
 // Texto libre: la tarifa depende de la distribuidora y del nivel de tensión. Las sugerencias salen
-// de los valores que ya usan los datos (T3-MT viene de la acometida de Durax); no se inventan variantes.
+// de los valores que ya usan los datos (T3-MT viene de la acometida de Planta Beta); no se inventan variantes.
 const SUGERENCIAS_CATEGORIA_TARIFARIA: ReadonlyArray<{ valor: string; etiqueta: string }> = [
   { valor: 'T3', etiqueta: 'Grandes usuarios (media/baja tensión, medición reactiva total)' },
   { valor: 'T3-MT', etiqueta: 'Tarifa 3 en media tensión (13,2 kV)' },

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
+import SparklineTendencia from '@/features/telemetria/components/SparklineTendencia.vue'
 import { clasificarFactorPotencia } from '@/features/telemetria/dominio/calidadEnergia'
 import {
   esMagnitudLinea,
@@ -25,7 +26,47 @@ const props = defineProps<{
   resumenNodo?: NodoResumen | null
   cargandoNodo?: boolean
   errorNodo?: string | null
+  historialPotencia?: number[]
+  historialCosPhi?: number[]
 }>()
+
+const bufferPotenciaNodo = ref<number[]>([])
+const bufferCosPhiNodo = ref<number[]>([])
+
+watch(
+  () => props.resumenNodo,
+  (resumen) => {
+    if (!resumen) return
+    if (resumen.potencia_activa_total_w !== null && resumen.potencia_activa_total_w !== undefined) {
+      bufferPotenciaNodo.value = [
+        ...bufferPotenciaNodo.value.slice(-19),
+        resumen.potencia_activa_total_w,
+      ]
+    }
+    if (
+      resumen.factor_desplazamiento_total !== null &&
+      resumen.factor_desplazamiento_total !== undefined
+    ) {
+      bufferCosPhiNodo.value = [
+        ...bufferCosPhiNodo.value.slice(-19),
+        resumen.factor_desplazamiento_total,
+      ]
+    }
+  },
+  { immediate: true },
+)
+
+const historialPotenciaNodo = computed(() =>
+  props.historialPotencia && props.historialPotencia.length > 0
+    ? props.historialPotencia
+    : bufferPotenciaNodo.value,
+)
+
+const historialCosPhiNodo = computed(() =>
+  props.historialCosPhi && props.historialCosPhi.length > 0
+    ? props.historialCosPhi
+    : bufferCosPhiNodo.value,
+)
 
 const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.resumenNodo?.registrado_en)
 
@@ -269,12 +310,20 @@ const tensionFilaT = computed(() =>
           >Potencia Activa 3Φ (Agregada)</span
         >
         <div class="mt-1 flex items-baseline justify-between gap-1">
-          <span
-            data-test="kpi-potencia-activa-nodo"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
-          >
-            {{ potenciaActivaNodo }}
-          </span>
+          <div class="flex items-center gap-1.5">
+            <span
+              data-test="kpi-potencia-activa-nodo"
+              class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
+            >
+              {{ potenciaActivaNodo }}
+            </span>
+            <SparklineTendencia
+              v-if="historialPotenciaNodo.length > 0"
+              :valores="historialPotenciaNodo"
+              etiqueta="Micro-tendencia potencia activa nodo"
+              data-test="sparkline-potencia-nodo"
+            />
+          </div>
           <span
             class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
           >
@@ -288,12 +337,20 @@ const tensionFilaT = computed(() =>
       >
         <span class="text-[11px] font-semibold text-dm-text-muted">cos φ agregado ⓘ</span>
         <div class="mt-1 flex items-baseline justify-between gap-1">
-          <span
-            data-test="kpi-cos-phi-agregado"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0"
-          >
-            {{ cosPhiAgregadoTexto }}
-          </span>
+          <div class="flex items-center gap-1.5">
+            <span
+              data-test="kpi-cos-phi-agregado"
+              class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
+            >
+              {{ cosPhiAgregadoTexto }}
+            </span>
+            <SparklineTendencia
+              v-if="historialCosPhiNodo.length > 0"
+              :valores="historialCosPhiNodo"
+              etiqueta="Micro-tendencia factor de potencia nodo"
+              data-test="sparkline-cosphi-nodo"
+            />
+          </div>
           <span
             v-if="estadoCosPhiNodo !== 'vacio'"
             class="rounded px-1.5 py-0.5 text-[10px] font-bold"
@@ -322,7 +379,7 @@ const tensionFilaT = computed(() =>
         <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Reactiva Total</span>
         <div
           data-test="kpi-potencia-reactiva-nodo"
-          class="mt-1 text-sm font-extrabold text-dm-text-0"
+          class="mt-1 text-sm font-extrabold text-dm-text-0 font-mono tabular-nums"
         >
           {{ potenciaReactivaNodo }}
         </div>
@@ -331,7 +388,7 @@ const tensionFilaT = computed(() =>
         <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Aparente</span>
         <div
           data-test="kpi-potencia-aparente-nodo"
-          class="mt-1 text-sm font-extrabold text-dm-text-0"
+          class="mt-1 text-sm font-extrabold text-dm-text-0 font-mono tabular-nums"
         >
           {{ potenciaAparenteNodo }}
         </div>
@@ -357,40 +414,79 @@ const tensionFilaT = computed(() =>
             <td data-test="nodo-fase-r" class="px-2 py-2 font-semibold text-dm-fase-r">
               {{ etiquetasFilaNodo[0] }}
             </td>
-            <td data-test="nodo-fase-r-tension" class="px-2 py-2 text-right text-dm-text-0">
+            <td
+              data-test="nodo-fase-r-tension"
+              class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
+            >
               {{ tensionFilaR }}
             </td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.corriente }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaActiva }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaReactiva }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.potenciaAparente }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseRFormato.factorPotencia }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseRFormato.corriente }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseRFormato.potenciaActiva }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseRFormato.potenciaReactiva }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseRFormato.potenciaAparente }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseRFormato.factorPotencia }}
+            </td>
           </tr>
           <tr>
             <td data-test="nodo-fase-s" class="px-2 py-2 font-semibold text-dm-fase-s">
               {{ etiquetasFilaNodo[1] }}
             </td>
-            <td data-test="nodo-fase-s-tension" class="px-2 py-2 text-right text-dm-text-0">
+            <td
+              data-test="nodo-fase-s-tension"
+              class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
+            >
               {{ tensionFilaS }}
             </td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.corriente }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaActiva }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaReactiva }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.potenciaAparente }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseSFormato.factorPotencia }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseSFormato.corriente }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseSFormato.potenciaActiva }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseSFormato.potenciaReactiva }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseSFormato.potenciaAparente }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseSFormato.factorPotencia }}
+            </td>
           </tr>
           <tr>
             <td data-test="nodo-fase-t" class="px-2 py-2 font-semibold text-dm-fase-t">
               {{ etiquetasFilaNodo[2] }}
             </td>
-            <td data-test="nodo-fase-t-tension" class="px-2 py-2 text-right text-dm-text-0">
+            <td
+              data-test="nodo-fase-t-tension"
+              class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
+            >
               {{ tensionFilaT }}
             </td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.corriente }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaActiva }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaReactiva }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.potenciaAparente }}</td>
-            <td class="px-2 py-2 text-right text-dm-text-0">{{ faseTFormato.factorPotencia }}</td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseTFormato.corriente }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseTFormato.potenciaActiva }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseTFormato.potenciaReactiva }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseTFormato.potenciaAparente }}
+            </td>
+            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+              {{ faseTFormato.factorPotencia }}
+            </td>
           </tr>
         </tbody>
       </table>

@@ -26,7 +26,7 @@ el historial de git el 2026-09-24.
 - **Tensiones compuestas en MT** (R-S, S-T, T-R) y escalado dinámico de los relojes de tensión
   según nivel (V_L en MT, V_LN en BT).
 - **Nodo agregado:** tabla de fases (R, S, T), edad de la lectura y compensación histórica.
-- **Unifilar** 100 % con la topología real (se eliminó el fixture de Garín).
+- **Unifilar** 100 % con la topología real (se eliminó el fixture de Localidad Norte).
 
 ### Corregido
 
@@ -179,12 +179,12 @@ el historial de git el 2026-09-24.
 - **Fusión `/layout` → `/unifilar`:** La vista de Layout Espacial pasa a ser un 4to modo del mismo selector de modos del Unifilar (junto a Flujo de Potencia / Calidad & Armónicos / Esquemático Puro). La ruta `/layout` redirige a `/unifilar`.
 - **Dashboard reorganizado:** sección "Análisis avanzado" colapsable (Voltímetros, Energía, Histograma, Diagnóstico Fasorial) y menú "Documentación" reemplazando los botones sueltos de Guías SGE / Criterios Normativos.
 - **2FA bloqueado también para `invitado_global`** (antes solo `invitado`), alineado con el guard del backend.
-- **Catálogo de Documentación SGE genericizado:** `sgePlanta EjemploCatalogo.ts` renombrado a `sgeDefaultCatalogo.ts`; contenido reescrito a lenguaje ISO 50001 neutro (sin nombre de cliente ni referencias a la industria gráfica).
+- **Catálogo de Documentación SGE genericizado:** `sgePlantaGammaCatalogo.ts` renombrado a `sgeDefaultCatalogo.ts`; contenido reescrito a lenguaje ISO 50001 neutro (sin nombre de cliente ni referencias a la industria gráfica).
 - **`DispositivosView.vue` desacoplado de `authStore`:** nueva `DispositivosPage.vue` en la capa `app` orquesta el permiso de escritura (corrige violación de arquitectura FSD).
 
 ### Corregido
 
-- **Diagrama Unifilar ya no muestra datos de ejemplo como reales:** se detectó que era 100% mock hardcodeado (`semillaPlantaGarin.ts`) igual para cualquier organización; ahora muestra un estado vacío explícito (`topologiaConfigurada=false`) hasta reconectar el diagrama a la topología real por nodos.
+- **Diagrama Unifilar ya no muestra datos de ejemplo como reales:** se detectó que era 100% mock hardcodeado (`semillaPlantaLocalidadNorte.ts`) igual para cualquier organización; ahora muestra un estado vacío explícito (`topologiaConfigurada=false`) hasta reconectar el diagrama a la topología real por nodos.
 - **`superficie_m2`/`superficie_total_m2` nullable:** ambos campos de `GET /api/v1/planta/areas` pueden venir `null`; se ajustaron los schemas Zod y `LayoutEspacialPanel.vue` para no romper al renderizar.
 - **`residual_porcentaje` (NILM/Cargas):** backend normalizó la escala a 0–100; se revirtió la mitigación temporal que ocultaba el porcentaje en la UI.
 - Deuda de arquitectura preexistente resuelta: imports relativos en `RealtimePowerChart.vue`/`scadaStore.ts`/`KonvaUnifilarCanvas.vue`, y limpieza de error de Cargas movida a una acción del store (`cargas.limpiarError()`).

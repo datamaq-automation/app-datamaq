@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { ConfianzaInferida } from '@/core/types/maquina'
+import BadgeMaquinaInferida from '@/features/maquinas/components/BadgeMaquinaInferida.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -13,12 +15,18 @@ const props = withDefaults(
     ratioDesperdicioPct: number
     regimenMotor?: 'APAGADO' | 'VACIO' | 'CARGA_PARCIAL' | 'PLENA_CARGA' | 'SOBRECARGA'
     detalleEstimacion?: string | null
+    esInferida?: boolean
+    confianzaInferida?: ConfianzaInferida
+    textoInferida?: string
   }>(),
   {
     sec: null,
     unidadMedida: 'm',
     regimenMotor: 'CARGA_PARCIAL',
     detalleEstimacion: null,
+    esInferida: false,
+    confianzaInferida: 'alta',
+    textoInferida: 'Nueva máquina detectada por telemetría',
   },
 )
 
@@ -41,6 +49,9 @@ const esMarchaEnVacio = computed(() => props.regimenMotor === 'VACIO')
       <div>
         <h4 class="text-sm font-bold text-dm-text-0">{{ maquinaNombre }}</h4>
         <p class="text-xs text-dm-text-2">Consumo Específico de Energía (ISO 50006)</p>
+        <div v-if="esInferida" class="mt-2">
+          <BadgeMaquinaInferida :confianza="confianzaInferida" :texto="textoInferida" />
+        </div>
       </div>
 
       <!-- Badge de Topología -->

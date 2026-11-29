@@ -603,7 +603,7 @@ describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () =>
 
     const resumenUnDispositivoLinea: NodoResumen = {
       ...resumenValido,
-      nodo_id: 'node-durax-acometida-mt',
+      nodo_id: 'node-beta-acometida-mt',
       dispositivos_ids: ['dev-101'],
       nivel_tension: 'MT',
       tension_nominal_V: 13200,

@@ -9,7 +9,7 @@ describe('features/telemetria/dominio/identidadDispositivo', () => {
   describe('normalizarIdentificador', () => {
     it('elimina dos puntos, guiones y pasa a minúsculas', () => {
       expect(normalizarIdentificador('00:1A:2B:3C:4D:5E')).toBe('001a2b3c4d5e')
-      expect(normalizarIdentificador('dev-garin-01')).toBe('devgarin01')
+      expect(normalizarIdentificador('dev-norte-01')).toBe('devnorte01')
       expect(normalizarIdentificador('')).toBe('')
       expect(normalizarIdentificador(null)).toBe('')
     })

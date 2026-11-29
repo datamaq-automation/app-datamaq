@@ -132,10 +132,10 @@ Client / Resilient Frontend**:
 
 ## 5. Nota histórica (2026-09-12)
 
-El catálogo local (`sgePlanta EjemploCatalogo.ts`, hoy `sgeDefaultCatalogo.ts`) y este spec se escribieron
+El catálogo local (`sgePlantaGammaCatalogo.ts`, hoy `sgeDefaultCatalogo.ts`) y este spec se escribieron
 originalmente a partir de la documentación ISO 50001 de un cliente específico (nombre y PDF de
 diagnóstico energético reales). En v1.9.0 se genericizó el contenido a lenguaje ISO 50001 neutro
 (sin nombre de cliente ni datos de su industria) y se removió el link visible al PDF confidencial de
-la UI — **sin borrar el archivo físico**, que permanece en `docs/sge_planta-ejemplo/` por trazabilidad
+la UI — **sin borrar el archivo físico**, que permanece en `docs/sge_planta_gamma/` por trazabilidad
 interna. Este spec se reescribió en la misma tanda para no describir contenido, rutas de archivo ni
 `Estado` que ya no correspondían con la implementación real.

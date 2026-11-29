@@ -35,11 +35,17 @@ if (route?.query?.aviso === 'rol_retirado') {
   error.value = AVISO_ROL_RETIRADO
 }
 
-// Tras cambiar la contraseña, el backend revocó las sesiones: se pide volver a entrar (no es error).
+// Tras cambiar la contraseña, expirar por inactividad o finalizar la sesión, se muestra aviso explicativo (no es error).
 const avisoLogin = ref<string | null>(
   route?.query?.aviso === 'contrasena_cambiada'
     ? 'Cambiaste tu contraseña. Iniciá sesión con la nueva.'
-    : null,
+    : route?.query?.motivo === 'inactividad'
+      ? 'Tu sesión en la terminal expiró por inactividad. Por seguridad, iniciá sesión nuevamente.'
+      : route?.query?.aviso === 'sesion_expirada' ||
+          route?.query?.motivo === 'sesion_expirada' ||
+          route?.query?.aviso === 'sesion_finalizada'
+        ? 'Tu sesión venció. Volvé a iniciar sesión.'
+        : null,
 )
 
 async function enviar(): Promise<void> {

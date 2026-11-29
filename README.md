@@ -50,3 +50,11 @@ Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, te
 - **Especificación del Sistema (SSOT):** [`spec.md`](./spec.md) (v1.8.0).
 - **Convenciones y Arquitectura:** [`CONVENTIONS.md`](./CONVENTIONS.md) y [`AGENTS.md`](./AGENTS.md).
 - **Directorio de Documentación Técnica:** [`docs/README.md`](./docs/README.md) (Contratos de API, analítica de potencia, dimensionamiento de capacitores y delegaciones al backend).
+
+## Licencia
+
+El código se publica bajo la **GNU Affero General Public License v3.0 o posterior** (`AGPL-3.0-or-later`, ver
+[`LICENSE`](./LICENSE)). Si ofrecés una versión modificada como servicio en red, la AGPL te obliga a ofrecer su código
+fuente a quienes la usan.
+
+Las marcas DataMaq y SYNCO y sus logos no están cubiertos por la licencia: ver [`TRADEMARKS.md`](./TRADEMARKS.md).

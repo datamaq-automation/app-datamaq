@@ -3,6 +3,7 @@ import {
   AnalisisConsumoSchema,
   AtribucionConsumoSchema,
   CargaSchema,
+  ConfirmarFirmaRequestSchema,
   IntervaloActividadSchema,
 } from '@/core/schemas/cargas'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
@@ -12,6 +13,7 @@ import type {
   Carga,
   CargaCreate,
   CargaUpdate,
+  ConfirmarFirmaRequest,
   CorregirIntervaloRequest,
   IntervaloActividad,
 } from '@/core/types/cargas'
@@ -92,4 +94,33 @@ export async function corregirIntervalo(
     dto,
   )
   return parsearSeguro(IntervaloActividadSchema, data, 'cargas/intervalos/corregir')
+}
+
+/**
+ * Confirma la firma INFERIDA de una carga (#208): pasa a CONFIRMADA. El body es opcional; con
+ * `ajuste` el operador reemplaza la potencia nominal o la tolerancia (kW). Responde 200 también si
+ * la firma ya era CONFIRMADA (idempotente). Errores: 403 sin rol de escritura, 404 carga ajena o
+ * inexistente, 409 sin firma o firma CHAPA/CAMPANA, 422 ajuste inválido (lo lanza httpClient).
+ */
+export async function confirmarFirmaCarga(
+  cargaId: string,
+  ajuste?: ConfirmarFirmaRequest,
+): Promise<Carga> {
+  const cuerpo = ajuste !== undefined ? ConfirmarFirmaRequestSchema.parse(ajuste) : undefined
+  const { data } = await httpClient.post<unknown>(
+    `/api/v1/cargas/${encodeURIComponent(cargaId)}/firma/confirmar`,
+    cuerpo,
+  )
+  return parsearSeguro(CargaSchema, data, 'cargas/firma/confirmar')
+}
+
+/**
+ * Firmas inferidas por el motor que todavía no confirmó un operador. No hay endpoint dedicado:
+ * `GET /api/v1/cargas` sin `device_id` ya devuelve solo las cargas de la organización del token
+ * (cargas_router.py), y de ahí se filtra `firma.origen === 'INFERIDA'`. El id de la carga es el
+ * que se confirma con `confirmarFirmaCarga`.
+ */
+export async function listarCargasInferidas(): Promise<Carga[]> {
+  const cargas = await listarCargas()
+  return cargas.filter((c) => c.firma?.origen === 'INFERIDA')
 }

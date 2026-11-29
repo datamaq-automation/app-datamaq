@@ -1,10 +1,10 @@
-# SPEC: Gráficos de facturas con los datos reales de UPP (sin energía, con huecos)
+# SPEC: Gráficos de facturas con los datos reales de Planta Alfa (sin energía, con huecos)
 
-> **Documento:** `specs/facturas-upp-datos-reales.md`
+> **Documento:** `specs/facturas-planta-alfa-datos-reales.md`
 > **Estado:** `aprobado` (2026-09-28, pedido del dueño: "Aprobar e implementar")
 > **Fecha:** 2026-09-28
 > **Última revisión de estado:** 2026-10-29 (ver sección 0; el contexto de la sección 1 es histórico)
-> **Origen:** mensaje de la sesión `datamaq-telemetry` (2026-09-28) tras corregir los datos de UPP.
+> **Origen:** mensaje de la sesión `datamaq-telemetry` (2026-09-28) tras corregir los datos de Planta Alfa.
 > **Módulos:**
 >
 > - `src/core/dominio/serieMensual.ts` (nuevo)
@@ -12,7 +12,7 @@
 > - `src/features/facturas/components/GraficoEnergiaFactura.vue`
 > - `src/features/facturas/components/GraficoPotenciaFactura.vue`
 > - `src/core/schemas/facturas.ts` (solo docstring)
-> - `src/core/dominio/agruparFacturas.ts` (solo docstring: mismo ejemplo "UPP: EDELAP + CAMMESA")
+> - `src/core/dominio/agruparFacturas.ts` (solo docstring: mismo ejemplo "Planta Alfa: EDELAP + CAMMESA")
 > - `tests/unit/dominio/agruparFacturas.test.ts` (solo identificadores del fixture)
 
 ---
@@ -35,23 +35,23 @@ Lo que sigue corrige el estado descrito el 2026-09-28 en la sección 1. Las deci
 
 **Pendiente:**
 
-- El docstring de `src/core/schemas/facturas.ts:31-32` dice que "UPP en producción tiene solo documentos de potencia de EDELAP". Ya no es cierto. Corregirlo toca `src/`, así que va en una tarea aparte.
-- Con los documentos de energía, el gráfico de energía de UPP dejará de mostrar "Sin factura de energía cargada" **solo si el backend mapea `energia_activa_total_kwh` a `energiaFacturadaKwh`**. Ese mapeo vive en `datamaq-telemetry` y no se verificó desde este repo. Hasta confirmarlo, el gráfico puede seguir vacío sin error.
+- El docstring de `src/core/schemas/facturas.ts:31-32` dice que "Planta Alfa en producción tiene solo documentos de potencia de EDELAP". Ya no es cierto. Corregirlo toca `src/`, así que va en una tarea aparte.
+- Con los documentos de energía, el gráfico de energía de Planta Alfa dejará de mostrar "Sin factura de energía cargada" **solo si el backend mapea `energia_activa_total_kwh` a `energiaFacturadaKwh`**. Ese mapeo vive en `datamaq-telemetry` y no se verificó desde este repo. Hasta confirmarlo, el gráfico puede seguir vacío sin error.
 
 ## 1. Objetivo y Contexto
 
-**Objetivo:** que la página de Facturas diga la verdad con los datos reales de UPP: sin barras falsas de
+**Objetivo:** que la página de Facturas diga la verdad con los datos reales de Planta Alfa: sin barras falsas de
 energía cuando no hay factura de energía, y con el mes faltante visible en el eje en vez de oculto.
 
 **Contexto histórico (certezas verificadas 2026-09-28; superado por la sección 0):**
 
 - El contrato de `GET /api/v1/sge/plantas/{plantaId}/facturas-distribuidora` **no cambió**. Cambiaron
-  los datos de UPP: se quitó el par falso "2026-08" (EDELAP mal fechada + CAMMESA inventada). Ahora hay
+  los datos de Planta Alfa: se quitó el par falso "2026-08" (EDELAP mal fechada + CAMMESA inventada). Ahora hay
   11 documentos, todos `tipoDato: "potencia"`, `proveedor: "EDELAP"`, períodos 2023-12, 2024-01 y
   2024-03…2024-11 (**falta 2024-02**), con `importeTotalArs` real. **Ningún documento de energía.**
 - `GraficoEnergiaFactura.vue:24`: `tieneDatos = facturasOrdenadas.length > 0`. La altura usa
   `energiaFacturadaKwh ?? 0` y `calcularBarrasPorSlot(..., { minHeight: 2 })`
-  (`shared/charts/escalas.ts:105`). Con UPP dibuja 11 barras de 2 px bajo el título "Energía
+  (`shared/charts/escalas.ts:105`). Con Planta Alfa dibuja 11 barras de 2 px bajo el título "Energía
   facturada", que se leen como "consumo ≈ 0 kWh". **Un `null` (sin documento) se dibuja igual que un
   0**: es un error, porque "no sabemos" se muestra como si fuera "no se consumió".
 - `marcasEquiespaciadas` y `calcularBarrasPorSlot` asignan un slot por elemento. Como el faltante no
@@ -63,11 +63,11 @@ energía cuando no hay factura de energía, y con el mes faltante visible en el 
   (`shared/utils/format.ts:60`) usa `toLocaleString('es-AR')`: 8 cifras → `$ 12.345.678,90`. Es
   correcto; no se toca.
 - `core/schemas/facturas.ts:7-8` (docstring de `FacturaDistribuidoraDocumentoSchema`) dice que en
-  producción UPP tiene EDELAP + CAMMESA en el mismo período. Ya no es así.
-- `tests/unit/dominio/agruparFacturas.test.ts` usa `id: 'upp-2026-08-…'` y `plantaId: 'upp'`, con
+  producción Planta Alfa tiene EDELAP + CAMMESA en el mismo período. Ya no es así.
+- `tests/unit/dominio/agruparFacturas.test.ts` usa `id: 'planta-alfa-2026-08-…'` y `plantaId: 'planta-alfa'`, con
   `0020-01988580` (Nº real de la EDELAP 2024-11) y `CAM-2026-08-00312` / 315810 kWh (inventados). Como
   caso de contrato es válido: dos documentos del mismo período pueden existir. Pero los identificadores
-  lo presentan como si fuera UPP real. `facturasService.test.ts` y `facturasSchemas.test.ts` usan
+  lo presentan como si fuera Planta Alfa real. `facturasService.test.ts` y `facturasSchemas.test.ts` usan
   `CAM-2026-08-1`, que es claramente sintético, y no se tocan.
 
 **Alcance:**
@@ -83,7 +83,7 @@ energía cuando no hay factura de energía, y con el mes faltante visible en el 
 **Fuera de alcance:**
 
 - Tarjeta de costo estimado (`GET .../costo-estimado`). No se consume todavía. **Nota para su futura
-  spec:** en UPP devuelve `valorEnergiaArsKwhPromedio: null` y `costoEnergiaArs: null`. "s/d" es el
+  spec:** en Planta Alfa devuelve `valorEnergiaArsKwhPromedio: null` y `costoEnergiaArs: null`. "s/d" es el
   caso principal, no un caso borde.
 - Filas de meses faltantes en la tabla. La tabla lista documentos, no una serie temporal.
 - Que `calcularBarrasPorSlot` ubique `y` con la altura sin clamp (`y` = base − altura, pero `height` =
@@ -106,7 +106,7 @@ energía cuando no hay factura de energía, y con el mes faltante visible en el 
 
 Sin cambios de DTO ni de contrato.
 
-- **CU-1 (UPP hoy):** 11 períodos de potencia, sin energía. El gráfico de energía muestra solo "Sin
+- **CU-1 (Planta Alfa hoy):** 11 períodos de potencia, sin energía. El gráfico de energía muestra solo "Sin
   factura de energía cargada", sin barras. El texto dice qué falta: una factura, no un consumo.
   Principio: correspondencia entre el sistema y el mundo real (Nielsen #2). Un "0" dibujado afirma un
   consumo que nadie midió.

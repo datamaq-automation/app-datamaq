@@ -16,7 +16,7 @@ const faseAgregada = {
 
 const resumenMtLinea: NodoResumen = {
   planta_id: 'planta-1',
-  nodo_id: 'node-durax-acometida-mt',
+  nodo_id: 'node-beta-acometida-mt',
   es_virtual: true,
   dispositivos_ids: ['dev-1', 'dev-2'],
   potencia_activa_total_w: 15234,

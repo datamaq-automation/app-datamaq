@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 
+import { registrarHookPurga } from '@/core/services/purgaSesion'
 import type { DiagnosticoFasorial } from '@/core/schemas/diagnosticoFasorial'
 import {
   listarEnergiasAgregadasConCorte,
@@ -44,6 +45,11 @@ const cacheInstantaneas = new Map<string, CacheInstantaneasEntrada>()
 export function limpiarCacheInstantaneas(): void {
   cacheInstantaneas.clear()
 }
+
+// Hook de purga de sesión atómica (ISO 27001 A.8.11 / Issue #74)
+registrarHookPurga(() => {
+  limpiarCacheInstantaneas()
+})
 
 /**
  * Token de secuencia para `cargarInstantaneas`: si dos solicitudes quedan en vuelo (ej. un

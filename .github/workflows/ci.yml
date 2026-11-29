@@ -1,18 +1,20 @@
 name: CI
 
-# Gauntlet completo del frontend en GitHub, solo en PR hacia main.
+# Gauntlet completo del frontend en GitHub, en cada PR hacia develop y hacia main.
 # Es el mismo `npm run gauntlet` que corre el hook pre-push local, pero queda registrado en
-# GitHub por commit. `deploy.yml` (push a main) despliega solo si este CI termina en success
-# para el mismo commit.
+# GitHub por commit. El deploy a producción (`deploy.yml`) es manual desde main y no depende de
+# este CI (decisions/2026-11-21_deploys-manuales-por-devops.md).
 # El check siempre se reporta (requerido por la protección de main). El gauntlet corre solo si
 # cambia código, config de build/tests o estos workflows (lista en el paso "Detectar cambios
 # relevantes"); si no cambió nada de eso, el job termina en éxito sin gastar minutos de build.
-# Decisión: decisions/2026-10-27_ci-solo-en-pr-a-main.md (CI en la nube solo para PR develop→main;
-# develop se valida en local con ./scripts/pre-push.sh antes de cada push).
+# Decisión: decisions/2026-11-27_ci-obligatorio-en-develop-y-gate-de-merge.md (CI-2): el CI corre
+# en los PR a develop y a main, y se mergea solo con checks en verde. Reemplaza a
+# decisions/2026-10-27_ci-solo-en-pr-a-main.md. El hook pre-push local sigue corriendo el gauntlet.
+# Guarda anti-fork y sin artefactos: decisions/2026-11-28_ci-app-datamaq-runner-propio-y-guarda-forks.md.
 
 on:
   pull_request:
-    branches: [main]
+    branches: [develop, main]
 
 # Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
 concurrency:
@@ -22,7 +24,12 @@ concurrency:
 jobs:
   gauntlet:
     name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
-    runs-on: ubuntu-latest
+    # Runner autoalojado en la estación del dueño (decisions/2026-11-21_ci-en-runner-autoalojado.md):
+    # GitHub Actions no arranca jobs por bloqueo de facturación. Etiqueta propia `datamaq-ci`.
+    runs-on: [self-hosted, linux, datamaq-ci]
+    # Guarda anti-fork: el runner es la estación del dueño; un PR desde un fork no ejecuta código
+    # en ella. Con el job salteado el check queda "skipped".
+    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,10 +66,6 @@ jobs:
           fi
           echo "relevante=$relevante" >> "$GITHUB_OUTPUT"
           echo "Cambios relevantes: $relevante"
-          # Artefacto para deploy.yml (workflow_run no ve las salidas de este job):
-          # línea 1 = decisión, línea 2 = commit evaluado.
-          mkdir -p "$RUNNER_TEMP/ci-deteccion"
-          printf '%s\n%s\n' "$relevante" "$HEAD_SHA" > "$RUNNER_TEMP/ci-deteccion/relevante.txt"
 
       - name: Setup Node.js 20
         if: steps.cambios.outputs.relevante == 'true'
@@ -83,13 +86,3 @@ jobs:
       - name: Sin cambios relevantes
         if: steps.cambios.outputs.relevante != 'true'
         run: echo "Sin cambios relevantes, gauntlet omitido. El check requerido queda en éxito."
-
-      - name: Publicar decisión de detección
-        # Corre aunque el gauntlet falle: deploy.yml solo lee el artefacto si el CI terminó en success.
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-deteccion
-          path: ${{ runner.temp }}/ci-deteccion
-          if-no-files-found: error
-          retention-days: 1

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 const UUID_PLANTA = '550e8400-e29b-41d4-a716-446655440000'
-const SLUG_PLANTA = 'upp'
+const SLUG_PLANTA = 'planta-alfa'
 
 const plantaMock = {
   id: UUID_PLANTA,
   organizacion_id: 'org-1',
-  nombre: 'Planta Principal UPP',
+  nombre: 'Planta Principal Alfa',
   slug: SLUG_PLANTA,
   direccion: null,
   latitud: null,

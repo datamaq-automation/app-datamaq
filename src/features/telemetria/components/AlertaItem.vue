@@ -35,6 +35,31 @@ function resolver(id: number): void {
     <!-- Lado Izquierdo: Badges + Mensaje + Telemetría -->
     <div class="flex flex-col gap-1.5 sm:max-w-[75%]">
       <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Glifo Geométrico y Prioridad ISA-18.2 (Prioridades 1, 2, 3) -->
+        <span
+          data-test="glifo-alarma-isa"
+          class="inline-flex h-4.5 px-1.5 items-center justify-center rounded border font-mono text-[10px] font-extrabold tracking-tight"
+          :class="{
+            'bg-dm-danger/20 text-dm-danger border-dm-danger/40': esCritica(alerta.severidad),
+            'bg-dm-warning/20 text-dm-warning border-dm-warning/40': esAdvertencia(
+              alerta.severidad,
+            ),
+            'bg-cyan-500/15 text-cyan-400 border-cyan-500/30':
+              !esCritica(alerta.severidad) && !esAdvertencia(alerta.severidad),
+          }"
+          :title="
+            esCritica(alerta.severidad)
+              ? 'Prioridad 1 (Crítica / Disparo)'
+              : esAdvertencia(alerta.severidad)
+                ? 'Prioridad 2 (Advertencia / Riesgo ENRE)'
+                : 'Prioridad 3 (Informativa)'
+          "
+        >
+          {{
+            esCritica(alerta.severidad) ? '[▲]' : esAdvertencia(alerta.severidad) ? '[◆]' : '[■]'
+          }}
+        </span>
+
         <!-- Badge de Severidad -->
         <span
           class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
@@ -52,38 +77,38 @@ function resolver(id: number): void {
           {{ formatearTipoAlerta(alerta.tipo_alerta) }}
         </span>
 
-        <!-- Badge Cromático de Conductor / Fase -->
+        <!-- Badge y Glifo No Cromático de Conductor / Fase (ISO 9241-220 / Issue #75) -->
         <span
           v-if="obtenerFase(alerta) === 'R'"
           data-test="badge-fase-R"
-          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-dm-fase-r/20 text-[10px] font-bold text-[#d97706] border-dm-fase-r/40"
-          title="Conductor Fase R (Marrón)"
+          class="inline-flex h-4.5 px-1.5 items-center justify-center rounded border bg-dm-fase-r/20 text-[10px] font-bold text-[#d97706] border-dm-fase-r/40 font-mono"
+          title="Conductor Fase R (L1) - Marrón"
         >
-          R
+          [R / L1]
         </span>
         <span
           v-else-if="obtenerFase(alerta) === 'S'"
           data-test="badge-fase-S"
-          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-neutral-800 text-[10px] font-bold text-neutral-200 border-neutral-600"
-          title="Conductor Fase S (Negro)"
+          class="inline-flex h-4.5 px-1.5 items-center justify-center rounded border bg-neutral-800 text-[10px] font-bold text-neutral-200 border-neutral-600 font-mono"
+          title="Conductor Fase S (L2) - Negro"
         >
-          S
+          [S / L2]
         </span>
         <span
           v-else-if="obtenerFase(alerta) === 'T'"
           data-test="badge-fase-T"
-          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-red-500/20 text-[10px] font-bold text-red-400 border-red-500/40"
-          title="Conductor Fase T (Rojo)"
+          class="inline-flex h-4.5 px-1.5 items-center justify-center rounded border bg-red-500/20 text-[10px] font-bold text-red-400 border-red-500/40 font-mono"
+          title="Conductor Fase T (L3) - Rojo"
         >
-          T
+          [T / L3]
         </span>
         <span
           v-else-if="obtenerFase(alerta) === 'N'"
           data-test="badge-fase-N"
-          class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-sky-500/20 text-[10px] font-bold text-sky-400 border-sky-500/40"
-          title="Conductor Neutro (Celeste)"
+          class="inline-flex h-4.5 px-1.5 items-center justify-center rounded border bg-sky-500/20 text-[10px] font-bold text-sky-400 border-sky-500/40 font-mono"
+          title="Conductor Neutro - Celeste"
         >
-          N
+          [N]
         </span>
         <span
           v-else-if="obtenerFase(alerta) === '3F' || obtenerFase(alerta) === 'TOTAL'"

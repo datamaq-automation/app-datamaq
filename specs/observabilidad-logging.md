@@ -134,7 +134,7 @@ de `DispositivoResponseDTO`. Reproduce el fallo con el schema anterior (1 fallo)
 - [x] Reclasificación verificada por tests (§4). Ningún flujo de diagnóstico depende de `logInfo` sin el
       flag: los eventos discretos siguen disponibles con `datamaq_debug=true`.
 - [x] `categoria_tarifaria = T3-MT` es válido (decisión del padre, 2026-10-09): Tarifa 3 se subdivide por
-      nivel de tensión y la acometida de Durax es MT a 13,2 kV. Es texto libre; la descripción del DTO la
+      nivel de tensión y la acometida de Planta Beta es MT a 13,2 kV. Es texto libre; la descripción del DTO la
       actualiza datamaq-telemetry.
 - [x] `PlantaSchema.categoria_tarifaria` pasa a string (commit 2c9f9e0). El `PlantaResponseDTO` no envía el campo
       hoy; el cambio es preventivo.

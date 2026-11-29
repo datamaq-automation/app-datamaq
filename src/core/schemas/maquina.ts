@@ -32,3 +32,5 @@ export const HistogramaPotenciaSchema = z.object({
   frecuencias: z.array(z.number().int()),
   umbral_sugerido_w: z.number().nullable(),
 })
+
+export const ConfianzaInferidaSchema = z.enum(['alta', 'media', 'baja'])

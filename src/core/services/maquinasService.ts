@@ -13,6 +13,8 @@ export async function listarMaquinas(): Promise<Maquina[]> {
   return parsearLista(MaquinaSchema, data, 'maquinas')
 }
 
+// Las máquinas inferidas ya no tienen endpoint propio: ver listarCargasInferidas (cargasService).
+
 export async function crearMaquina(dto: MaquinaCreate): Promise<Maquina> {
   const { data } = await httpClient.post<unknown>('/api/v1/disponibilidad/maquinas', dto)
   return parsearSeguro(MaquinaSchema, data, 'maquinas/crear')
