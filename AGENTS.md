@@ -35,7 +35,7 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de res
   no confundir con "Línea de producción" (jerarquía ISA-95, todavía sin modelar en backend).
 - **Diagrama Unifilar en vivo (reactivado):** `SvgUnifilarCanvas` + `layoutUnifilar.ts` renderizan
   la topología real (lista plana de nodos por `parent_id`/`es_virtual`, desde
-  `GET /api/v1/planta/unifilar`). El fixture mock `semillaPlantaGarin.ts` y su cluster
+  `GET /api/v1/planta/unifilar`). El fixture mock `semillaPlantaLocalidadNorte.ts` y su cluster
   (presentador, potencia, alimentador, `NodoAlimentador`, `PanelTelemetriaAlimentador`,
   `SimboloBarraColectora`, `SimboloCapacitor`, `KonvaUnifilarCanvas`) fueron eliminados. Sin
   topología real (`topologiaConfigurada=false`) se muestra un estado vacío explícito, nunca datos de
