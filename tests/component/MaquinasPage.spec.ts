@@ -243,7 +243,7 @@ describe('app/views/MaquinasPage.vue', () => {
     const cargaInferida = {
       id: 'carga-90',
       dispositivo_id: 'dev-1',
-      nombre: 'UPP ~90.7 kW TGBT Arriba',
+      nombre: 'Planta Alfa ~90.7 kW TGBT Arriba',
       categoria: 'FUERZA_MOTRIZ',
       naturaleza_electrica: 'MOTOR',
       patron_operacion: 'CICLICO_TERMOSTATICO',
@@ -396,7 +396,7 @@ describe('app/views/MaquinasPage.vue: control de rol en la confirmación de firm
       {
         id: 'carga-90',
         dispositivo_id: 'dev-1',
-        nombre: 'UPP ~90.7 kW TGBT Arriba',
+        nombre: 'Planta Alfa ~90.7 kW TGBT Arriba',
         categoria: 'FUERZA_MOTRIZ',
         naturaleza_electrica: 'MOTOR',
         patron_operacion: 'CICLICO_TERMOSTATICO',

@@ -80,7 +80,8 @@ describe('core/schemas/parseo — parsearLista', () => {
     })
 
     it('con un string que no es HTML loguea largo y primerCaracter y no incluye vistaPrevia ni contenido', () => {
-      const jsonTruncado = '[{"id":"p1","nombre":"Planta Garín","email":"operador@cliente.com'
+      const jsonTruncado =
+        '[{"id":"p1","nombre":"Planta Localidad Norte","email":"operador@cliente.com'
 
       const { metadatos, volcado } = recibirNoLista(jsonTruncado)
 
@@ -91,7 +92,7 @@ describe('core/schemas/parseo — parsearLista', () => {
         primerCaracter: '[',
       })
       expect(metadatos).not.toHaveProperty('vistaPrevia')
-      expect(volcado).not.toContain('Garín')
+      expect(volcado).not.toContain('Localidad Norte')
       expect(volcado).not.toContain('operador@cliente.com')
     })
 

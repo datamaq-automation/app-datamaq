@@ -38,7 +38,7 @@ describe('features/unifilar/components/LayoutEspacialPanel', () => {
       superficie_total_m2: 12500,
       areas: [
         {
-          area_id: 'zona-composicion-durax',
+          area_id: 'zona-composicion-beta',
           nombre: 'Composición y Materias Primas',
           superficie_m2: 3200,
           lineas_count: 1,

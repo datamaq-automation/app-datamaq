@@ -109,10 +109,13 @@ describe('resolverRutaLegada', () => {
   })
 
   it('usa el slug de la planta cuando el catálogo de plantas ya resolvió (slugs-legibles-en-url T8)', () => {
-    const ctxConSlug = { ...ctx, slugDePlanta: (id: string) => (id === 'p1' ? 'upp-gaarin' : null) }
+    const ctxConSlug = {
+      ...ctx,
+      slugDePlanta: (id: string) => (id === 'p1' ? 'planta-alfa-norte' : null),
+    }
     expect(resolverRutaLegada('dashboard', {}, ctxConSlug)).toEqual({
       name: 'planta',
-      params: { plantaId: 'upp-gaarin' },
+      params: { plantaId: 'planta-alfa-norte' },
       query: {},
     })
     expect(resolverRutaLegada('dashboard', { dispositivo: 'd2' }, ctxConSlug)).toEqual({

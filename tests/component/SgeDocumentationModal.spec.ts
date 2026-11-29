@@ -24,7 +24,7 @@ describe('SgeDocumentationModal.vue', () => {
 
   it('renderiza el modal accesible cuando abierto es true', () => {
     const auth = useAuthStore()
-    auth.sesion = { usuario: 'operador_planta-ejemplo', rol: 'operador', expiraEnMs: Date.now() + 100000 }
+    auth.sesion = { usuario: 'operador_gamma', rol: 'operador', expiraEnMs: Date.now() + 100000 }
 
     const wrapper = mount(SgeDocumentationModal, {
       props: { abierto: true },

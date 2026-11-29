@@ -167,7 +167,7 @@ describe('features/telemetria/stores/dispositivos', () => {
     })
 
     it('rechaza un slug', () => {
-      expect(esUuid('upp-gaarin')).toBe(false)
+      expect(esUuid('planta-alfa-norte')).toBe(false)
       expect(esUuid('planta-1')).toBe(false)
     })
   })
