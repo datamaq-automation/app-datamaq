@@ -54,3 +54,63 @@ describe('política de CI en runner autoalojado (decisions/2026-11-21_ci-en-runn
     ).toEqual(['self-hosted', 'linux', 'datamaq-ci'])
   })
 })
+
+const RUTA_REVIEW = resolve(process.cwd(), '.github/workflows/claude-code-review.yml')
+const RUTA_CLAUDE = resolve(process.cwd(), '.github/workflows/claude.yml')
+const RUNNER_PROPIO = ['self-hosted', 'linux', 'datamaq-ci']
+const GUARDA_FORK = 'github.event.pull_request.head.repo.full_name == github.repository'
+
+interface Job {
+  'runs-on'?: unknown
+  if?: string
+  steps?: Array<{ name?: string; uses?: string; run?: string }>
+}
+interface Workflow {
+  on?: Record<string, { branches?: string[] } | null>
+  jobs?: Record<string, Job>
+}
+
+// Política: decisions/2026-11-27_ci-obligatorio-en-develop-y-gate-de-merge.md (CI-2) y
+// decisions/2026-11-28_ci-app-datamaq-runner-propio-y-guarda-forks.md (repo padre).
+describe('CI-2 y runner propio con guarda anti-fork (#93)', () => {
+  it('ci.yml corre en PR hacia develop y hacia main', () => {
+    const workflow = leerWorkflow(RUTA_CI) as Workflow
+    expect(workflow.on?.pull_request?.branches).toEqual(['develop', 'main'])
+  })
+
+  it('ci.yml no sube artefactos ni escribe el archivo de detección (cuota de la cuenta)', () => {
+    const pasos = (leerWorkflow(RUTA_CI) as Workflow).jobs?.gauntlet?.steps ?? []
+    expect(pasos.some((paso) => paso.uses?.startsWith('actions/upload-artifact'))).toBe(false)
+    expect(pasos.some((paso) => paso.run?.includes('ci-deteccion'))).toBe(false)
+  })
+
+  it('los workflows de Claude corren en el runner propio datamaq-ci', () => {
+    for (const ruta of [RUTA_REVIEW, RUTA_CLAUDE]) {
+      const jobs = Object.values((leerWorkflow(ruta) as Workflow).jobs ?? {})
+      expect(jobs.length, `${ruta} sin jobs`).toBeGreaterThan(0)
+      for (const job of jobs) expect(job['runs-on'], ruta).toEqual(RUNNER_PROPIO)
+    }
+  })
+
+  it('todo job del runner propio disparado por PR tiene la guarda anti-fork', () => {
+    for (const ruta of [RUTA_CI, RUTA_REVIEW]) {
+      for (const job of Object.values((leerWorkflow(ruta) as Workflow).jobs ?? {})) {
+        expect(job.if, `${ruta}: job sin guarda anti-fork`).toContain(GUARDA_FORK)
+      }
+    }
+  })
+
+  it('claude.yml solo corre para OWNER, MEMBER o COLLABORATOR y sin forks', () => {
+    const job = Object.values((leerWorkflow(RUTA_CLAUDE) as Workflow).jobs ?? {})[0]
+    for (const rol of ['OWNER', 'MEMBER', 'COLLABORATOR']) expect(job?.if).toContain(rol)
+    expect(job?.if).toContain('author_association')
+    expect(job?.if).toContain(GUARDA_FORK)
+  })
+
+  it('el gauntlet incluye la auditoría de licencias', () => {
+    const paquete = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf-8')) as {
+      scripts: Record<string, string>
+    }
+    expect(paquete.scripts.gauntlet).toContain('npm run check:licencias')
+  })
+})

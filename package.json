@@ -32,7 +32,7 @@
     "check:responsive": "node scripts/check_responsive.mjs",
     "icons:generate": "node scripts/generate_pwa_icons.mjs",
     "check:licencias": "node scripts/check_licencias.mjs",
-    "gauntlet": "npm run lint && npm run type-check && npm run format:check && npm run test:architecture && npm run test:coverage && npm run build",
+    "gauntlet": "npm run lint && npm run type-check && npm run format:check && npm run test:architecture && npm run check:licencias && npm run test:coverage && npm run build",
     "prepare": "husky"
   },
   "dependencies": {
