@@ -27,7 +27,7 @@
    - Normalizar a `organization_id` y `organizacion_nombre`.
 2. **Store de Autenticación (`useAuthStore`):**
    - Estado reactivo para `organizationId` y `organizacionNombre`.
-   - Getter `contextoOrganizacion` que devuelve el nombre de la empresa (ej: "Vajillas Durax S.A.") o fallback al identificador si está presente.
+   - Getter `contextoOrganizacion` que devuelve el nombre de la empresa (ej: "Planta Beta S.A.") o fallback al identificador si está presente.
 3. **Indicador Visual en Cabecera (`App.vue`):**
    - Cuando el usuario tenga un contexto de organización activo, la barra superior debe renderizar un badge con `data-test="badge-organizacion"` mostrando el contexto empresarial.
 

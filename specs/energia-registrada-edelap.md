@@ -48,7 +48,7 @@ distribuidora, con su propio rótulo, sin mezclarla nunca con la energía factur
 
 - `main` va 1 commit adelante de `origin` (`7d4f25c`, detalle de factura al hacer click), sin
   pushear, árbol limpio: se parte de ahí.
-- `specs/facturas-upp-datos-reales.md` (aprobada e implementada) y `specs/detalle-factura-periodo.md`
+- `specs/facturas-planta-alfa-datos-reales.md` (aprobada e implementada) y `specs/detalle-factura-periodo.md`
   no se pisan: esta spec **agrega** una serie y un bloque; no cambia cómo se trata la facturada ni
   la navegación/selección.
 - El título de la tarjeta del gráfico está en `FacturasView.vue:73` ("Energía facturada"): con la
@@ -73,7 +73,7 @@ distribuidora, con su propio rótulo, sin mezclarla nunca con la energía factur
 | `GraficoEnergiaFactura.vue`                                                              | Dos series por slot: **facturada** (`energiaFacturadaKwh`, `--color-dm-success`, gradiente actual) y **registrada** (`energiaRegistradaTotalKwh`, `--color-dm-info`). Si en todo el rango hay una sola serie con datos, una barra centrada por slot como hoy. Si hay de las dos (en cualquier mes), cada slot se divide en dos columnas fijas (izquierda facturada, derecha registrada): la posición distingue, además del color. `null` = sin barra; `0` sí se dibuja. Leyenda con las series presentes: "Facturada" y "Registrada (medidor distribuidora)". `s/f` solo en el slot sin ninguna de las dos. Escala Y común a las dos series (misma magnitud, kWh). |
 | `MarcasSinFactura.vue`                                                                   | Sin cambios de props. El tooltip del gráfico de energía dice "Sin factura de energía cargada": con la registrada, un mes marcado `s/f` no tiene ni factura de energía ni documento de potencia con registrada, así que sigue siendo cierto.                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `TablaHistoricoFacturas.vue`                                                             | La columna "Energía" pasa a "Energía facturada" (misma celda). Columna nueva "Energía registrada (medidor distrib.)" con `formatearEnergia(energiaRegistradaTotalKwh)`. `min-w` de la tabla crece para la columna nueva.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `DetalleFacturaPeriodo.vue`                                                              | El bloque "Energía activa" pasa a "Energía facturada" (mismo contenido y condición: `proveedorEnergia`). Bloque nuevo "Energía registrada (medidor distribuidora)" (`data-test="detalle-energia-registrada"`), visible si alguno de los siete campos no es `null`: fila activa Punta/Resto/Valle/Total (kWh) y fila reactiva Punta/Resto/Valle (kVArh). Nota breve: "Medida en media tensión, antes del transformador; no es la energía facturada." Si los siete son `null`, el bloque no aparece (no hay texto "sin registrada": UPP sin backend nuevo se ve igual que hoy).                                                                                      |
+| `DetalleFacturaPeriodo.vue`                                                              | El bloque "Energía activa" pasa a "Energía facturada" (mismo contenido y condición: `proveedorEnergia`). Bloque nuevo "Energía registrada (medidor distribuidora)" (`data-test="detalle-energia-registrada"`), visible si alguno de los siete campos no es `null`: fila activa Punta/Resto/Valle/Total (kWh) y fila reactiva Punta/Resto/Valle (kVArh). Nota breve: "Medida en media tensión, antes del transformador; no es la energía facturada." Si los siete son `null`, el bloque no aparece (no hay texto "sin registrada": Planta Alfa sin backend nuevo se ve igual que hoy).                                                                              |
 | `FacturasView.vue`                                                                       | Título de la tarjeta: "Energía facturada" → "Energía".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 **Por qué columnas fijas y no barras superpuestas:** la registrada (MT, antes del trafo) y la
@@ -84,7 +84,7 @@ error o como "pérdida", y apilarlas sería sumarlas (prohibido por D5).
 
 ## 3. Casos de Uso & DTOs
 
-- **CU-1 (UPP hoy):** 12 documentos EDELAP `potencia` con registrada y sin ningún documento de
+- **CU-1 (Planta Alfa hoy):** 12 documentos EDELAP `potencia` con registrada y sin ningún documento de
   energía. Gráfico: una barra por mes (registrada, color info), leyenda solo "Registrada (medidor
   distribuidora)"; nada rotulado "facturada". Tabla: "Energía facturada" = "—", "Energía registrada"
   = 315.81 MWh en 2024-11. Detalle 2024-11: "Sin factura de energía cargada" en el bloque de
@@ -129,7 +129,7 @@ error o como "pérdida", y apilarlas sería sumarlas (prohibido por D5).
 - `features/facturas/dominio/` sin Vue. `features/facturas` no importa otras features.
 - Verificación de D5 por grep antes de cerrar: ningún `energiaRegistrada*` aparece junto a un rótulo
   "facturada" ni en una suma con `energiaFacturadaKwh` en `src/`.
-- Verificación manual en el navegador (dueño o sesión con Chrome): Facturas de UPP muestra la
+- Verificación manual en el navegador (dueño o sesión con Chrome): Facturas de Planta Alfa muestra la
   registrada en la tabla, el detalle y el gráfico, con su rótulo.
 - Al cerrar: reportar al padre (en texto, no editando el padre) para que marque el bloque
   `app-datamaq` y haga la verificación cruzada.

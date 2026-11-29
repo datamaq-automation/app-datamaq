@@ -39,7 +39,7 @@ página y en la URL.
   puede importar desde `facturas` (regla FSD).
 - En el Dashboard, la query `periodo` ya significa otra cosa (el ancho de la ventana: `1h`, `8h`…;
   `docs/parametros-url.md`). **Se usa `factura` para no pisar ese nombre.**
-- El comentario de `core/types/facturas.ts:1-6` todavía pone de ejemplo "UPP: EDELAP potencia,
+- El comentario de `core/types/facturas.ts:1-6` todavía pone de ejemplo "Planta Alfa: EDELAP potencia,
   CAMMESA energía", que era el par falso. Se corrige de paso.
 
 **Decisiones de UX:**
