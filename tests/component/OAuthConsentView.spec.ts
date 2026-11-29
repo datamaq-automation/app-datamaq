@@ -56,7 +56,7 @@ describe('OAuthConsentView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
-    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'durax', rol: 'operador' })
+    obtenerUsuarioActualMock.mockResolvedValue({ usuario: 'planta-beta', rol: 'operador' })
     mockRouteQuery = {
       client_id: 'claude-ai',
       redirect_uri: 'https://claude.ai/api/mcp/oauth/callback',
@@ -95,9 +95,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [
         {
           scope: 'read:telemetria',
@@ -122,9 +122,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [
         {
           scope: 'read:telemetria',
@@ -146,7 +146,7 @@ describe('OAuthConsentView', () => {
       'read:telemetria read:analitica',
     )
     expect(wrapper.text()).toContain('Claude (Anthropic)')
-    expect(wrapper.text()).toContain('Planta Durax')
+    expect(wrapper.text()).toContain('Planta Beta')
     expect(wrapper.text()).toContain('Lectura de telemetría y curvas de potencia')
     expect(wrapper.text()).toContain('Diagnóstico de capacitores')
     expect(wrapper.find('[data-test="cabecera-branding"]').exists()).toBe(true)
@@ -160,9 +160,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     })
     procesarConsentimientoMock.mockResolvedValueOnce({
@@ -206,9 +206,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     })
     procesarConsentimientoMock.mockResolvedValueOnce({
@@ -252,9 +252,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     })
 
@@ -275,9 +275,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     })
 
@@ -300,9 +300,9 @@ describe('OAuthConsentView', () => {
       client_id: 'google-mcp',
       client_name: 'Google MCP Client',
       client_icon: null,
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     })
     procesarConsentimientoMock.mockResolvedValueOnce({
@@ -343,9 +343,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     })
 
@@ -365,14 +365,14 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     }
 
     it('el cliente ve el texto del cliente junto al botón Autorizar Conexión', async () => {
-      obtenerUsuarioActualMock.mockResolvedValueOnce({ usuario: 'durax', rol: 'operador' })
+      obtenerUsuarioActualMock.mockResolvedValueOnce({ usuario: 'planta-beta', rol: 'operador' })
       obtenerConsentInfoMock.mockResolvedValueOnce(CONSENT_INFO)
 
       const wrapper = mount(OAuthConsentView)
@@ -430,9 +430,9 @@ describe('OAuthConsentView', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
     }
 
@@ -552,7 +552,7 @@ describe('OAuthConsentView', () => {
         client_id: 'claude-ai',
         client_name: 'Claude (Anthropic)',
         client_icon: 'anthropic',
-        organizacion_id: 'org-durax',
+        organizacion_id: 'org-beta',
         planta_activa_id: null,
         planta_activa_nombre: null,
         scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
@@ -571,7 +571,7 @@ describe('OAuthConsentView', () => {
         client_id: 'claude-ai',
         client_name: 'Claude (Anthropic)',
         client_icon: 'anthropic',
-        organizacion_id: 'org-durax',
+        organizacion_id: 'org-beta',
         scopes: [{ scope: 'read:telemetria', descripcion: 'Lectura telemetría' }],
       })
 

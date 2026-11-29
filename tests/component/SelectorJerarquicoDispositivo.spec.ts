@@ -14,7 +14,7 @@ vi.mock('vue-router', () => ({
 }))
 
 /**
- * Topología de 3 niveles como la de la planta UPP real: acometida y transformadores son virtuales
+ * Topología de 3 niveles como la de la planta Planta Alfa real: acometida y transformadores son virtuales
  * (sin medidor propio), los TGBT son los nodos con medidor. Es justo el caso que el árbol anterior
  * no podía representar: solo aparecían los TGBT.
  */

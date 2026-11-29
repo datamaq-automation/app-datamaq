@@ -81,9 +81,9 @@ Sin dominio puro nuevo. Contratos:
 
 Sin cambios de DTO.
 
-- **CU-1:** con sesión, sin catálogo de plantas, se entra a `/plantas/upp/facturas`. El guard carga las
-  plantas y `FacturasPage` monta con `upp` resuelto al UUID: pide `cargarHistorico(<uuid>)`, nunca con
-  `upp`.
+- **CU-1:** con sesión, sin catálogo de plantas, se entra a `/plantas/planta-alfa/facturas`. El guard carga las
+  plantas y `FacturasPage` monta con `planta-alfa` resuelto al UUID: pide `cargarHistorico(<uuid>)`, nunca con
+  `planta-alfa`.
 - **CU-2:** `/plantas/<uuid>/…` no espera al catálogo (el UUID ya sirve para el backend).
 - **CU-3:** una segunda navegación por slug con el catálogo ya cargado no vuelve a pedir plantas.
 - **CU-4:** si `listarPlantas` falla, la navegación sigue. El slug cae crudo y aplica el flujo de 404
@@ -95,16 +95,16 @@ Sin cambios de DTO.
 
 ## 4. Matriz de Pruebas (RED Suite)
 
-| #   | Archivo                               | Caso                                                                                                                                                                  |
-| :-- | :------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T1  | `tests/unit/routerSlugPlanta.test.ts` | Con sesión, sin catálogo, `push('/plantas/upp/facturas')` → `listarPlantas` llamado antes de completar la navegación; `plantaPorSlugOId('upp')` resuelve al terminar. |
-| T2  | idem                                  | `push('/plantas/<uuid>/facturas')` → `listarPlantas` no se llama.                                                                                                     |
-| T3  | idem                                  | Segunda navegación por slug → `listarPlantas` llamado una sola vez en total.                                                                                          |
-| T4  | idem                                  | `listarPlantas` rechaza → la navegación termina en `facturas` y `plantasCargadas === true`.                                                                           |
-| T5  | `tests/unit/facturasStore.test.ts`    | A (lenta) y B (rápida): al resolver A después, `facturas` sigue siendo el de B y `plantaId === B`.                                                                    |
-| T6  | idem                                  | A rechaza después de que B resolvió → `error === null` y `cargando === false`.                                                                                        |
-| T7  | `tests/unit/dispositivos.test.ts`     | `plantasCargadas` pasa a `true` tras `cargarPlantas()` exitoso y tras uno fallido.                                                                                    |
-| T8  | existentes                            | `router.test.ts`, `FacturasPage.spec.ts`, `UnifilarView.spec.ts` y `DashboardView.spec.ts` siguen pasando sin relajarse.                                              |
+| #   | Archivo                               | Caso                                                                                                                                                                                  |
+| :-- | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| T1  | `tests/unit/routerSlugPlanta.test.ts` | Con sesión, sin catálogo, `push('/plantas/planta-alfa/facturas')` → `listarPlantas` llamado antes de completar la navegación; `plantaPorSlugOId('planta-alfa')` resuelve al terminar. |
+| T2  | idem                                  | `push('/plantas/<uuid>/facturas')` → `listarPlantas` no se llama.                                                                                                                     |
+| T3  | idem                                  | Segunda navegación por slug → `listarPlantas` llamado una sola vez en total.                                                                                                          |
+| T4  | idem                                  | `listarPlantas` rechaza → la navegación termina en `facturas` y `plantasCargadas === true`.                                                                                           |
+| T5  | `tests/unit/facturasStore.test.ts`    | A (lenta) y B (rápida): al resolver A después, `facturas` sigue siendo el de B y `plantaId === B`.                                                                                    |
+| T6  | idem                                  | A rechaza después de que B resolvió → `error === null` y `cargando === false`.                                                                                                        |
+| T7  | `tests/unit/dispositivos.test.ts`     | `plantasCargadas` pasa a `true` tras `cargarPlantas()` exitoso y tras uno fallido.                                                                                                    |
+| T8  | existentes                            | `router.test.ts`, `FacturasPage.spec.ts`, `UnifilarView.spec.ts` y `DashboardView.spec.ts` siguen pasando sin relajarse.                                                              |
 
 ---
 

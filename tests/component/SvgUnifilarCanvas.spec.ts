@@ -12,7 +12,7 @@ describe('features/telemetria/components/unifilar/SvgUnifilarCanvas', () => {
     setActivePinia(pinia)
   })
 
-  it('sin nodos reales no renderiza el fallback Garín (semilla fija)', () => {
+  it('sin nodos reales no renderiza el fallback Localidad Norte (semilla fija)', () => {
     const wrapper = mount(SvgUnifilarCanvas, {
       global: { plugins: [pinia] },
     })

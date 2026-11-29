@@ -83,7 +83,7 @@ const promptsSugeridos = [
     id: 'csc',
     titulo: 'Optimización de Capacidad Convenida (Res. ENRE 303/2025)',
     texto:
-      '¿Cuál es la potencia máxima demandada en Durax este mes y qué capacidad convenida me conviene contratar según la Res. ENRE 303/2025?',
+      '¿Cuál es la potencia máxima demandada en Planta Beta este mes y qué capacidad convenida me conviene contratar según la Res. ENRE 303/2025?',
     categoria: 'Tarifas y Potencia',
   },
   {

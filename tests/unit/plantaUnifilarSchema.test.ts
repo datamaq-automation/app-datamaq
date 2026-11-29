@@ -43,11 +43,11 @@ describe('schemas Zod — PlantaUnifilarSchema', () => {
 
   it('acepta un nodo virtual (sin device_id) que agrega a sus hijos', () => {
     const payload = {
-      planta_id: 'planta-durax',
-      nombre_planta: 'Vajillas Durax S.A.',
+      planta_id: 'planta-beta',
+      nombre_planta: 'Planta Beta S.A.',
       nodos: [
         {
-          id: 'node-durax-acometida-mt',
+          id: 'node-beta-acometida-mt',
           parent_id: null,
           nombre: 'Acometida MT',
           tipo: 'acometida',
@@ -56,11 +56,11 @@ describe('schemas Zod — PlantaUnifilarSchema', () => {
           orden: 0,
         },
         {
-          id: 'node-durax-trifasico-1',
-          parent_id: 'node-durax-acometida-mt',
+          id: 'node-beta-trifasico-1',
+          parent_id: 'node-beta-acometida-mt',
           nombre: 'Trafo Usina',
           tipo: 'transformador',
-          device_id: '51048a93-f1f3-4283-a708-24cbd39c7192',
+          device_id: '00000000-0000-4000-8000-0000000000b1',
           es_virtual: false,
           orden: 1,
         },
@@ -74,11 +74,11 @@ describe('schemas Zod — PlantaUnifilarSchema', () => {
   it('valida el contrato completo de NodoUnifilarDTO v2 (coordenadas, metadatos_placa, interruptor, es_pasante)', () => {
     const payloadV2 = {
       planta_id: '00000000-0000-4000-8000-000000000004',
-      nombre_planta: 'Vajillas Durax S.A.',
+      nombre_planta: 'Planta Beta S.A.',
       topologia_valida: true,
       nodos: [
         {
-          id: 'node-durax-acometida-mt',
+          id: 'node-beta-acometida-mt',
           parent_id: null,
           nombre: 'Acometida MT',
           tipo: 'acometida',
@@ -108,8 +108,8 @@ describe('schemas Zod — PlantaUnifilarSchema', () => {
           },
         },
         {
-          id: 'node-durax-trifasico-1',
-          parent_id: 'node-durax-acometida-mt',
+          id: 'node-beta-trifasico-1',
+          parent_id: 'node-beta-acometida-mt',
           nombre: 'Transformación Usina (2 trafos en paralelo)',
           tipo: 'transformador',
           device_id: null,
@@ -134,11 +134,11 @@ describe('schemas Zod — PlantaUnifilarSchema', () => {
           interruptor_cabecera: null,
         },
         {
-          id: 'node-durax-tgbt-usina',
-          parent_id: 'node-durax-trifasico-1',
+          id: 'node-beta-tgbt-usina',
+          parent_id: 'node-beta-trifasico-1',
           nombre: 'TGBT Usina',
           tipo: 'tgbt',
-          device_id: '51048a93-f1f3-4283-a708-24cbd39c7192',
+          device_id: '00000000-0000-4000-8000-0000000000b1',
           es_virtual: false,
           es_pasante: false,
           tension_nominal_V: 380.0,
@@ -202,7 +202,7 @@ describe('schemas Zod — NodoResumen y tensiones compuestas', () => {
 
   const nodoResumenBase = {
     planta_id: 'planta-1',
-    nodo_id: 'node-durax-acometida-mt',
+    nodo_id: 'node-beta-acometida-mt',
     es_virtual: true,
     dispositivos_ids: ['dev-1', 'dev-2'],
     potencia_activa_total_w: 15234,

@@ -25,9 +25,9 @@ describe('OAuth Schemas', () => {
       client_id: 'claude-ai',
       client_name: 'Claude (Anthropic)',
       client_icon: 'anthropic',
-      organizacion_id: 'org-durax',
-      planta_activa_id: 'planta-durax',
-      planta_activa_nombre: 'Planta Durax',
+      organizacion_id: 'org-beta',
+      planta_activa_id: 'planta-beta',
+      planta_activa_nombre: 'Planta Beta',
       scopes: [
         {
           scope: 'read:telemetria',
