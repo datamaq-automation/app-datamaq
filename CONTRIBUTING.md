@@ -9,3 +9,15 @@ SPA Vue 3 + Vite + TypeScript de DataMaq (`app.datamaq.com.ar`). Consume la API 
 - **Datos del backend:** todo lo que llega de la API se valida con un schema Zod en `src/core/schemas/`.
 - **Tests:** Vitest con cobertura mínima de 85 % en líneas, sentencias, funciones y ramas. No se relajan ni se borran tests para hacer pasar el gauntlet.
 - **Sin `any` ni supresiones de TypeScript:** `test_architecture.mjs` lo rechaza.
+
+## Licencia y Developer Certificate of Origin (DCO)
+
+El código se publica bajo la licencia **GNU Affero General Public License v3.0 o posterior** (`AGPL-3.0-or-later`,
+ver `LICENSE`). Al contribuir, aceptás que tu aporte se distribuya bajo esa licencia.
+
+No se pide un CLA. Cada commit lleva la línea `Signed-off-by`, que certifica el
+[Developer Certificate of Origin 1.1](https://developercertificate.org/): que escribiste el cambio, o que tenés derecho
+a aportarlo, bajo la licencia del proyecto. Se agrega con `git commit -s`, y el nombre y el email tienen que coincidir
+con los del autor del commit. El control automático en CI se adopta con CI-8 (datamaq-automation/datamaq#213).
+
+Las marcas DataMaq y SYNCO y sus logos no están cubiertos por la licencia: ver `TRADEMARKS.md`.
