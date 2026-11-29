@@ -34,7 +34,7 @@ const maquinaMock: Maquina = {
 const cargaInferidaMock: Carga = {
   id: 'carga-1',
   dispositivo_id: 'dev-tgbt-arriba',
-  nombre: 'UPP ~90.7 kW TGBT Arriba',
+  nombre: 'Planta Alfa ~90.7 kW TGBT Arriba',
   categoria: 'FUERZA_MOTRIZ',
   naturaleza_electrica: 'MOTOR',
   patron_operacion: 'CICLICO_TERMOSTATICO',

@@ -25,7 +25,7 @@ function formatearParPuntaFueraPunta(punta: number | null, fueraPunta: number | 
 }
 
 // Potencia y energía pueden venir facturadas por proveedores distintos en el mismo período (ej.
-// UPP: EDELAP potencia, CAMMESA energía) — se muestran los dos, o el único presente.
+// Planta Alfa: EDELAP potencia, CAMMESA energía) — se muestran los dos, o el único presente.
 function formatearProveedores(factura: FacturaPeriodoDTO): string {
   const proveedores = [factura.proveedorEnergia, factura.proveedorPotencia].filter(
     (p): p is string => p !== null,

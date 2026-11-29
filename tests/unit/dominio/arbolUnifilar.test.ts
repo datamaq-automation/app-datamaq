@@ -30,15 +30,15 @@ function dispositivo(id: string, nodo_unifilar_id: string | null): Dispositivo {
   return { ...dispositivoValido, id, nombre: id, nodo_unifilar_id }
 }
 
-/** Topología real de la planta UPP que destapó el bug: los trafos son virtuales, sin medidor. */
-const topologiaUpp: NodoUnifilar[] = [
+/** Topología real de la planta Planta Alfa que destapó el bug: los trafos son virtuales, sin medidor. */
+const topologiaPlantaAlfa: NodoUnifilar[] = [
   nodo('acometida', null, 'acometida', 0),
   nodo('trafo-arriba', 'acometida', 'transformador', 1),
   nodo('trafo-abajo', 'acometida', 'transformador', 2),
   nodo('tgbt-arriba', 'trafo-arriba', 'tgbt', 1),
   nodo('tgbt-abajo', 'trafo-abajo', 'tgbt', 1),
 ]
-const medidoresUpp: Dispositivo[] = [
+const medidoresPlantaAlfa: Dispositivo[] = [
   dispositivo('dev-arriba', 'tgbt-arriba'),
   dispositivo('dev-abajo', 'tgbt-abajo'),
 ]
@@ -48,7 +48,7 @@ describe('features/telemetria/dominio/arbolUnifilar', () => {
     it('incluye los nodos intermedios aunque ningún dispositivo los referencie directamente', () => {
       // Regresión: la UI agrupaba solo por el nodo_unifilar_id directo de cada dispositivo, así que
       // acometida y transformadores (sin medidor propio) nunca aparecían y no se podían seleccionar.
-      const { raices } = construirArbolUnifilar(topologiaUpp, medidoresUpp)
+      const { raices } = construirArbolUnifilar(topologiaPlantaAlfa, medidoresPlantaAlfa)
 
       expect(raices).toHaveLength(1)
       const acometida = raices[0]!
@@ -60,7 +60,7 @@ describe('features/telemetria/dominio/arbolUnifilar', () => {
     })
 
     it('cuelga cada dispositivo de su nodo por nodo_unifilar_id', () => {
-      const { raices, huerfanos } = construirArbolUnifilar(topologiaUpp, medidoresUpp)
+      const { raices, huerfanos } = construirArbolUnifilar(topologiaPlantaAlfa, medidoresPlantaAlfa)
 
       const tgbtArriba = raices[0]!.hijos[0]!.hijos[0]!
       const tgbtAbajo = raices[0]!.hijos[1]!.hijos[0]!
@@ -88,8 +88,8 @@ describe('features/telemetria/dominio/arbolUnifilar', () => {
         dispositivo('de-otra-planta', 'nodo-de-otra-planta'),
       ]
 
-      const { raices, huerfanos } = construirArbolUnifilar(topologiaUpp, [
-        ...medidoresUpp,
+      const { raices, huerfanos } = construirArbolUnifilar(topologiaPlantaAlfa, [
+        ...medidoresPlantaAlfa,
         ...otros,
       ])
 
@@ -127,7 +127,7 @@ describe('features/telemetria/dominio/arbolUnifilar', () => {
     })
 
     it('devuelve árbol vacío y todos los dispositivos como huérfanos si no hay nodos', () => {
-      const { raices, huerfanos } = construirArbolUnifilar([], medidoresUpp)
+      const { raices, huerfanos } = construirArbolUnifilar([], medidoresPlantaAlfa)
 
       expect(raices).toEqual([])
       expect(huerfanos).toHaveLength(2)
@@ -135,7 +135,7 @@ describe('features/telemetria/dominio/arbolUnifilar', () => {
   })
 
   describe('ramaContieneSeleccion', () => {
-    const acometida = construirArbolUnifilar(topologiaUpp, medidoresUpp).raices[0]!
+    const acometida = construirArbolUnifilar(topologiaPlantaAlfa, medidoresPlantaAlfa).raices[0]!
 
     it('detecta un dispositivo seleccionado en cualquier profundidad', () => {
       expect(ramaContieneSeleccion(acometida, 'dev-abajo', null)).toBe(true)

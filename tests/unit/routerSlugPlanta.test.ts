@@ -14,12 +14,12 @@ import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 
 const plantasMock = vi.mocked(listarPlantas)
-const UUID_UPP = '4f68f653-a604-4834-8154-31f938248572'
-const plantaUpp: Planta = {
-  id: UUID_UPP,
+const UUID_PLANTA_ALFA = '00000000-0000-4000-8000-0000000000a1'
+const plantaAlfa: Planta = {
+  id: UUID_PLANTA_ALFA,
   organizacion_id: 'org-1',
-  nombre: 'UPP',
-  slug: 'upp',
+  nombre: 'Planta Alfa',
+  slug: 'planta-alfa',
   direccion: null,
   latitud: null,
   longitud: null,
@@ -37,32 +37,32 @@ describe('app/router — entrada en frío por slug de planta', () => {
   })
 
   it('espera al catálogo de plantas antes de entrar por slug (T1)', async () => {
-    plantasMock.mockResolvedValue([plantaUpp])
-    await router.push('/plantas/upp/facturas')
+    plantasMock.mockResolvedValue([plantaAlfa])
+    await router.push('/plantas/planta-alfa/facturas')
 
     expect(plantasMock).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.name).toBe('facturas')
-    expect(useDispositivosStore().plantaPorSlugOId('upp')?.id).toBe(UUID_UPP)
+    expect(useDispositivosStore().plantaPorSlugOId('planta-alfa')?.id).toBe(UUID_PLANTA_ALFA)
   })
 
   it('con UUID en la ruta no espera al catálogo (T2)', async () => {
-    await router.push(`/plantas/${UUID_UPP}/facturas`)
+    await router.push(`/plantas/${UUID_PLANTA_ALFA}/facturas`)
 
     expect(plantasMock).not.toHaveBeenCalled()
     expect(router.currentRoute.value.name).toBe('facturas')
   })
 
   it('con el catálogo ya cargado no vuelve a pedir plantas (T3)', async () => {
-    plantasMock.mockResolvedValue([plantaUpp])
-    await router.push('/plantas/upp/facturas')
-    await router.push('/plantas/upp/unifilar')
+    plantasMock.mockResolvedValue([plantaAlfa])
+    await router.push('/plantas/planta-alfa/facturas')
+    await router.push('/plantas/planta-alfa/unifilar')
 
     expect(plantasMock).toHaveBeenCalledTimes(1)
   })
 
   it('si falla la carga de plantas, la navegación sigue (T4)', async () => {
     plantasMock.mockRejectedValue(new Error('fallo'))
-    await router.push('/plantas/upp/facturas')
+    await router.push('/plantas/planta-alfa/facturas')
 
     expect(router.currentRoute.value.name).toBe('facturas')
     expect(useDispositivosStore().plantasCargadas).toBe(true)

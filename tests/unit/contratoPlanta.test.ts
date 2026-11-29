@@ -6,10 +6,10 @@ import { PlantaSchema } from '@/core/schemas/planta'
 // que es lo que devuelve GET /api/v1/plantas. Armado desde los campos del DTO.
 function plantaDelBackend(sobrescribir: Record<string, unknown> = {}) {
   return {
-    id: 'planta-durax',
+    id: 'planta-beta',
     organizacion_id: 'org-1',
-    nombre: 'Durax',
-    slug: 'durax',
+    nombre: 'Planta Beta',
+    slug: 'planta-beta',
     direccion: null,
     latitud: null,
     longitud: null,

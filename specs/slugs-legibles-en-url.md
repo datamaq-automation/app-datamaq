@@ -8,7 +8,7 @@
 ## Contexto cruzado (certezas verificadas, copiado del padre)
 
 - La ruta `/plantas/:plantaId/dispositivos/:dispositivoId` (`decisions/2026-09-24_planta-y-seleccion-en-path.md`, commit `c3311cd`) usa el UUID completo de planta y de dispositivo.
-- El nodo usa un id legible en la URL (`nodo-upp-tgbt-abajo`), pero **no es una resolución
+- El nodo usa un id legible en la URL (`nodo-planta-alfa-tgbt-abajo`), pero **no es una resolución
   slug↔UUID**: `obtenerNodosUnifilar` (`core/services/telemetry.ts`) devuelve ese id directamente
   desde el backend como identificador único del nodo — no hay UUID interno de nodo que resolver.
   El patrón de esta spec (slug legible en la URL, UUID como identificador interno real) es nuevo
@@ -70,8 +70,8 @@ Lo único que cambia es qué segmento de _path_ se genera al navegar y qué se a
 "planta sin slug" en tiempo de ejecución. Si el backend lo omite en algún ambiente viejo,
 `parsearLista` ya falla explícito (no hay `.optional()` que enmascare el contrato roto).
 
-**CU-1 — Navegar por slug:** usuario entra a `/plantas/upp-gaarin/dispositivos/<uuid>`.
-`DashboardView`/`useSeleccionTelemetria` resuelve `upp-gaarin` → UUID vía
+**CU-1 — Navegar por slug:** usuario entra a `/plantas/planta-alfa-norte/dispositivos/<uuid>`.
+`DashboardView`/`useSeleccionTelemetria` resuelve `planta-alfa-norte` → UUID vía
 `dispositivosStore.plantaPorSlugOId`, usa el UUID para pedir datos al backend. Si el catálogo de
 plantas todavía no cargó (primer render), se espera a `cargarPlantas()` antes de resolver — mismo
 patrón que ya usa `jerarquia.cargarJerarquia` como guardia de carga.
@@ -95,17 +95,17 @@ cae al UUID — sigue siendo válido por CU-2, solo menos lindo en ese primer re
 
 ## 4. Matriz de Pruebas (RED Suite)
 
-| #   | Caso                                                      | Entrada                                                                           | Esperado                                                                                                               |
-| --- | --------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| T1  | Navegar con slug válido                                   | `/plantas/upp-gaarin` con `plantas` cargado con `{id: uuid1, slug: 'upp-gaarin'}` | `plantaIdReal` resuelve a `uuid1`; llamadas a API usan `uuid1`                                                         |
-| T2  | Navegar con UUID (alias)                                  | `/plantas/<uuid1>`                                                                | `plantaIdReal` = `uuid1` sin pasar por slug                                                                            |
-| T3  | `esUuid` distingue formatos                               | `'upp-gaarin'` vs `'2a4dd726-3e21-...'`                                           | `false` / `true`                                                                                                       |
-| T4  | Slug no encontrado en catálogo                            | `/plantas/no-existe`                                                              | no lanza; `plantaIdReal` es `null`/el valor crudo; el flujo de datos dispara el 404 existente (no una excepción nueva) |
-| T5  | `navegar()` genera slug en la URL                         | planta activa con `slug: 'upp-gaarin'`, seleccionar dispositivo                   | `router.push` recibe `params.plantaId === 'upp-gaarin'`, no el UUID                                                    |
-| T6  | `navegar()` sin slug (catálogo no cargado)                | planta activa sin entrada en `plantas`                                            | cae a UUID, no rompe                                                                                                   |
-| T7  | Colisión de slug multi-org (superadmin)                   | `plantas` con dos entradas `slug: 'planta-a'` de organizaciones distintas         | resuelve a una sin lanzar; loguea `plantas:slug_ambiguo`                                                               |
-| T8  | `resolverRutaLegada` con planta activa                    | `?dispositivo=` viejo, planta activa con slug                                     | `params.plantaId` es el slug si el catálogo de plantas está cargado, UUID si no                                        |
-| T9  | Selector de planta (`SelectorPlanta.vue`) navega con slug | elegir planta en el `<select>`                                                    | la URL resultante usa el slug de la planta elegida                                                                     |
+| #   | Caso                                                      | Entrada                                                                                         | Esperado                                                                                                               |
+| --- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| T1  | Navegar con slug válido                                   | `/plantas/planta-alfa-norte` con `plantas` cargado con `{id: uuid1, slug: 'planta-alfa-norte'}` | `plantaIdReal` resuelve a `uuid1`; llamadas a API usan `uuid1`                                                         |
+| T2  | Navegar con UUID (alias)                                  | `/plantas/<uuid1>`                                                                              | `plantaIdReal` = `uuid1` sin pasar por slug                                                                            |
+| T3  | `esUuid` distingue formatos                               | `'planta-alfa-norte'` vs `'2a4dd726-3e21-...'`                                                  | `false` / `true`                                                                                                       |
+| T4  | Slug no encontrado en catálogo                            | `/plantas/no-existe`                                                                            | no lanza; `plantaIdReal` es `null`/el valor crudo; el flujo de datos dispara el 404 existente (no una excepción nueva) |
+| T5  | `navegar()` genera slug en la URL                         | planta activa con `slug: 'planta-alfa-norte'`, seleccionar dispositivo                          | `router.push` recibe `params.plantaId === 'planta-alfa-norte'`, no el UUID                                             |
+| T6  | `navegar()` sin slug (catálogo no cargado)                | planta activa sin entrada en `plantas`                                                          | cae a UUID, no rompe                                                                                                   |
+| T7  | Colisión de slug multi-org (superadmin)                   | `plantas` con dos entradas `slug: 'planta-a'` de organizaciones distintas                       | resuelve a una sin lanzar; loguea `plantas:slug_ambiguo`                                                               |
+| T8  | `resolverRutaLegada` con planta activa                    | `?dispositivo=` viejo, planta activa con slug                                                   | `params.plantaId` es el slug si el catálogo de plantas está cargado, UUID si no                                        |
+| T9  | Selector de planta (`SelectorPlanta.vue`) navega con slug | elegir planta en el `<select>`                                                                  | la URL resultante usa el slug de la planta elegida                                                                     |
 
 Tests en `useSeleccionTelemetria.test.ts` (nuevo o existente), `rutasLegadas.test.ts` (agregar
 casos a los existentes), `dispositivos.store.test.ts` (nuevo, para `plantaPorSlugOId`/`esUuid`).

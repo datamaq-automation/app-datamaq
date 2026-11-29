@@ -1,18 +1,18 @@
-# Spec — Unifilar: topología real, sin fixture Garín
+# Spec — Unifilar: topología real, sin fixture Localidad Norte
 
 ## 1. Objetivo y Contexto
 
 El diagrama unifilar ya renderiza topología real a través de `layout2D`
 (`calcularLayoutUnifilar` sobre `construirArbolUnifilar`), alimentado por
 `GET /api/v1/planta/unifilar` (lista plana de nodos por `parent_id`/`es_virtual`).
-Sin embargo, persisten residuos del fixture `semillaPlantaGarin.ts` que **filtran
+Sin embargo, persisten residuos del fixture `semillaPlantaLocalidadNorte.ts` que **filtran
 datos de ejemplo en el camino real**:
 
 - `SvgUnifilarCanvas.trafoInfoDeNodo` vuelve a `props.topologia.trafo` (Dyn11 / 1000 kVA)
   cuando el nodo real no trae `metadatos_placa`.
 - La acometida dinámica renderiza `props.topologia.tension_mt_V`/`frecuencia_hz`
   (13.2 kV / 50 Hz) en lugar de los datos del nodo real.
-- El canvas conserva un branch `v-else` de fallback que dibuja la semilla Garín fija.
+- El canvas conserva un branch `v-else` de fallback que dibuja la semilla Localidad Norte fija.
 - El store mantiene `topologia`, `alimentadoresConTelemetria`, `demandaPlanta`,
   `cargaTrafoPorcentaje`, `cargaBarraPorcentaje`, `presentarNodoSeleccionado`,
   `alternarEstadoInterruptorAlimentador` y `asociarDispositivoAlimentador`, todos
@@ -42,7 +42,7 @@ El dominio real se define en `core/types/plantaUnifilar.ts` (schemas Zod) y
 
 Se **eliminan** los puertos/entidades del fixture:
 
-- `features/unifilar/data/semillaPlantaGarin.ts` (TOPOLOGIA_INICIAL).
+- `features/unifilar/data/semillaPlantaLocalidadNorte.ts` (TOPOLOGIA_INICIAL).
 - `features/unifilar/dominio/presentadorNodoUnifilar.ts`.
 - `features/unifilar/dominio/potencia.ts` y `features/unifilar/dominio/alimentador.ts`.
 - `core/schemas/unifilar.ts` y `core/types/unifilar.ts` (barrel muerto).
@@ -94,7 +94,7 @@ El campo `alimentador` (telemetría en vivo del fixture) desaparece del DTO y de
   el nodo real no los trae, por lo que degrada a forma IEC + nombre.
 - Acometida: `SimboloAcometidaMT` recibe `nombre` y `tension-v` = `nodo.tension_nominal_V`
   (opcional, sin frecuencia); sin dato, degrada a forma + nombre.
-- No existe branch de fallback Garín.
+- No existe branch de fallback Localidad Norte.
 
 ## 4. Matriz de Pruebas (RED Suite)
 
@@ -104,7 +104,7 @@ El campo `alimentador` (telemetría en vivo del fixture) desaparece del DTO y de
 2. **Acometida real sin `tension_nominal_V`** → el texto NO contiene `13.2 kV`.
 3. **Topología dinámica con nodos** → renderiza `nodo-unifilar-dinamico`, enlaces e
    interruptor de cabecera (ya cubierto; se conserva).
-4. **Sin nodos** → no existe branch de fallback Garín (no hay `SimboloCapacitor`/
+4. **Sin nodos** → no existe branch de fallback Localidad Norte (no hay `SimboloCapacitor`/
    `SimboloBarraColectora`/`NodoAlimentador` en el DOM).
 
 ### Store

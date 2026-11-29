@@ -86,7 +86,7 @@ describe('calcularLayoutUnifilar (Dominio Auto-Layout 2D)', () => {
   })
 
   it('distribuye ramas hermanas en coordenadas X distintas y centradas respecto al padre', () => {
-    // Topología multi-trafo tipo Durax (Acometida -> 2 Trafos -> 2 TGBTs)
+    // Topología multi-trafo tipo Planta Beta (Acometida -> 2 Trafos -> 2 TGBTs)
     const nodos = [
       crearNodo('acometida', null, 'acometida', 0),
       crearNodo('trafo-1', 'acometida', 'transformador', 1),

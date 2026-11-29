@@ -67,7 +67,7 @@ describe('features/telemetria/components/unifilar/UnifilarDetalleDrawer', () => 
       },
     ]
 
-    await unifilarStore.inicializarConNodos('planta-durax', nodosReales, [])
+    await unifilarStore.inicializarConNodos('planta-beta', nodosReales, [])
     unifilarStore.seleccionarNodo('node-tgbt-usina')
 
     const wrapper = mount(UnifilarDetalleDrawer)

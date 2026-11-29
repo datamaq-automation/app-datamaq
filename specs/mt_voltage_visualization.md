@@ -152,7 +152,7 @@ Frontend:
 **CU-2: Visualizar lectura de dispositivo MT (13.8kV, medidor en BT secundario)**
 
 ```
-Entrada: dispositivo_id="dev_durax_mt"
+Entrada: dispositivo_id="dev_beta_mt"
 Backend responde:
 {
   "fase_r": { "voltage_V": 131, ... },      # secundario del TP
@@ -225,7 +225,7 @@ export const LecturaInstantaneaSchema = z.object({
 **Prerequisitos:**
 
 - [ ] Backend ya expone `nivel_tension`, `tension_nominal_V`, `tension_nominal_fase_V` en endpoints (verificado: sí, commits 8599156..d167b01)
-- [ ] Equipo con datos reales BT (hogar/industria) y datos MT (durax/nodo escalado) disponibles en dev/staging
+- [ ] Equipo con datos reales BT (hogar/industria) y datos MT (planta-beta/nodo escalado) disponibles en dev/staging
 
 **Unit Tests (cobertura ≥95% en nuevas funciones):**
 
@@ -243,7 +243,7 @@ export const LecturaInstantaneaSchema = z.object({
 **QA Manual (Verificación con UI real):**
 
 - [ ] **Dispositivo BT Hogar**: conectar, ver lectura, gauge debe estar centrado en 220V ✅
-- [ ] **Dispositivo MT (Durax)**: conectar, ver lectura con `tension_nominal_fase_V≈7967`, gauge debe estar centrado en ~8000V ✅
+- [ ] **Dispositivo MT (Planta Beta)**: conectar, ver lectura con `tension_nominal_fase_V≈7967`, gauge debe estar centrado en ~8000V ✅
 - [ ] **Resumen Unifilar (nodo con MT real)**: abrir nodo, verificar MT con rango correcto ✅
 - [ ] **Desbalance 3Φ**: con MT, VUR sigue siendo correcto ✅
 - [ ] **Sobretensión/Subtensión**: inducir condición (manual o mock), verificar clasificación ENRE ✅

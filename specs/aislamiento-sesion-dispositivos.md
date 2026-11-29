@@ -13,9 +13,9 @@
 
 Tras el reinicio del servidor de backend (evidenciado por los códigos WS 1012 y Cloudflare 502 durante el despliegue automático), se observó la siguiente secuencia en la consola:
 
-1. Inicio de sesión exitoso de `instrumental@vajillasdurax.com.ar` (con medidor activo `51048a93-f1f3-4283-a708-24cbd39c7192`).
+1. Inicio de sesión exitoso de `instrumental@planta-beta.example` (con medidor activo `00000000-0000-4000-8000-0000000000b1`).
 2. Posterior inicio de sesión de otro usuario (`usuario@example.com`).
-3. El frontend continuó realizando peticiones continuas de telemetría a `GET /api/v1/telemetria/*` solicitando el medidor `51048a93-f1f3-4283-a708-24cbd39c7192`.
+3. El frontend continuó realizando peticiones continuas de telemetría a `GET /api/v1/telemetria/*` solicitando el medidor `00000000-0000-4000-8000-0000000000b1`.
 4. El backend devolvió legítimamente HTTP `404 Not Found` (`"dispositivo_no_encontrado"`) debido a que ese medidor pertenece a otra organización.
 
 ### Causa Raíz en Frontend

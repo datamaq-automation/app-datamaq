@@ -7,7 +7,7 @@ import ModalConfirmarMaquinaInferida from '@/features/maquinas/components/ModalC
 const cargaInferidaMock: Carga = {
   id: 'carga-90',
   dispositivo_id: 'dev-tgbt-arriba',
-  nombre: 'UPP ~90.7 kW TGBT Arriba',
+  nombre: 'Planta Alfa ~90.7 kW TGBT Arriba',
   categoria: 'FUERZA_MOTRIZ',
   naturaleza_electrica: 'MOTOR',
   patron_operacion: 'CICLICO_TERMOSTATICO',
@@ -58,7 +58,7 @@ describe('ModalConfirmarMaquinaInferida.vue', () => {
     const inputNombre = wrapper.find<HTMLInputElement>(
       '[data-test="input-nombre-maquina-inferida"]',
     )
-    expect(inputNombre.element.value).toBe('UPP ~90.7 kW TGBT Arriba')
+    expect(inputNombre.element.value).toBe('Planta Alfa ~90.7 kW TGBT Arriba')
 
     const inputUmbral = wrapper.find<HTMLInputElement>('[data-test="input-umbral-marcha-inferida"]')
     // 90700 * 0.75 = 68025
