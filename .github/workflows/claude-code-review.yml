@@ -13,13 +13,11 @@ on:
 
 jobs:
   claude-review:
-    # Optional: Filter by PR author
-    # if: |
-    #   github.event.pull_request.user.login == 'external-contributor' ||
-    #   github.event.pull_request.user.login == 'new-developer' ||
-    #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
-
-    runs-on: ubuntu-latest
+    # Guarda anti-fork: el job corre en la estación del dueño; un PR desde un fork no ejecuta
+    # código ahí (decisions/2026-11-28_ci-app-datamaq-runner-propio-y-guarda-forks.md).
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Runner propio: los runners alojados de GitHub no arrancan por el límite de la cuenta.
+    runs-on: [self-hosted, linux, datamaq-ci]
     permissions:
       contents: read
       pull-requests: read
