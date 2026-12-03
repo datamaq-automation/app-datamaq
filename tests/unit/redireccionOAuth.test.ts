@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { validarUrlRedireccion } from '@/core/services/redireccionOAuth'
+import * as logger from '@/shared/utils/logger'
 
 describe('validarUrlRedireccion (#139)', () => {
   it.each([
@@ -47,5 +48,19 @@ describe('validarUrlRedireccion (#139)', () => {
       ok: false,
       motivo: 'esquema_no_permitido',
     })
+  })
+
+  it('registra logWarn sin exponer la URL cuando falla el parseo', () => {
+    const spyWarn = vi.spyOn(logger, 'logWarn').mockImplementation(() => {})
+
+    const res = validarUrlRedireccion('url-invalida-con-token-secreto-123')
+
+    expect(res).toEqual({ ok: false, motivo: 'invalida' })
+    expect(spyWarn).toHaveBeenCalledWith(
+      'oauth:redireccion:url_invalida',
+      expect.objectContaining({ error: expect.any(String) }),
+    )
+    expect(JSON.stringify(spyWarn.mock.calls[0]?.[1])).not.toContain('token-secreto-123')
+    spyWarn.mockRestore()
   })
 })

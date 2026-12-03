@@ -6,6 +6,8 @@
  * o `vbscript:` en el origen de DataMaq (XSS).
  */
 
+import { logWarn } from '@/shared/utils/logger'
+
 /**
  * Esquemas de app nativa (p. ej. `miapp` en `miapp://callback`) habilitados como destino de
  * redirección. Por defecto ninguno. Lo define el dueño del producto; agregar un esquema acá es una
@@ -32,7 +34,11 @@ export function validarUrlRedireccion(
   let parseada: URL
   try {
     parseada = new URL(url)
-  } catch {
+  } catch (err) {
+    // No loguear err.message ni la URL cruda: new URL() incluye el input completo en el mensaje.
+    logWarn('oauth:redireccion:url_invalida', {
+      error: err instanceof Error ? err.name : 'URLParseError',
+    })
     return { ok: false, motivo: 'invalida' }
   }
   const esquema = parseada.protocol.slice(0, -1).toLowerCase()
