@@ -7,7 +7,16 @@ import type { TokenMcp } from '@/core/types/integraciones'
 import { resolverMcpUrl } from '@/shared/config/constants'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
-import { logError, logInfo, logWarn } from '@/shared/utils/logger'
+import {
+  ENLACE_CONFIGURACION_CLAUDE_WEB,
+  PROMPTS_SUGERIDOS_MCP,
+  URL_CONECTOR_WEB_MCP,
+  construirComandoClaudeCode,
+  construirJsonClaudeDesktop,
+  descargarJsonClaudeDesktop,
+  formatearFechaToken,
+} from '@/shared/ui/mcpSnippets'
+import { logError } from '@/shared/utils/logger'
 
 const props = defineProps<{
   abierto: boolean
@@ -26,8 +35,8 @@ const pestañaActiva = ref<'web' | 'avanzado' | 'prompts' | 'tokens'>('web')
 const subPestañaAvanzada = ref<'desktop' | 'cli'>('desktop')
 
 // URL oficial del conector para Claude.ai Web (OAuth 2.0 PKCE)
-const urlConectorWeb = 'https://mcp.datamaq.com.ar/mcp'
-const enlaceConfiguracionClaudeWeb = 'https://claude.ai/settings/integrations'
+const urlConectorWeb = URL_CONECTOR_WEB_MCP
+const enlaceConfiguracionClaudeWeb = ENLACE_CONFIGURACION_CLAUDE_WEB
 
 // URL de conexión SSE Directa para clientes desktop/CLI
 const urlSse = computed(() => {
@@ -58,49 +67,17 @@ const tokenParaSnippet = computed(() => {
 })
 
 // Configuración Claude Desktop en formato JSON SSE Remoto Directo
-const jsonClaudeDesktop = computed(() => {
-  const config = {
-    mcpServers: {
-      datamaq: {
-        url: urlSse.value,
-        headers: {
-          Authorization: `Bearer ${tokenParaSnippet.value}`,
-        },
-      },
-    },
-  }
-  return JSON.stringify(config, null, 2)
-})
+const jsonClaudeDesktop = computed(() =>
+  construirJsonClaudeDesktop(urlSse.value, tokenParaSnippet.value),
+)
 
 // Comando para Claude Code CLI
-const comandoClaudeCode = computed(() => {
-  return `claude mcp add --transport sse datamaq ${urlSse.value} -H "Authorization: Bearer ${tokenParaSnippet.value}"`
-})
+const comandoClaudeCode = computed(() =>
+  construirComandoClaudeCode(urlSse.value, tokenParaSnippet.value),
+)
 
 // Prompts industriales sugeridos
-const promptsSugeridos = [
-  {
-    id: 'csc',
-    titulo: 'Optimización de Capacidad Convenida (Res. ENRE 303/2025)',
-    texto:
-      '¿Cuál es la potencia máxima demandada en Planta Beta este mes y qué capacidad convenida me conviene contratar según la Res. ENRE 303/2025?',
-    categoria: 'Tarifas y Potencia',
-  },
-  {
-    id: 'fp',
-    titulo: 'Semáforo de Factor de Potencia (Res. ENRE 628/2024)',
-    texto:
-      '¿Tenemos penalizaciones por bajo factor de potencia según la Res. ENRE 628/2024 y qué compensación reactiva se requiere?',
-    categoria: 'Calidad de Energía',
-  },
-  {
-    id: 'factura',
-    titulo: 'Auditoría y Balance Contable de Facturas',
-    texto:
-      'Auditá la última factura de Edelap y decime si el balance contable cuadra contra los cargos de potencia y energía.',
-    categoria: 'Auditoría Contable',
-  },
-]
+const promptsSugeridos = PROMPTS_SUGERIDOS_MCP
 
 // Feedbacks de copiado al portapapeles
 const copiadoUrlWeb = ref(false)
@@ -165,18 +142,7 @@ function copiarPrompt(id: string, texto: string): void {
 }
 
 function descargarConfigJson(): void {
-  try {
-    const blob = new Blob([jsonClaudeDesktop.value], { type: 'application/json;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'claude_desktop_config.json'
-    a.click()
-    URL.revokeObjectURL(url)
-    logInfo('mcp:modal:descargar_config')
-  } catch (err) {
-    logError('mcp:modal:descargar_error', { error: String(err) })
-  }
+  descargarJsonClaudeDesktop(jsonClaudeDesktop.value)
 }
 
 // Carga y creación de tokens PAT
@@ -225,22 +191,7 @@ async function manejarRevocarToken(id: string): Promise<void> {
   }
 }
 
-function formatearFecha(fechaStr: string | null | undefined): string {
-  if (!fechaStr) return 'Nunca'
-  try {
-    const d = new Date(fechaStr)
-    return d.toLocaleDateString('es-AR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
-  } catch (err) {
-    logWarn('mcp:modal:error_formatear_fecha', {
-      error: err instanceof Error ? err.message : String(err),
-    })
-    return fechaStr
-  }
-}
+const formatearFecha = formatearFechaToken
 
 watch(
   () => props.abierto,
