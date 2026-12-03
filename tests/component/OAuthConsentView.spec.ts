@@ -7,6 +7,7 @@ import {
   TEXTO_ACEPTACION_CLIENTE,
   TEXTO_ACEPTACION_SUPERADMIN,
 } from '@/core/constants/aceptacionMcp'
+import * as logger from '@/shared/utils/logger'
 
 const { obtenerConsentInfoMock, procesarConsentimientoMock, mockPush, obtenerUsuarioActualMock } =
   vi.hoisted(() => ({
@@ -592,6 +593,31 @@ describe('OAuthConsentView', () => {
         'Telemetría e IA 100% bonificadas de cortesía con tu servicio DataMaq',
       )
       expect(aviso.text()).toContain('Conexión Segura de Solo Lectura')
+    })
+
+    it('registra logWarn sin exponer la URI si redirect_uri es inválida y si falla cargarRolSesion', async () => {
+      const spyWarn = vi.spyOn(logger, 'logWarn').mockImplementation(() => {})
+      obtenerUsuarioActualMock.mockRejectedValueOnce(new Error('Fallo red usuario'))
+      mockRouteQuery = {
+        ...mockRouteQuery,
+        client_id: '',
+        redirect_uri: 'uri-malformada-claude.ai-secreto-999',
+      }
+
+      const wrapper = mount(OAuthConsentView)
+      await flushPromises()
+
+      expect(spyWarn).toHaveBeenCalledWith(
+        'oauth:consent:redirect_uri_invalida',
+        expect.objectContaining({ error: expect.any(String) }),
+      )
+      expect(spyWarn).toHaveBeenCalledWith(
+        'oauth:consent:error_cargar_rol_sesion',
+        expect.objectContaining({ error: 'Fallo red usuario' }),
+      )
+      expect(JSON.stringify(spyWarn.mock.calls)).not.toContain('secreto-999')
+      expect(wrapper.text()).toContain(TEXTO_ACEPTACION_CLIENTE)
+      spyWarn.mockRestore()
     })
   })
 })

@@ -7,7 +7,7 @@ import type { TokenMcp } from '@/core/types/integraciones'
 import { resolverMcpUrl } from '@/shared/config/constants'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 const props = defineProps<{
   abierto: boolean
@@ -185,7 +185,10 @@ async function cargarTokens(): Promise<void> {
   errorTokens.value = null
   try {
     tokens.value = await listarTokensMcp()
-  } catch {
+  } catch (err) {
+    logError('mcp:modal:error_cargar_tokens', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     tokens.value = []
   } finally {
     cargandoTokens.value = false
@@ -231,7 +234,10 @@ function formatearFecha(fechaStr: string | null | undefined): string {
       month: '2-digit',
       year: 'numeric',
     })
-  } catch {
+  } catch (err) {
+    logWarn('mcp:modal:error_formatear_fecha', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return fechaStr
   }
 }

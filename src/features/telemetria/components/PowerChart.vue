@@ -351,7 +351,10 @@ function formatearEjeX(entrada?: string | number, conSegundos: boolean = false):
       })
     }
     return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
-  } catch {
+  } catch (err) {
+    logDebug('telemetria:power_chart:error_formatear_eje_x', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return ''
   }
 }
@@ -372,7 +375,10 @@ function formatearTooltipFecha(isoString?: string): string {
       hour12: false,
     })
     return `${dia} ${fecha} ${hora}`
-  } catch {
+  } catch (err) {
+    logDebug('telemetria:power_chart:error_formatear_tooltip', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return ''
   }
 }

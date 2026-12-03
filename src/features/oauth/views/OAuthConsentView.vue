@@ -16,7 +16,7 @@ import { MARCA } from '@/shared/config/marca'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,7 +39,11 @@ const esClaudeRedirect = computed(() => {
       host === 'claude.com' ||
       host.endsWith('.claude.com')
     )
-  } catch {
+  } catch (err) {
+    // No loguear err.message ni la URI cruda: new URL() incluye el input completo en el mensaje.
+    logWarn('oauth:consent:redirect_uri_invalida', {
+      error: err instanceof Error ? err.name : 'URLParseError',
+    })
     return uri.includes('claude.ai') || uri.includes('claude.com')
   }
 })
@@ -101,8 +105,11 @@ async function cargarRolSesion(): Promise<void> {
       return
     }
     rolSesion.value = me.rol ?? null
-  } catch {
+  } catch (err) {
     // Sin rol disponible se muestra el texto del cliente, que es el caso por defecto.
+    logWarn('oauth:consent:error_cargar_rol_sesion', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     rolSesion.value = null
   }
 }

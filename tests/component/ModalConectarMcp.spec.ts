@@ -8,6 +8,7 @@ import {
 } from '@/core/constants/aceptacionMcp'
 import * as tokensMcpService from '@/core/services/tokensMcp'
 import ModalConectarMcp from '@/shared/ui/ModalConectarMcp.vue'
+import * as logger from '@/shared/utils/logger'
 
 describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
   let clickMock: ReturnType<typeof vi.fn>
@@ -217,5 +218,25 @@ describe('shared/ui/ModalConectarMcp.vue (#188)', () => {
 
     await wrapper.find('[data-test="btn-cerrar-modal"]').trigger('click')
     expect(wrapper.emitted('cerrar')).toBeTruthy()
+  })
+
+  it('T11: registra logError y mantiene fallback vacío si listarTokensMcp falla', async () => {
+    const spyError = vi.spyOn(logger, 'logError').mockImplementation(() => {})
+    vi.spyOn(tokensMcpService, 'listarTokensMcp').mockRejectedValueOnce(
+      new Error('Error API tokens'),
+    )
+
+    const wrapper = mount(ModalConectarMcp, {
+      props: { abierto: true },
+    })
+    await vi.waitFor(() => {
+      expect(spyError).toHaveBeenCalledWith(
+        'mcp:modal:error_cargar_tokens',
+        expect.objectContaining({ error: 'Error API tokens' }),
+      )
+    })
+
+    expect(wrapper.find('[data-test="modal-conectar-mcp"]').exists()).toBe(true)
+    spyError.mockRestore()
   })
 })
