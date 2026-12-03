@@ -8,7 +8,7 @@ import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import ModalConectarMcp from '@/shared/ui/ModalConectarMcp.vue'
-import { logError, logInfo } from '@/shared/utils/logger'
+import { logError, logInfo, logWarn } from '@/shared/utils/logger'
 
 // El rol lo pasa la vista de perfil (features/auth). Solo elige el texto de aceptación de la guía.
 defineProps<{ rol?: string | null }>()
@@ -77,7 +77,10 @@ function formatearFecha(fechaStr: string | null | undefined): string {
       month: '2-digit',
       year: 'numeric',
     })
-  } catch {
+  } catch (err) {
+    logWarn('perfil:integraciones:error_formatear_fecha', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return fechaStr
   }
 }

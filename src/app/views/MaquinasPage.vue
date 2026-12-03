@@ -15,6 +15,7 @@ import SecMaquinaCard from '@/features/maquinas/components/SecMaquinaCard.vue'
 import { ErrorMaquinaNoCreada } from '@/features/maquinas/stores/maquinas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import { logWarn } from '@/shared/utils/logger'
 
 const auth = useAuthStore()
 const dispositivos = useDispositivosStore()
@@ -78,8 +79,11 @@ async function crearMaquina(payload: { nombre: string; dispositivo_id: string })
     maquinaSeleccionadaId.value = nueva.id
     maquinaEnCalibracion.value = nueva
     mostrarModalCalibrar.value = true
-  } catch {
+  } catch (err) {
     // El error queda reflejado en maquinas.error; el modal permanece abierto para reintentar.
+    logWarn('maquinas:vista:crear_fallo', {
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 
@@ -94,8 +98,12 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
     await maquinas.actualizarMaquina(maquinaEnCalibracion.value.id, payload)
     mostrarModalCalibrar.value = false
     maquinaEnCalibracion.value = null
-  } catch {
+  } catch (err) {
     // El error queda reflejado en maquinas.error; el modal permanece abierto para reintentar.
+    logWarn('maquinas:vista:calibrar_fallo', {
+      maquinaId: maquinaEnCalibracion.value?.id,
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 

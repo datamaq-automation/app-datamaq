@@ -6,6 +6,7 @@ import type { Dispositivo } from '@/core/types/dispositivo'
 import DeviceSettingsModal from '@/features/telemetria/components/DeviceSettingsModal.vue'
 import TablaDispositivos from '@/features/telemetria/components/TablaDispositivos.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
+import { logWarn } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -76,8 +77,12 @@ async function alGuardarConfiguracion(cambios: {
     await dispositivos.actualizarConfiguracion(dispositivoAEditar.value.id, cambios)
     mensajeExito.value = `Configuración de "${cambios.nombre}" guardada correctamente.`
     cerrarConfiguracion()
-  } catch {
+  } catch (err) {
     // El error se maneja en el store
+    logWarn('dispositivos:vista:error_guardar_configuracion', {
+      dispositivoId: dispositivoAEditar.value?.id,
+      error: err instanceof Error ? err.message : String(err),
+    })
   } finally {
     guardando.value = false
   }

@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import type { Carga, IntervaloActividad } from '@/core/types/cargas'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import { logWarn } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -70,7 +71,10 @@ function formatearHora(iso: string): string {
   try {
     const d = new Date(iso)
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-  } catch {
+  } catch (err) {
+    logWarn('analisis_cargas:bandeja:error_formatear_hora', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return iso
   }
 }

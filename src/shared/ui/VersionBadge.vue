@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
+import { logDebug } from '@/shared/utils/logger'
 import { obtenerVersion } from '@/shared/utils/version'
 
 export interface EstadoDevBadge {
@@ -55,8 +56,11 @@ onMounted(async () => {
         ramaDinamica.value = datos.rama
       }
     }
-  } catch {
+  } catch (err) {
     // Si la consulta a /__estado-dev falla, cae al valor de build sin romper la página
+    logDebug('version_badge:estado_dev_no_disponible', {
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 })
 </script>
