@@ -35,8 +35,11 @@ export async function obtenerMisCompetencias(): Promise<EstadoCompetenciasUsuari
     if (validado.success) {
       return validado.data
     }
-  } catch (_error) {
+  } catch (error) {
     // Retorna null ante error de red o falta de auth para permitir degradación elegante
+    logError('sge:error_cargar_competencias', {
+      error: error instanceof Error ? error.message : String(error),
+    })
   }
   return null
 }
@@ -53,8 +56,11 @@ export async function registrarAcuseCapacitacion(
     if (validado.success) {
       return validado.data
     }
-  } catch (_error) {
-    // Error al registrar acuse
+  } catch (error) {
+    logError('sge:error_registrar_acuse', {
+      articuloId,
+      error: error instanceof Error ? error.message : String(error),
+    })
   }
   return null
 }

@@ -11,6 +11,7 @@ import {
   type LayoutUnifilar2D,
 } from '@/features/unifilar/dominio/layoutUnifilar'
 import { obtenerNodosUnifilar, obtenerResumenNodo } from '@/core/services/telemetry'
+import { logError } from '@/shared/utils/logger'
 import type {
   DatoNodo,
   ModoVisualizacionUnifilar,
@@ -179,7 +180,12 @@ export const useUnifilarStore = defineStore('unifilar', () => {
     cargandoResumen.value = true
     try {
       resumenNodoSeleccionado.value = await obtenerResumenNodo(plantaIdActual.value, id, 30)
-    } catch {
+    } catch (err) {
+      logError('unifilar:error_cargar_resumen_nodo', {
+        plantaId: plantaIdActual.value,
+        nodoId: id,
+        error: err instanceof Error ? err.message : String(err),
+      })
       resumenNodoSeleccionado.value = null
     } finally {
       cargandoResumen.value = false

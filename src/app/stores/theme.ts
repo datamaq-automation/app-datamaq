@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { TEMA_STORAGE_KEY } from '@/shared/config/constants'
+import { logWarn } from '@/shared/utils/logger'
 
 export type Tema = 'claro' | 'oscuro'
 
@@ -15,8 +16,11 @@ function migrarClaveLegacy(): void {
       localStorage.setItem(TEMA_STORAGE_KEY, legado === 'dark' ? 'oscuro' : 'claro')
     }
     localStorage.removeItem(TEMA_STORAGE_KEY_LEGACY)
-  } catch {
-    // ignorar en entornos sin localStorage
+  } catch (err) {
+    // Modo privado o entornos sin localStorage disponible: degradación esperada.
+    logWarn('theme:localStorage_no_disponible_migracion', {
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 
@@ -25,8 +29,11 @@ function leerTema(): Tema {
   try {
     const guardado = localStorage.getItem(TEMA_STORAGE_KEY)
     if (guardado === 'claro' || guardado === 'oscuro') return guardado
-  } catch {
-    // ignorar en entornos sin localStorage
+  } catch (err) {
+    // Modo privado o entornos sin localStorage disponible: cae a tema oscuro por defecto.
+    logWarn('theme:localStorage_no_disponible_lectura', {
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
   return 'oscuro'
 }
@@ -51,8 +58,11 @@ export const useThemeStore = defineStore('theme', {
       this.tema = this.tema === 'claro' ? 'oscuro' : 'claro'
       try {
         localStorage.setItem(TEMA_STORAGE_KEY, this.tema)
-      } catch {
-        // ignorar en entornos sin localStorage
+      } catch (err) {
+        // Modo privado o cuota excedida: el cambio se mantiene solo en memoria.
+        logWarn('theme:localStorage_no_disponible_escritura', {
+          error: err instanceof Error ? err.message : String(err),
+        })
       }
       aplicarAtributoDom(this.tema)
     },

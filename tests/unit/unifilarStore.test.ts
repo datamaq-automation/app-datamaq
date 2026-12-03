@@ -2,14 +2,16 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/core/http/client'
-import { obtenerNodosUnifilar } from '@/core/services/telemetry'
+import { obtenerNodosUnifilar, obtenerResumenNodo } from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useUnifilarStore } from '@/features/unifilar/stores/unifilar'
+import * as logger from '@/shared/utils/logger'
 import { dispositivoValido } from '../fixtures'
 
 vi.mock('@/core/services/telemetry', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/core/services/telemetry')>()),
   obtenerNodosUnifilar: vi.fn(),
+  obtenerResumenNodo: vi.fn(),
 }))
 
 describe('features/unifilar/stores/unifilar', () => {
@@ -160,5 +162,26 @@ describe('features/unifilar/stores/unifilar', () => {
     await store.cargarTopologiaReal()
 
     expect(store.plantaNoPermitida).toBe(false)
+  })
+
+  it('registra logError y mantiene fallback seguro si falla obtenerResumenNodo', async () => {
+    const spyLog = vi.spyOn(logger, 'logError').mockImplementation(() => {})
+    vi.mocked(obtenerResumenNodo).mockRejectedValueOnce(new Error('Fallo red resumen'))
+    const store = useUnifilarStore()
+    await store.inicializarConNodos('planta-1', [], [])
+
+    await store.seleccionarNodo('node-fallo')
+
+    expect(store.resumenNodoSeleccionado).toBeNull()
+    expect(store.cargandoResumen).toBe(false)
+    expect(spyLog).toHaveBeenCalledWith(
+      'unifilar:error_cargar_resumen_nodo',
+      expect.objectContaining({
+        plantaId: 'planta-1',
+        nodoId: 'node-fallo',
+        error: 'Fallo red resumen',
+      }),
+    )
+    spyLog.mockRestore()
   })
 })
