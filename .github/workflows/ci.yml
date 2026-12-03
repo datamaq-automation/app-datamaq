@@ -22,6 +22,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  politica-pr:
+    name: Política de PR (CI-8)
+    runs-on: [self-hosted, linux, datamaq-ci]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verificar política de PR (CI-8)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/verificar_politica_pr.mjs
+
   gauntlet:
     name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
     # Runner autoalojado en la estación del dueño (decisions/2026-11-21_ci-en-runner-autoalojado.md):
@@ -58,7 +81,7 @@ jobs:
             # Misma lista que tenía el filtro paths: (mantener sincronizada con la descripción del workflow).
             while IFS= read -r archivo; do
               case "$archivo" in
-                src/*|public/*|tests/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/ci.yml|.github/workflows/deploy.yml)
+                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/ci.yml|.github/workflows/deploy.yml)
                   relevante=true
                   break ;;
               esac
