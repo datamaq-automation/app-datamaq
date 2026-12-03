@@ -1,22 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, toRef } from 'vue'
 
 import { ALCANCE_PERMISO_MCP, textoAceptacionPorRol } from '@/core/constants/aceptacionMcp'
-import { crearTokenMcp, listarTokensMcp, revocarTokenMcp } from '@/core/services/tokensMcp'
-import type { TokenMcp } from '@/core/types/integraciones'
-import { resolverMcpUrl } from '@/shared/config/constants'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
-import {
-  ENLACE_CONFIGURACION_CLAUDE_WEB,
-  PROMPTS_SUGERIDOS_MCP,
-  URL_CONECTOR_WEB_MCP,
-  construirComandoClaudeCode,
-  construirJsonClaudeDesktop,
-  descargarJsonClaudeDesktop,
-  formatearFechaToken,
-} from '@/shared/ui/mcpSnippets'
-import { logError } from '@/shared/utils/logger'
+import { useConectarMcp } from '@/shared/ui/useConectarMcp'
 
 const props = defineProps<{
   abierto: boolean
@@ -27,190 +15,38 @@ const emit = defineEmits<{
   cerrar: []
 }>()
 
-// Pestañas activas: 'web' | 'avanzado' | 'prompts' | 'tokens'
-// Pestaña 1 (Predeterminada): 'web' ("Claude en la Web (claude.ai)")
-const pestañaActiva = ref<'web' | 'avanzado' | 'prompts' | 'tokens'>('web')
-
-// Sub-pestaña en Avanzado: 'desktop' | 'cli'
-const subPestañaAvanzada = ref<'desktop' | 'cli'>('desktop')
-
-// URL oficial del conector para Claude.ai Web (OAuth 2.0 PKCE)
-const urlConectorWeb = URL_CONECTOR_WEB_MCP
-const enlaceConfiguracionClaudeWeb = ENLACE_CONFIGURACION_CLAUDE_WEB
-
-// URL de conexión SSE Directa para clientes desktop/CLI
-const urlSse = computed(() => {
-  const url = resolverMcpUrl()
-  if (!url) return 'https://api.datamaq.com.ar/mcp'
-  return url.replace(/\/+$/, '')
-})
-
-// Texto de aceptación y alcance legal según el rol
 const textoAceptacion = computed(() => textoAceptacionPorRol(props.rol))
 
-// Estado de gestión de tokens PAT
-const tokens = ref<TokenMcp[]>([])
-const cargandoTokens = ref(false)
-const generandoToken = ref(false)
-const revocandoTokenId = ref<string | null>(null)
-const errorTokens = ref<string | null>(null)
-
-const nombreNuevoToken = ref('Claude Desktop')
-const tokenSecretoGenerado = ref<string | null>(null)
-const tokenPersonalizado = ref('')
-
-// Token efectivo a inyectar en los snippets
-const tokenParaSnippet = computed(() => {
-  if (tokenSecretoGenerado.value) return tokenSecretoGenerado.value
-  if (tokenPersonalizado.value.trim()) return tokenPersonalizado.value.trim()
-  return '<TOKEN_PAT>'
-})
-
-// Configuración Claude Desktop en formato JSON SSE Remoto Directo
-const jsonClaudeDesktop = computed(() =>
-  construirJsonClaudeDesktop(urlSse.value, tokenParaSnippet.value),
-)
-
-// Comando para Claude Code CLI
-const comandoClaudeCode = computed(() =>
-  construirComandoClaudeCode(urlSse.value, tokenParaSnippet.value),
-)
-
-// Prompts industriales sugeridos
-const promptsSugeridos = PROMPTS_SUGERIDOS_MCP
-
-// Feedbacks de copiado al portapapeles
-const copiadoUrlWeb = ref(false)
-const copiadoJson = ref(false)
-const copiadoCli = ref(false)
-const copiadoTokenSecreto = ref(false)
-const idPromptCopiado = ref<string | null>(null)
-
-async function copiarTexto(texto: string, callback: () => void): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(texto)
-    callback()
-  } catch (err) {
-    logError('mcp:modal:copiar_error', { error: String(err) })
-  }
-}
-
-function copiarUrlConectorWeb(): void {
-  void copiarTexto(urlConectorWeb, () => {
-    copiadoUrlWeb.value = true
-    setTimeout(() => {
-      copiadoUrlWeb.value = false
-    }, 2500)
-  })
-}
-
-function copiarConfigJson(): void {
-  void copiarTexto(jsonClaudeDesktop.value, () => {
-    copiadoJson.value = true
-    setTimeout(() => {
-      copiadoJson.value = false
-    }, 2500)
-  })
-}
-
-function copiarComandoCli(): void {
-  void copiarTexto(comandoClaudeCode.value, () => {
-    copiadoCli.value = true
-    setTimeout(() => {
-      copiadoCli.value = false
-    }, 2500)
-  })
-}
-
-function copiarTokenSecreto(): void {
-  if (!tokenSecretoGenerado.value) return
-  void copiarTexto(tokenSecretoGenerado.value, () => {
-    copiadoTokenSecreto.value = true
-    setTimeout(() => {
-      copiadoTokenSecreto.value = false
-    }, 2500)
-  })
-}
-
-function copiarPrompt(id: string, texto: string): void {
-  void copiarTexto(texto, () => {
-    idPromptCopiado.value = id
-    setTimeout(() => {
-      idPromptCopiado.value = null
-    }, 2500)
-  })
-}
-
-function descargarConfigJson(): void {
-  descargarJsonClaudeDesktop(jsonClaudeDesktop.value)
-}
-
-// Carga y creación de tokens PAT
-async function cargarTokens(): Promise<void> {
-  cargandoTokens.value = true
-  errorTokens.value = null
-  try {
-    tokens.value = await listarTokensMcp()
-  } catch (err) {
-    logError('mcp:modal:error_cargar_tokens', {
-      error: err instanceof Error ? err.message : String(err),
-    })
-    tokens.value = []
-  } finally {
-    cargandoTokens.value = false
-  }
-}
-
-async function manejarCrearToken(): Promise<void> {
-  if (!nombreNuevoToken.value.trim() || generandoToken.value) return
-  generandoToken.value = true
-  errorTokens.value = null
-  try {
-    const res = await crearTokenMcp(nombreNuevoToken.value.trim())
-    tokenSecretoGenerado.value = res.token_secreto
-    nombreNuevoToken.value = ''
-    await cargarTokens()
-  } catch (err) {
-    errorTokens.value =
-      err instanceof Error ? err.message : 'No se pudo generar el token de acceso personal.'
-  } finally {
-    generandoToken.value = false
-  }
-}
-
-async function manejarRevocarToken(id: string): Promise<void> {
-  if (revocandoTokenId.value) return
-  revocandoTokenId.value = id
-  try {
-    await revocarTokenMcp(id)
-    tokens.value = tokens.value.filter((t) => t.id !== id)
-  } catch (err) {
-    errorTokens.value = err instanceof Error ? err.message : 'Error al revocar el token.'
-  } finally {
-    revocandoTokenId.value = null
-  }
-}
-
-const formatearFecha = formatearFechaToken
-
-watch(
-  () => props.abierto,
-  (abierto) => {
-    if (abierto) {
-      pestañaActiva.value = 'web'
-      void cargarTokens()
-    } else {
-      errorTokens.value = null
-    }
-  },
-  { immediate: true },
-)
-
-onMounted(() => {
-  if (props.abierto) {
-    void cargarTokens()
-  }
-})
+const {
+  pestañaActiva,
+  subPestañaAvanzada,
+  urlConectorWeb,
+  enlaceConfiguracionClaudeWeb,
+  tokens,
+  cargandoTokens,
+  generandoToken,
+  revocandoTokenId,
+  errorTokens,
+  nombreNuevoToken,
+  tokenSecretoGenerado,
+  jsonClaudeDesktop,
+  comandoClaudeCode,
+  promptsSugeridos,
+  copiadoUrlWeb,
+  copiadoJson,
+  copiadoCli,
+  copiadoTokenSecreto,
+  idPromptCopiado,
+  copiarUrlConectorWeb,
+  copiarConfigJson,
+  copiarComandoCli,
+  copiarTokenSecreto,
+  copiarPrompt,
+  descargarConfigJson,
+  manejarCrearToken,
+  manejarRevocarToken,
+  formatearFecha,
+} = useConectarMcp(toRef(props, 'abierto'))
 </script>
 
 <template>
