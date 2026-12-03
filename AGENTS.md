@@ -2,7 +2,7 @@
 
 ## Paradigma
 
-Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, build) corre en el hook local `pre-push` (saltable con `--no-verify`) antes de cada push. El CI de GitHub corre solo en PR hacia `main` (decisión 2026-10-27); `develop` se valida en local con `./scripts/pre-push.sh`. No hay protección de rama en `main` (plan de GitHub sin soporte); los despliegues a producción son manuales (decisión 2026-11-21): `deploy.yml` solo tiene `workflow_dispatch`, DevOps lo dispara desde `main` con confirmación del dueño. El padre verifica `gh pr checks` antes del merge a `main`.
+Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de restricciones (`test_architecture.mjs`, `vue-tsc`, ESLint, Prettier, Vitest ≥85%, build) corre en el hook local `pre-push` (saltable con `--no-verify`) antes de cada push. El CI de GitHub (`ci.yml`) corre en cada PR hacia `develop` y `main` en el runner propio `datamaq-ci` con guarda anti-fork (CI-2, `#94`), validando también la política de PR CI-8 (`scripts/verificar_politica_pr.mjs`: Conventional Commits, separación de capas y tope de 500 líneas). No hay protección de rama en `main` (plan de GitHub sin soporte); los despliegues a producción son manuales (decisión 2026-11-21): `deploy.yml` solo tiene `workflow_dispatch`, DevOps lo dispara desde `main` con confirmación del dueño. Todo merge a `develop` o `main` requiere verificar `gh pr checks` 100% en verde.
 
 ## Roles
 
@@ -23,7 +23,7 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de res
 3. Prohibido relajar, comentar o borrar tests para ocultar fallos.
 4. **Gauntlet y CI:**
    - `npm run gauntlet` corre en cada `git push` vía el hook `.husky/pre-push`. Atajo manual: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). E2E (`npm run test:e2e`, Playwright) no forma parte del gauntlet: solo corre en `./scripts/ci.sh`, que ni el hook ni `ci.yml` ejecutan. El hook cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
-   - **GitHub Actions:** `ci.yml` corre solo en PR hacia `main` (decisión 2026-10-27). `deploy.yml` solo se dispara a mano (`workflow_dispatch`, decisión 2026-11-21) y su job `gate` falla si no corre desde `main`; el despliegue a producción lo hace DevOps con confirmación del dueño. El padre verifica `gh pr checks` en el PR de release antes del merge. Los push y PR a `develop` no disparan CI en la nube.
+   - **GitHub Actions:** `ci.yml` corre en PR hacia `develop` y `main` en el runner propio `datamaq-ci` con guarda anti-fork (CI-2, `#94`), ejecutando el gauntlet y la política de PR CI-8 (`scripts/verificar_politica_pr.mjs`). `deploy.yml` solo se dispara a mano (`workflow_dispatch`, decisión 2026-11-21) y su job `gate` falla si no corre desde `main`; el despliegue a producción lo hace DevOps con confirmación del dueño. Todo merge a `develop` o `main` se realiza solo tras verificar `gh pr checks` 100% en verde.
    - Ramas, Issues, PRs, merge y producción: ver el `CONTRIBUTING.md` del repo padre (enlace en `CONTRIBUTING.md` de este repo).
 5. **Commits:** ver `CONTRIBUTING.md` del repo padre (§7). Los fixes colaterales descubiertos durante una tarea van en su propio commit `fix(...)`.
 
