@@ -1,16 +1,43 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import { formatearPotencia } from '@/shared/utils/format'
 
-defineProps<{
+const props = defineProps<{
   xInicio: number
   xFin: number
   umbralFueraPuntaW: number | null | undefined
-  umbralFueraPuntaVisible: boolean
-  posicionYFueraPunta: number | null
   umbralPuntaW: number | null | undefined
-  umbralPuntaVisible: boolean
-  posicionYPunta: number | null
+  calcularY: (valor: number | null) => number
+  paddingTop: number
+  plotHeight: number
 }>()
+
+const posicionYPunta = computed(() => {
+  if (props.umbralPuntaW == null || props.umbralPuntaW <= 0) return null
+  return props.calcularY(props.umbralPuntaW)
+})
+
+const umbralPuntaVisible = computed(() => {
+  if (posicionYPunta.value === null) return false
+  return (
+    posicionYPunta.value >= props.paddingTop &&
+    posicionYPunta.value <= props.paddingTop + props.plotHeight
+  )
+})
+
+const posicionYFueraPunta = computed(() => {
+  if (props.umbralFueraPuntaW == null || props.umbralFueraPuntaW <= 0) return null
+  return props.calcularY(props.umbralFueraPuntaW)
+})
+
+const umbralFueraPuntaVisible = computed(() => {
+  if (posicionYFueraPunta.value === null) return false
+  return (
+    posicionYFueraPunta.value >= props.paddingTop &&
+    posicionYFueraPunta.value <= props.paddingTop + props.plotHeight
+  )
+})
 </script>
 
 <template>
