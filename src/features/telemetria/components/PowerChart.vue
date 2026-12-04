@@ -9,7 +9,6 @@ import {
 import {
   calcularMarcasXPotencia,
   calcularValorMaximoPotencia,
-  construirPuntosSeriePotencia,
   formatearTooltipFechaPotencia,
 } from '@/features/telemetria/dominio/powerChartCalculos'
 import { nivelesLinealesY } from '@/shared/charts/escalas'
@@ -22,10 +21,10 @@ import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotenci
 import PowerChartBarraInferior from '@/features/telemetria/components/PowerChartBarraInferior.vue'
 import PowerChartLeyenda from '@/features/telemetria/components/PowerChartLeyenda.vue'
 import PowerChartMarcadores from '@/features/telemetria/components/PowerChartMarcadores.vue'
+import PowerChartSeriesSvg from '@/features/telemetria/components/PowerChartSeriesSvg.vue'
 import PowerChartTooltip from '@/features/telemetria/components/PowerChartTooltip.vue'
 import PowerChartUmbrales from '@/features/telemetria/components/PowerChartUmbrales.vue'
 import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
-import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
 import { EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
 import { formatearPotencia } from '@/shared/utils/format'
@@ -237,41 +236,6 @@ const marcasX = computed(() => {
 
 const formatearTooltipFecha = formatearTooltipFechaPotencia
 
-function generarPuntosSerie(extractor: (l: LecturaConOrigen) => number | null): string {
-  return construirPuntosSeriePotencia(
-    lecturasVisibles.value,
-    extractor,
-    escalarX,
-    valorMaximo.value,
-    layout,
-  )
-}
-
-// Sub-tramo "en vivo": desde el punto histórico anterior (ancla, para no dejar un salto visual)
-// hasta el final. Se dibuja como overlay punteado encima de la polyline sólida completa.
-function generarPuntosSerieVivo(extractor: (l: LecturaConOrigen) => number | null): string {
-  const idx = indiceInicioVivo.value
-  if (idx === -1) return ''
-  const inicio = Math.max(idx - 1, 0)
-  return construirPuntosSeriePotencia(
-    lecturasVisibles.value.slice(inicio),
-    extractor,
-    escalarX,
-    valorMaximo.value,
-    layout,
-  )
-}
-
-const puntosTotal = computed(() => generarPuntosSerie((l) => l.potencia_activa_total_W))
-const puntosR = computed(() => generarPuntosSerie((l) => l.fase_r.net_active_power_W))
-const puntosS = computed(() => generarPuntosSerie((l) => l.fase_s.net_active_power_W))
-const puntosT = computed(() => generarPuntosSerie((l) => l.fase_t.net_active_power_W))
-
-const puntosTotalVivo = computed(() => generarPuntosSerieVivo((l) => l.potencia_activa_total_W))
-const puntosRVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_r.net_active_power_W))
-const puntosSVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_s.net_active_power_W))
-const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_active_power_W))
-
 function calcularY(valor: number | null): number {
   const v = valor ?? 0
   return PADDING_TOP + PLOT_HEIGHT - (v / valorMaximo.value) * PLOT_HEIGHT
@@ -283,29 +247,6 @@ const hayUmbrales = computed(
     (props.umbralPuntaW != null && props.umbralPuntaW > 0) ||
     (props.umbralFueraPuntaW != null && props.umbralFueraPuntaW > 0),
 )
-
-const posicionYPunta = computed(() => {
-  if (props.umbralPuntaW == null || props.umbralPuntaW <= 0) return null
-  return calcularY(props.umbralPuntaW)
-})
-
-const umbralPuntaVisible = computed(() => {
-  if (posicionYPunta.value === null) return false
-  return posicionYPunta.value >= PADDING_TOP && posicionYPunta.value <= PADDING_TOP + PLOT_HEIGHT
-})
-
-const posicionYFueraPunta = computed(() => {
-  if (props.umbralFueraPuntaW == null || props.umbralFueraPuntaW <= 0) return null
-  return calcularY(props.umbralFueraPuntaW)
-})
-
-const umbralFueraPuntaVisible = computed(() => {
-  if (posicionYFueraPunta.value === null) return false
-  return (
-    posicionYFueraPunta.value >= PADDING_TOP &&
-    posicionYFueraPunta.value <= PADDING_TOP + PLOT_HEIGHT
-  )
-})
 
 // Posición del punto pulsante "en vivo": siempre el último punto de la lista ordenada,
 // mostrado sólo cuando hay al menos un punto de origen 'vivo'.
@@ -413,101 +354,29 @@ function alExportarCsv(): void {
           :x-inicio="PADDING_LEFT"
           :x-fin="ANCHO - PADDING_RIGHT"
           :umbral-fuera-punta-w="props.umbralFueraPuntaW"
-          :umbral-fuera-punta-visible="umbralFueraPuntaVisible"
-          :posicion-y-fuera-punta="posicionYFueraPunta"
           :umbral-punta-w="props.umbralPuntaW"
-          :umbral-punta-visible="umbralPuntaVisible"
-          :posicion-y-punta="posicionYPunta"
+          :calcular-y="calcularY"
+          :padding-top="PADDING_TOP"
+          :plot-height="PLOT_HEIGHT"
         />
 
-        <!-- Líneas de series multilínea estilo Google Charts con colores IRAM dinámicos -->
-        <g v-if="tieneDatos">
-          <!-- Serie Fase R: Marrón chocolate (on-demand) -->
-          <SerieLineaPotencia
-            v-if="verFaseR"
-            :puntos="puntosR"
-            color-var="var(--color-dm-fase-r)"
-            :grosor="2.5"
-            clase="transition-all duration-300 opacity-90"
-          />
-
-          <!-- Serie Fase S: Negro / Grafito visible (on-demand) -->
-          <SerieLineaPotencia
-            v-if="verFaseS"
-            :puntos="puntosS"
-            color-var="var(--color-dm-fase-s)"
-            :grosor="2.5"
-            clase="transition-all duration-300 opacity-90"
-          />
-
-          <!-- Serie Fase T: Rojo (on-demand) -->
-          <SerieLineaPotencia
-            v-if="verFaseT"
-            :puntos="puntosT"
-            color-var="var(--color-dm-fase-t)"
-            :grosor="2.5"
-            clase="transition-all duration-300 opacity-90"
-          />
-
-          <!-- Serie Total Trifásico: Línea gruesa Naranja DataMaq (Activa por defecto) -->
-          <SerieLineaPotencia
-            v-if="verTotal"
-            :puntos="puntosTotal"
-            :grosor="3"
-            clase="stroke-dm-primary transition-all duration-300 shadow-sm"
-          />
-        </g>
-
-        <!-- Overlay del tramo "en vivo" (alimentado por WebSocket): línea punteada superpuesta
-             sobre el final de cada serie visible, ancla en el último punto histórico para no
-             dejar un salto visual. -->
-        <g v-if="tieneDatos && hayTramoVivo" data-test="tramo-vivo">
-          <SerieLineaPotencia
-            v-if="verFaseR"
-            :puntos="puntosRVivo"
-            color-var="var(--color-dm-fase-r)"
-            :grosor="2.5"
-            dasharray="4 3"
-          />
-          <SerieLineaPotencia
-            v-if="verFaseS"
-            :puntos="puntosSVivo"
-            color-var="var(--color-dm-fase-s)"
-            :grosor="2.5"
-            dasharray="4 3"
-          />
-          <SerieLineaPotencia
-            v-if="verFaseT"
-            :puntos="puntosTVivo"
-            color-var="var(--color-dm-fase-t)"
-            :grosor="2.5"
-            dasharray="4 3"
-          />
-          <SerieLineaPotencia
-            v-if="verTotal"
-            :puntos="puntosTotalVivo"
-            :grosor="3"
-            dasharray="4 3"
-            clase="stroke-dm-primary"
-          />
-
-          <!-- Punto pulsante en el extremo más reciente -->
-          <circle
-            v-if="verTotal && ultimaLectura"
-            :cx="posicionVivoX"
-            :cy="calcularY(ultimaLectura.potencia_activa_total_W)"
-            r="7"
-            class="fill-dm-primary opacity-60 animate-ping"
-          />
-          <circle
-            v-if="verTotal && ultimaLectura"
-            :cx="posicionVivoX"
-            :cy="calcularY(ultimaLectura.potencia_activa_total_W)"
-            r="4"
-            class="fill-dm-primary stroke-dm-bg-0"
-            stroke-width="1.5"
-          />
-        </g>
+        <!-- Líneas de series multilínea + overlay en vivo -->
+        <PowerChartSeriesSvg
+          v-if="tieneDatos"
+          :lecturas-visibles="lecturasVisibles"
+          :indice-inicio-vivo="indiceInicioVivo"
+          :hay-tramo-vivo="hayTramoVivo"
+          :ver-total="verTotal"
+          :ver-fase-r="verFaseR"
+          :ver-fase-s="verFaseS"
+          :ver-fase-t="verFaseT"
+          :escalar-x="escalarX"
+          :calcular-y="calcularY"
+          :valor-maximo="valorMaximo"
+          :layout="layout"
+          :ultima-lectura="ultimaLectura"
+          :posicion-vivo-x="posicionVivoX"
+        />
 
         <!-- Marcadores discretos cuando hay baja densidad de puntos (<= 15) para claridad visual -->
         <PowerChartMarcadores
