@@ -19,15 +19,20 @@ import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVent
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import { useTuyaNotificador } from '@/features/telemetria/composables/useTuyaNotificador'
+import { useDashboardReconciliacion } from '@/features/telemetria/composables/useDashboardReconciliacion'
+import {
+  NIVELES_HMI_INFO,
+  esVisibleEnNivelHmi,
+  formatearTituloPotencia,
+  type NivelHmiIsa101,
+} from '@/features/telemetria/dominio/dashboardNiveles'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import {
   desplazarVentana,
-  formatearRangoVentana,
   type DireccionDesplazamiento,
 } from '@/features/telemetria/dominio/navegacionTemporal'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { tituloEnergia as calcularTituloEnergia } from '@/features/telemetria/dominio/tituloEnergia'
-import { construirArbolUnifilar, obtenerNodoMTCercaAcometida } from '@/core/dominio/arbolUnifilar'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logDebug } from '@/shared/utils/logger'
@@ -142,94 +147,24 @@ const tieneDemandaMensual = computed(() => {
   )
 })
 
-// Si el nodo seleccionado tiene solo 1 dispositivo, cargar sus datos instantáneos
-const dispositivoDelNodo = computed(() => {
-  if (!nodoSeleccionadoId.value || !resumenNodo.value) return null
-  const dispositivosIds = resumenNodo.value.dispositivos_ids ?? []
-  if (dispositivosIds.length !== 1) return null
-  return dispositivosIds[0]
-})
-
-watch(
-  () => dispositivoDelNodo.value,
-  (dispositivoId) => {
-    if (dispositivoId && dispositivoId !== dispositivos.seleccionadoId) {
-      logDebug('dashboard:nodo_seleccion_auto_dispositivo', {
-        nodo: nodoSeleccionadoId.value,
-        dispositivoDelNodo: dispositivoId,
-      })
-      seleccionarDispositivo(dispositivoId)
-    }
-  },
-)
-
 function seleccionarDispositivoDesdeSelector(id: string): void {
   seleccionarDispositivoEnUrl(id)
 }
 
-// Reconciliación con el store de dispositivos (fuente del catálogo y el default automático):
-// - si la ruta trae un dispositivo válido contra el catálogo de la planta, manda sobre el default.
-// - si no trae dispositivo (`/plantas/:plantaId`) o no es de esta planta, se deja que el store
-//   aplique su default (catalogo[0]) y se reemplaza la URL (`replace`: no es una navegación del
-//   usuario) para que el link sea compartible.
-// - no se reconcilia contra el catálogo de otra planta (el de la nueva todavía se está cargando).
-// - con un nodo en la ruta no se toca la selección de dispositivo (quedan en paralelo: el nodo solo
-//   cambia qué bloque se muestra, no borra la selección de fondo).
-watch(
-  [
-    () => dispositivos.catalogo,
-    () => dispositivos.plantaCatalogo,
-    plantaIdReal,
-    dispositivoSeleccionadoId,
-    nodoSeleccionadoId,
-  ],
-  ([catalogo, plantaCatalogo, planta, idUrl, nodoId]) => {
-    if (nodoId) {
-      logDebug('dashboard:modo_nodo_activo', { nodo: nodoId })
-      return
-    }
-    if (!planta || plantaCatalogo !== planta || catalogo.length === 0) return
-    const urlValida = !!idUrl && catalogo.some((d) => d.id === idUrl)
-    if (urlValida && idUrl !== dispositivos.seleccionadoId) {
-      logDebug('dashboard:sincronizar_url_a_store', { dispositivo: idUrl })
-      seleccionarDispositivo(idUrl)
-      return
-    }
-    if (!urlValida && dispositivos.seleccionadoId && dispositivos.seleccionadoId !== idUrl) {
-      logDebug('dashboard:sincronizar_store_a_url', { dispositivo: dispositivos.seleccionadoId })
-      seleccionarDispositivoEnUrl(dispositivos.seleccionadoId, { reemplazar: true })
-    }
-  },
-  { immediate: true },
-)
-
-// Seleccionar automáticamente nodo MT si no hay dispositivo ni nodo seleccionado
-const arbolUnifilar = computed(() => construirArbolUnifilar(jerarquia.nodos, dispositivos.catalogo))
-watch(
-  [arbolUnifilar, plantaIdReal, dispositivoSeleccionadoId, nodoSeleccionadoId],
-  ([arbol, planta, dispositivo, nodo]) => {
-    // Solo si no hay dispositivo ni nodo seleccionado y la jerarquía está cargada
-    if (dispositivo || nodo || !planta || !arbol.raices.length) return
-    // `jerarquia.nodos` puede seguir siendo el de la planta anterior mientras la nueva todavía
-    // está en vuelo (la carga es async, este watch dispara antes de que resuelva): sin este
-    // chequeo, `arbol` trae nodos ajenos y `seleccionarNodo` navega con un id que el backend
-    // rechaza en la planta vigente (404 "el nodo no existe en el unifilar de la planta").
-    if (jerarquia.plantaId !== planta) {
-      logDebug('dashboard:auto_seleccionar_nodo_mt_esperando_planta', {
-        plantaEnRuta: planta,
-        plantaEnJerarquia: jerarquia.plantaId,
-      })
-      return
-    }
-
-    const nodoMT = obtenerNodoMTCercaAcometida(arbol)
-    if (nodoMT) {
-      logDebug('dashboard:auto_seleccionar_nodo_mt', { nodoMt: nodoMT.id, planta })
-      seleccionarNodo(nodoMT.id)
-    }
-  },
-  { immediate: true },
-)
+useDashboardReconciliacion({
+  plantaIdReal,
+  dispositivoSeleccionadoId,
+  nodoSeleccionadoId,
+  dispositivosCatalogo: () => dispositivos.catalogo,
+  dispositivosPlantaCatalogo: () => dispositivos.plantaCatalogo,
+  dispositivoStoreSeleccionadoId: () => dispositivos.seleccionadoId,
+  jerarquiaNodos: () => jerarquia.nodos,
+  jerarquiaPlantaId: () => jerarquia.plantaId,
+  resumenDispositivosIds: () => resumenNodo.value?.dispositivos_ids,
+  seleccionarDispositivo,
+  seleccionarDispositivoEnUrl,
+  seleccionarNodo,
+})
 
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
@@ -241,35 +176,10 @@ const {
 } = useMenuDesplegable()
 const analisisAvanzadoAbierto = ref(false)
 
-export type NivelHmiIsa101 = 1 | 2 | 3 | 4 | 'todos'
+export type { NivelHmiIsa101 }
 
 const nivelJerarquico = ref<NivelHmiIsa101>('todos')
-
-const nivelesInfo: Record<NivelHmiIsa101, { titulo: string; descripcion: string }> = {
-  todos: {
-    titulo: 'Vista Integrada Completa',
-    descripcion: 'Supervisión continua con todos los bloques operativos disponibles.',
-  },
-  1: {
-    titulo: 'Nivel 1: Panorama Global de Planta',
-    descripcion:
-      'Conciencia situacional macro: KPIs consolidados, estado del enlace y potencia activa de acometida.',
-  },
-  2: {
-    titulo: 'Nivel 2: Supervisión por Centro de Carga / Transformador',
-    descripcion: 'Control seccional de distribución y demanda cuarto-horaria de centros de carga.',
-  },
-  3: {
-    titulo: 'Nivel 3: Detalle de Equipo / Analizador puntual',
-    descripcion:
-      'Inspección metrológica de analizador o máquina: tensiones, corrientes, cos φ por fase y micro-tendencias.',
-  },
-  4: {
-    titulo: 'Nivel 4: Diagnóstico Especializado',
-    descripcion:
-      'Diagnóstico de causa raíz: rotación de fases, diagrama fasorial interactivo y distorsión armónica THD.',
-  },
-}
+const nivelesInfo = NIVELES_HMI_INFO
 
 function seleccionarNivel(nivel: NivelHmiIsa101): void {
   nivelJerarquico.value = nivel
@@ -279,8 +189,7 @@ function seleccionarNivel(nivel: NivelHmiIsa101): void {
 }
 
 function esVisibleEnNivel(nivelesPermitidos: NivelHmiIsa101[]): boolean {
-  if (nivelJerarquico.value === 'todos') return true
-  return nivelesPermitidos.includes(nivelJerarquico.value)
+  return esVisibleEnNivelHmi(nivelJerarquico.value, nivelesPermitidos)
 }
 
 function abrirSgeDocs(): void {
@@ -293,15 +202,9 @@ function abrirNormativas(): void {
   cerrarMenuDocs()
 }
 
-const tituloPotencia = computed(() => {
-  if (hastaPotencia.value) {
-    return `Potencia activa (${formatearRangoVentana(hastaPotencia.value, rangoPotencia.value)})`
-  }
-  if (rangoPotencia.value <= 1) return 'Potencia activa (última hora)'
-  if (rangoPotencia.value <= 8) return 'Potencia activa (últimas 8 horas)'
-  if (rangoPotencia.value === 168) return 'Potencia activa (últimos 7 días)'
-  return 'Potencia activa (últimas 24 horas)'
-})
+const tituloPotencia = computed(() =>
+  formatearTituloPotencia(hastaPotencia.value, rangoPotencia.value),
+)
 
 const tituloEnergia = computed(() =>
   calcularTituloEnergia(
