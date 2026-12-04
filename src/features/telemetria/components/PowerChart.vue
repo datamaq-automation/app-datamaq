@@ -14,8 +14,7 @@ import {
 } from '@/features/telemetria/dominio/powerChartCalculos'
 import { nivelesLinealesY } from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
-import { useBrushZoom } from '@/shared/charts/useBrushZoom'
-import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
+import { usePowerChartInteraccion } from '@/features/telemetria/composables/usePowerChartInteraccion'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
@@ -160,7 +159,6 @@ const ALTO = layout.alto
 const PADDING_TOP = layout.paddingTop
 const PADDING_LEFT = layout.paddingLeft
 const PADDING_RIGHT = layout.paddingRight
-const PLOT_WIDTH = layout.plotWidth
 const PLOT_HEIGHT = layout.plotHeight
 
 // Control de visibilidad de series en leyenda (Por defecto SOLO Total Trifásico activo)
@@ -169,77 +167,27 @@ const verFaseR = ref(false)
 const verFaseS = ref(false)
 const verFaseT = ref(false)
 
-// Normalización defensiva: aunque el servicio ya ordena ascendente, el trazado exige
-// cronológico de izquierda a derecha. Se ordena una copia para no mutar la prop.
-const lecturasOrdenadas = computed(() =>
-  [...props.lecturas].sort((a, b) => a.registrado_en.localeCompare(b.registrado_en)),
-)
-
 const {
   rectanguloSeleccion,
   rangoZoom,
-  enSeleccionZoom,
-  iniciarArrastre,
-  moverArrastre,
-  finalizarArrastre,
-  cancelarArrastre,
   restablecerZoom,
-} = useBrushZoom(layout, (svgX) => resolverTimestamp(svgX))
-
-// Dominio temporal real usado para posicionar todo en el eje X.
-// Siempre anclado a la ventana activa (rangoActivo en horas) o al subrango de zoom:
-// en vivo tMax es la lectura más reciente; en histórico, `hasta` (aunque haya pocos datos).
-// tMin = tMax - ventana.
-const dominioTemporal = computed(() => {
-  const lista = lecturasOrdenadas.value
-  if (lista.length === 0) return { tMin: 0, tMax: 0 }
-  if (rangoZoom.value) {
-    return {
-      tMin: rangoZoom.value.inicioMs,
-      tMax: rangoZoom.value.finMs,
-    }
-  }
-  const tMax = props.hasta?.getTime() ?? new Date(lista[lista.length - 1]!.registrado_en).getTime()
-  const ventanaMs = rangoActivo.value * 3_600_000
-
-  return {
-    tMin: tMax - ventanaMs,
-    tMax,
-  }
-})
-
-function resolverTimestamp(svgX: number): number {
-  const { tMin, tMax } = dominioTemporal.value
-  if (tMax <= tMin) return tMin
-  const proporcion = (svgX - PADDING_LEFT) / PLOT_WIDTH
-  return tMin + proporcion * (tMax - tMin)
-}
-
-function escalarX(timestampMs: number): number {
-  const { tMin, tMax } = dominioTemporal.value
-  if (tMax <= tMin) return PADDING_LEFT + PLOT_WIDTH / 2
-  return PADDING_LEFT + ((timestampMs - tMin) / (tMax - tMin)) * PLOT_WIDTH
-}
-
-// Lecturas dentro del dominio visible: si hay datos fuera de ventana en memoria,
-// solo se dibujan e interactúan las que caen dentro del dominio temporal activo.
-const lecturasVisibles = computed(() => {
-  const lista = lecturasOrdenadas.value
-  if (lista.length === 0) return []
-  const { tMin, tMax } = dominioTemporal.value
-  if (rangoZoom.value) {
-    const dentro = lista.filter((l) => {
-      const ts = new Date(l.registrado_en).getTime()
-      return ts >= tMin && ts <= tMax
-    })
-    return dentro.length > 0
-      ? dentro
-      : lista.filter((l) => new Date(l.registrado_en).getTime() >= tMin)
-  }
-  return lista.filter((l) => {
-    const ts = new Date(l.registrado_en).getTime()
-    return ts >= tMin && ts <= tMax
-  })
+  dominioTemporal,
+  escalarX,
+  lecturasVisibles,
+  alPresionarMouse,
+  alMoverMouse,
+  alSoltarMouse,
+  alIniciarTouch,
+  alMoverTouch,
+  alFinalizarTouch,
+  alSalirMouse,
+  lecturaActiva,
+  posicionHoverX,
+} = usePowerChartInteraccion({
+  lecturas: () => props.lecturas,
+  hasta: () => props.hasta,
+  rangoActivo,
+  layout,
 })
 
 const tieneFaseR = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'R'))
@@ -323,89 +271,6 @@ const puntosTotalVivo = computed(() => generarPuntosSerieVivo((l) => l.potencia_
 const puntosRVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_r.net_active_power_W))
 const puntosSVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_s.net_active_power_W))
 const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_active_power_W))
-
-// Manejo de interacción de cursor / hover para tooltip
-const {
-  indiceHover,
-  alMoverMouse: alMoverMouseHover,
-  alMoverTouch: alMoverTouchHover,
-  alSalirMouse: alSalirMouseHover,
-} = useHoverGrafico(layout, (mouseX: number) => {
-  const n = lecturasVisibles.value.length
-  if (n === 0) return null
-  if (n === 1) return 0
-
-  const { tMin, tMax } = dominioTemporal.value
-  if (tMax <= tMin) return 0
-
-  const ratio = (mouseX - PADDING_LEFT) / PLOT_WIDTH
-  const objetivoMs = tMin + ratio * (tMax - tMin)
-
-  let mejorIdx = 0
-  let mejorDiff = Infinity
-  for (let i = 0; i < n; i++) {
-    const ts = new Date(lecturasVisibles.value[i]!.registrado_en).getTime()
-    const diff = Math.abs(ts - objetivoMs)
-    if (diff < mejorDiff) {
-      mejorDiff = diff
-      mejorIdx = i
-    }
-  }
-  return mejorIdx
-})
-
-function alPresionarMouse(evento: MouseEvent): void {
-  iniciarArrastre(evento.clientX, evento.currentTarget || evento.target)
-}
-
-function alMoverMouse(evento: MouseEvent): void {
-  moverArrastre(evento.clientX, evento.currentTarget || evento.target)
-  if (!enSeleccionZoom.value) {
-    alMoverMouseHover(evento)
-  }
-}
-
-function alSoltarMouse(): void {
-  finalizarArrastre()
-}
-
-function alIniciarTouch(evento: TouchEvent): void {
-  const touch = evento.touches[0]
-  if (touch) {
-    iniciarArrastre(touch.clientX, evento.currentTarget || evento.target)
-  }
-  alMoverTouchHover(evento)
-}
-
-function alMoverTouch(evento: TouchEvent): void {
-  const touch = evento.touches[0]
-  if (touch) {
-    moverArrastre(touch.clientX, evento.currentTarget || evento.target)
-  }
-  alMoverTouchHover(evento)
-}
-
-function alFinalizarTouch(): void {
-  finalizarArrastre()
-  alSalirMouseHover()
-}
-
-function alSalirMouse(): void {
-  cancelarArrastre()
-  alSalirMouseHover()
-}
-
-const lecturaActiva = computed(() => {
-  if (indiceHover.value === null || !lecturasVisibles.value[indiceHover.value]) return null
-  return lecturasVisibles.value[indiceHover.value]
-})
-
-const posicionHoverX = computed(() => {
-  if (indiceHover.value === null) return 0
-  const lectura = lecturasVisibles.value[indiceHover.value]
-  if (!lectura) return 0
-  return escalarX(new Date(lectura.registrado_en).getTime())
-})
 
 function calcularY(valor: number | null): number {
   const v = valor ?? 0
