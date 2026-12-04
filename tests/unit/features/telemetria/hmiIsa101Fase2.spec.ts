@@ -1,4 +1,4 @@
-import { mount, shallowMount } from '@vue/test-utils'
+import { config, mount, shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
@@ -243,6 +243,8 @@ describe('ANSI/ISA-101.01 HPHMI — Fase 2', () => {
   })
 
   describe('Navegación Jerárquica de 4 Niveles (ANSI/ISA-101.01 §1)', () => {
+    config.global.stubs.DashboardSelectorNivelIsa101 = false
+    config.global.stubs.DashboardAnalisisAvanzado = false
     it('renderiza selector de niveles con 4 pestañas operativas y vista integrada', () => {
       const wrapper = shallowMount(DashboardView)
 

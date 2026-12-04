@@ -2,18 +2,15 @@
 import { computed, onMounted, ref, watch } from 'vue'
 
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
-import DiagramaFasorial from '@/features/telemetria/components/DiagramaFasorial.vue'
-import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import DemandaMensualCard from '@/features/telemetria/components/DemandaMensualCard.vue'
-import PowerHistogramChart from '@/features/telemetria/components/PowerHistogramChart.vue'
-import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
-import DistorsionArmonicaCard from '@/features/telemetria/components/DistorsionArmonicaCard.vue'
 import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
+import DashboardAnalisisAvanzado from '@/features/telemetria/components/DashboardAnalisisAvanzado.vue'
 import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
+import DashboardSelectorNivelIsa101 from '@/features/telemetria/components/DashboardSelectorNivelIsa101.vue'
 import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
@@ -22,7 +19,6 @@ import { useTelemetryDashboard } from '@/features/telemetria/composables/useTele
 import { useTuyaNotificador } from '@/features/telemetria/composables/useTuyaNotificador'
 import { useDashboardReconciliacion } from '@/features/telemetria/composables/useDashboardReconciliacion'
 import {
-  NIVELES_HMI_INFO,
   esVisibleEnNivelHmi,
   formatearTituloPotencia,
   type NivelHmiIsa101,
@@ -173,7 +169,6 @@ const analisisAvanzadoAbierto = ref(false)
 export type { NivelHmiIsa101 }
 
 const nivelJerarquico = ref<NivelHmiIsa101>('todos')
-const nivelesInfo = NIVELES_HMI_INFO
 
 function seleccionarNivel(nivel: NivelHmiIsa101): void {
   nivelJerarquico.value = nivel
@@ -288,104 +283,10 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       @abrir-normativas="abrirNormativas"
     />
 
-    <!-- Navegación Jerárquica de 4 Niveles Operativos (ANSI/ISA-101.01 §1) -->
-    <div class="mb-3 sm:mb-4">
-      <nav
-        data-test="selector-nivel-isa-101"
-        aria-label="Nivel de visualización operativa ISA-101"
-        class="flex flex-wrap items-center gap-1.5 sm:gap-2 p-1 rounded-xl bg-dm-surface-0/60 border border-dm-text-0/10 text-xs sm:text-sm"
-      >
-        <span
-          class="px-2 text-dm-text-muted font-mono font-medium hidden sm:inline"
-          aria-hidden="true"
-        >
-          ISA-101:
-        </span>
-        <button
-          type="button"
-          data-test="tab-nivel-todos"
-          role="tab"
-          :aria-selected="nivelJerarquico === 'todos'"
-          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
-          :class="
-            nivelJerarquico === 'todos'
-              ? 'bg-dm-brand text-white shadow-sm font-semibold'
-              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
-          "
-          @click="seleccionarNivel('todos')"
-        >
-          Vista Integrada
-        </button>
-        <button
-          type="button"
-          data-test="tab-nivel-1"
-          role="tab"
-          :aria-selected="nivelJerarquico === 1"
-          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
-          :class="
-            nivelJerarquico === 1
-              ? 'bg-dm-brand text-white shadow-sm font-semibold'
-              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
-          "
-          @click="seleccionarNivel(1)"
-        >
-          Nivel 1: Panorama
-        </button>
-        <button
-          type="button"
-          data-test="tab-nivel-2"
-          role="tab"
-          :aria-selected="nivelJerarquico === 2"
-          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
-          :class="
-            nivelJerarquico === 2
-              ? 'bg-dm-brand text-white shadow-sm font-semibold'
-              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
-          "
-          @click="seleccionarNivel(2)"
-        >
-          Nivel 2: Supervisión
-        </button>
-        <button
-          type="button"
-          data-test="tab-nivel-3"
-          role="tab"
-          :aria-selected="nivelJerarquico === 3"
-          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
-          :class="
-            nivelJerarquico === 3
-              ? 'bg-dm-brand text-white shadow-sm font-semibold'
-              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
-          "
-          @click="seleccionarNivel(3)"
-        >
-          Nivel 3: Detalle
-        </button>
-        <button
-          type="button"
-          data-test="tab-nivel-4"
-          role="tab"
-          :aria-selected="nivelJerarquico === 4"
-          class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
-          :class="
-            nivelJerarquico === 4
-              ? 'bg-dm-brand text-white shadow-sm font-semibold'
-              : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
-          "
-          @click="seleccionarNivel(4)"
-        >
-          Nivel 4: Diagnóstico
-        </button>
-      </nav>
-      <!-- Indicador de Nivel Activo y Propósito Operativo -->
-      <div
-        data-test="indicador-nivel-activo"
-        class="mt-1.5 px-2 text-[11px] sm:text-xs text-dm-text-muted flex items-center gap-1.5"
-      >
-        <span class="font-semibold text-dm-text-0">{{ nivelesInfo[nivelJerarquico].titulo }}:</span>
-        <span>{{ nivelesInfo[nivelJerarquico].descripcion }}</span>
-      </div>
-    </div>
+    <DashboardSelectorNivelIsa101
+      :nivel-jerarquico="nivelJerarquico"
+      @seleccionar="seleccionarNivel"
+    />
 
     <!-- Bloques primarios: lo que se mira a diario -->
     <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
@@ -543,101 +444,21 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       </template>
     </div>
 
-    <!--
-      Análisis avanzado: colapsado por defecto (voltímetros, energía, histograma, fasorial).
-      No aplica en modo nodo: voltímetros/fasorial son por dispositivo trifásico individual,
-      y energía/histograma todavía no tienen endpoint agregado por nodo.
-    -->
-    <div
+    <DashboardAnalisisAvanzado
       v-if="!nodoSeleccionadoId"
       v-show="esVisibleEnNivel([3, 4])"
-      data-test="seccion-analisis-avanzado"
-      class="mt-3 sm:mt-4 pb-8 sm:pb-2"
-    >
-      <button
-        data-test="btn-toggle-analisis-avanzado"
-        type="button"
-        class="flex w-full items-center justify-between rounded-xl border border-dm-text-0/10 bg-dm-surface-0/80 px-4 py-3 text-left text-sm font-semibold text-dm-text-0 shadow-sm backdrop-blur transition hover:bg-dm-surface-1 cursor-pointer touch-manipulation"
-        :aria-expanded="analisisAvanzadoAbierto"
-        @click="analisisAvanzadoAbierto = !analisisAvanzadoAbierto"
-      >
-        <span>Análisis avanzado</span>
-        <svg
-          class="h-4 w-4 shrink-0 transition-transform duration-200"
-          :class="analisisAvanzadoAbierto ? 'rotate-180' : ''"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      <div
-        data-test="slot-analisis-avanzado"
-        class="grid transition-[grid-template-rows,margin] duration-300 ease-out motion-reduce:transition-none"
-        :class="analisisAvanzadoAbierto ? 'grid-rows-[1fr] mt-3 sm:mt-4' : 'grid-rows-[0fr]'"
-      >
-        <div class="overflow-hidden">
-          <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
-            <!-- 5. Voltímetros trifásicos -->
-            <div data-test="contenedor-voltage-gauges" class="order-1">
-              <VoltageGaugesCard
-                :instantanea="telemetria.ultima?.instantanea ?? null"
-                :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? undefined"
-              />
-            </div>
-            <!-- 5b. Distorsión armónica por fase (THD_V contra límite; THD_I solo si es fiable) -->
-            <div data-test="contenedor-distorsion-armonica" class="order-1">
-              <DistorsionArmonicaCard
-                :instantanea="telemetria.ultima?.instantanea ?? null"
-                :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? undefined"
-              />
-            </div>
-
-            <!-- 6. Gráfico de energía -->
-            <div data-test="contenedor-energy-chart" class="order-2 lg:col-span-3">
-              <BaseCard :titulo="tituloEnergia">
-                <EnergyChart
-                  :energias="telemetria.energiasAgregadas"
-                  :rango="rangoEnergia"
-                  @cambiar-rango="alCambiarRangoEnergia"
-                />
-              </BaseCard>
-            </div>
-
-            <!-- 7. Histograma de distribución de consumo -->
-            <div data-test="contenedor-power-histogram" class="order-3 lg:col-span-3">
-              <BaseCard titulo="Distribución de consumo (potencia activa, últimos 7 días)">
-                <PowerHistogramChart :lecturas="telemetria.instantaneasHistograma" />
-              </BaseCard>
-            </div>
-
-            <!-- 8. Diagnóstico Fasorial y Rotación de Fases: no aplica en medidor monofásico (D-16) -->
-            <div
-              v-if="esMonofasico"
-              data-test="nota-instalacion-monofasica"
-              class="order-4 flex items-center justify-center gap-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 px-4 py-3 text-sm text-dm-text-muted lg:col-span-3"
-            >
-              <span aria-hidden="true">🏠</span>
-              <span
-                >Instalación monofásica: la rotación de fases y el desbalance trifásico no aplican
-                con un único conductor instalado.</span
-              >
-            </div>
-            <div
-              v-else-if="telemetria.diagnosticoFasorial"
-              data-test="contenedor-diagnostico-fasorial"
-              class="order-4 lg:col-span-3"
-            >
-              <DiagramaFasorial :diagnostico="telemetria.diagnosticoFasorial" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      :abierto="analisisAvanzadoAbierto"
+      :instantanea="telemetria.ultima?.instantanea ?? null"
+      :fases-con-ti="dispositivos.seleccionado?.fases_con_ti"
+      :titulo-energia="tituloEnergia"
+      :energias-agregadas="telemetria.energiasAgregadas"
+      :rango-energia="rangoEnergia"
+      :instantaneas-histograma="telemetria.instantaneasHistograma"
+      :es-monofasico="esMonofasico"
+      :diagnostico-fasorial="telemetria.diagnosticoFasorial"
+      @toggle="analisisAvanzadoAbierto = !analisisAvanzadoAbierto"
+      @cambiar-rango-energia="alCambiarRangoEnergia"
+    />
 
     <!-- Modales de Documentación SGE y Normativas Electrotécnicas -->
     <SgeDocumentationModal :abierto="mostrarSgeDocs" @cerrar="mostrarSgeDocs = false" />
