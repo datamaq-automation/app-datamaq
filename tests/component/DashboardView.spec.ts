@@ -224,6 +224,8 @@ import SelectorJerarquicoDispositivo from '@/features/telemetria/components/Sele
 describe('features/telemetria/views/DashboardView', () => {
   beforeEach(() => {
     config.global.stubs.DashboardCabeceraEstado = false
+    config.global.stubs.DashboardSelectorNivelIsa101 = false
+    config.global.stubs.DashboardAnalisisAvanzado = false
     estado.dispositivos.error = null
     estado.dispositivos.catalogo = []
     estado.dispositivos.seleccionadoId = null
