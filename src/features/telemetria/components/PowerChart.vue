@@ -1,33 +1,23 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
-import {
-  esInstalacionMonofasica,
-  tieneTiInstalado,
-} from '@/features/telemetria/dominio/configuracionFases'
-import {
-  calcularMarcasXPotencia,
-  calcularValorMaximoPotencia,
-  formatearTooltipFechaPotencia,
-} from '@/features/telemetria/dominio/powerChartCalculos'
-import { nivelesLinealesY } from '@/shared/charts/escalas'
-import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { usePowerChartEscalas } from '@/features/telemetria/composables/usePowerChartEscalas'
 import { usePowerChartInteraccion } from '@/features/telemetria/composables/usePowerChartInteraccion'
+import { formatearTooltipFechaPotencia } from '@/features/telemetria/dominio/powerChartCalculos'
+import { crearLayoutGrafico } from '@/shared/charts/layout'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
-import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotencia.vue'
 import PowerChartBarraInferior from '@/features/telemetria/components/PowerChartBarraInferior.vue'
+import PowerChartBotonZoom from '@/features/telemetria/components/PowerChartBotonZoom.vue'
 import PowerChartLeyenda from '@/features/telemetria/components/PowerChartLeyenda.vue'
 import PowerChartMarcadores from '@/features/telemetria/components/PowerChartMarcadores.vue'
+import PowerChartOverlaysSvg from '@/features/telemetria/components/PowerChartOverlaysSvg.vue'
 import PowerChartSeriesSvg from '@/features/telemetria/components/PowerChartSeriesSvg.vue'
 import PowerChartTooltip from '@/features/telemetria/components/PowerChartTooltip.vue'
 import PowerChartUmbrales from '@/features/telemetria/components/PowerChartUmbrales.vue'
 import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
-import { useEdadLectura } from '@/shared/composables/useEdadLectura'
-import { EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
-import { formatearPotencia } from '@/shared/utils/format'
 import { exportarTelemetriaCsv } from '@/shared/utils/csvExporter'
 import { logDebug } from '@/shared/utils/logger'
 
@@ -189,88 +179,44 @@ const {
   layout,
 })
 
-const tieneFaseR = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'R'))
-const tieneFaseS = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'S'))
-const tieneFaseT = computed(() => !props.sinFases && tieneTiInstalado(props.fasesConTi, 'T'))
-
-// Medidor monofásico (domiciliario): un único conductor con TI instalado. La potencia total
-// y la de Fase R son la misma magnitud, así que se muestra un único botón ("Potencia Total")
-// en lugar de duplicar "Total Trifásico" y "Fase R" en la leyenda. Un nodo agregado (sinFases)
-// tampoco tiene fases propias: mismo tratamiento visual, aunque el motivo sea otro.
-const esMonofasico = computed(() => props.sinFases || esInstalacionMonofasica(props.fasesConTi))
-
-const tieneDatos = computed(() => lecturasVisibles.value.length > 0)
-
-// Primer índice (sobre la lista visible ya ordenada por tiempo) cuyo origen es 'vivo' (WebSocket).
-const indiceInicioVivo = computed(() =>
-  lecturasVisibles.value.findIndex((l) => l.origen === 'vivo'),
-)
-// En modo histórico no hay tramo en vivo: la ventana es un período del pasado (D5).
-const hayTramoVivo = computed(() => props.hasta === null && indiceInicioVivo.value !== -1)
-
-// Techo del eje Y. Con referencia del backend la escala queda fija entre ventanas y no depende de
-// las series encendidas: el total siempre cuenta y las fases visibles solo pueden subir el techo
-// (una fase supera al total si otra exporta), así la curva nunca se recorta.
-const valorMaximo = computed(() =>
-  calcularValorMaximoPotencia({
-    lecturasVisibles: lecturasVisibles.value,
-    potenciaReferenciaW: props.potenciaReferenciaW,
-    incluirUmbralesEnEscala: props.incluirUmbralesEnEscala,
-    umbralPuntaW: props.umbralPuntaW,
-    umbralFueraPuntaW: props.umbralFueraPuntaW,
-    verTotal: verTotal.value,
-    verFaseR: verFaseR.value,
-    verFaseS: verFaseS.value,
-    verFaseT: verFaseT.value,
-  }),
-)
-
-// Niveles del eje Y (4 líneas de grilla horizontal estilo Google Charts)
-const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearPotencia))
-
-// Marcas temporales del eje X: 5 puntos equiespaciados en el DOMINIO TEMPORAL.
-const marcasX = computed(() => {
-  const { tMin, tMax } = dominioTemporal.value
-  return calcularMarcasXPotencia(lecturasVisibles.value, tMin, tMax, escalarX)
+const {
+  tieneFaseR,
+  tieneFaseS,
+  tieneFaseT,
+  esMonofasico,
+  tieneDatos,
+  indiceInicioVivo,
+  hayTramoVivo,
+  valorMaximo,
+  nivelesY,
+  marcasX,
+  calcularY,
+  hayUmbrales,
+  ultimaLectura,
+  posicionVivoX,
+  edadUltimaLectura,
+  avisoSinDatosNuevos,
+  textoSinDatos,
+} = usePowerChartEscalas({
+  lecturasVisibles,
+  dominioTemporal,
+  escalarX,
+  layout,
+  hasta: () => props.hasta,
+  error: () => props.error,
+  sinFases: () => props.sinFases,
+  fasesConTi: () => props.fasesConTi,
+  potenciaReferenciaW: () => props.potenciaReferenciaW,
+  incluirUmbralesEnEscala: () => props.incluirUmbralesEnEscala,
+  umbralPuntaW: () => props.umbralPuntaW,
+  umbralFueraPuntaW: () => props.umbralFueraPuntaW,
+  verTotal,
+  verFaseR,
+  verFaseS,
+  verFaseT,
 })
 
 const formatearTooltipFecha = formatearTooltipFechaPotencia
-
-function calcularY(valor: number | null): number {
-  const v = valor ?? 0
-  return PADDING_TOP + PLOT_HEIGHT - (v / valorMaximo.value) * PLOT_HEIGHT
-}
-
-// Líneas de referencia para Potencia Contratada (Punta y Fuera de Punta)
-const hayUmbrales = computed(
-  () =>
-    (props.umbralPuntaW != null && props.umbralPuntaW > 0) ||
-    (props.umbralFueraPuntaW != null && props.umbralFueraPuntaW > 0),
-)
-
-// Posición del punto pulsante "en vivo": siempre el último punto de la lista ordenada,
-// mostrado sólo cuando hay al menos un punto de origen 'vivo'.
-const ultimaLectura = computed(
-  () => lecturasVisibles.value[lecturasVisibles.value.length - 1] ?? null,
-)
-const posicionVivoX = computed(() =>
-  ultimaLectura.value ? escalarX(new Date(ultimaLectura.value.registrado_en).getTime()) : 0,
-)
-
-// Aviso en vivo (#175): con la ventana anclada a "ahora", si la última lectura es vieja el gráfico
-// dice "últimas 24 h" sin datos recientes. Solo aplica en modo en vivo (hasta === null).
-const { edadTexto: edadUltimaLectura, obsoleto: sinDatosNuevos } = useEdadLectura(
-  () => (props.hasta === null ? (ultimaLectura.value?.registrado_en ?? null) : null),
-  EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS,
-)
-const avisoSinDatosNuevos = computed(
-  () => props.hasta === null && tieneDatos.value && sinDatosNuevos.value,
-)
-
-// Con error de carga, el gráfico no dice "Sin datos" como si la respuesta hubiera venido vacía.
-const textoSinDatos = computed(() =>
-  props.error ? 'No se pudieron cargar los datos' : 'Sin datos',
-)
 
 function alExportarCsv(): void {
   if (!tieneDatos.value || lecturasVisibles.value.length === 0) return
@@ -390,36 +336,18 @@ function alExportarCsv(): void {
           :calcular-y="calcularY"
         />
 
-        <!-- Mira vertical y puntos activos al hacer hover -->
-        <g v-if="lecturaActiva" class="hover-overlay">
-          <MiraHoverPotencia
-            :x="posicionHoverX"
-            :y-top="PADDING_TOP"
-            :y-bottom="PADDING_TOP + PLOT_HEIGHT"
-            :mostrar-r="verFaseR && lecturaActiva.fase_r.net_active_power_W !== null"
-            :y-r="calcularY(lecturaActiva.fase_r.net_active_power_W)"
-            :mostrar-s="verFaseS && lecturaActiva.fase_s.net_active_power_W !== null"
-            :y-s="calcularY(lecturaActiva.fase_s.net_active_power_W)"
-            :mostrar-t="verFaseT && lecturaActiva.fase_t.net_active_power_W !== null"
-            :y-t="calcularY(lecturaActiva.fase_t.net_active_power_W)"
-            :mostrar-total="verTotal && lecturaActiva.potencia_activa_total_W !== null"
-            :y-total="calcularY(lecturaActiva.potencia_activa_total_W)"
-          />
-        </g>
-
-        <!-- Rectángulo indicador de selección por arrastre (Brush Selection) -->
-        <rect
-          v-if="rectanguloSeleccion"
-          data-test="brush-selection-rect"
-          :x="rectanguloSeleccion.x"
-          :y="rectanguloSeleccion.y"
-          :width="rectanguloSeleccion.width"
-          :height="rectanguloSeleccion.height"
-          fill="rgba(59, 130, 246, 0.2)"
-          stroke="#3b82f6"
-          stroke-width="1.5"
-          stroke-dasharray="4 2"
-          class="pointer-events-none"
+        <!-- Mira vertical en hover y rectángulo de selección (Brush Selection) -->
+        <PowerChartOverlaysSvg
+          :lectura-activa="lecturaActiva"
+          :posicion-hover-x="posicionHoverX"
+          :padding-top="PADDING_TOP"
+          :plot-height="PLOT_HEIGHT"
+          :ver-fase-r="verFaseR"
+          :ver-fase-s="verFaseS"
+          :ver-fase-t="verFaseT"
+          :ver-total="verTotal"
+          :calcular-y="calcularY"
+          :rectangulo-seleccion="rectanguloSeleccion"
         />
 
         <!-- Mensaje de estado sin datos -->
@@ -432,22 +360,7 @@ function alExportarCsv(): void {
       </svg>
 
       <!-- Botón para restablecer el zoom aplicado por arrastre (ISO 9241-210) -->
-      <button
-        v-if="rangoZoom"
-        type="button"
-        data-test="btn-reset-zoom"
-        class="absolute top-2 right-2 z-20 inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-neutral-900/90 px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-semibold text-primary shadow-md backdrop-blur transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation hover:bg-neutral-800"
-        @click="restablecerZoom"
-      >
-        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-          <path
-            fill-rule="evenodd"
-            d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
-            clip-rule="evenodd"
-          />
-        </svg>
-        <span>Restablecer Zoom</span>
-      </button>
+      <PowerChartBotonZoom v-if="rangoZoom" @restablecer="restablecerZoom" />
 
       <!-- Tooltip interactivo flotante estilo Google Charts -->
       <PowerChartTooltip
