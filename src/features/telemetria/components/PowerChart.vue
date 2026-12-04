@@ -19,10 +19,12 @@ import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
-import TooltipGrafico from '@/shared/ui/charts/TooltipGrafico.vue'
 import MiraHoverPotencia from '@/features/telemetria/components/MiraHoverPotencia.vue'
 import PowerChartBarraInferior from '@/features/telemetria/components/PowerChartBarraInferior.vue'
 import PowerChartLeyenda from '@/features/telemetria/components/PowerChartLeyenda.vue'
+import PowerChartMarcadores from '@/features/telemetria/components/PowerChartMarcadores.vue'
+import PowerChartTooltip from '@/features/telemetria/components/PowerChartTooltip.vue'
+import PowerChartUmbrales from '@/features/telemetria/components/PowerChartUmbrales.vue'
 import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
 import SerieLineaPotencia from '@/features/telemetria/components/SerieLineaPotencia.vue'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
@@ -541,54 +543,17 @@ function alExportarCsv(): void {
         />
 
         <!-- Líneas de referencia horizontal para Potencia Contratada (Punta y Fuera de Punta) -->
-        <g v-if="tieneDatos && hayUmbrales" data-test="grupo-umbrales-contratados">
-          <!-- Umbral Fuera de Punta -->
-          <g
-            v-if="umbralFueraPuntaVisible && posicionYFueraPunta !== null"
-            data-test="umbral-fuera-punta"
-          >
-            <line
-              :x1="PADDING_LEFT"
-              :x2="ANCHO - PADDING_RIGHT"
-              :y1="posicionYFueraPunta"
-              :y2="posicionYFueraPunta"
-              stroke="var(--color-dm-text-muted, #94a3b8)"
-              stroke-width="1.5"
-              stroke-dasharray="6 4"
-              stroke-opacity="0.8"
-            />
-            <text
-              :x="ANCHO - PADDING_RIGHT - 6"
-              :y="posicionYFueraPunta - 4"
-              text-anchor="end"
-              class="fill-dm-text-muted text-[10px] font-semibold tracking-wider select-none pointer-events-none"
-            >
-              Fuera de Punta: {{ formatearPotencia(props.umbralFueraPuntaW) }}
-            </text>
-          </g>
-
-          <!-- Umbral Punta -->
-          <g v-if="umbralPuntaVisible && posicionYPunta !== null" data-test="umbral-punta">
-            <line
-              :x1="PADDING_LEFT"
-              :x2="ANCHO - PADDING_RIGHT"
-              :y1="posicionYPunta"
-              :y2="posicionYPunta"
-              stroke="var(--color-dm-warning, #f59e0b)"
-              stroke-width="1.5"
-              stroke-dasharray="6 4"
-              stroke-opacity="0.9"
-            />
-            <text
-              :x="ANCHO - PADDING_RIGHT - 6"
-              :y="posicionYPunta - 4"
-              text-anchor="end"
-              class="fill-dm-warning text-[10px] font-bold tracking-wider select-none pointer-events-none"
-            >
-              Punta (18-23h): {{ formatearPotencia(props.umbralPuntaW) }}
-            </text>
-          </g>
-        </g>
+        <PowerChartUmbrales
+          v-if="tieneDatos && hayUmbrales"
+          :x-inicio="PADDING_LEFT"
+          :x-fin="ANCHO - PADDING_RIGHT"
+          :umbral-fuera-punta-w="props.umbralFueraPuntaW"
+          :umbral-fuera-punta-visible="umbralFueraPuntaVisible"
+          :posicion-y-fuera-punta="posicionYFueraPunta"
+          :umbral-punta-w="props.umbralPuntaW"
+          :umbral-punta-visible="umbralPuntaVisible"
+          :posicion-y-punta="posicionYPunta"
+        />
 
         <!-- Líneas de series multilínea estilo Google Charts con colores IRAM dinámicos -->
         <g v-if="tieneDatos">
@@ -680,56 +645,16 @@ function alExportarCsv(): void {
         </g>
 
         <!-- Marcadores discretos cuando hay baja densidad de puntos (<= 15) para claridad visual -->
-        <g
+        <PowerChartMarcadores
           v-if="tieneDatos && lecturasVisibles.length <= 15"
-          class="marcadores-baja-densidad pointer-events-none"
-        >
-          <template v-for="(lectura, idx) in lecturasVisibles" :key="lectura.id ?? idx">
-            <!-- Fase R -->
-            <circle
-              v-if="verFaseR && lectura.fase_r?.net_active_power_W !== null"
-              :cx="escalarX(new Date(lectura.registrado_en).getTime())"
-              :cy="calcularY(lectura.fase_r.net_active_power_W)"
-              r="2.5"
-              :fill="'var(--color-dm-fase-r)'"
-              class="stroke-dm-bg-0"
-              stroke-width="1"
-              data-test="punto-muestra"
-            />
-            <!-- Fase S -->
-            <circle
-              v-if="verFaseS && lectura.fase_s?.net_active_power_W !== null"
-              :cx="escalarX(new Date(lectura.registrado_en).getTime())"
-              :cy="calcularY(lectura.fase_s.net_active_power_W)"
-              r="2.5"
-              :fill="'var(--color-dm-fase-s)'"
-              class="stroke-dm-bg-0"
-              stroke-width="1"
-              data-test="punto-muestra"
-            />
-            <!-- Fase T -->
-            <circle
-              v-if="verFaseT && lectura.fase_t?.net_active_power_W !== null"
-              :cx="escalarX(new Date(lectura.registrado_en).getTime())"
-              :cy="calcularY(lectura.fase_t.net_active_power_W)"
-              r="2.5"
-              :fill="'var(--color-dm-fase-t)'"
-              class="stroke-dm-bg-0"
-              stroke-width="1"
-              data-test="punto-muestra"
-            />
-            <!-- Total Trifásico -->
-            <circle
-              v-if="verTotal && lectura.potencia_activa_total_W !== null"
-              :cx="escalarX(new Date(lectura.registrado_en).getTime())"
-              :cy="calcularY(lectura.potencia_activa_total_W)"
-              r="3"
-              class="fill-dm-primary stroke-dm-bg-0"
-              stroke-width="1"
-              data-test="punto-muestra"
-            />
-          </template>
-        </g>
+          :lecturas="lecturasVisibles"
+          :ver-fase-r="verFaseR"
+          :ver-fase-s="verFaseS"
+          :ver-fase-t="verFaseT"
+          :ver-total="verTotal"
+          :escalar-x="escalarX"
+          :calcular-y="calcularY"
+        />
 
         <!-- Mira vertical y puntos activos al hacer hover -->
         <g v-if="lecturaActiva" class="hover-overlay">
@@ -791,59 +716,16 @@ function alExportarCsv(): void {
       </button>
 
       <!-- Tooltip interactivo flotante estilo Google Charts -->
-      <TooltipGrafico
-        :visible="!!lecturaActiva"
-        :estilo-posicion="{
-          left: `${Math.min(Math.max((posicionHoverX / ANCHO) * 100, 5), 95)}%`,
-          top: '10px',
-          transform: posicionHoverX > ANCHO * 0.65 ? 'translateX(-105%)' : 'translateX(10px)',
-        }"
-      >
-        <template v-if="lecturaActiva">
-          <div class="mb-1.5 border-b border-dm-text-0/10 pb-1 font-bold text-dm-text-0">
-            {{ formatearTooltipFecha(lecturaActiva.registrado_en) }}
-            <span v-if="lecturaActiva.origen === 'vivo'" class="font-normal text-emerald-500"
-              >(en vivo)</span
-            >
-          </div>
-          <div class="space-y-1">
-            <div
-              v-if="verTotal"
-              class="flex items-center justify-between gap-3 text-dm-primary font-bold"
-            >
-              <span class="inline-flex items-center gap-1">
-                <span class="h-2 w-2 rounded-full bg-dm-primary"></span>
-                Total:
-              </span>
-              <span>{{ formatearPotencia(lecturaActiva.potencia_activa_total_W) }}</span>
-            </div>
-            <div v-if="verFaseR" class="flex items-center justify-between gap-3 text-[#d97706]">
-              <span class="inline-flex items-center gap-1">
-                <span class="h-2 w-2 rounded-full bg-dm-fase-r"></span>
-                <span class="font-mono text-xs font-bold">[R / L1]</span>
-                Fase R (Marrón):
-              </span>
-              <span>{{ formatearPotencia(lecturaActiva.fase_r.net_active_power_W) }}</span>
-            </div>
-            <div v-if="verFaseS" class="flex items-center justify-between gap-3 text-neutral-200">
-              <span class="inline-flex items-center gap-1">
-                <span class="h-2 w-2 rounded-full bg-neutral-900 border border-neutral-400"></span>
-                <span class="font-mono text-xs font-bold">[S / L2]</span>
-                Fase S (Negro):
-              </span>
-              <span>{{ formatearPotencia(lecturaActiva.fase_s.net_active_power_W) }}</span>
-            </div>
-            <div v-if="verFaseT" class="flex items-center justify-between gap-3 text-red-400">
-              <span class="inline-flex items-center gap-1">
-                <span class="h-2 w-2 rounded-full bg-red-500"></span>
-                <span class="font-mono text-xs font-bold">[T / L3]</span>
-                Fase T (Rojo):
-              </span>
-              <span>{{ formatearPotencia(lecturaActiva.fase_t.net_active_power_W) }}</span>
-            </div>
-          </div>
-        </template>
-      </TooltipGrafico>
+      <PowerChartTooltip
+        :lectura-activa="lecturaActiva"
+        :posicion-hover-x="posicionHoverX"
+        :ancho-grafico="ANCHO"
+        :ver-total="verTotal"
+        :ver-fase-r="verFaseR"
+        :ver-fase-s="verFaseS"
+        :ver-fase-t="verFaseT"
+        :formatear-fecha="formatearTooltipFecha"
+      />
     </div>
 
     <!-- Barra inferior: posición de la ventana (◀ ▶ Ahora) y exportación a la izquierda, ancho a la derecha -->
