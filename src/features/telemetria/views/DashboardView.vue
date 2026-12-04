@@ -16,20 +16,17 @@ import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetr
 import { useTelemetryDashboard } from '@/features/telemetria/composables/useTelemetryDashboard'
 import { useTuyaNotificador } from '@/features/telemetria/composables/useTuyaNotificador'
 import { useDashboardReconciliacion } from '@/features/telemetria/composables/useDashboardReconciliacion'
+import { useDashboardVentana } from '@/features/telemetria/composables/useDashboardVentana'
 import {
+  calcularUmbralWatts,
+  esNodoAcometidaMT,
   esVisibleEnNivelHmi,
-  formatearTituloPotencia,
+  tieneDemandaMensualNodo,
   type NivelHmiIsa101,
 } from '@/features/telemetria/dominio/dashboardNiveles'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
-import {
-  desplazarVentana,
-  type DireccionDesplazamiento,
-} from '@/features/telemetria/dominio/navegacionTemporal'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
-import { tituloEnergia as calcularTituloEnergia } from '@/features/telemetria/dominio/tituloEnergia'
 import BaseCard from '@/shared/ui/BaseCard.vue'
-import { logDebug } from '@/shared/utils/logger'
 
 // Planta y selección viven en la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId` o
 // `/plantas/:plantaId/nodos/:nodoId`), no en un ref local — así cualquier componente puede disparar
@@ -75,7 +72,27 @@ const { rangoPotencia, hastaPotencia } = useVentanaTemporalUrl({
 // la de la URL para que un enlace a un período no arranque en "24 h en vivo".
 telemetria.ventanaHorasActiva = rangoPotencia.value
 telemetria.hastaActiva = hastaPotencia.value
-const rangoEnergia = ref<'30d' | '12m'>('30d')
+
+const {
+  rangoEnergia,
+  tituloPotencia,
+  tituloEnergia,
+  recargarPotenciaDispositivo,
+  alCambiarRangoPotencia,
+  alDesplazarVentana,
+  alVolverAhora,
+  alCambiarRangoEnergia,
+} = useDashboardVentana({
+  rangoPotencia,
+  hastaPotencia,
+  dispositivoSeleccionadoId: () => dispositivos.seleccionadoId,
+  energiasAgregadas: () => telemetria.energiasAgregadas,
+  datosDesdeEnergias: () => telemetria.datosDesdeEnergias,
+  cargarInstantaneas: (id, horas, silencioso, hasta) =>
+    telemetria.cargarInstantaneas(id, horas, silencioso, hasta),
+  cargarEnergiasAgregadas: (id, granularidad, dias) =>
+    telemetria.cargarEnergiasAgregadas(id, granularidad, dias),
+})
 
 // Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo
 // al dispositivo puntual, elegido desde el mismo SelectorJerarquicoDispositivo ("Σ Total").
@@ -115,31 +132,16 @@ watch(
   },
 )
 
-const umbralPuntaNodo = computed(() => {
-  const kw = resumenNodo.value?.potencia_contratada_punta_kw
-  return kw != null && kw > 0 ? kw * 1000 : null
-})
-
-const umbralFueraPuntaNodo = computed(() => {
-  const kw = resumenNodo.value?.potencia_contratada_fuera_punta_kw
-  return kw != null && kw > 0 ? kw * 1000 : null
-})
-// Enmienda D1 (#32): la contratada entra en el techo del eje solo en la acometida MT.
-const esAcometidaMTSeleccionada = computed(() => {
-  const nodo = jerarquia.nodos.find((n) => n.id === nodoSeleccionadoId.value)
-  return nodo?.tipo === 'acometida' && nodo.nivel_tension === 'MT'
-})
-
-const tieneDemandaMensual = computed(() => {
-  const r = resumenNodo.value
-  if (!r) return false
-  return (
-    r.potencia_contratada_punta_kw != null ||
-    r.potencia_contratada_fuera_punta_kw != null ||
-    r.potencia_adquirida_punta_en_curso_kw != null ||
-    r.potencia_adquirida_fuera_punta_en_curso_kw != null
-  )
-})
+const umbralPuntaNodo = computed(() =>
+  calcularUmbralWatts(resumenNodo.value?.potencia_contratada_punta_kw),
+)
+const umbralFueraPuntaNodo = computed(() =>
+  calcularUmbralWatts(resumenNodo.value?.potencia_contratada_fuera_punta_kw),
+)
+const esAcometidaMTSeleccionada = computed(() =>
+  esNodoAcometidaMT(jerarquia.nodos, nodoSeleccionadoId.value),
+)
+const tieneDemandaMensual = computed(() => tieneDemandaMensualNodo(resumenNodo.value))
 
 function seleccionarDispositivoDesdeSelector(id: string): void {
   seleccionarDispositivoEnUrl(id)
@@ -187,74 +189,11 @@ function abrirNormativas(): void {
   mostrarNormativas.value = true
 }
 
-const tituloPotencia = computed(() =>
-  formatearTituloPotencia(hastaPotencia.value, rangoPotencia.value),
-)
-
-const tituloEnergia = computed(() =>
-  calcularTituloEnergia(
-    rangoEnergia.value,
-    telemetria.energiasAgregadas,
-    telemetria.datosDesdeEnergias,
-  ),
-)
-
 // Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance
 // trifásico no aplican con un único conductor con TI instalado.
 const esMonofasico = computed(() =>
   esInstalacionMonofasica(dispositivos.seleccionado?.fases_con_ti),
 )
-
-async function alCambiarRangoPotencia(horas: number): Promise<void> {
-  logDebug('dashboard:cambio_rango_potencia', {
-    deviceId: dispositivos.seleccionadoId,
-    rangoAnterior: rangoPotencia.value,
-    nuevoRango: horas,
-  })
-  rangoPotencia.value = horas
-  // En modo histórico se conserva `hasta`: cambia el ancho alrededor del mismo momento, en vez de
-  // saltar al presente (control del usuario; "Ahora" sigue disponible para volver).
-  await recargarPotenciaDispositivo()
-}
-
-async function recargarPotenciaDispositivo(): Promise<void> {
-  if (dispositivos.seleccionadoId) {
-    await telemetria.cargarInstantaneas(
-      dispositivos.seleccionadoId,
-      rangoPotencia.value,
-      false,
-      hastaPotencia.value,
-    )
-  }
-}
-
-// El nodo recarga solo por su `watch` sobre `hastaPotencia`; el dispositivo, acá.
-async function alDesplazarVentana(direccion: DireccionDesplazamiento): Promise<void> {
-  hastaPotencia.value = desplazarVentana(
-    hastaPotencia.value,
-    rangoPotencia.value,
-    direccion,
-    Date.now(),
-  )
-  logDebug('dashboard:desplazar_ventana_potencia', {
-    direccion,
-    hasta: hastaPotencia.value?.toISOString() ?? 'vivo',
-  })
-  await recargarPotenciaDispositivo()
-}
-
-async function alVolverAhora(): Promise<void> {
-  hastaPotencia.value = null
-  await recargarPotenciaDispositivo()
-}
-
-async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promise<void> {
-  rangoEnergia.value = rango
-  if (dispositivos.seleccionadoId) {
-    const granularidad = rango === '12m' ? 'month' : 'day'
-    await telemetria.cargarEnergiasAgregadas(dispositivos.seleccionadoId, granularidad, dias)
-  }
-}
 </script>
 
 <template>
