@@ -2,16 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 
 import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
-import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
-import PowerChart from '@/features/telemetria/components/PowerChart.vue'
-import DemandaMensualCard from '@/features/telemetria/components/DemandaMensualCard.vue'
 import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
 import DashboardAnalisisAvanzado from '@/features/telemetria/components/DashboardAnalisisAvanzado.vue'
 import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
+import DashboardModoDispositivo from '@/features/telemetria/components/DashboardModoDispositivo.vue'
+import DashboardModoNodo from '@/features/telemetria/components/DashboardModoNodo.vue'
 import DashboardSelectorNivelIsa101 from '@/features/telemetria/components/DashboardSelectorNivelIsa101.vue'
-import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
@@ -316,132 +314,58 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       </div>
 
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
-      <template v-if="nodoSeleccionadoId">
-        <div
-          v-show="esVisibleEnNivel([1, 2, 3])"
-          data-test="contenedor-nodo-resumen"
-          class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col"
-        >
-          <div class="flex-1 min-h-0 overflow-hidden">
-            <LatestReadingCard
-              modo="nodo"
-              :nombre-nodo="nombreNodoSeleccionado"
-              :resumen-nodo="resumenNodo"
-              :cargando-nodo="cargandoNodo"
-              :error-nodo="errorNodo"
-              :instantanea="telemetria.ultima?.instantanea ?? null"
-              :energia="telemetria.ultima?.energia ?? null"
-              :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
-            />
-          </div>
-        </div>
-        <div
-          v-show="esVisibleEnNivel([1, 2, 3])"
-          data-test="contenedor-power-chart"
-          class="order-3 lg:order-3 lg:col-span-3"
-        >
-          <BaseCard :titulo="tituloPotencia">
-            <PowerChart
-              :lecturas="lecturasNodo"
-              :rango-horas="rangoPotencia"
-              :hasta="hastaPotencia"
-              :datos-desde="datosDesdeNodo"
-              :potencia-referencia-w="potenciaReferenciaNodo"
-              :umbral-punta-w="umbralPuntaNodo"
-              :umbral-fuera-punta-w="umbralFueraPuntaNodo"
-              :incluir-umbrales-en-escala="esAcometidaMTSeleccionada"
-              :identificador="nodoSeleccionadoId ? `nodo_${nodoSeleccionadoId}` : null"
-              sin-fases
-              @cambiar-rango="alCambiarRangoPotencia"
-              @desplazar-ventana="alDesplazarVentana"
-              @volver-ahora="alVolverAhora"
-            />
-          </BaseCard>
-        </div>
-
-        <!-- 4. Control de Demanda Mensual Cuarto-Horaria (Punta vs. Fuera de Punta) -->
-        <div
-          v-if="tieneDemandaMensual"
-          v-show="esVisibleEnNivel([1, 2])"
-          data-test="contenedor-demanda-mensual"
-          class="order-4 lg:order-4 lg:col-span-3"
-        >
-          <DemandaMensualCard
-            :potencia-contratada-punta-kw="resumenNodo?.potencia_contratada_punta_kw"
-            :potencia-contratada-fuera-punta-kw="resumenNodo?.potencia_contratada_fuera_punta_kw"
-            :potencia-adquirida-punta-en-curso-kw="
-              resumenNodo?.potencia_adquirida_punta_en_curso_kw
-            "
-            :potencia-adquirida-fuera-punta-en-curso-kw="
-              resumenNodo?.potencia_adquirida_fuera_punta_en_curso_kw
-            "
-            :ultima-potencia-adquirida-punta-kw="resumenNodo?.ultima_potencia_adquirida_punta_kw"
-            :ultima-potencia-adquirida-fuera-punta-kw="
-              resumenNodo?.ultima_potencia_adquirida_fuera_punta_kw
-            "
-            :cargando="cargandoNodo"
-          />
-        </div>
-
-        <!-- 5. Notificador Tuya de Potencia, detrás de VITE_FEATURE_TUYA_NOTIFICADOR (apagado por defecto, #97) -->
-        <div
-          v-if="tuyaHabilitado && estadoTuya"
-          v-show="esVisibleEnNivel([1, 2])"
-          data-test="contenedor-tuya-notificador"
-          class="order-5 lg:order-5"
-        >
-          <TuyaNotificadorCard
-            :estado="estadoTuya"
-            :cargando="cargandoTuya"
-            :error="errorTuya"
-            @desconectar-carga="() => {}"
-          />
-        </div>
-      </template>
+      <DashboardModoNodo
+        v-if="nodoSeleccionadoId"
+        :mostrar-resumen-y-chart="esVisibleEnNivel([1, 2, 3])"
+        :mostrar-demanda-y-tuya="esVisibleEnNivel([1, 2])"
+        :nodo-seleccionado-id="nodoSeleccionadoId"
+        :nombre-nodo="nombreNodoSeleccionado"
+        :resumen-nodo="resumenNodo"
+        :cargando-nodo="cargandoNodo"
+        :error-nodo="errorNodo"
+        :instantanea="telemetria.ultima?.instantanea ?? null"
+        :energia="telemetria.ultima?.energia ?? null"
+        :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
+        :titulo-potencia="tituloPotencia"
+        :lecturas-nodo="lecturasNodo"
+        :rango-potencia="rangoPotencia"
+        :hasta-potencia="hastaPotencia"
+        :datos-desde-nodo="datosDesdeNodo"
+        :potencia-referencia-nodo="potenciaReferenciaNodo"
+        :umbral-punta-nodo="umbralPuntaNodo"
+        :umbral-fuera-punta-nodo="umbralFueraPuntaNodo"
+        :es-acometida-m-t="esAcometidaMTSeleccionada"
+        :tiene-demanda-mensual="tieneDemandaMensual"
+        :tuya-habilitado="tuyaHabilitado"
+        :estado-tuya="estadoTuya"
+        :cargando-tuya="cargandoTuya"
+        :error-tuya="errorTuya"
+        @cambiar-rango="alCambiarRangoPotencia"
+        @desplazar-ventana="alDesplazarVentana"
+        @volver-ahora="alVolverAhora"
+      />
 
       <!-- Modo dispositivo: telemetría de un único medidor (comportamiento histórico) -->
-      <template v-else>
-        <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
-        <div
-          v-show="esVisibleEnNivel([1, 2, 3])"
-          data-test="contenedor-latest-reading"
-          class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col"
-        >
-          <div class="flex-1 min-h-0 overflow-hidden">
-            <LatestReadingCard
-              :instantanea="telemetria.ultima?.instantanea ?? null"
-              :energia="telemetria.ultima?.energia ?? null"
-              :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
-            />
-          </div>
-        </div>
-
-        <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->
-        <div
-          v-show="esVisibleEnNivel([1, 3])"
-          data-test="contenedor-power-chart"
-          class="order-3 lg:order-3 lg:col-span-3"
-        >
-          <BaseCard :titulo="tituloPotencia">
-            <PowerChart
-              :lecturas="telemetria.instantaneasAgrupadas ?? []"
-              :rango-horas="rangoPotencia"
-              :cargando="telemetria.cargandoInstantaneas"
-              :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
-              :hasta="hastaPotencia"
-              :datos-desde="telemetria.datosDesdeInstantaneas ?? null"
-              :error="telemetria.errorInstantaneas"
-              :potencia-referencia-w="telemetria.potenciaReferenciaInstantaneas"
-              :identificador="
-                dispositivos.seleccionado?.id ?? dispositivos.seleccionado?.nombre ?? null
-              "
-              @cambiar-rango="alCambiarRangoPotencia"
-              @desplazar-ventana="alDesplazarVentana"
-              @volver-ahora="alVolverAhora"
-            />
-          </BaseCard>
-        </div>
-      </template>
+      <DashboardModoDispositivo
+        v-else
+        :mostrar-reading="esVisibleEnNivel([1, 2, 3])"
+        :mostrar-chart="esVisibleEnNivel([1, 3])"
+        :instantanea="telemetria.ultima?.instantanea ?? null"
+        :energia="telemetria.ultima?.energia ?? null"
+        :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
+        :titulo-potencia="tituloPotencia"
+        :lecturas="telemetria.instantaneasAgrupadas ?? []"
+        :rango-potencia="rangoPotencia"
+        :cargando-instantaneas="telemetria.cargandoInstantaneas"
+        :hasta-potencia="hastaPotencia"
+        :datos-desde-instantaneas="telemetria.datosDesdeInstantaneas ?? null"
+        :error-instantaneas="telemetria.errorInstantaneas"
+        :potencia-referencia-instantaneas="telemetria.potenciaReferenciaInstantaneas"
+        :identificador="dispositivos.seleccionado?.id ?? dispositivos.seleccionado?.nombre ?? null"
+        @cambiar-rango="alCambiarRangoPotencia"
+        @desplazar-ventana="alDesplazarVentana"
+        @volver-ahora="alVolverAhora"
+      />
     </div>
 
     <DashboardAnalisisAvanzado
