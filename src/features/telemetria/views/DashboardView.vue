@@ -13,6 +13,7 @@ import PowerHistogramChart from '@/features/telemetria/components/PowerHistogram
 import VoltageGaugesCard from '@/features/telemetria/components/VoltageGaugesCard.vue'
 import DistorsionArmonicaCard from '@/features/telemetria/components/DistorsionArmonicaCard.vue'
 import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
+import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
 import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
@@ -33,7 +34,6 @@ import {
 } from '@/features/telemetria/dominio/navegacionTemporal'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { tituloEnergia as calcularTituloEnergia } from '@/features/telemetria/dominio/tituloEnergia'
-import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logDebug } from '@/shared/utils/logger'
 
@@ -168,12 +168,6 @@ useDashboardReconciliacion({
 
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
-const {
-  abierto: menuDocsAbierto,
-  contenedorRef: menuDocsRef,
-  alternar: alternarMenuDocs,
-  cerrar: cerrarMenuDocs,
-} = useMenuDesplegable()
 const analisisAvanzadoAbierto = ref(false)
 
 export type { NivelHmiIsa101 }
@@ -194,12 +188,10 @@ function esVisibleEnNivel(nivelesPermitidos: NivelHmiIsa101[]): boolean {
 
 function abrirSgeDocs(): void {
   mostrarSgeDocs.value = true
-  cerrarMenuDocs()
 }
 
 function abrirNormativas(): void {
   mostrarNormativas.value = true
-  cerrarMenuDocs()
 }
 
 const tituloPotencia = computed(() =>
@@ -284,155 +276,17 @@ async function alCambiarRangoEnergia(rango: '30d' | '12m', dias: number): Promis
       @reconectar="reconectar"
     />
 
-    <!-- Banner de Estado del Enlace No Intrusivo (ISO 9241-210 / 220) -->
-    <div
-      data-test="banner-estado-enlace-contenedor"
-      role="status"
-      aria-live="polite"
-      class="mb-4 flex flex-wrap items-center gap-3 pointer-events-auto"
-    >
-      <span
-        data-test="estado-conexion"
-        class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium transition-colors"
-        :class="{
-          'bg-dm-success/15 text-dm-success': telemetria.conectado,
-          'bg-dm-warning/15 text-dm-warning': telemetria.conectando,
-          'bg-dm-danger/15 text-dm-danger': telemetria.desconectado,
-        }"
-      >
-        <span class="relative flex h-2 w-2">
-          <span
-            v-if="telemetria.conectado"
-            class="absolute inline-flex h-full w-full animate-ping rounded-full bg-dm-success opacity-75"
-          />
-          <span
-            class="relative inline-flex h-2 w-2 rounded-full"
-            :class="{
-              'bg-dm-success': telemetria.conectado,
-              'bg-dm-warning animate-pulse': telemetria.conectando,
-              'bg-dm-danger': telemetria.desconectado,
-            }"
-          />
-        </span>
-        {{
-          telemetria.conectado
-            ? 'En vivo'
-            : telemetria.conectando
-              ? 'Conectando...'
-              : 'Desconectado'
-        }}
-      </span>
-
-      <!-- Botón de Reconexión Manual cuando está desconectado (touch target industrial >=48px) -->
-      <button
-        v-if="telemetria.desconectado"
-        data-test="boton-reconectar"
-        type="button"
-        class="inline-flex min-h-[48px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
-        @click="reconectar"
-      >
-        <svg
-          class="h-3.5 w-3.5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-          />
-        </svg>
-        <span>Reconectar</span>
-      </button>
-
-      <!-- Menú de Documentación (agrupa Guías SGE y Criterios Normativos) -->
-      <div ref="menuDocsRef" class="relative ml-auto" @keydown.escape="cerrarMenuDocs">
-        <button
-          data-test="btn-abrir-menu-docs"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition-all duration-150 ease-out hover:bg-dm-surface-2 hover:border-dm-text-0/30 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
-          :aria-expanded="menuDocsAbierto"
-          aria-haspopup="menu"
-          @click="alternarMenuDocs"
-        >
-          <span>📖</span>
-          <span>Documentación</span>
-        </button>
-
-        <div
-          v-if="menuDocsAbierto"
-          data-test="menu-docs-panel"
-          role="menu"
-          class="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-lg backdrop-blur"
-        >
-          <button
-            data-test="btn-abrir-sge-docs"
-            type="button"
-            role="menuitem"
-            class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer touch-manipulation"
-            @click="abrirSgeDocs"
-          >
-            <span>📖</span>
-            <span>Centro de Guías SGE</span>
-          </button>
-          <button
-            data-test="btn-abrir-normativas"
-            type="button"
-            role="menuitem"
-            class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2 cursor-pointer touch-manipulation"
-            @click="abrirNormativas"
-          >
-            <span>📚</span>
-            <span>Criterios Normativos</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <p
-      v-if="dispositivos.error"
-      role="alert"
-      class="mb-4 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-4 py-3 text-sm text-dm-danger"
-    >
-      {{ dispositivos.error }}
-    </p>
-
-    <!-- Banner de Error en Telemetría con Reintento -->
-    <div
-      v-if="telemetria.error"
-      data-test="banner-error-telemetria"
-      role="alert"
-      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-4 py-3 text-sm text-dm-danger"
-    >
-      <div class="flex items-center gap-2">
-        <span aria-hidden="true">⚠️</span>
-        <span>{{ telemetria.error }}</span>
-      </div>
-      <button
-        data-test="btn-reintentar-telemetria"
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-danger/40 bg-dm-danger/20 px-3 py-1 text-xs font-semibold text-dm-danger transition-all duration-150 ease-out hover:bg-dm-danger/30 active:scale-95 cursor-pointer touch-manipulation"
-        @click="recargarTelemetria()"
-      >
-        <svg
-          class="h-3.5 w-3.5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-          />
-        </svg>
-        <span>Reintentar carga</span>
-      </button>
-    </div>
+    <DashboardCabeceraEstado
+      :conectado="telemetria.conectado"
+      :conectando="telemetria.conectando"
+      :desconectado="telemetria.desconectado"
+      :error-dispositivos="dispositivos.error"
+      :error-telemetria="telemetria.error"
+      @reconectar="reconectar"
+      @reintentar-telemetria="recargarTelemetria"
+      @abrir-sge-docs="abrirSgeDocs"
+      @abrir-normativas="abrirNormativas"
+    />
 
     <!-- Navegación Jerárquica de 4 Niveles Operativos (ANSI/ISA-101.01 §1) -->
     <div class="mb-3 sm:mb-4">
