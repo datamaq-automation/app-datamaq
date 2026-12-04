@@ -7,10 +7,12 @@ import {
   tieneTiInstalado,
 } from '@/features/telemetria/dominio/configuracionFases'
 import {
-  nivelesLinealesY,
-  redondearMaximoLimpio,
-  techoConReferencia,
-} from '@/shared/charts/escalas'
+  calcularMarcasXPotencia,
+  calcularValorMaximoPotencia,
+  construirPuntosSeriePotencia,
+  formatearTooltipFechaPotencia,
+} from '@/features/telemetria/dominio/powerChartCalculos'
+import { nivelesLinealesY } from '@/shared/charts/escalas'
 import { crearLayoutGrafico } from '@/shared/charts/layout'
 import { useBrushZoom } from '@/shared/charts/useBrushZoom'
 import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
@@ -259,139 +261,39 @@ const hayTramoVivo = computed(() => props.hasta === null && indiceInicioVivo.val
 // Techo del eje Y. Con referencia del backend la escala queda fija entre ventanas y no depende de
 // las series encendidas: el total siempre cuenta y las fases visibles solo pueden subir el techo
 // (una fase supera al total si otra exporta), así la curva nunca se recorta.
-const valorMaximo = computed(() => {
-  // Enmienda D1 (#32): solo en la acometida MT la contratada entra en el techo, para que la línea
-  // quede dentro del área. En mediciones parciales el techo sigue sin considerar los umbrales.
-  const umbralEnEscala = props.incluirUmbralesEnEscala
-    ? Math.max(props.umbralPuntaW ?? 0, props.umbralFueraPuntaW ?? 0)
-    : 0
-  if (props.potenciaReferenciaW !== null) {
-    let max = 0
-    for (const l of lecturasVisibles.value) {
-      max = Math.max(max, l.potencia_activa_total_W ?? 0)
-      if (verFaseR.value) max = Math.max(max, l.fase_r.net_active_power_W ?? 0)
-      if (verFaseS.value) max = Math.max(max, l.fase_s.net_active_power_W ?? 0)
-      if (verFaseT.value) max = Math.max(max, l.fase_t.net_active_power_W ?? 0)
-    }
-    return techoConReferencia(Math.max(max, umbralEnEscala), props.potenciaReferenciaW, 1000)
-  }
-  // Sin referencia: escala a las series visibles de la ventana (comportamiento previo).
-  if (lecturasVisibles.value.length === 0) return 1000
-  let max = 0
-  for (const l of lecturasVisibles.value) {
-    if (verTotal.value && l.potencia_activa_total_W) {
-      max = Math.max(max, l.potencia_activa_total_W)
-    }
-    if (verFaseR.value && l.fase_r.net_active_power_W) {
-      max = Math.max(max, l.fase_r.net_active_power_W)
-    }
-    if (verFaseS.value && l.fase_s.net_active_power_W) {
-      max = Math.max(max, l.fase_s.net_active_power_W)
-    }
-    if (verFaseT.value && l.fase_t.net_active_power_W) {
-      max = Math.max(max, l.fase_t.net_active_power_W)
-    }
-    // Fallback si todas están apagadas
-    if (!verTotal.value && !verFaseR.value && !verFaseS.value && !verFaseT.value) {
-      if (l.potencia_activa_total_W) max = Math.max(max, l.potencia_activa_total_W)
-    }
-  }
-  return redondearMaximoLimpio(Math.max(max, umbralEnEscala), 1000)
-})
+const valorMaximo = computed(() =>
+  calcularValorMaximoPotencia({
+    lecturasVisibles: lecturasVisibles.value,
+    potenciaReferenciaW: props.potenciaReferenciaW,
+    incluirUmbralesEnEscala: props.incluirUmbralesEnEscala,
+    umbralPuntaW: props.umbralPuntaW,
+    umbralFueraPuntaW: props.umbralFueraPuntaW,
+    verTotal: verTotal.value,
+    verFaseR: verFaseR.value,
+    verFaseS: verFaseS.value,
+    verFaseT: verFaseT.value,
+  }),
+)
 
 // Niveles del eje Y (4 líneas de grilla horizontal estilo Google Charts)
 const nivelesY = computed(() => nivelesLinealesY(valorMaximo.value, layout, formatearPotencia))
 
 // Marcas temporales del eje X: 5 puntos equiespaciados en el DOMINIO TEMPORAL.
 const marcasX = computed(() => {
-  const n = lecturasVisibles.value.length
-  if (n === 0) return []
   const { tMin, tMax } = dominioTemporal.value
-  if (n === 1 || tMax <= tMin) {
-    const ts = new Date(lecturasVisibles.value[0]!.registrado_en).getTime()
-    return [{ x: escalarX(ts), etiqueta: formatearEjeX(lecturasVisibles.value[0]?.registrado_en) }]
-  }
-
-  const cantidadMarcas = 5
-  const marcas = []
-  const spanMs = tMax - tMin
-  const incluirSegundos = spanMs < 5 * 60 * 1000
-
-  for (let i = 0; i < cantidadMarcas; i++) {
-    const frac = i / (cantidadMarcas - 1)
-    const ts = tMin + frac * spanMs
-    marcas.push({
-      x: escalarX(ts),
-      etiqueta: formatearEjeX(ts, incluirSegundos),
-    })
-  }
-  return marcas
+  return calcularMarcasXPotencia(lecturasVisibles.value, tMin, tMax, escalarX)
 })
 
-function formatearEjeX(entrada?: string | number, conSegundos: boolean = false): string {
-  if (entrada === undefined) return ''
-  try {
-    const d = new Date(entrada)
-    if (Number.isNaN(d.getTime())) return ''
-    const { tMin, tMax } = dominioTemporal.value
-    const spanHoras = (tMax - tMin) / 3_600_000
-
-    if (spanHoras > 48) {
-      return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
-    }
-    if (spanHoras > 24) {
-      return `${d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })}`
-    }
-    if (conSegundos) {
-      return d.toLocaleTimeString('es-AR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      })
-    }
-    return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
-  } catch (err) {
-    logDebug('telemetria:power_chart:error_formatear_eje_x', {
-      error: err instanceof Error ? err.message : String(err),
-    })
-    return ''
-  }
-}
-
-function formatearTooltipFecha(isoString?: string): string {
-  if (!isoString) return ''
-  try {
-    const d = new Date(isoString)
-    if (Number.isNaN(d.getTime())) return ''
-    // Día de la semana y fecha en todos los rangos: al navegar con ◀ ▶ se comparan días
-    // (domingo vs. miércoles) y la hora sola no dice cuál se está mirando.
-    // weekday se formatea aparte: combinado con day/month, es-AR usa "20-09" en vez de "20/09".
-    const dia = d.toLocaleDateString('es-AR', { weekday: 'short' })
-    const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
-    const hora = d.toLocaleTimeString('es-AR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
-    return `${dia} ${fecha} ${hora}`
-  } catch (err) {
-    logDebug('telemetria:power_chart:error_formatear_tooltip', {
-      error: err instanceof Error ? err.message : String(err),
-    })
-    return ''
-  }
-}
-
-function puntoXY(l: LecturaConOrigen, extractor: (l: LecturaConOrigen) => number | null): string {
-  const v = extractor(l) ?? 0
-  const x = escalarX(new Date(l.registrado_en).getTime())
-  const y = PADDING_TOP + PLOT_HEIGHT - (v / valorMaximo.value) * PLOT_HEIGHT
-  return `${x.toFixed(1)},${y.toFixed(1)}`
-}
+const formatearTooltipFecha = formatearTooltipFechaPotencia
 
 function generarPuntosSerie(extractor: (l: LecturaConOrigen) => number | null): string {
-  return lecturasVisibles.value.map((l) => puntoXY(l, extractor)).join(' ')
+  return construirPuntosSeriePotencia(
+    lecturasVisibles.value,
+    extractor,
+    escalarX,
+    valorMaximo.value,
+    layout,
+  )
 }
 
 // Sub-tramo "en vivo": desde el punto histórico anterior (ancla, para no dejar un salto visual)
@@ -400,10 +302,13 @@ function generarPuntosSerieVivo(extractor: (l: LecturaConOrigen) => number | nul
   const idx = indiceInicioVivo.value
   if (idx === -1) return ''
   const inicio = Math.max(idx - 1, 0)
-  return lecturasVisibles.value
-    .slice(inicio)
-    .map((l) => puntoXY(l, extractor))
-    .join(' ')
+  return construirPuntosSeriePotencia(
+    lecturasVisibles.value.slice(inicio),
+    extractor,
+    escalarX,
+    valorMaximo.value,
+    layout,
+  )
 }
 
 const puntosTotal = computed(() => generarPuntosSerie((l) => l.potencia_activa_total_W))
