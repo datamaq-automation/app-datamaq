@@ -1,17 +1,18 @@
 import { z } from 'zod'
 
-export const SecuenciaFasesEnum = z.enum(['DIRECTA', 'INVERSA', 'INCOMPLETA'])
+export const SecuenciaFasesEnum = z.enum(['DIRECTA', 'INVERSA', 'INCOMPLETA', 'NO_DETERMINADA'])
 export type SecuenciaFases = z.infer<typeof SecuenciaFasesEnum>
 
 export const FaseDiagnosticoSchema = z.object({
-  tension_v: z.number().nullable().optional().default(0),
-  corriente_a: z.number().nullable().optional().default(0),
-  potencia_activa_w: z.number().nullable().optional().default(0),
-  potencia_reactiva_var: z.number().nullable().optional().default(0),
-  factor_potencia: z.number().nullable().optional().default(1),
-  angulo_fasorial_grados: z.number().nullable().optional().default(0),
+  tension_v: z.number().nullable().default(null),
+  corriente_a: z.number().nullable().default(null),
+  potencia_activa_w: z.number().nullable().default(null),
+  potencia_reactiva_var: z.number().nullable().default(null),
+  factor_potencia: z.number().nullable().default(null),
+  angulo_fasorial_grados: z.number().nullable().default(null),
   tc_invertido_180: z.boolean().nullable().optional().default(false),
-  estado_ti: z.string().nullable().optional().default('CORRECTO'),
+  // Sin dato nunca equivale a CORRECTO.
+  estado_ti: z.preprocess((v) => v ?? 'SIN_DATOS', z.string().nullable()),
 })
 export type FaseDiagnostico = z.infer<typeof FaseDiagnosticoSchema>
 
@@ -23,11 +24,12 @@ export const DiagnosticoFasorialSchema = z.object({
   secuencia_fases: z.preprocess((v) => {
     if (typeof v === 'string') {
       const u = v.toUpperCase()
-      if (['DIRECTA', 'INVERSA', 'INCOMPLETA'].includes(u)) return u
+      if ((SecuenciaFasesEnum.options as string[]).includes(u)) return u
     }
-    return 'INCOMPLETA'
+    return 'NO_DETERMINADA'
   }, SecuenciaFasesEnum),
-  rotacion_correcta: z.boolean().nullable().optional().default(false),
+  // null = no determinado (no es false); true = sin indicios, no verificado (telemetry#531).
+  rotacion_correcta: z.boolean().nullable().default(null),
   fases: z.preprocess(
     (v) => {
       if (!v || typeof v !== 'object') return {}

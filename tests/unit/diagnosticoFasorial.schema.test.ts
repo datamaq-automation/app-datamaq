@@ -89,12 +89,36 @@ describe('DiagnosticoFasorialSchema', () => {
     expect(resultado.alertas_fasoriales).toEqual([])
   })
 
-  it('degrada secuencia_fases desconocida a INCOMPLETA de forma resiliente', () => {
-    const invalido = {
-      ...payloadValido,
-      secuencia_fases: 'DESCONOCIDA',
+  it('degrada secuencia_fases desconocida o ausente a NO_DETERMINADA', () => {
+    for (const secuencia_fases of ['DESCONOCIDA', undefined, null]) {
+      const resultado = DiagnosticoFasorialSchema.parse({ ...payloadValido, secuencia_fases })
+      expect(resultado.secuencia_fases).toBe('NO_DETERMINADA')
     }
-    const resultado = DiagnosticoFasorialSchema.parse(invalido)
-    expect(resultado.secuencia_fases).toBe('INCOMPLETA')
+  })
+
+  it('acepta NO_DETERMINADA y conserva INCOMPLETA', () => {
+    for (const secuencia_fases of ['NO_DETERMINADA', 'INCOMPLETA']) {
+      const resultado = DiagnosticoFasorialSchema.parse({ ...payloadValido, secuencia_fases })
+      expect(resultado.secuencia_fases).toBe(secuencia_fases)
+    }
+  })
+
+  it('no convierte rotacion_correcta null u omitida en false', () => {
+    for (const rotacion_correcta of [null, undefined]) {
+      const resultado = DiagnosticoFasorialSchema.parse({ ...payloadValido, rotacion_correcta })
+      expect(resultado.rotacion_correcta).toBeNull()
+    }
+  })
+
+  it('no asume CORRECTO ni valores de medición cuando faltan datos', () => {
+    const resultado = DiagnosticoFasorialSchema.parse({
+      ...payloadValido,
+      fases: { R: { estado_ti: null, factor_potencia: null }, S: {} },
+    })
+    for (const fase of [resultado.fases.R, resultado.fases.S, resultado.fases.T]) {
+      expect(fase.estado_ti).toBe('SIN_DATOS')
+      expect(fase.factor_potencia).toBeNull()
+      expect(fase.tension_v).toBeNull()
+    }
   })
 })
