@@ -462,3 +462,14 @@ temporal que ocultaba el valor en la UI de Cargas fue revertida en v1.9.0.
   - `PUT /api/v1/plantas/{planta_id}/layout` → `405 Method Not Allowed`.
 - **Categoría Tarifaria (E4):** El nodo de tipo `acometida` en `GET /api/v1/plantas/{planta_id}/unifilar` incluye el atributo opcional `categoria_tarifaria` (ej. `"T3-MT"`, `"T2"`, `"T1-R"`), correspondiente al contrato de suministro.
 - **Deprecación de Grupos:** La tabla `device_groups` en MySQL fue removida; las agrupaciones se leen del árbol unifilar y zonas del layout.
+
+## Producción por máquina (#120, telemetry#547)
+
+`GET /api/v1/produccion/maquinas/{maquina_id}/resumen`. Esquema: `src/core/schemas/produccion.ts`.
+
+- `estado`: `OK`, `SIN_DATOS` o `SIN_EQUIPO` (la app no muestra el bloque).
+- `unidad`: por máquina; `null` si no se declaró (la app muestra solo el número).
+- `total` (último valor del contador del equipo) y `hoy` (derivado del contador total desde la
+  medianoche local): `unidades: null` significa sin datos, distinto de `0`.
+- `hoy.base_en`: lectura que fija la base; si precede a `desde` en más de 15 min, la app avisa.
+- 404 (incluye backends sin el endpoint): la app no muestra el bloque.

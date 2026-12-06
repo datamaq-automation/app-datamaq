@@ -7,6 +7,7 @@ import {
   ModalCalibrarMaquina,
   ModalConfirmarMaquinaInferida,
   ModalCrearMaquina,
+  ProduccionMaquinaCard,
   SelectorMaquina,
   useMaquinasStore,
 } from '@/features/maquinas'
@@ -298,6 +299,9 @@ async function confirmarMaquinaInferida(payload: {
               </dd>
             </div>
           </dl>
+
+          <!-- Producción contada por el equipo de la máquina (#120) -->
+          <ProduccionMaquinaCard :maquina-id="maquinaSeleccionada.id" />
 
           <!-- Indicador de Desempeño Energético (ISO 50006) -->
           <div class="mt-4 border-t border-dm-text-0/10 pt-4">

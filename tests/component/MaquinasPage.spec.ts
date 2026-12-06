@@ -30,6 +30,10 @@ vi.mock('@/core/services/maquinasService', () => ({
   obtenerHistograma: vi.fn(),
 }))
 
+vi.mock('@/core/services/produccionService', () => ({
+  obtenerResumenProduccion: vi.fn().mockResolvedValue(null),
+}))
+
 vi.mock('@/core/services/cargasService', () => ({
   listarCargasInferidas: vi.fn().mockResolvedValue([]),
   confirmarFirmaCarga: vi.fn(),
