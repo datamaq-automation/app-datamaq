@@ -59,6 +59,20 @@ describe('app/views/MaquinasPage.vue', () => {
     wrapper.unmount()
   })
 
+  it('no muestra indicadores de consumo sin una fuente de datos reales (#124)', async () => {
+    useDispositivosStore().catalogo = [dispositivoValido]
+
+    const wrapper = mount(MaquinasPage)
+    await flushPromises()
+
+    const ficha = wrapper.find('[data-test="ficha-maquina"]')
+    expect(ficha.exists()).toBe(true)
+    expect(wrapper.find('[data-test="card-sec-maquina"]').exists()).toBe(false)
+    expect(ficha.text()).not.toMatch(/kWh|0\.125|142\.5/)
+
+    wrapper.unmount()
+  })
+
   it('propaga la selección de máquina desde SelectorMaquina', async () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [dispositivoValido]
