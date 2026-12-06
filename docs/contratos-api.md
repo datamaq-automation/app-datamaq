@@ -371,8 +371,7 @@ en conjunto con el equipo de `datamaq-telemetry`.
 
 ## 8. Módulo de Topología Unifilar y Áreas
 
-Resuelto en v1.9.0 — ver `docs/delegaciones-backend.md` §5 para el detalle histórico de la
-delegación. Alimenta el selector jerárquico Planta→Área→Alimentador→Dispositivo (§4.3); **no**
+Resuelto en v1.9.0. Alimenta el selector jerárquico Planta→Área→Alimentador→Dispositivo (§4.3); **no**
 alimenta el diagrama unifilar interactivo completo, que sigue apagado (`topologiaConfigurada=false`,
 ver `AGENTS.md`).
 

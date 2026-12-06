@@ -2,9 +2,7 @@
 
 > **Documento:** `specs/planta-y-seleccion-en-path.md`
 > **Estado:** `aprobado` (2026-09-24, el dueño confirmó D1–D3: "Confirmo y procede"). **Gate de
-> despliegue:** no se hace push a `main` hasta que el backend cierre la delegación
-> [`docs/delegacion-backend-aislamiento-planta.md`](../docs/delegacion-backend-aislamiento-planta.md)
-> (ver §1, "Bloqueante de seguridad").
+> despliegue:** no se hace push a `main` hasta que el backend cierre el aislamiento por planta (ver §1).
 > **Fecha:** 2026-09-24
 > **Módulos:**
 >
@@ -69,7 +67,7 @@ sin verificar a quién pertenece. Tampoco `GET /planta/unifilar?planta_id=` la v
 usuario autenticado de la organización A que conozca el id de una planta de B puede leer su
 topología y sus áreas. El hueco existe hoy, pero esta spec lo pone a un clic, porque el id de la
 planta queda visible y editable en la barra de direcciones. **No se despliega esta spec hasta
-cerrarlo** (delegación en `docs/delegacion-backend-aislamiento-planta.md`). Ocultarlo en el
+cerrarlo**. Ocultarlo en el
 frontend no es una mitigación.
 
 **Fuera de alcance:** `/dispositivos`, `/maquinas`, `/perfil`, `/suscripcion`, `/soporte`
