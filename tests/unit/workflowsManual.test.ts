@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -112,5 +112,21 @@ describe('CI-2 y runner propio con guarda anti-fork (#93)', () => {
       scripts: Record<string, string>
     }
     expect(paquete.scripts.gauntlet).toContain('npm run check:licencias')
+  })
+})
+
+// app-datamaq#129: un tag se puede mover; el SHA no.
+describe('acciones de terceros fijadas por SHA (#129)', () => {
+  it('todo `uses:` apunta a un commit completo, con la versión en un comentario', () => {
+    const dir = resolve(process.cwd(), '.github/workflows')
+    const usos = readdirSync(dir).flatMap((archivo) =>
+      readFileSync(resolve(dir, archivo), 'utf-8')
+        .split('\n')
+        .filter((linea) => /^\s*(-\s+)?uses:/.test(linea)),
+    )
+    expect(usos.length).toBeGreaterThan(0)
+    for (const uso of usos) {
+      expect(uso).toMatch(/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/)
+    }
   })
 })
