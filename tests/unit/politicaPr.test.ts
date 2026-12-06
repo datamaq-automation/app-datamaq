@@ -11,6 +11,8 @@ interface PayloadPr {
   titulo: string
   cuerpo?: string
   commits?: string[]
+  commitsCompletos?: Array<{ titulo: string; mensaje: string }>
+  dcoObligatorio?: boolean
   archivos?: string[]
   numstat?: string
   limiteLineas?: number
@@ -119,6 +121,52 @@ describe('scripts/verificar_politica_pr.mjs (CI-8)', () => {
     })
     expect(r.codigo).toBe(0)
     expect(r.salida).toContain('Política de PR (CI-8) OK')
+  })
+
+  it('no exige Signed-off-by cuando dcoObligatorio es false (modo actual)', () => {
+    const r = correrPolitica({
+      titulo: 'chore(ci): cambio sin DCO obligatorio aún',
+      commitsCompletos: [{ titulo: 'chore(ci): ajuste', mensaje: 'chore(ci): ajuste' }],
+      dcoObligatorio: false,
+      archivos: ['scripts/verificar_politica_pr.mjs'],
+      numstat: '5\t2\tscripts/verificar_politica_pr.mjs',
+    })
+    expect(r.codigo).toBe(0)
+  })
+
+  it('rechaza commits sin Signed-off-by cuando dcoObligatorio es true', () => {
+    const r = correrPolitica({
+      titulo: 'chore(ci): exige DCO',
+      commitsCompletos: [
+        { titulo: 'chore(ci): sin firma', mensaje: 'chore(ci): sin firma' },
+        {
+          titulo: 'test(ci): con firma',
+          mensaje: 'test(ci): con firma\n\nSigned-off-by: Dev <dev@datamaq.com.ar>',
+        },
+      ],
+      dcoObligatorio: true,
+      archivos: ['scripts/verificar_politica_pr.mjs'],
+      numstat: '5\t2\tscripts/verificar_politica_pr.mjs',
+    })
+    expect(r.codigo).toBe(1)
+    expect(r.salida).toContain('Commit sin firma DCO (Signed-off-by): "chore(ci): sin firma"')
+    expect(r.salida).not.toContain('test(ci): con firma')
+  })
+
+  it('acepta el PR cuando todos los commits tienen Signed-off-by y dcoObligatorio es true', () => {
+    const r = correrPolitica({
+      titulo: 'chore(ci): todos firmados',
+      commitsCompletos: [
+        {
+          titulo: 'chore(ci): firma válida',
+          mensaje: 'chore(ci): firma válida\n\nSigned-off-by: Dev <dev@datamaq.com.ar>',
+        },
+      ],
+      dcoObligatorio: true,
+      archivos: ['scripts/verificar_politica_pr.mjs'],
+      numstat: '5\t2\tscripts/verificar_politica_pr.mjs',
+    })
+    expect(r.codigo).toBe(0)
   })
 })
 
