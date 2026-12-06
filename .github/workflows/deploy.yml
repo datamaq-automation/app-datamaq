@@ -16,6 +16,9 @@ name: CD Deploy
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   gate:
     name: Verificar gate de despliegue

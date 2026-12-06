@@ -16,6 +16,9 @@ on:
   pull_request:
     branches: [develop, main]
 
+permissions:
+  contents: read
+
 # Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
 concurrency:
   group: ci-${{ github.ref }}
@@ -24,8 +27,8 @@ concurrency:
 jobs:
   politica-pr:
     name: Política de PR (CI-8)
-    runs-on: [self-hosted, linux, datamaq-ci]
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    if: ${{ vars.USAR_RUNNER_PUBLICO == 'true' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -48,12 +51,10 @@ jobs:
 
   gauntlet:
     name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
-    # Runner autoalojado en la estación del dueño (decisions/2026-11-21_ci-en-runner-autoalojado.md):
-    # GitHub Actions no arranca jobs por bloqueo de facturación. Etiqueta propia `datamaq-ci`.
-    runs-on: [self-hosted, linux, datamaq-ci]
-    # Guarda anti-fork: el runner es la estación del dueño; un PR desde un fork no ejecuta código
-    # en ella. Con el job salteado el check queda "skipped".
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Conmuta a ubuntu-latest cuando USAR_RUNNER_PUBLICO='true' (repo público).
+    # Mientras el repo sea privado, usa el runner autoalojado `datamaq-ci` con guarda anti-fork.
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    if: ${{ vars.USAR_RUNNER_PUBLICO == 'true' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
