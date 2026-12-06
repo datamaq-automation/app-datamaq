@@ -32,6 +32,12 @@ const REGEX_PRODUCTO = /^src\//
 const REGEX_BINARIO = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|pdf|zip|tar|gz|mp4|mp3)$/i
 const REGEX_OVERRIDE_TAMANIO = /^tama[nñ]o justificado:\s*\S+/im
 const REGEX_OVERRIDE_CAPAS = /^(?:capas justificadas|excepci[oó]n de capas):\s*\S+/im
+const REGEX_DCO_SIGNOFF = /^Signed-off-by:\s+\S.+\s+<[^<>\s]+@[^<>\s]+>$/im
+
+export function tieneDcoSignoff(texto) {
+  if (typeof texto !== 'string') return false
+  return REGEX_DCO_SIGNOFF.test(texto)
+}
 
 export function esConventionalCommit(texto) {
   if (typeof texto !== 'string') return false
@@ -66,6 +72,8 @@ export function evaluarPoliticaPr({
   titulo = '',
   cuerpo = '',
   commits = [],
+  commitsCompletos = [],
+  dcoObligatorio = false,
   archivos = [],
   cambiosPorArchivo = [],
   limiteLineas = LIMITE_LINEAS_DEFECTO,
@@ -83,6 +91,23 @@ export function evaluarPoliticaPr({
     if (/^Merge\b/i.test(mensaje.trim())) continue
     if (!esConventionalCommit(mensaje)) {
       errores.push(`Commit fuera de Conventional Commits: "${mensaje}"`)
+    }
+  }
+
+  if (dcoObligatorio) {
+    const listaDco =
+      commitsCompletos.length > 0
+        ? commitsCompletos
+        : commits.map((msg) => ({ titulo: msg.split(/\r?\n/)[0] ?? '', mensaje: msg }))
+    for (const item of listaDco) {
+      const texto = item.mensaje ?? ''
+      const tituloCommit = item.titulo ?? texto.split(/\r?\n/)[0] ?? ''
+      if (/^Merge\b/i.test(tituloCommit.trim())) continue
+      if (!tieneDcoSignoff(texto)) {
+        errores.push(
+          `Commit sin firma DCO (Signed-off-by): "${tituloCommit}". Usá \`git commit -s\`.`,
+        )
+      }
     }
   }
 
@@ -138,14 +163,19 @@ export function recolectarDesdeGit(baseRef, headRef = 'HEAD', cwd = process.cwd(
   const salidaNumstat = ejecutarGit(['diff', '--numstat', rango], cwd)
   const cambiosPorArchivo = parsearNumstat(salidaNumstat)
   const salidaCommits = ejecutarGit(
-    ['log', '--no-merges', '--format=%s', `${baseRef}..${headRef}`],
+    ['log', '--no-merges', '--format=%B%x1e', `${baseRef}..${headRef}`],
     cwd,
   )
-  const commits = salidaCommits
-    .split(/\r?\n/)
-    .map((l) => l.trim())
+  const commitsCompletos = salidaCommits
+    .split('\x1e')
+    .map((bloque) => bloque.trim())
     .filter(Boolean)
-  return { archivos, cambiosPorArchivo, commits }
+    .map((mensaje) => ({
+      titulo: mensaje.split(/\r?\n/)[0]?.trim() ?? '',
+      mensaje,
+    }))
+  const commits = commitsCompletos.map((c) => c.titulo).filter(Boolean)
+  return { archivos, cambiosPorArchivo, commits, commitsCompletos }
 }
 
 function parsearArgs(argv) {
@@ -175,6 +205,8 @@ function main() {
       titulo: datos.titulo ?? '',
       cuerpo: datos.cuerpo ?? '',
       commits: datos.commits ?? [],
+      commitsCompletos: datos.commitsCompletos ?? [],
+      dcoObligatorio: datos.dcoObligatorio ?? process.env.DCO_OBLIGATORIO === 'true',
       archivos: datos.archivos ?? [],
       cambiosPorArchivo,
       limiteLineas: datos.limiteLineas ?? opts.maxLines ?? LIMITE_LINEAS_DEFECTO,
@@ -186,6 +218,7 @@ function main() {
     entrada = {
       titulo: opts.title ?? process.env.PR_TITLE ?? '',
       cuerpo: opts.body ?? process.env.PR_BODY ?? '',
+      dcoObligatorio: process.env.DCO_OBLIGATORIO === 'true',
       ...gitDatos,
       limiteLineas:
         opts.maxLines ??
