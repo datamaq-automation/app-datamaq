@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -44,20 +44,30 @@ describe('política de deploy manual (decisions/2026-11-21_deploys-manuales-por-
   })
 })
 
-// Política: decisions/2026-11-21_ci-en-runner-autoalojado.md (repo padre).
-describe('política de CI en runner autoalojado (decisions/2026-11-21_ci-en-runner-autoalojado.md)', () => {
-  it('el job gauntlet de ci.yml corre en el runner autoalojado datamaq-ci', () => {
-    const workflow = leerWorkflow(RUTA_CI) as { jobs?: { gauntlet?: { 'runs-on'?: unknown } } }
-    expect(
-      workflow.jobs?.gauntlet?.['runs-on'],
-      'ci.yml no tiene runs-on en el job gauntlet',
-    ).toEqual(['self-hosted', 'linux', 'datamaq-ci'])
+// Política: preparación para repo público (#129) sin romper el runner autoalojado mientras es privado.
+describe('política de CI conmutada por USAR_RUNNER_PUBLICO (#129)', () => {
+  it('ci.yml parametriza runs-on entre ubuntu-latest y datamaq-ci', () => {
+    const workflow = leerWorkflow(RUTA_CI) as {
+      permissions?: Record<string, string>
+      jobs?: { gauntlet?: { 'runs-on'?: unknown }; 'politica-pr'?: { 'runs-on'?: unknown } }
+    }
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+    for (const jobName of ['gauntlet', 'politica-pr'] as const) {
+      const runsOn = String(workflow.jobs?.[jobName]?.['runs-on'] ?? '')
+      expect(runsOn, `ci.yml:${jobName} debe conmutar a ubuntu-latest`).toContain('ubuntu-latest')
+      expect(runsOn, `ci.yml:${jobName} debe conservar fallback a datamaq-ci`).toContain(
+        'datamaq-ci',
+      )
+      expect(runsOn).toContain('vars.USAR_RUNNER_PUBLICO')
+    }
+  })
+
+  it('deploy.yml declara permisos mínimos de lectura en el nivel superior', () => {
+    const workflow = leerWorkflow(RUTA_DEPLOY) as { permissions?: Record<string, string> }
+    expect(workflow.permissions).toEqual({ contents: 'read' })
   })
 })
 
-const RUTA_REVIEW = resolve(process.cwd(), '.github/workflows/claude-code-review.yml')
-const RUTA_CLAUDE = resolve(process.cwd(), '.github/workflows/claude.yml')
-const RUNNER_PROPIO = ['self-hosted', 'linux', 'datamaq-ci']
 const GUARDA_FORK = 'github.event.pull_request.head.repo.full_name == github.repository'
 
 interface Job {
@@ -70,9 +80,7 @@ interface Workflow {
   jobs?: Record<string, Job>
 }
 
-// Política: decisions/2026-11-27_ci-obligatorio-en-develop-y-gate-de-merge.md (CI-2) y
-// decisions/2026-11-28_ci-app-datamaq-runner-propio-y-guarda-forks.md (repo padre).
-describe('CI-2 y runner propio con guarda anti-fork (#93)', () => {
+describe('CI-2 y seguridad de workflows públicos (#93, #129)', () => {
   it('ci.yml corre en PR hacia develop y hacia main', () => {
     const workflow = leerWorkflow(RUTA_CI) as Workflow
     expect(workflow.on?.pull_request?.branches).toEqual(['develop', 'main'])
@@ -84,27 +92,20 @@ describe('CI-2 y runner propio con guarda anti-fork (#93)', () => {
     expect(pasos.some((paso) => paso.run?.includes('ci-deteccion'))).toBe(false)
   })
 
-  it('los workflows de Claude corren en el runner propio datamaq-ci', () => {
-    for (const ruta of [RUTA_REVIEW, RUTA_CLAUDE]) {
-      const jobs = Object.values((leerWorkflow(ruta) as Workflow).jobs ?? {})
-      expect(jobs.length, `${ruta} sin jobs`).toBeGreaterThan(0)
-      for (const job of jobs) expect(job['runs-on'], ruta).toEqual(RUNNER_PROPIO)
-    }
+  it('los workflows de asistentes Claude fueron retirados para repo público (#129)', () => {
+    expect(existsSync(resolve(process.cwd(), '.github/workflows/claude.yml'))).toBe(false)
+    expect(existsSync(resolve(process.cwd(), '.github/workflows/claude-code-review.yml'))).toBe(
+      false,
+    )
   })
 
-  it('todo job del runner propio disparado por PR tiene la guarda anti-fork', () => {
-    for (const ruta of [RUTA_CI, RUTA_REVIEW]) {
-      for (const job of Object.values((leerWorkflow(ruta) as Workflow).jobs ?? {})) {
-        expect(job.if, `${ruta}: job sin guarda anti-fork`).toContain(GUARDA_FORK)
-      }
+  it('todo job de ci.yml conserva la guarda anti-fork mientras USAR_RUNNER_PUBLICO no sea true', () => {
+    for (const job of Object.values((leerWorkflow(RUTA_CI) as Workflow).jobs ?? {})) {
+      expect(job.if, 'ci.yml: job sin guarda anti-fork').toContain(GUARDA_FORK)
+      expect(job.if, 'ci.yml: job sin conmutación USAR_RUNNER_PUBLICO').toContain(
+        'vars.USAR_RUNNER_PUBLICO',
+      )
     }
-  })
-
-  it('claude.yml solo corre para OWNER, MEMBER o COLLABORATOR y sin forks', () => {
-    const job = Object.values((leerWorkflow(RUTA_CLAUDE) as Workflow).jobs ?? {})[0]
-    for (const rol of ['OWNER', 'MEMBER', 'COLLABORATOR']) expect(job?.if).toContain(rol)
-    expect(job?.if).toContain('author_association')
-    expect(job?.if).toContain(GUARDA_FORK)
   })
 
   it('el gauntlet incluye la auditoría de licencias', () => {
