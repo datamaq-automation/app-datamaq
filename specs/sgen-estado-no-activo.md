@@ -8,7 +8,6 @@
 > - `src/features/telemetria/components/SgeEmptyStateCard.vue`
 > - `src/features/telemetria/components/SgeDocumentationModal.vue`
 > - `src/features/telemetria/services/sgeService.ts`
-> - `docs/delegaciones-backend.md`
 > - `tests/unit/sgeDocsDomain.test.ts`
 > - `tests/component/SgeDocumentationModal.spec.ts`
 

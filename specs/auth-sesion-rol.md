@@ -5,7 +5,7 @@
 > **Estado:** `aprobado`
 > **Fecha:** `2026-08-17`
 > **Autor:** DataMaq — Agustín Bustos (CEO)
-> **Referencia:** `spec.md` §4.2, §5.5; ítem D-01 en `docs/delegaciones-backend.md` (los documentos dedicados `docs/contrato-auth.md` y `docs/delegacion-backend-auth.md` nunca se crearon por separado)
+> **Referencia:** `spec.md` §4.2, §5.5
 
 ---
 

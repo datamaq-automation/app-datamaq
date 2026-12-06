@@ -1,7 +1,7 @@
 # Spec 2 — Acceso como invitado (sin credenciales)
 
 > **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
-> **Dependencia backend:** D-04 `POST /api/v1/auth/guest` (ítem D-04 en `docs/delegaciones-backend.md`; el documento dedicado `docs/delegacion-backend-auth.md` nunca se creó por separado, aún no implementado). El frontend consume el contrato; los tests usan mocks. Previo a exponer en producción, debe implementarse D-04b (scoping por rol `invitado`).
+> **Dependencia backend:** D-04 `POST /api/v1/auth/guest` (contrato pendiente de implementación en backend). El frontend consume el contrato; los tests usan mocks. Previo a exponer en producción, debe implementarse D-04b (scoping por rol `invitado`).
 
 ## 1. Objetivo y Contexto
 
