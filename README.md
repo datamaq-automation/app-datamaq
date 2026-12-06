@@ -12,33 +12,53 @@ Frontend puro (SPA) que consume el backend `datamaq-telemetry` mediante HTTP RES
 
 ## Requisitos
 
-- Node.js ≥ 20 · npm ≥ 10
-- Backend `datamaq-telemetry` disponible (dev default `http://localhost:8000`)
+- Node.js ≥ 20 y npm ≥ 10.
 
-## Instalación y desarrollo
+## Instalación
 
 ```bash
-npm install
-cp .env.example .env.local   # ajustar VITE_API_URL / VITE_WS_URL si aplica
-npm run dev                  # http://localhost:5173
+npm ci
+npm run build   # genera dist/
+npm run dev     # http://localhost:5173
 ```
+
+Instalar, compilar, levantar el servidor de desarrollo y pasar el guantelete no requiere backend,
+credenciales ni archivos de entorno.
+
+## Qué requiere un backend
+
+La aplicación es solo la interfaz: usuarios, plantas, equipos y mediciones vienen de la API de
+`datamaq-telemetry`, un servicio separado que no forma parte de este repositorio y hoy no está
+publicado.
+
+Sin una API compatible solo se pueden abrir las pantallas de inicio de sesión y de restablecimiento de
+contraseña; el resto exige una sesión. No hay modo de demostración ni datos de ejemplo. Los tests
+simulan las respuestas del backend.
+
+El contrato que la interfaz espera está en [`docs/contratos-api.md`](./docs/contratos-api.md).
+
+### Apuntar a tu API
+
+El servidor de desarrollo reenvía `/api` y `/ws` a `http://localhost:8000`. Para usar otra dirección:
+
+```bash
+cp .env.example .env.local   # .env.local no se versiona
+# editar VITE_LOCAL_API_URL y VITE_LOCAL_WS_URL, con VITE_BACKEND_TARGET=local
+```
+
+En un build, la interfaz usa por defecto el mismo origen (`/api` y `/ws/live`). Si la API vive en otro
+dominio, definir `VITE_API_URL` y `VITE_WS_URL` al compilar.
 
 ## Guantelete de calidad
 
 ```bash
-npm run lint              # ESLint
-npm run type-check        # vue-tsc --noEmit
-npm run format:check      # Prettier
-node test_architecture.mjs # 5 baterías de arquitectura
-npm run test:coverage     # Vitest + cobertura >= 85%
-npm run test:e2e          # Playwright (no está en el gauntlet)
+npm run gauntlet   # lint, tipos, formato, arquitectura, licencias, cobertura (≥ 85 %) y build
+npm run test:e2e   # Playwright; no forma parte del guantelete
 ```
 
-El gate que corre automáticamente es el hook `.husky/pre-push` (`npm run gauntlet`,
-instalado por `npm install` vía el script `prepare`) — bloquea el push si falla. El gauntlet
-es lint, type-check, format:check, test:architecture, test:coverage y build; `ci.yml` ejecuta
-el mismo gauntlet en PR a `main`. Atajo manual: `./scripts/pre-push.sh` (lint, tipos, formato, arquitectura y cobertura,
-sin build) o `./scripts/ci.sh` (lo anterior más E2E).
+El hook `.husky/pre-push` (instalado por `npm ci` mediante el script `prepare`) corre el guantelete y
+bloquea el push si falla. El CI (`ci.yml`) lo ejecuta en los PR hacia `develop` y `main`; no corre en
+PR abiertos desde un fork.
 
 ## Estructura
 
@@ -47,9 +67,9 @@ Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, te
 ## Documentación y Contratos de Integración
 
 - **Historial de Cambios y Versiones:** [`CHANGELOG.md`](./CHANGELOG.md).
-- **Especificación del Sistema (SSOT):** [`spec.md`](./spec.md) (v1.8.0).
+- **Especificación del Sistema (SSOT):** [`spec.md`](./spec.md).
 - **Convenciones y Arquitectura:** [`CONVENTIONS.md`](./CONVENTIONS.md) y [`AGENTS.md`](./AGENTS.md).
-- **Directorio de Documentación Técnica:** [`docs/README.md`](./docs/README.md) (Contratos de API, analítica de potencia, dimensionamiento de capacitores y delegaciones al backend).
+- **Contratos y parámetros:** [`docs/contratos-api.md`](./docs/contratos-api.md) y [`docs/parametros-url.md`](./docs/parametros-url.md).
 
 ## Licencia
 
