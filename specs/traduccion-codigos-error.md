@@ -29,7 +29,7 @@ Certezas verificadas (lectura de `datamaq-telemetry`, solo lectura):
   `cambio_contrasena_no_disponible: falta OTP_HMAC_KEY`, `Error al evaluar alarma: {e}`,
   `Error procesando la consulta del asistente: {err}`, `Faltan headers de firma (...)`.
 - Consumidores de `ApiError.message` que comparan códigos: `features/perfil/services/mensajesCambioContrasena.ts`
-  (`error.message === 'credenciales_invalidas'` etc.) y los tests de `CambiarContraseñaPage.spec.ts`.
+  (`error.message === 'credenciales_invalidas'` etc.) y los tests de `CambiarContrasenaPage.spec.ts`.
 
 ## 2. Dominio & Puertos
 

@@ -30,7 +30,7 @@ español por cada status.
   encender el flag.
 - Rutas en `src/infrastructure/fastapi/routes/auth_router.py`: `PATCH /request-password-change-code`
   (l.498) y `PATCH /confirm-password-change` (l.518). Ambas usan `get_usuario_actual` (JWT).
-- Frontend hoy: `src/features/perfil/services/cambiarContraseñaService.ts` tiene el `patch` comentado y
+- Frontend hoy: `src/features/perfil/services/cambiarContrasenaService.ts` tiene el `patch` comentado y
   devuelve los mocks. El comentario habla de `apiClient`; **el cliente real es `httpClient`**
   (`src/core/http/client.ts`).
 - Esquema Zod `src/features/perfil/schemas/cambiarContrasena.ts` usa `contraseña_actual` (con ñ); el
@@ -127,7 +127,7 @@ Todos los casos con `httpClient` mockeado. Sin mocks de la función de servicio 
 | T2  | idem                                            | respuesta válida sin `mensaje`                                                     | parsea OK (campo opcional)                            |
 | T3  | idem                                            | respuesta 200 con forma inválida                                                   | lanza error legible, no el dump de Zod                |
 | T4  | idem                                            | `confirmPasswordChange` envía `codigo`, `password_nueva`, `password_nueva_confirm` | payload exacto                                        |
-| T5  | `tests/component/CambiarContraseñaPage.spec.ts` | 401 en request                                                                     | mensaje "contraseña actual no es correcta", no avanza |
+| T5  | `tests/component/CambiarContrasenaPage.spec.ts` | 401 en request                                                                     | mensaje "contraseña actual no es correcta", no avanza |
 | T6  | idem                                            | 429 con `Retry-After: 300`                                                         | muestra "5 min"                                       |
 | T7  | idem                                            | 503 `envio_codigo_no_disponible`                                                   | mensaje de envío                                      |
 | T8  | idem                                            | 503 `falta OTP_HMAC_KEY`                                                           | mensaje genérico, sin el texto técnico                |
