@@ -58,12 +58,12 @@ Rediseñar la vista `/soporte` y el componente `CopilotChat.vue` eliminando el a
 La solución sigue los principios de Feature-Sliced Design (FSD):
 
 1. **Capa App / Enrutamiento y Layout Raíz:**
-   - ↗ [src/app/router/index.ts](file://src/app/router/index.ts): Declara `meta: { requiresAuth: true, layoutInmersivo: true }` en la ruta `/soporte`.
-   - ↗ [src/App.vue](file://src/App.vue): Evalúa `esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))`. En mobile (`md:hidden`), oculta la cabecera compacta y el pie de página cuando `esRutaInmersiva` es `true`. El contenedor `<main>` otorga espacio completo a la vista.
+   - ↗ [src/app/router/index.ts](../src/app/router/index.ts): Declara `meta: { requiresAuth: true, layoutInmersivo: true }` en la ruta `/soporte`.
+   - ↗ [src/App.vue](../src/App.vue): Evalúa `esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))`. En mobile (`md:hidden`), oculta la cabecera compacta y el pie de página cuando `esRutaInmersiva` es `true`. El contenedor `<main>` otorga espacio completo a la vista.
 
 2. **Capa Features / Copilot (`src/features/copilot/`):**
-   - ↗ [src/features/copilot/views/CopilotView.vue](file://src/features/copilot/views/CopilotView.vue): Actúa como wrapper directo sin anidamiento semántico redundante de `<main>`, ofreciendo altura completa (`h-full w-full`).
-   - ↗ [src/features/copilot/components/CopilotChat.vue](file://src/features/copilot/components/CopilotChat.vue): Componente central conversacional.
+   - ↗ [src/features/copilot/views/CopilotView.vue](../src/features/copilot/views/CopilotView.vue): Actúa como wrapper directo sin anidamiento semántico redundante de `<main>`, ofreciendo altura completa (`h-full w-full`).
+   - ↗ [src/features/copilot/components/CopilotChat.vue](../src/features/copilot/components/CopilotChat.vue): Componente central conversacional.
      - Abandona las clases `fixed` flotantes en favor de un diseño flex vertical estructurado.
      - Secciona claramente: App Bar (`header`), Feed conversacional (`div.flex-1.overflow-y-auto`) y Barra de composición (`footer.sticky.bottom-0`).
      - Integra auto-resize del textarea mediante ajuste reactivo de `scrollHeight`.
