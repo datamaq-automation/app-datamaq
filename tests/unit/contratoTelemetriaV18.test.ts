@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { TelemetriaLatestSchema } from '@/core/schemas/telemetria'
 
 /**
- * Payload real del medidor AA:BB:CC:DD:EE:FF (lectura del 2026-09-01 23:20 UTC) tal como lo emite
+ * Payload real del medidor AABBCCDD0001 (lectura del 2026-09-01 23:20 UTC) tal como lo emite
  * el backend tras el cambio de contrato v1.8.0. Es el caso que hoy rompía la SPA.
  */
 const faseVacia = {
@@ -16,10 +16,10 @@ const faseVacia = {
 }
 
 const latestReal = {
-  device_id: 'AA:BB:CC:DD:EE:FF',
+  device_id: 'AABBCCDD0001',
   instantanea: {
     id: 90210,
-    dispositivo_id: 'AA:BB:CC:DD:EE:FF',
+    dispositivo_id: 'AABBCCDD0001',
     registrado_en: '2026-09-01T23:20:00Z',
     fase_r: {
       voltage_V: 227.7,

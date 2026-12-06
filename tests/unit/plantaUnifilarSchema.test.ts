@@ -11,7 +11,7 @@ import {
 describe('schemas Zod — PlantaUnifilarSchema', () => {
   it('acepta el payload real observado contra el backend (planta Casa)', () => {
     const payload = {
-      planta_id: '00000000-0000-4000-8000-000000000002',
+      planta_id: '00000000-0000-4000-8000-0000000000d4',
       nombre_planta: 'Casa',
       nodos: [
         {
@@ -19,7 +19,7 @@ describe('schemas Zod — PlantaUnifilarSchema', () => {
           parent_id: null,
           nombre: 'Medidor Principal Hogar',
           tipo: 'acometida',
-          device_id: '00000000-0000-4000-8000-000000000003',
+          device_id: '00000000-0000-4000-8000-0000000000d3',
           es_virtual: false,
           // Campos extra del payload real que el schema no declara — deben ignorarse sin error.
           tension_nominal_V: 220.0,
@@ -73,7 +73,7 @@ describe('schemas Zod — PlantaUnifilarSchema', () => {
 
   it('valida el contrato completo de NodoUnifilarDTO v2 (coordenadas, metadatos_placa, interruptor, es_pasante)', () => {
     const payloadV2 = {
-      planta_id: '00000000-0000-4000-8000-000000000004',
+      planta_id: '00000000-0000-4000-8000-0000000000d5',
       nombre_planta: 'Planta Beta S.A.',
       topologia_valida: true,
       nodos: [
