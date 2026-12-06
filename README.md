@@ -71,6 +71,11 @@ Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, te
 - **Convenciones y Arquitectura:** [`CONVENTIONS.md`](./CONVENTIONS.md) y [`AGENTS.md`](./AGENTS.md).
 - **Contratos y parámetros:** [`docs/contratos-api.md`](./docs/contratos-api.md) y [`docs/parametros-url.md`](./docs/parametros-url.md).
 
+## Contribuir y seguridad
+
+- **Aportes externos:** se aceptan Pull Requests hacia `develop` siguiendo [`CONTRIBUTING.md`](./CONTRIBUTING.md) y con firma DCO obligatoria (`git commit -s` / `Signed-off-by`).
+- **Seguridad:** para reportar vulnerabilidades en privado, ver [`SECURITY.md`](./SECURITY.md).
+
 ## Licencia
 
 El código se publica bajo la **GNU Affero General Public License v3.0 o posterior** (`AGPL-3.0-or-later`, ver

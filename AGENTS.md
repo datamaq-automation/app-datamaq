@@ -24,8 +24,8 @@ Spec-Driven Development (SDD) + Zero-Trust Code Generation. El guantelete de res
 4. **Gauntlet y CI:**
    - `npm run gauntlet` corre en cada `git push` vía el hook `.husky/pre-push`. Atajo manual: `./scripts/pre-push.sh` (o `./scripts/ci.sh` con E2E). E2E (`npm run test:e2e`, Playwright) no forma parte del gauntlet: solo corre en `./scripts/ci.sh`, que ni el hook ni `ci.yml` ejecutan. El hook cachea en `.git/gauntlet-cache` (no trackeado) el último HEAD verificado: si coincide con el commit actual, el árbol está limpio y pasaron menos de 30 min, saltea lint/tipos/formato/arquitectura/cobertura y corre solo `npm run build`.
    - **GitHub Actions:** `ci.yml` corre en PR hacia `develop` y `main` en el runner propio `datamaq-ci` con guarda anti-fork (CI-2, `#94`), ejecutando el gauntlet y la política de PR CI-8 (`scripts/verificar_politica_pr.mjs`). `deploy.yml` solo se dispara a mano (`workflow_dispatch`, decisión 2026-11-21) y su job `gate` falla si no corre desde `main`; el despliegue a producción lo hace DevOps con confirmación del dueño. Todo merge a `develop` o `main` se realiza solo tras verificar `gh pr checks` 100% en verde.
-   - Ramas, Issues, PRs, merge y producción: ver [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-5. **Commits:** ver [`CONTRIBUTING.md`](./CONTRIBUTING.md) (Conventional Commits). Los fixes colaterales descubiertos durante una tarea van en su propio commit `fix(...)`.
+   - Ramas, Issues, PRs, merge y producción: ver [`CONTRIBUTING.md`](./CONTRIBUTING.md) (se aceptan PRs externos sujetos a `CONTRIBUTING.md` y DCO obligatorio).
+5. **Commits y DCO:** ver [`CONTRIBUTING.md`](./CONTRIBUTING.md) (Conventional Commits + `Signed-off-by` obligatorio en CI). Los fixes colaterales descubiertos durante una tarea van en su propio commit `fix(...)`. Las sesiones asistidas deben incluir `Signed-off-by` con la identidad del dueño (`contacto@datamaq.com.ar`).
 
 ## Decisión de arquitectura vigente (Fase 3 — v1.9.0)
 

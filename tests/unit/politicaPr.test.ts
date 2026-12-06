@@ -192,9 +192,10 @@ describe('scripts/hook_aviso_pr.mjs (PreToolUse modo aviso)', () => {
 })
 
 describe('integración CI-8 en .github/workflows/ci.yml', () => {
-  it('incluye scripts/* en el detector de cambios relevantes y el job politica-pr', () => {
+  it('incluye scripts/* en el detector de cambios relevantes y el job politica-pr con DCO obligatorio', () => {
     const contenido = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8')
     expect(contenido).toContain('scripts/*')
     expect(contenido).toContain('node scripts/verificar_politica_pr.mjs')
+    expect(contenido).toContain("DCO_OBLIGATORIO: 'true'")
   })
 })
