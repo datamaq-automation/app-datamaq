@@ -1,7 +1,7 @@
 import type { ResumenProduccion } from '@/core/schemas/produccion'
 
 const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires'
-/** Una base más vieja que esto respecto del inicio del día suma producción de antes del día. */
+/** Distancia tolerada entre la lectura base y el inicio del día. */
 const HOLGURA_BASE_MS = 15 * 60 * 1000
 
 export function formatearUnidades(valor: number | null | undefined, unidad: string | null): string {
@@ -28,9 +28,20 @@ export function formatearMomento(iso: string, zona: string | null): string {
   }
 }
 
-/** Momento de la lectura base si es muy anterior al día informado; si no, null. */
-export function baseAtrasada(hoy: ResumenProduccion['hoy']): string | null {
+/**
+ * Aviso cuando la lectura base cae lejos del inicio del día: antes, «Hoy» suma producción previa;
+ * después (no había lectura anterior), omite lo producido hasta esa hora.
+ */
+export function desfaseBase(
+  hoy: ResumenProduccion['hoy'],
+): { momento: string; texto: string } | null {
   if (hoy?.unidades == null || !hoy.base_en || !hoy.desde) return null
   const atraso = Date.parse(hoy.desde) - Date.parse(hoy.base_en)
-  return atraso > HOLGURA_BASE_MS ? hoy.base_en : null
+  if (atraso > HOLGURA_BASE_MS) {
+    return { momento: hoy.base_en, texto: 'incluye lo contado desde la lectura del' }
+  }
+  if (atraso < -HOLGURA_BASE_MS) {
+    return { momento: hoy.base_en, texto: 'cuenta recién desde la primera lectura, del' }
+  }
+  return null
 }

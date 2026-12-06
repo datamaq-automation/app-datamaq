@@ -471,5 +471,6 @@ temporal que ocultaba el valor en la UI de Cargas fue revertida en v1.9.0.
 - `unidad`: por máquina; `null` si no se declaró (la app muestra solo el número).
 - `total` (último valor del contador del equipo) y `hoy` (derivado del contador total desde la
   medianoche local): `unidades: null` significa sin datos, distinto de `0`.
-- `hoy.base_en`: lectura que fija la base; si precede a `desde` en más de 15 min, la app avisa.
+- `hoy.base_en`: lectura que fija la base (la última anterior a `desde` o, si no hay, la primera del
+  día). Si dista más de 15 min de `desde`, la app avisa.
 - 404 (incluye backends sin el endpoint): la app no muestra el bloque.

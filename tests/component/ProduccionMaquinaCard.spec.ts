@@ -86,6 +86,15 @@ describe('ProduccionMaquinaCard', () => {
     expect(w.find('[data-test="produccion-aviso-hora"]').exists()).toBe(true)
   })
 
+  it('avisa si «Hoy» cuenta recién desde una lectura posterior al inicio del día', async () => {
+    const base = resumenProduccion()
+    servicio.mockResolvedValue({
+      ...base,
+      hoy: { ...base.hoy!, base_en: '2026-12-05T14:00:00Z' },
+    })
+    expect(texto(await montar(), 'produccion-aviso-base')).toContain('cuenta recién desde')
+  })
+
   it('al cambiar de máquina descarta la respuesta atrasada de la anterior', async () => {
     let resolverVieja: (v: ReturnType<typeof resumenProduccion>) => void = () => {}
     servicio.mockReturnValueOnce(new Promise((r) => (resolverVieja = r)))

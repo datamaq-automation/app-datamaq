@@ -3,7 +3,7 @@ import { computed, toRef } from 'vue'
 
 import { useProduccionMaquina } from '@/features/maquinas/composables/useProduccionMaquina'
 import {
-  baseAtrasada,
+  desfaseBase,
   formatearMomento,
   formatearUnidades,
 } from '@/features/maquinas/dominio/produccion'
@@ -25,7 +25,7 @@ const cifras = computed(() => {
 })
 
 const momento = (iso: string) => formatearMomento(iso, resumen.value?.zona_horaria ?? null)
-const base = computed(() => baseAtrasada(resumen.value?.hoy ?? null))
+const desfase = computed(() => desfaseBase(resumen.value?.hoy ?? null))
 </script>
 
 <template>
@@ -49,8 +49,8 @@ const base = computed(() => baseAtrasada(resumen.value?.hoy ?? null))
       <p v-if="resumen.ultima_lectura_en" class="mt-2 text-[11px] text-dm-text-muted">
         Última lectura: {{ momento(resumen.ultima_lectura_en) }}
       </p>
-      <p v-if="base" data-test="produccion-aviso-base" class="mt-1 text-[11px] text-dm-warning">
-        «Hoy» incluye lo contado desde la lectura del {{ momento(base) }}.
+      <p v-if="desfase" data-test="produccion-aviso-base" class="mt-1 text-[11px] text-dm-warning">
+        «Hoy» {{ desfase.texto }} {{ momento(desfase.momento) }}.
       </p>
       <p
         v-if="resumen.hora_confiable === false"
