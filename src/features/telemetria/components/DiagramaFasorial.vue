@@ -2,10 +2,38 @@
 import { computed } from 'vue'
 
 import type { DiagnosticoFasorial } from '@/core/schemas/diagnosticoFasorial'
+import {
+  formatearMedicion,
+  presentarEstadoTi,
+  presentarRotacion,
+  presentarSecuencia,
+  type Tono,
+} from '@/features/telemetria/dominio/diagnosticoFasorial'
 
 const props = defineProps<{
   diagnostico: DiagnosticoFasorial
 }>()
+
+const CLASES_BADGE: Record<Tono, string> = {
+  correcto: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
+  falla: 'border-red-500/30 bg-red-500/10 text-red-400',
+  advertencia: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+  invertido: 'border-rose-500/30 bg-rose-500/10 text-rose-400',
+  neutro: 'border-dm-text-0/20 bg-dm-surface-1/40 text-dm-text-muted',
+}
+
+const CLASES_CELDA: Record<Tono, string> = {
+  correcto: 'bg-emerald-500/20 text-emerald-400',
+  falla: 'bg-red-500/20 text-red-400',
+  advertencia: 'bg-amber-500/20 text-amber-400',
+  invertido: 'bg-rose-500/20 text-rose-400',
+  neutro: 'bg-dm-surface-1/60 text-dm-text-muted',
+}
+
+const badges = computed(() => [
+  { id: 'badge-secuencia', ...presentarSecuencia(props.diagnostico.secuencia_fases) },
+  { id: 'badge-rotacion', ...presentarRotacion(props.diagnostico.rotacion_correcta) },
+])
 
 const CENTRO = 150
 const LONGITUD_V = 95
@@ -54,6 +82,7 @@ const fasesArray = computed(() => [
     nombre: 'Fase R (Marrón)',
     etiquetaNoCromatica: '[R / L1]',
     datos: props.diagnostico.fases.R,
+    estado: presentarEstadoTi(props.diagnostico.fases.R),
     color: '#B45309',
   },
   {
@@ -61,6 +90,7 @@ const fasesArray = computed(() => [
     nombre: 'Fase S (Negro)',
     etiquetaNoCromatica: '[S / L2]',
     datos: props.diagnostico.fases.S,
+    estado: presentarEstadoTi(props.diagnostico.fases.S),
     color: '#6B7280',
   },
   {
@@ -68,6 +98,7 @@ const fasesArray = computed(() => [
     nombre: 'Fase T (Rojo)',
     etiquetaNoCromatica: '[T / L3]',
     datos: props.diagnostico.fases.T,
+    estado: presentarEstadoTi(props.diagnostico.fases.T),
     color: '#DC2626',
   },
 ])
@@ -121,23 +152,16 @@ const detallesFallasTIs = computed(() => {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Badge de secuencia -->
+        <!-- Badges de secuencia de fases y de asociación de TIs -->
         <span
-          data-test="badge-secuencia"
+          v-for="badge in badges"
+          :key="badge.id"
+          :data-test="badge.id"
           class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
-          :class="
-            diagnostico.rotacion_correcta
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-              : 'border-red-500/30 bg-red-500/10 text-red-400 animate-pulse'
-          "
+          :class="[CLASES_BADGE[badge.tono], { 'animate-pulse': badge.tono === 'falla' }]"
         >
-          <span
-            class="h-2 w-2 rounded-full"
-            :class="diagnostico.rotacion_correcta ? 'bg-emerald-400' : 'bg-red-400'"
-          />
-          <span>{{
-            diagnostico.rotacion_correcta ? 'Secuencia Directa' : 'Secuencia Inversa'
-          }}</span>
+          <span class="h-2 w-2 rounded-full bg-current" />
+          <span>{{ badge.texto }}</span>
         </span>
 
         <!-- Badge de alerta TC invertido si corresponde -->
@@ -390,7 +414,12 @@ const detallesFallasTIs = computed(() => {
               </tr>
             </thead>
             <tbody class="divide-y divide-dm-text-0/5">
-              <tr v-for="fase in fasesArray" :key="fase.clave" class="hover:bg-dm-surface-1/40">
+              <tr
+                v-for="fase in fasesArray"
+                :key="fase.clave"
+                :data-test="`fila-fase-${fase.clave}`"
+                class="hover:bg-dm-surface-1/40"
+              >
                 <td class="py-2 pr-3 font-bold flex items-center gap-1.5">
                   <span
                     class="h-2.5 w-2.5 rounded-full"
@@ -405,39 +434,24 @@ const detallesFallasTIs = computed(() => {
                   </span>
                 </td>
                 <td class="py-2 px-2 font-mono">
-                  {{ (fase.datos.tension_v ?? 0).toFixed(1) }}
+                  {{ formatearMedicion(fase.datos.tension_v, 1) }}
                 </td>
                 <td class="py-2 px-2 font-mono">
-                  {{ (fase.datos.corriente_a ?? 0).toFixed(1) }}
+                  {{ formatearMedicion(fase.datos.corriente_a, 1) }}
                 </td>
                 <td class="py-2 px-2 font-mono">
-                  {{ (fase.datos.factor_potencia ?? 0).toFixed(2) }}
+                  {{ formatearMedicion(fase.datos.factor_potencia, 2) }}
                 </td>
                 <td class="py-2 px-2 font-mono">
-                  {{ (fase.datos.angulo_fasorial_grados ?? 0).toFixed(1) }}°
+                  {{ formatearMedicion(fase.datos.angulo_fasorial_grados, 1, '°') }}
                 </td>
                 <td class="py-2 pl-2">
                   <span
+                    :data-test="`estado-ti-${fase.clave}`"
                     class="rounded px-1.5 py-0.5 text-[10px] font-bold"
-                    :class="
-                      fase.datos.estado_ti && fase.datos.estado_ti.includes('DUPLICADO')
-                        ? 'bg-amber-500/20 text-amber-400'
-                        : fase.datos.estado_ti === 'DESCONECTADO'
-                          ? 'bg-red-500/20 text-red-400'
-                          : fase.datos.tc_invertido_180 || fase.datos.estado_ti === 'INVERTIDO'
-                            ? 'bg-rose-500/20 text-rose-400'
-                            : 'bg-emerald-500/20 text-emerald-400'
-                    "
+                    :class="CLASES_CELDA[fase.estado.tono]"
                   >
-                    {{
-                      fase.datos.estado_ti && fase.datos.estado_ti.includes('DUPLICADO')
-                        ? 'DUPLICADO'
-                        : fase.datos.estado_ti === 'DESCONECTADO'
-                          ? 'DESCONECTADO'
-                          : fase.datos.tc_invertido_180 || fase.datos.estado_ti === 'INVERTIDO'
-                            ? '180° INV'
-                            : 'NORMAL'
-                    }}
+                    {{ fase.estado.texto }}
                   </span>
                 </td>
               </tr>

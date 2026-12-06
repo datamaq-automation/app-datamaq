@@ -152,4 +152,48 @@ describe('DiagramaFasorial.vue', () => {
     })
     expect(wrapper.find('[data-test="banner-falla-tis"]').exists()).toBe(false)
   })
+
+  function montar(cambios: Partial<DiagnosticoFasorial>) {
+    return mount(DiagramaFasorial, {
+      props: { diagnostico: { ...mockDiagnosticoDirecto, ...cambios } },
+    })
+  }
+
+  it.each([
+    ['NO_DETERMINADA', 'Secuencia no determinada'],
+    ['INCOMPLETA', 'Secuencia incompleta'],
+  ] as const)('con secuencia %s no la presenta como falla ni como correcta', (valor, texto) => {
+    const badge = montar({ secuencia_fases: valor }).find('[data-test="badge-secuencia"]')
+    expect(badge.text()).toContain(texto)
+    expect(badge.classes().join(' ')).not.toMatch(/emerald|red/)
+  })
+
+  it.each([
+    [false, 'Anomalía en TIs'],
+    [null, 'TIs sin determinar'],
+    [true, 'TIs sin indicios de anomalía (no verificado)'],
+  ])('distingue rotacion_correcta=%s', (valor, texto) => {
+    const badge = montar({ rotacion_correcta: valor }).find('[data-test="badge-rotacion"]')
+    expect(badge.text()).toContain(texto)
+    const clases = badge.classes().join(' ')
+    expect(clases).not.toContain('emerald')
+    expect(clases.includes('red')).toBe(valor === false)
+  })
+
+  it.each([
+    ['SIN_DATOS', 'SIN DATOS'],
+    ['OTRO_ESTADO', 'NO DETERMINADO'],
+    [null, 'NO DETERMINADO'],
+  ])('estado_ti %s no cae en NORMAL', (estado_ti, texto) => {
+    const wrapper = montar({
+      fases: {
+        ...mockDiagnosticoDirecto.fases,
+        R: { ...mockDiagnosticoDirecto.fases.R, estado_ti, factor_potencia: null },
+      },
+    })
+    const celda = wrapper.find('[data-test="estado-ti-R"]')
+    expect(celda.text()).toBe(texto)
+    expect(celda.classes().join(' ')).not.toContain('emerald')
+    expect(wrapper.find('[data-test="fila-fase-R"]').text()).toContain('—')
+  })
 })
