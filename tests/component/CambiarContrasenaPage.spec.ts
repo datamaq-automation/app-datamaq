@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import CambiarContraseñaPage from '@/features/perfil/pages/CambiarContraseñaPage.vue'
+import CambiarContrasenaPage from '@/features/perfil/pages/CambiarContrasenaPage.vue'
 import OTPInput from '@/features/perfil/components/OTPInput.vue'
 import { ApiError, httpClient } from '@/core/http/client'
 
@@ -15,7 +15,7 @@ vi.mock('@/core/http/client', async (importOriginal) => ({
 const patchMock = vi.mocked(httpClient.patch)
 
 function montar() {
-  return mount(CambiarContraseñaPage)
+  return mount(CambiarContrasenaPage)
 }
 
 async function llegarAPaso2(wrapper: ReturnType<typeof montar>) {

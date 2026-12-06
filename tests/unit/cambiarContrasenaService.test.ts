@@ -4,7 +4,7 @@ import { httpClient } from '@/core/http/client'
 import {
   confirmPasswordChange,
   requestPasswordChangeCode,
-} from '@/features/perfil/services/cambiarContraseñaService'
+} from '@/features/perfil/services/cambiarContrasenaService'
 
 vi.mock('@/core/http/client', () => ({
   httpClient: { patch: vi.fn() },
