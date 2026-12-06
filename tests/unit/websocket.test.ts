@@ -290,21 +290,21 @@ describe('core/services/websocket — parsearMensajeInst robusto', () => {
       factor_potencia_total: 1,
     }
 
-    const resultado = parsearMensajeInst(dataSinDeviceId, 'AA:BB:CC:DD:EE:FF', '2026-08-17T12:00:00Z')
+    const resultado = parsearMensajeInst(dataSinDeviceId, 'AABBCCDD0001', '2026-08-17T12:00:00Z')
     expect(resultado.ok).toBe(true)
     if (resultado.ok) {
-      expect(resultado.lectura.dispositivo_id).toBe('AA:BB:CC:DD:EE:FF')
+      expect(resultado.lectura.dispositivo_id).toBe('AABBCCDD0001')
       expect(resultado.lectura.potencia_activa_total_W).toBe(6600)
     }
   })
 
   it('extrae subtópicos y deviceId de diferentes estructuras de topic MQTT', () => {
-    expect(extraerSubtopico('m/wifi/AA:BB:CC:DD:EE:FF/inst')).toBe('inst')
-    expect(extraerSubtopico('devices/AA:BB:CC:DD:EE:FF/inst')).toBe('inst')
+    expect(extraerSubtopico('m/wifi/AABBCCDD0001/inst')).toBe('inst')
+    expect(extraerSubtopico('devices/AABBCCDD0001/inst')).toBe('inst')
     expect(extraerSubtopico('telemetria/inst')).toBe('inst')
 
-    expect(extraerDeviceIdDeTopic('m/wifi/AA:BB:CC:DD:EE:FF/inst')).toBe('AA:BB:CC:DD:EE:FF')
-    expect(extraerDeviceIdDeTopic('devices/AA:BB:CC:DD:EE:FF/inst')).toBe('AA:BB:CC:DD:EE:FF')
-    expect(extraerDeviceIdDeTopic('telemetria/AA:BB:CC:DD:EE:FF/inst')).toBe('AA:BB:CC:DD:EE:FF')
+    expect(extraerDeviceIdDeTopic('m/wifi/AABBCCDD0001/inst')).toBe('AABBCCDD0001')
+    expect(extraerDeviceIdDeTopic('devices/AABBCCDD0001/inst')).toBe('AABBCCDD0001')
+    expect(extraerDeviceIdDeTopic('telemetria/AABBCCDD0001/inst')).toBe('AABBCCDD0001')
   })
 })

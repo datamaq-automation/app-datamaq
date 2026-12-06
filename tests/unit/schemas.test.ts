@@ -335,7 +335,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(
       MeResponseSchema.parse({
         id: 1,
-        username: 'contacto@datamaq.com.ar',
+        username: 'usuario@example.com',
         role: 'superadmin',
         nombre: 'Agustín',
         apellido: 'González',
@@ -344,7 +344,7 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
       }),
     ).toEqual({
       id: 1,
-      usuario: 'contacto@datamaq.com.ar',
+      usuario: 'usuario@example.com',
       rol: 'superadmin',
       rolRetirado: false,
       nombre: 'Agustín',

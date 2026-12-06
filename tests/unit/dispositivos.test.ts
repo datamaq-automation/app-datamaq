@@ -163,7 +163,7 @@ describe('features/telemetria/stores/dispositivos', () => {
 
   describe('esUuid (slugs-legibles-en-url T3)', () => {
     it('reconoce un UUID', () => {
-      expect(esUuid('00000000-0000-4000-8000-000000000001')).toBe(true)
+      expect(esUuid('00000000-0000-4000-8000-0000000000d6')).toBe(true)
     })
 
     it('rechaza un slug', () => {
@@ -181,9 +181,9 @@ describe('features/telemetria/stores/dispositivos', () => {
 
     it('resuelve por UUID', () => {
       const store = useDispositivosStore()
-      const plantaUuid = { ...plantaValida, id: '00000000-0000-4000-8000-000000000001' }
+      const plantaUuid = { ...plantaValida, id: '00000000-0000-4000-8000-0000000000d6' }
       store.plantas = [plantaUuid]
-      expect(store.plantaPorSlugOId('00000000-0000-4000-8000-000000000001')).toEqual(plantaUuid)
+      expect(store.plantaPorSlugOId('00000000-0000-4000-8000-0000000000d6')).toEqual(plantaUuid)
     })
 
     it('devuelve null si no encuentra coincidencia', () => {

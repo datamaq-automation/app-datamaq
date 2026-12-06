@@ -19,7 +19,7 @@ describe('features/perfil/services/cambiarContraseñaService', () => {
 
   it('T1 requestPasswordChangeCode envía { password_actual } a la ruta PATCH correcta', async () => {
     patchMock.mockResolvedValue({
-      data: { status: 'codigo_enviado', email_destino: 'usuario@example.com' },
+      data: { status: 'codigo_enviado', email_destino: 'usua****@example.com' },
     })
 
     await requestPasswordChangeCode('mipassword123')
@@ -31,7 +31,7 @@ describe('features/perfil/services/cambiarContraseñaService', () => {
 
   it('T2 acepta una respuesta válida sin el campo mensaje', async () => {
     patchMock.mockResolvedValue({
-      data: { status: 'codigo_enviado', email_destino: 'usuario@example.com' },
+      data: { status: 'codigo_enviado', email_destino: 'usua****@example.com' },
     })
 
     const respuesta = await requestPasswordChangeCode('mipassword123')

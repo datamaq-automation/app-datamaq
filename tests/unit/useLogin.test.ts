@@ -318,12 +318,12 @@ describe('features/auth/composables/useLogin', () => {
     })
     const { iniciarSesion } = useLogin()
 
-    const ok = await iniciarSesion({ usuario: 'contacto@datamaq.com.ar', contrasena: 'secreto' })
+    const ok = await iniciarSesion({ usuario: 'usuario@example.com', contrasena: 'secreto' })
 
     expect(ok).toBe(false)
     expect(useAuthStore().requiere2FA).toBe(true)
     expect(useAuthStore().mfaPendiente).toEqual({
-      usuario: 'contacto@datamaq.com.ar',
+      usuario: 'usuario@example.com',
       mfaToken: 'mfa-temp-token',
     })
     expect(pushMock).not.toHaveBeenCalled()
@@ -332,7 +332,7 @@ describe('features/auth/composables/useLogin', () => {
   it('verificarCodigo2FA completa el inicio de sesión y navega al dashboard', async () => {
     verificar2FAMock.mockResolvedValue({ token: 'jwt-final', expira_en: '2099-01-01T00:00:00Z' })
     const store = useAuthStore()
-    store.setMfaPendiente('contacto@datamaq.com.ar', 'mfa-temp-token')
+    store.setMfaPendiente('usuario@example.com', 'mfa-temp-token')
 
     const { verificarCodigo2FA } = useLogin()
     const ok = await verificarCodigo2FA('123456', true)
@@ -355,10 +355,10 @@ describe('features/auth/composables/useLogin', () => {
     })
     const { solicitarRecuperacion } = useLogin()
 
-    const msg = await solicitarRecuperacion('contacto@datamaq.com.ar')
+    const msg = await solicitarRecuperacion('usuario@example.com')
     expect(msg).toBe('Correo de recuperación enviado')
     expect(solicitarRecuperacionMock).toHaveBeenCalledWith({
-      usuario: 'contacto@datamaq.com.ar',
+      usuario: 'usuario@example.com',
     })
   })
 

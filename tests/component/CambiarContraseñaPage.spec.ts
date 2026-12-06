@@ -20,7 +20,7 @@ function montar() {
 
 async function llegarAPaso2(wrapper: ReturnType<typeof montar>) {
   patchMock.mockResolvedValueOnce({
-    data: { status: 'codigo_enviado', email_destino: 'usuario@example.com' },
+    data: { status: 'codigo_enviado', email_destino: 'usua****@example.com' },
   })
   await wrapper.find('#current-password').setValue('mipassword123')
   await wrapper.find('button.submit-button').trigger('click')

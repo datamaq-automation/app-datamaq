@@ -135,7 +135,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     expect(typeof onMensaje).toBe('function')
 
     const mensajeAlerta = {
-      topic: 'm/wifi/AA:BB:CC:DD:EE:FF/alertas',
+      topic: 'm/wifi/AABBCCDD0001/alertas',
       received_at: '2026-08-22T21:18:00.000Z',
       data: {
         id: 1045,
@@ -181,7 +181,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     expect(typeof onMensaje).toBe('function')
 
     const mensajeInst = {
-      topic: 'm/wifi/AA:BB:CC:DD:EE:FF/inst',
+      topic: 'm/wifi/AABBCCDD0001/inst',
       received_at: '2026-08-22T21:18:00.000Z',
       data: { ...lecturaInstantanea },
     }
@@ -246,7 +246,7 @@ describe('features/telemetria/composables/useTelemetryDashboard', () => {
     const onMensaje = conectarMock.mock.calls[0]?.[0]
 
     onMensaje({
-      topic: 'm/wifi/AA:BB:CC:DD:EE:FF/inst',
+      topic: 'm/wifi/AABBCCDD0001/inst',
       received_at: '2026-08-22T21:18:00.000Z',
       data: {},
     })

@@ -123,10 +123,10 @@ describe('features/auth/stores/authStore', () => {
     expect(store.requiere2FA).toBe(false)
     expect(store.mfaPendiente).toBeNull()
 
-    store.setMfaPendiente('contacto@datamaq.com.ar', 'mfa-jwt-token')
+    store.setMfaPendiente('usuario@example.com', 'mfa-jwt-token')
     expect(store.requiere2FA).toBe(true)
     expect(store.mfaPendiente).toEqual({
-      usuario: 'contacto@datamaq.com.ar',
+      usuario: 'usuario@example.com',
       mfaToken: 'mfa-jwt-token',
     })
 
@@ -140,7 +140,7 @@ describe('features/auth/stores/authStore', () => {
     expect(store.totpHabilitado).toBe(false)
 
     store.restaurarSesion({
-      usuario: 'contacto@datamaq.com.ar',
+      usuario: 'usuario@example.com',
       rol: 'superadmin',
       totp_enabled: true,
     })
@@ -164,7 +164,7 @@ describe('features/auth/stores/authStore', () => {
   it('restaura el estado de plan PRO desde /me', () => {
     const store = useAuthStore()
     store.restaurarSesion({
-      usuario: 'contacto@datamaq.com.ar',
+      usuario: 'usuario@example.com',
       rol: 'superadmin',
       plan_nombre: 'PRO',
       modo_free: false,
