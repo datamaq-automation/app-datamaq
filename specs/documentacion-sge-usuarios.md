@@ -6,7 +6,6 @@
 >
 > - `scripts/procesar_sge_docs.py` (Script local $0 tokens para procesar planilla/docs ISO 50001)
 > - `scripts/consultar_sge.py` (CLI local de consulta y filtrado quirúrgico a $0 tokens)
-> - `docs/delegaciones-backend.md` (Contrato de delegación formal para `GET /api/v1/sge/documentacion`)
 > - `src/core/types/sgeDocs.ts` (Modelado y contratos TypeScript / Zod)
 > - `src/core/constants/sgeDefaultCatalogo.ts` (Catálogo local estructurado y fallback resiliente)
 > - `src/features/telemetria/services/sgeService.ts` (Servicio cliente con fallback offline/local)
@@ -36,7 +35,7 @@ Client / Resilient Frontend**:
 2. Se genera un catálogo tipado estático ultracompacto, con lenguaje genérico ISO 50001 (sin datos
    identificatorios de ninguna organización cliente), que funciona inmediatamente sin dependencias
    externas.
-3. Se formaliza el contrato de delegación backend en `docs/delegaciones-backend.md` para que,
+3. Se formaliza el contrato de delegación backend para que,
    cuando el backend implemente `GET /api/v1/sge/documentacion`, la SPA lo consuma de forma
    transparente manteniendo el catálogo local como fallback resiliente.
 
@@ -60,7 +59,7 @@ Client / Resilient Frontend**:
 
 ### 2.2 Delegación Backend y Resiliencia en Cliente
 
-- **Documentación en `docs/delegaciones-backend.md`:**
+- **Documentación del contrato:**
   - Especificación formal del endpoint `GET /api/v1/sge/documentacion?rol={rol}`.
   - Esquema del DTO de respuesta con códigos HTTP 200, 401, 500.
 - **Servicio Frontend (`src/features/telemetria/services/sgeService.ts`):**

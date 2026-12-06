@@ -1,4 +1,5 @@
 import type { Alerta, FaseAlerta } from '@/core/types/alerta'
+import { logWarn } from '@/shared/utils/logger'
 
 export function esCritica(severidad: string): boolean {
   const s = severidad.toLowerCase()
@@ -80,7 +81,10 @@ export function formatearHoraAlerta(iso: string): string {
     const d = new Date(iso)
     if (Number.isNaN(d.getTime())) return iso
     return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
-  } catch {
+  } catch (err) {
+    logWarn('telemetria:alerta:error_formatear_hora', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return iso
   }
 }

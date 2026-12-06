@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { activar2FA, setup2FA } from '@/core/services/auth'
 import type { Setup2FAResponse } from '@/core/types/auth'
@@ -23,6 +23,41 @@ const datosSetup = ref<Setup2FAResponse | null>(null)
 const codigoConfirmacion = ref('')
 const copiado = ref(false)
 const codigosCopiados = ref(false)
+
+/**
+ * Valida y sanitiza el SVG del código QR para renderizarlo en `<img src="data:image/svg+xml,...">`.
+ * Evita `v-html`: el elemento `<img>` no ejecuta scripts ni carga recursos externos, y la
+ * sanitización previa neutraliza tags/atributos peligrosos como defensa en profundidad.
+ */
+function construirQrDataUri(rawSvg: string | undefined): string | null {
+  if (!rawSvg) return null
+  const sinPrologo = rawSvg
+    .replace(/^\s*<\?xml[\s\S]*?\?>\s*/i, '')
+    .replace(/^\s*<!DOCTYPE[\s\S]*?>\s*/i, '')
+    .trim()
+
+  if (!/^<svg\b/i.test(sinPrologo) || !/<\/svg>\s*$/i.test(sinPrologo)) {
+    logWarn('auth:2fa:qr_svg_invalido')
+    return null
+  }
+
+  let sanitizado = sinPrologo
+    .replace(/<(script|foreignObject|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|foreignObject|iframe|object|embed)\b[^>]*\/?>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(
+      /\s+(?:xlink:)?href\s*=\s*(?:"\s*(?:javascript|vbscript|data:text\/html)[^"]*"|'\s*(?:javascript|vbscript|data:text\/html)[^']*')/gi,
+      '',
+    )
+
+  if (!/<svg\b[^>]*\bxmlns\s*=/i.test(sanitizado)) {
+    sanitizado = sanitizado.replace(/^<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"')
+  }
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sanitizado)}`
+}
+
+const qrDataUri = computed(() => construirQrDataUri(datosSetup.value?.qr_svg))
 
 async function cargarSetup(): Promise<void> {
   cargando.value = true
@@ -165,12 +200,15 @@ async function manejarActivar(): Promise<void> {
             Abrí Google Authenticator, Bitwarden, 1Password o tu aplicación preferida y apuntá la
             cámara al código.
           </p>
-          <!-- eslint-disable vue/no-v-html -->
-          <div
-            class="flex items-center justify-center rounded-xl bg-white p-4 shadow-inner"
-            v-html="datosSetup.qr_svg"
-          />
-          <!-- eslint-enable vue/no-v-html -->
+          <div class="flex items-center justify-center rounded-xl bg-white p-4 shadow-inner">
+            <img
+              v-if="qrDataUri"
+              :src="qrDataUri"
+              alt="Código QR para configurar autenticación de dos factores"
+              data-test="qr-2fa-img"
+              class="max-h-56 w-auto"
+            />
+          </div>
         </div>
 
         <!-- Clave manual alternativa -->

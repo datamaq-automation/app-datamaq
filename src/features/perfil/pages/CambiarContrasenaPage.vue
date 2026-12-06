@@ -6,7 +6,7 @@ import Timer from '@/features/perfil/components/Timer.vue'
 import {
   requestPasswordChangeCode,
   confirmPasswordChange,
-} from '@/features/perfil/services/cambiarContraseñaService'
+} from '@/features/perfil/services/cambiarContrasenaService'
 import {
   mensajeErrorConfirmacion,
   mensajeErrorSolicitud,

@@ -16,23 +16,48 @@ on:
   pull_request:
     branches: [develop, main]
 
+permissions:
+  contents: read
+
 # Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  gauntlet:
-    name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
-    # Runner autoalojado en la estación del dueño (decisions/2026-11-21_ci-en-runner-autoalojado.md):
-    # GitHub Actions no arranca jobs por bloqueo de facturación. Etiqueta propia `datamaq-ci`.
-    runs-on: [self-hosted, linux, datamaq-ci]
-    # Guarda anti-fork: el runner es la estación del dueño; un PR desde un fork no ejecuta código
-    # en ella. Con el job salteado el check queda "skipped".
-    if: github.event.pull_request.head.repo.full_name == github.repository
+  politica-pr:
+    name: Política de PR (CI-8)
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    if: ${{ vars.USAR_RUNNER_PUBLICO == 'true' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Verificar política de PR (CI-8)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DCO_OBLIGATORIO: ${{ github.base_ref != 'main' && 'true' || 'false' }}
+        run: node scripts/verificar_politica_pr.mjs
+
+  gauntlet:
+    name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
+    # Conmuta a ubuntu-latest cuando USAR_RUNNER_PUBLICO='true' (repo público).
+    # Mientras el repo sea privado, usa el runner autoalojado `datamaq-ci` con guarda anti-fork.
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    if: ${{ vars.USAR_RUNNER_PUBLICO == 'true' || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # Historial completo: el paso de detección necesita el commit base del PR o del push.
           fetch-depth: 0
@@ -58,7 +83,7 @@ jobs:
             # Misma lista que tenía el filtro paths: (mantener sincronizada con la descripción del workflow).
             while IFS= read -r archivo; do
               case "$archivo" in
-                src/*|public/*|tests/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/ci.yml|.github/workflows/deploy.yml)
+                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/ci.yml|.github/workflows/deploy.yml)
                   relevante=true
                   break ;;
               esac
@@ -69,7 +94,7 @@ jobs:
 
       - name: Setup Node.js 20
         if: steps.cambios.outputs.relevante == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           # Cachea el store de npm (clave = package-lock.json), no node_modules.

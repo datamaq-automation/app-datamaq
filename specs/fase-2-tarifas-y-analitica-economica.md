@@ -5,9 +5,9 @@
 > **Estado:** `aprobado`  
 > **Decisiones Asociadas:**
 >
-> - ↗ [`decisions/2026-11-08_politica-ingesta-facturas-tres-canales.md`](file://~/proyectos_software/datamaq/decisions/2026-11-08_politica-ingesta-facturas-tres-canales.md)
-> - ↗ [`decisions/2026-11-08_regimen-penalizacion-reactiva-enre-628.md`](file://~/proyectos_software/datamaq/decisions/2026-11-08_regimen-penalizacion-reactiva-enre-628.md)
-> - ↗ [`decisions/2026-11-09_fuente-demanda-pico-historica-hibrida.md`](file://~/proyectos_software/datamaq/decisions/2026-11-09_fuente-demanda-pico-historica-hibrida.md)  
+> - ↗ `decisions/2026-11-08_politica-ingesta-facturas-tres-canales.md`
+> - ↗ `decisions/2026-11-08_regimen-penalizacion-reactiva-enre-628.md`
+> - ↗ `decisions/2026-11-09_fuente-demanda-pico-historica-hibrida.md`  
 >   **Módulos:**
 > - `src/features/facturas/dominio/balanceContable.ts`
 > - `src/features/facturas/components/FormularioCargaFactura.vue`

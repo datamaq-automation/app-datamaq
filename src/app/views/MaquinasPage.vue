@@ -7,14 +7,15 @@ import {
   ModalCalibrarMaquina,
   ModalConfirmarMaquinaInferida,
   ModalCrearMaquina,
+  ProduccionMaquinaCard,
   SelectorMaquina,
   useMaquinasStore,
 } from '@/features/maquinas'
 import { mensajeErrorConfirmacionFirma } from '@/features/maquinas/errorConfirmacionFirma'
-import SecMaquinaCard from '@/features/maquinas/components/SecMaquinaCard.vue'
 import { ErrorMaquinaNoCreada } from '@/features/maquinas/stores/maquinas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import { logWarn } from '@/shared/utils/logger'
 
 const auth = useAuthStore()
 const dispositivos = useDispositivosStore()
@@ -78,8 +79,11 @@ async function crearMaquina(payload: { nombre: string; dispositivo_id: string })
     maquinaSeleccionadaId.value = nueva.id
     maquinaEnCalibracion.value = nueva
     mostrarModalCalibrar.value = true
-  } catch {
+  } catch (err) {
     // El error queda reflejado en maquinas.error; el modal permanece abierto para reintentar.
+    logWarn('maquinas:vista:crear_fallo', {
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 
@@ -94,8 +98,12 @@ async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promis
     await maquinas.actualizarMaquina(maquinaEnCalibracion.value.id, payload)
     mostrarModalCalibrar.value = false
     maquinaEnCalibracion.value = null
-  } catch {
+  } catch (err) {
     // El error queda reflejado en maquinas.error; el modal permanece abierto para reintentar.
+    logWarn('maquinas:vista:calibrar_fallo', {
+      maquinaId: maquinaEnCalibracion.value?.id,
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 
@@ -265,7 +273,7 @@ async function confirmarMaquinaInferida(payload: {
           </BaseButton>
         </div>
 
-        <!-- Ficha de la máquina seleccionada: proceso productivo + consumo energético -->
+        <!-- Ficha de la máquina seleccionada: proceso productivo -->
         <section
           v-else-if="maquinaSeleccionada"
           data-test="ficha-maquina"
@@ -291,20 +299,8 @@ async function confirmarMaquinaInferida(payload: {
             </div>
           </dl>
 
-          <!-- Indicador de Desempeño Energético (ISO 50006) -->
-          <div class="mt-4 border-t border-dm-text-0/10 pt-4">
-            <SecMaquinaCard
-              :maquina-nombre="maquinaSeleccionada.nombre"
-              :sec="0.125"
-              unidad-medida="m"
-              modo-medicion="DEDICADA_SECCIONAL"
-              :energia-total-kwh="142.5"
-              :energia-productiva-kwh="128.2"
-              :energia-no-productiva-kwh="14.3"
-              :ratio-desperdicio-pct="10.0"
-              regimen-motor="CARGA_PARCIAL"
-            />
-          </div>
+          <!-- Producción contada por el equipo de la máquina (#120) -->
+          <ProduccionMaquinaCard :maquina-id="maquinaSeleccionada.id" />
         </section>
       </div>
     </div>

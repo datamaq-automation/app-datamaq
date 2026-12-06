@@ -71,10 +71,10 @@ Retorna la última medición instantánea, acumulados de energía y el bloque an
 
 ```json
 {
-  "device_id": "725dfb4c-2610-4405-878a-d718b4f428a4",
+  "device_id": "00000000-0000-4000-8000-0000000000d2",
   "instantanea": {
     "id": 1042,
-    "dispositivo_id": "725dfb4c-2610-4405-878a-d718b4f428a4",
+    "dispositivo_id": "00000000-0000-4000-8000-0000000000d2",
     "registrado_en": "2026-08-23T16:00:00Z",
     "fase_r": {
       "voltage_V": 224.5,
@@ -108,7 +108,7 @@ Retorna la última medición instantánea, acumulados de energía y el bloque an
   },
   "energia": {
     "id": 512,
-    "dispositivo_id": "725dfb4c-2610-4405-878a-d718b4f428a4",
+    "dispositivo_id": "00000000-0000-4000-8000-0000000000d2",
     "registrado_en": "2026-08-23T16:00:00Z",
     "active_energy_import_kWh": 125430.5,
     "reactive_energy_import_kVARh": 34120.2
@@ -315,7 +315,7 @@ El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.s
 
   ```json
   {
-    "topic": "m/wifi/AA:BB:CC:DD:EE:FF/inst",
+    "topic": "m/wifi/AABBCCDD0001/inst",
     "data": {
       "f": [
         { "n": "R", "v": 227.7, "i": 0.9, "p": 147.0, "q": -51.0 },
@@ -371,8 +371,7 @@ en conjunto con el equipo de `datamaq-telemetry`.
 
 ## 8. Módulo de Topología Unifilar y Áreas
 
-Resuelto en v1.9.0 — ver `docs/delegaciones-backend.md` §5 para el detalle histórico de la
-delegación. Alimenta el selector jerárquico Planta→Área→Alimentador→Dispositivo (§4.3); **no**
+Resuelto en v1.9.0. Alimenta el selector jerárquico Planta→Área→Alimentador→Dispositivo (§4.3); **no**
 alimenta el diagrama unifilar interactivo completo, que sigue apagado (`topologiaConfigurada=false`,
 ver `AGENTS.md`).
 
@@ -414,7 +413,7 @@ sin áreas dimensionadas responde `null`, no `0`.
       "parent_id": null,
       "nombre": "Medidor Principal Hogar",
       "tipo": "acometida",
-      "device_id": "2812d2af-...",
+      "device_id": "00000000-...",
       "es_virtual": false,
       "orden": 0
     }
@@ -462,3 +461,15 @@ temporal que ocultaba el valor en la UI de Cargas fue revertida en v1.9.0.
   - `PUT /api/v1/plantas/{planta_id}/layout` → `405 Method Not Allowed`.
 - **Categoría Tarifaria (E4):** El nodo de tipo `acometida` en `GET /api/v1/plantas/{planta_id}/unifilar` incluye el atributo opcional `categoria_tarifaria` (ej. `"T3-MT"`, `"T2"`, `"T1-R"`), correspondiente al contrato de suministro.
 - **Deprecación de Grupos:** La tabla `device_groups` en MySQL fue removida; las agrupaciones se leen del árbol unifilar y zonas del layout.
+
+## Producción por máquina (#120, telemetry#547)
+
+`GET /api/v1/produccion/maquinas/{maquina_id}/resumen`. Esquema: `src/core/schemas/produccion.ts`.
+
+- `estado`: `OK`, `SIN_DATOS` o `SIN_EQUIPO` (la app no muestra el bloque).
+- `unidad`: por máquina; `null` si no se declaró (la app muestra solo el número).
+- `total` (último valor del contador del equipo) y `hoy` (derivado del contador total desde la
+  medianoche local): `unidades: null` significa sin datos, distinto de `0`.
+- `hoy.base_en`: lectura que fija la base (la última anterior a `desde` o, si no hay, la primera del
+  día). Si dista más de 15 min de `desde`, la app avisa.
+- 404 (incluye backends sin el endpoint): la app no muestra el bloque.

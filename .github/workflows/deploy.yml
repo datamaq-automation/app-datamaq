@@ -16,6 +16,9 @@ name: CD Deploy
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   gate:
     name: Verificar gate de despliegue
@@ -61,12 +64,12 @@ jobs:
     if: ${{ needs.gate.outputs.desplegar == 'true' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
 
       - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
@@ -93,14 +96,14 @@ jobs:
         run: npm run build:cybersyn
 
       - name: Publicar artefacto dist-datamaq
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dist-datamaq
           path: dist/
           retention-days: 1
 
       - name: Publicar artefacto dist-cybersyn
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dist-cybersyn
           path: dist-cybersyn/
@@ -117,19 +120,19 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Descargar artefacto dist-datamaq
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: dist-datamaq
           path: dist-datamaq/
 
       - name: Descargar artefacto dist-cybersyn
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: dist-cybersyn
           path: dist-cybersyn/
 
       - name: Setup SSH
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
           log-public-key: false

@@ -126,4 +126,38 @@ describe('sgeService.ts', () => {
     })
     spyPost.mockRestore()
   })
+
+  it('registra logError y retorna null si obtenerMisCompetencias falla', async () => {
+    const spyLog = vi.spyOn(logger, 'logError').mockImplementation(() => {})
+    const errorRed = new Error('Timeout competencias')
+    const spyGet = vi.spyOn(httpClient, 'get').mockRejectedValueOnce(errorRed)
+
+    const res = await obtenerMisCompetencias()
+
+    expect(res).toBeNull()
+    expect(spyLog).toHaveBeenCalledWith(
+      'sge:error_cargar_competencias',
+      expect.objectContaining({ error: 'Timeout competencias' }),
+    )
+    spyGet.mockRestore()
+    spyLog.mockRestore()
+  })
+
+  it('registra logError sin PII y retorna null si registrarAcuseCapacitacion falla', async () => {
+    const spyLog = vi.spyOn(logger, 'logError').mockImplementation(() => {})
+    const errorRed = new Error('Error 500 acuse')
+    const spyPost = vi.spyOn(httpClient, 'post').mockRejectedValueOnce(errorRed)
+
+    const res = await registrarAcuseCapacitacion('it-en-03', '1.0', 'Comentario privado')
+
+    expect(res).toBeNull()
+    expect(spyLog).toHaveBeenCalledWith(
+      'sge:error_registrar_acuse',
+      expect.objectContaining({ articuloId: 'it-en-03', error: 'Error 500 acuse' }),
+    )
+    const payloadLog = spyLog.mock.calls[0]?.[1]
+    expect(JSON.stringify(payloadLog)).not.toContain('Comentario privado')
+    spyPost.mockRestore()
+    spyLog.mockRestore()
+  })
 })

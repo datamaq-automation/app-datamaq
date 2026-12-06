@@ -43,7 +43,10 @@ export function useInactividad(opciones: OpcionesInactividad = {}): ControlInact
   } else {
     try {
       router = useRouter()
-    } catch {
+    } catch (err) {
+      logDebug('auth:inactividad:router_no_disponible', {
+        error: err instanceof Error ? err.message : String(err),
+      })
       router = null
     }
   }

@@ -1,4 +1,4 @@
-import { flushPromises, shallowMount } from '@vue/test-utils'
+import { config, flushPromises, shallowMount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELAY_AVISO_REDIRECCION_MS } from '@/shared/composables/useAvisoRedireccion'
 
@@ -223,6 +223,11 @@ import SelectorJerarquicoDispositivo from '@/features/telemetria/components/Sele
 
 describe('features/telemetria/views/DashboardView', () => {
   beforeEach(() => {
+    config.global.stubs.DashboardCabeceraEstado = false
+    config.global.stubs.DashboardSelectorNivelIsa101 = false
+    config.global.stubs.DashboardAnalisisAvanzado = false
+    config.global.stubs.DashboardModoNodo = false
+    config.global.stubs.DashboardModoDispositivo = false
     estado.dispositivos.error = null
     estado.dispositivos.catalogo = []
     estado.dispositivos.seleccionadoId = null
