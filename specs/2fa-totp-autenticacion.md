@@ -125,7 +125,7 @@ Inicia el enrolamiento (requiere sesión activa con cookie HttpOnly).
   ```json
   {
     "secret": "JBSWY3DPEHPK3PXP",
-    "uri": "otpauth://totp/DataMaq:contacto@datamaq.com.ar?secret=JBSWY3DPEHPK3PXP&issuer=DataMaq",
+    "uri": "otpauth://totp/DataMaq:usuario@example.com?secret=JBSWY3DPEHPK3PXP&issuer=DataMaq",
     "qr_svg": "<svg ...>...</svg>",
     "backup_codes": ["A1B2-C3D4", "E5F6-G7H8"]
   }

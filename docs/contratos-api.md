@@ -71,10 +71,10 @@ Retorna la última medición instantánea, acumulados de energía y el bloque an
 
 ```json
 {
-  "device_id": "725dfb4c-2610-4405-878a-d718b4f428a4",
+  "device_id": "00000000-0000-4000-8000-0000000000d2",
   "instantanea": {
     "id": 1042,
-    "dispositivo_id": "725dfb4c-2610-4405-878a-d718b4f428a4",
+    "dispositivo_id": "00000000-0000-4000-8000-0000000000d2",
     "registrado_en": "2026-08-23T16:00:00Z",
     "fase_r": {
       "voltage_V": 224.5,
@@ -108,7 +108,7 @@ Retorna la última medición instantánea, acumulados de energía y el bloque an
   },
   "energia": {
     "id": 512,
-    "dispositivo_id": "725dfb4c-2610-4405-878a-d718b4f428a4",
+    "dispositivo_id": "00000000-0000-4000-8000-0000000000d2",
     "registrado_en": "2026-08-23T16:00:00Z",
     "active_energy_import_kWh": 125430.5,
     "reactive_energy_import_kVARh": 34120.2
@@ -315,7 +315,7 @@ El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.s
 
   ```json
   {
-    "topic": "m/wifi/AA:BB:CC:DD:EE:FF/inst",
+    "topic": "m/wifi/AABBCCDD0001/inst",
     "data": {
       "f": [
         { "n": "R", "v": 227.7, "i": 0.9, "p": 147.0, "q": -51.0 },
@@ -414,7 +414,7 @@ sin áreas dimensionadas responde `null`, no `0`.
       "parent_id": null,
       "nombre": "Medidor Principal Hogar",
       "tipo": "acometida",
-      "device_id": "2812d2af-...",
+      "device_id": "00000000-...",
       "es_virtual": false,
       "orden": 0
     }
