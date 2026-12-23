@@ -44,15 +44,7 @@ watchEffect(() => {
 
 <template>
   <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 sm:px-6">
-    <BaseCard titulo="Subir factura">
-      <FormularioSubidaFactura />
-    </BaseCard>
-    <BaseCard titulo="Carga manual de factura con balance contable">
-      <FormularioCargaFactura />
-    </BaseCard>
-    <BaseCard titulo="Optimización de Capacidad Convenida (CSC)">
-      <RecomendadorCscCard />
-    </BaseCard>
+    <h1 class="text-xl font-bold text-dm-text-0 sm:text-2xl">Facturas</h1>
     <BaseCard titulo="Costo estimado del período">
       <CostoEstimadoFacturaCard :planta-id="plantaId" />
     </BaseCard>
@@ -99,6 +91,13 @@ watchEffect(() => {
         :seleccionado="seleccionado"
         @seleccionar="seleccionar"
       />
+    </BaseCard>
+    <RecomendadorCscCard />
+    <BaseCard titulo="Carga manual de factura con balance contable">
+      <FormularioCargaFactura />
+    </BaseCard>
+    <BaseCard titulo="Subir factura en PDF">
+      <FormularioSubidaFactura />
     </BaseCard>
   </div>
 </template>
