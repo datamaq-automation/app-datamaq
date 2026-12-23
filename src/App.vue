@@ -12,6 +12,7 @@ import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumenta
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import AppBuzonNotificaciones from '@/app/components/AppBuzonNotificaciones.vue'
+import type { IdDocumento } from '@/app/documentos'
 import AppHeaderMovil from '@/app/components/AppHeaderMovil.vue'
 import AppMenuCuenta from '@/app/components/AppMenuCuenta.vue'
 import { construirEnlacesNav, esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
@@ -57,9 +58,9 @@ const mostrarSelectorPlanta = computed(
 )
 
 const menuMovilAbierto = ref(false)
-const documentoAbierto = ref<'guias' | 'normativas' | null>(null)
+const documentoAbierto = ref<IdDocumento | null>(null)
 
-function abrirDocumento(documento: 'guias' | 'normativas'): void {
+function abrirDocumento(documento: IdDocumento): void {
   cerrarMenuMovil()
   documentoAbierto.value = documento
 }
@@ -255,8 +256,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
         <AppMenuCuenta
           :nombre-rol="vistaRol?.nombre"
           @salir="cerrarSesion"
-          @abrir-guias="abrirDocumento('guias')"
-          @abrir-normativas="abrirDocumento('normativas')"
+          @abrir-documento="abrirDocumento"
         />
       </div>
     </aside>
@@ -275,8 +275,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
       @alternar="alternarMenuMovil"
       @cerrar="cerrarMenuMovil"
       @salir="salirDesdeMenuMovil"
-      @abrir-guias="abrirDocumento('guias')"
-      @abrir-normativas="abrirDocumento('normativas')"
+      @abrir-documento="abrirDocumento"
       @seleccionar-planta="seleccionarPlanta"
     />
 
