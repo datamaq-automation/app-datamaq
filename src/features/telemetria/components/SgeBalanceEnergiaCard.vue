@@ -25,7 +25,7 @@ const estadoClase = computed(() => {
     case 'PERDIDAS_ELEVADAS_POR_ARMONICOS':
       return 'border-purple-500/30 bg-purple-500/10 text-purple-400'
     case 'PERDIDAS_ELEVADAS':
-      return 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+      return 'border-dm-warning/30 bg-dm-warning/10 text-dm-warning'
     default:
       return 'border-rose-500/30 bg-rose-500/10 text-rose-400'
   }

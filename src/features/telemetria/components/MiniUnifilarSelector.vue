@@ -60,7 +60,7 @@ const PADDING_X = 30
 
 // Mapeo de tipos a colores sutiles
 const colorPorTipo: Record<string, { fill: string; stroke: string }> = {
-  acometida: { fill: 'fill-amber-500/15', stroke: 'stroke-amber-500/50' },
+  acometida: { fill: 'fill-dm-warning/15', stroke: 'stroke-dm-warning/50' },
   transformador: { fill: 'fill-cyan-500/15', stroke: 'stroke-cyan-500/50' },
   tgbt: { fill: 'fill-blue-500/15', stroke: 'stroke-blue-500/50' },
   seccional: { fill: 'fill-slate-500/15', stroke: 'stroke-slate-500/50' },

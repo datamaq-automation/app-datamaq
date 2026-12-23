@@ -17,7 +17,7 @@ const props = defineProps<{
 const CLASES_BADGE: Record<Tono, string> = {
   correcto: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
   falla: 'border-red-500/30 bg-red-500/10 text-red-400',
-  advertencia: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+  advertencia: 'border-dm-warning/30 bg-dm-warning/10 text-dm-warning',
   invertido: 'border-rose-500/30 bg-rose-500/10 text-rose-400',
   neutro: 'border-dm-text-0/20 bg-dm-surface-1/40 text-dm-text-muted',
 }
@@ -25,7 +25,7 @@ const CLASES_BADGE: Record<Tono, string> = {
 const CLASES_CELDA: Record<Tono, string> = {
   correcto: 'bg-emerald-500/20 text-emerald-400',
   falla: 'bg-red-500/20 text-red-400',
-  advertencia: 'bg-amber-500/20 text-amber-400',
+  advertencia: 'bg-dm-warning/20 text-dm-warning',
   invertido: 'bg-rose-500/20 text-rose-400',
   neutro: 'bg-dm-surface-1/60 text-dm-text-muted',
 }
@@ -168,7 +168,7 @@ const detallesFallasTIs = computed(() => {
         <span
           v-if="fasesConTcInvertido.length > 0"
           data-test="alerta-tc-invertido"
-          class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-400"
+          class="inline-flex items-center gap-1.5 rounded-full border border-dm-warning/30 bg-dm-warning/10 px-3 py-1 text-xs font-semibold text-dm-warning"
         >
           <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
             <path
@@ -186,11 +186,11 @@ const detallesFallasTIs = computed(() => {
     <div
       v-if="fallaInstalacionTIs"
       data-test="banner-falla-tis"
-      class="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"
+      class="mb-4 rounded-xl border border-dm-warning/40 bg-dm-warning/10 p-3"
     >
       <div class="flex items-start gap-2.5">
         <svg
-          class="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
+          class="mt-0.5 h-4 w-4 shrink-0 text-dm-warning"
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden="true"
@@ -202,7 +202,7 @@ const detallesFallasTIs = computed(() => {
           />
         </svg>
         <div>
-          <p class="text-xs font-bold text-amber-300">
+          <p class="text-xs font-bold text-dm-warning">
             ⚠️ Instalación con falla de TIs — Datos parcialmente válidos
           </p>
           <ul class="mt-1 space-y-0.5">
@@ -210,7 +210,7 @@ const detallesFallasTIs = computed(() => {
               v-for="(detalle, i) in detallesFallasTIs"
               :key="i"
               data-test="detalle-falla-ti"
-              class="text-[11px] text-amber-200/80"
+              class="text-[11px] text-dm-warning"
             >
               {{ detalle }}
             </li>
@@ -476,7 +476,7 @@ const detallesFallasTIs = computed(() => {
             >
               <span
                 class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
-                :class="alerta.includes('CRÍTICO') ? 'bg-red-500' : 'bg-amber-400'"
+                :class="alerta.includes('CRÍTICO') ? 'bg-red-500' : 'bg-dm-warning'"
               ></span>
               <span>{{ alerta }}</span>
             </li>

@@ -101,7 +101,7 @@ function manejarSalir(): void {
         <span>{{ theme.esOscuro ? 'Modo claro' : 'Modo oscuro' }}</span>
         <svg
           v-if="theme.esOscuro"
-          class="h-4 w-4 text-amber-400"
+          class="h-4 w-4 text-dm-warning"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"

@@ -34,7 +34,7 @@ describe('features/telemetria/components/unifilar/SimboloInterruptor', () => {
     expect(wrapper.find('line[stroke="#10b981"]').exists()).toBe(true)
   })
 
-  it('renderiza interruptor disparado por falla con color ambar', () => {
+  it('renderiza interruptor disparado por falla con el color de advertencia', () => {
     const wrapper = mount(SimboloInterruptor, {
       props: {
         x: 100,
@@ -45,7 +45,7 @@ describe('features/telemetria/components/unifilar/SimboloInterruptor', () => {
     })
 
     expect(wrapper.html()).toContain('DISPARO (FALLA)')
-    expect(wrapper.find('line[stroke="#f59e0b"]').exists()).toBe(true)
+    expect(wrapper.find('line[stroke="var(--color-dm-warning)"]').exists()).toBe(true)
   })
 
   it('emite evento click al hacer clic en el componente', async () => {

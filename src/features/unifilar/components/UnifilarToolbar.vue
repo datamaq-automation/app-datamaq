@@ -127,7 +127,7 @@ const {
             <span>Abierto (Seguro)</span>
           </span>
           <span class="inline-flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-amber-500" />
+            <span class="h-2 w-2 rounded-full bg-dm-warning" />
             <span>Falla / Trip</span>
           </span>
         </div>

@@ -27,7 +27,9 @@ const emit = defineEmits<{
   <!-- PESTAÑA 2: Claude Desktop y CLI (Avanzado)     -->
   <!-- ============================================== -->
   <div v-if="pestañaActiva === 'avanzado'" class="space-y-4" data-test="contenido-tab-avanzado">
-    <div class="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200">
+    <div
+      class="rounded-xl border border-dm-warning/20 bg-dm-warning/10 p-3 text-xs text-dm-warning"
+    >
       <span class="font-semibold">Modo Avanzado:</span> Para ingenieros y auditores avanzados que
       utilizan la aplicación de escritorio o terminal.
     </div>

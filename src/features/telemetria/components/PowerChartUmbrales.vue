@@ -89,7 +89,7 @@ const rotuloPuntaY = computed(() => {
         :x2="xFin"
         :y1="posicionYPunta"
         :y2="posicionYPunta"
-        stroke="var(--color-dm-warning, #f59e0b)"
+        stroke="var(--color-dm-warning)"
         stroke-width="1.5"
         stroke-dasharray="6 4"
         stroke-opacity="0.9"
