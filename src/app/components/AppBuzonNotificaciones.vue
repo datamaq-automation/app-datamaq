@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
+import { avisoDeInstalacion } from '@/features/telemetria/dominio/alerta'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
@@ -105,6 +106,13 @@ const {
                     alerta.severidad
                   }}</span>
                 </div>
+                <p
+                  v-if="avisoDeInstalacion(alerta)"
+                  data-test="aviso-tablero"
+                  class="mt-1 text-dm-text-0"
+                >
+                  {{ avisoDeInstalacion(alerta) }}
+                </p>
                 <div class="mt-1 text-[11px] text-dm-text-muted">
                   {{
                     new Date(alerta.disparada_en).toLocaleTimeString([], {

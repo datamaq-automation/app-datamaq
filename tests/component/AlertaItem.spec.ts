@@ -42,8 +42,19 @@ describe('features/telemetria/components/AlertaItem.vue', () => {
 
     const accion = wrapper.find('[data-test="accion-recomendada"]')
     expect(accion.exists()).toBe(true)
-    expect(accion.text()).toContain('Verificar orientación física del sensor TI')
+    expect(accion.text()).toContain('No abras el tablero')
     expect(wrapper.find('[data-test="badge-fase-R"]').exists()).toBe(true)
+  })
+
+  it.each([
+    ['TI_DESCONECTADO', false],
+    ['BAJA_TENSION', true],
+  ])('resuelta, en %s muestra las notas: %s', (tipo_alerta, visible) => {
+    const observaciones = 'Nota del servidor'
+    const wrapper = mount(AlertaItem, {
+      props: { alerta: { ...baseAlerta, tipo_alerta, esta_resuelta: true, observaciones } },
+    })
+    expect(wrapper.text().includes(observaciones)).toBe(visible)
   })
 
   it('muestra la acción recomendada para desbalance de corriente crítico', () => {

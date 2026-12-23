@@ -143,7 +143,10 @@ describe('DiagramaFasorial.vue', () => {
     })
     const banner = wrapper.find('[data-test="banner-falla-tis"]')
     expect(banner.exists()).toBe(true)
-    expect(banner.text()).toContain('Canal T')
+    expect(banner.text()).toContain(
+      'Canal T: sin corriente medida. Si la carga está encendida, avisanos.',
+    )
+    expect(banner.text()).toContain('No abras el tablero')
   })
 
   it('NO muestra banner cuando todos los TIs tienen estado_ti CORRECTO', () => {

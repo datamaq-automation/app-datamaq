@@ -238,7 +238,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     const banner = wrapper.get('[data-test="banner-diagnostico-instalacion"]')
     expect(banner.text()).toContain('DEGRADADO')
     expect(banner.text()).toContain('177 kW')
-    expect(banner.text()).toContain('Reubicar sensor toroidal')
+    expect(banner.text()).toContain('No abras el tablero')
   })
 
   it('muestra ángulo de desfasaje phi junto al factor de potencia cuando está presente', () => {

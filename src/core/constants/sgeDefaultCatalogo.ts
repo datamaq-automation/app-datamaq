@@ -49,15 +49,16 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
     titulo: 'Protocolo de Mantenimiento Electrotécnico y Bancos de Capacitores',
     categoria: 'mantenimiento',
     rolesPermitidos: ['mantenimiento', 'ingeniero'],
-    resumen: 'Rutina de inspección para compensación de reactiva y mantenimiento de tableros TGBT.',
+    resumen:
+      'Rutina de compensación de reactiva y mantenimiento de tableros TGBT. La hace solo personal electricista habilitado.',
     puntosClave: [
-      'Verificación mensual de fusibles y contactores de capacitores de paso.',
-      'Medición de temperatura por termografía en conexiones principales del TGBT.',
+      'Verificación mensual de fusibles y contactores de capacitores de paso, a cargo de personal electricista habilitado.',
+      'Medición de temperatura por termografía en conexiones principales del TGBT, a cargo de personal electricista habilitado.',
       'Supervisión del desbalance de tensión (VUR <= 2.0%) en fases R, S, T.',
     ],
     accionesInmediatas: [
-      'Inspeccionar capacitores si el cos phi cae por debajo de 0.95 en el Dashboard.',
-      'Revisar filtro de armónicos si se detecta elevación de temperatura en transformador.',
+      'Si el cos phi cae por debajo de 0.95 en el Dashboard, pedir la inspección de los capacitores a personal electricista habilitado.',
+      'Si sube la temperatura del transformador, pedir la revisión del filtro de armónicos a personal electricista habilitado.',
     ],
     referenciaIso: 'Cláusula 8.1 - Mantenimiento de Usos Significativos de la Energía (USE)',
   },
@@ -110,7 +111,7 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
       'Revisar la potencia convenida contratada para eliminar sobrecostos de capacidad.',
     ],
     accionesInmediatas: [
-      'Desconectar transformadores en vacío y bancos secundarios en paradas prolongadas.',
+      'En paradas prolongadas, evaluar con personal electricista habilitado la desconexión de transformadores en vacío y bancos secundarios.',
       'Supervisar en PowerChart que el piso de potencia nocturno no exceda el consumo de base esperado.',
     ],
     referenciaIso: 'ISO 50002 / Cláusula 6.5 ISO 50001 (Revisión Energética Inicial)',
