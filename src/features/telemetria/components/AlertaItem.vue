@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import type { Alerta } from '@/core/types/alerta'
 import {
   esAdvertencia,
   esCritica,
+  esDeInstalacion,
   formatearDuracion,
   formatearHoraAlerta,
   formatearTipoAlerta,
@@ -10,9 +13,12 @@ import {
   obtenerFase,
 } from '@/features/telemetria/dominio/alerta'
 
-defineProps<{
+const props = defineProps<{
   alerta: Alerta
 }>()
+
+// En estas alarmas el backend guarda ahí instrucciones para trabajar adentro del tablero (#327).
+const notas = computed(() => (esDeInstalacion(props.alerta) ? null : props.alerta.observaciones))
 
 const emit = defineEmits<{ (e: 'resolver', id: number): void }>()
 
@@ -172,15 +178,13 @@ function resolver(id: number): void {
 
       <!-- Metadatos de Resolución (duración y observaciones) -->
       <div
-        v-if="alerta.esta_resuelta && (alerta.duracion_segundos || alerta.observaciones)"
+        v-if="alerta.esta_resuelta && (alerta.duracion_segundos || notas)"
         class="mt-1 flex flex-col gap-0.5 rounded-md bg-dm-surface-0/60 p-2 text-[11px] text-dm-text-muted border border-dm-text-0/5"
       >
         <span v-if="alerta.duracion_segundos">
           ⏱️ <strong>Duración:</strong> {{ formatearDuracion(alerta.duracion_segundos) }}
         </span>
-        <span v-if="alerta.observaciones">
-          📝 <strong>Notas:</strong> {{ alerta.observaciones }}
-        </span>
+        <span v-if="notas"> 📝 <strong>Notas:</strong> {{ notas }} </span>
       </div>
     </div>
 
