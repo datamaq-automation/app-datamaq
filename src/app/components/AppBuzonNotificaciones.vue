@@ -2,7 +2,11 @@
 import { ref } from 'vue'
 
 import MomentoAlerta from '@/features/telemetria/components/MomentoAlerta.vue'
-import { avisoDeInstalacion } from '@/features/telemetria/dominio/alerta'
+import {
+  avisoDeInstalacion,
+  esCritica,
+  etiquetaSeveridad,
+} from '@/features/telemetria/dominio/alerta'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
@@ -99,24 +103,26 @@ const {
             <div
               v-for="alerta in alertasStore.abiertas"
               :key="alerta.id"
-              class="flex items-start justify-between p-3 text-xs transition-colors hover:bg-dm-surface-1/50 gap-2"
+              data-test="notificacion"
+              class="p-3 text-xs transition-colors hover:bg-dm-surface-1/50"
             >
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between font-semibold text-dm-text-0">
-                  <span class="min-w-0 break-words">{{ alerta.mensaje }}</span>
-                  <span class="ml-2 text-[10px] text-dm-text-muted shrink-0">{{
-                    alerta.severidad
-                  }}</span>
-                </div>
-                <p v-if="avisoDeInstalacion(alerta)" class="mt-1 text-dm-text-0">
-                  {{ avisoDeInstalacion(alerta) }}
-                </p>
-                <div class="mt-1 text-[11px] text-dm-text-muted">
-                  <MomentoAlerta
-                    :iso="alerta.disparada_en"
-                    :equipo-inactivo="dispositivos.esInactivo(alerta.dispositivo_id)"
-                  />
-                </div>
+              <!-- En una columna: el panel es angosto y el mensaje se tiene que leer entero. -->
+              <p class="break-words font-semibold text-dm-text-0">{{ alerta.mensaje }}</p>
+              <p v-if="avisoDeInstalacion(alerta)" class="mt-1 text-dm-text-0">
+                {{ avisoDeInstalacion(alerta) }}
+              </p>
+              <p class="mt-1 text-[11px] text-dm-text-muted">
+                <strong
+                  :class="esCritica(alerta.severidad) ? 'text-dm-danger' : 'text-dm-warning'"
+                  >{{ etiquetaSeveridad(alerta.severidad) }}</strong
+                >
+                ·
+                <MomentoAlerta
+                  :iso="alerta.disparada_en"
+                  :equipo-inactivo="dispositivos.esInactivo(alerta.dispositivo_id)"
+                />
+              </p>
+              <div class="mt-1 flex flex-wrap items-center justify-between gap-x-2">
                 <RouterLink
                   data-test="asistencia-alarma"
                   :to="{
@@ -124,20 +130,20 @@ const {
                     query: { motivo: 'alarma', dispositivo: alerta.dispositivo_id },
                   }"
                   :aria-label="`Pedir asistencia: ${alerta.mensaje}`"
-                  class="mt-1 inline-block py-1 font-semibold text-dm-text-0 underline underline-offset-4"
+                  class="inline-block py-1 font-semibold text-dm-text-0 underline underline-offset-4"
                   @click="cerrarMenuNotificaciones"
                   >Pedir asistencia</RouterLink
                 >
+                <button
+                  data-test="boton-resolver"
+                  type="button"
+                  class="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-semibold text-dm-accent transition hover:bg-dm-accent/10 active:scale-95"
+                  title="Resolver"
+                  @click.stop="alertasStore.resolver(alerta.id)"
+                >
+                  Resolver
+                </button>
               </div>
-              <button
-                data-test="boton-resolver"
-                type="button"
-                class="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-semibold text-dm-accent transition hover:bg-dm-accent/10 active:scale-95"
-                title="Resolver"
-                @click.stop="alertasStore.resolver(alerta.id)"
-              >
-                Resolver
-              </button>
             </div>
           </template>
           <div v-else class="p-4 text-center text-xs text-dm-text-muted">
@@ -153,14 +159,15 @@ const {
               :key="alerta.id"
               class="p-3 text-xs opacity-75 hover:opacity-100 transition-opacity"
             >
-              <div class="flex items-center justify-between font-semibold text-dm-text-0">
-                <span class="min-w-0 break-words line-through">{{ alerta.mensaje }}</span>
-                <span class="ml-2 text-[10px] text-dm-success font-medium shrink-0">Resuelta</span>
-              </div>
-              <div class="mt-1 text-[11px] text-dm-text-muted">
-                <MomentoAlerta v-if="alerta.resuelta_en" :iso="alerta.resuelta_en" />
-                <template v-else>Resuelta</template>
-              </div>
+              <p class="break-words font-semibold text-dm-text-0 line-through">
+                {{ alerta.mensaje }}
+              </p>
+              <p class="mt-1 text-[11px] text-dm-text-muted">
+                <span class="font-medium text-dm-success">Resuelta</span>
+                <template v-if="alerta.resuelta_en">
+                  · <MomentoAlerta :iso="alerta.resuelta_en" />
+                </template>
+              </p>
             </div>
           </template>
           <div v-else class="p-4 text-center text-xs text-dm-text-muted">

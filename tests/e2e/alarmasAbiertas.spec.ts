@@ -49,3 +49,48 @@ test('las alarmas abiertas se ven todas, con fecha, en escritorio y en el teléf
   expect(await medirDesborde(page)).toBe(0)
   await page.screenshot({ path: info.outputPath('telefono.png') })
 })
+
+/** #327: el aviso de no abrir el tablero no sirve si hay que desplazarse para leerlo. */
+test('una alarma larga se lee entera en 1366 px y en 390 px, con la severidad en español', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'El ancho lo fija el propio test')
+  const aviso = 'No abras el tablero: eso lo hace solo personal electricista habilitado.'
+  // El texto más largo de telemetry (`evaluador_anomalias_fases.py`).
+  const mensaje = `Posible cruce de Transformador de Corriente (TI) en Fase R: FP=0.12 anormalmente bajo con I=125.4A mientras las otras fases registran FP promedio=0.95. Si se repite, avisanos. ${aviso}`
+  await simularApi(page)
+  await page.route('**/api/v1/alertas?*', (route) =>
+    route.fulfill({
+      json: [
+        { ...abiertas[0], tipo_alerta: 'CRUCE_TI_FASE', severidad: 'CRITICAL', mensaje },
+        { ...abiertas[1], severidad: 'WARNING' },
+      ],
+    }),
+  )
+
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/plantas/planta-alfa')
+  await page.locator('[data-test="boton-notificaciones"]').click()
+  const fila = page.locator('[data-test="notificacion"]').first()
+  await expect(fila).toBeInViewport({ ratio: 1 })
+  await expect(fila).toContainText('Crítica')
+  await expect(fila).not.toContainText('CRITICAL')
+  const anchos = await fila.evaluate((el) => {
+    const { paddingLeft, paddingRight } = getComputedStyle(el)
+    return {
+      texto: el.querySelector('p')?.getBoundingClientRect().width ?? 0,
+      disponible: el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
+    }
+  })
+  expect(anchos.texto).toBeCloseTo(anchos.disponible, 0)
+  await page.screenshot({ path: info.outputPath('campana-1366.png') })
+
+  // El teléfono no tiene ese panel: la misma alarma se lee en el Dashboard.
+  await page.setViewportSize({ width: 390, height: 844 })
+  const enLista = page.locator('[data-test="alarmas-activas"]').getByRole('listitem').first()
+  await expect(enLista).toContainText('Crítica')
+  await expect(enLista).toContainText(aviso)
+  await expect(enLista).toBeInViewport({ ratio: 1 })
+  expect(await medirDesborde(page)).toBe(0)
+  await page.screenshot({ path: info.outputPath('alarma-390.png') })
+})
