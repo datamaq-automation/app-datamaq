@@ -33,6 +33,7 @@ const CLASE_ENLACE =
     :detalle-abierto="vista?.detalleAbierto ?? null"
     :inicio-en-equipo="vista?.inicio === 'equipo'"
     :resumen="esResumen"
+    :puede-escribir="auth.puedeEscribir"
   >
     <template v-if="esResumen && plantaId" #destacado>
       <section data-test="resumen-costo" class="mb-4">

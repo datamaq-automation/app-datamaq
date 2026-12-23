@@ -34,8 +34,16 @@ const props = withDefaults(
     inicioEnEquipo?: boolean
     /** Resumen de planta: la demanda va primero y el gráfico de potencia, plegado. */
     resumen?: boolean
+    /** El rol puede hacer cambios; acá, resolver alarmas desde el teléfono. */
+    puedeEscribir?: boolean
   }>(),
-  { titulo: 'Dashboard', detalleAbierto: null, inicioEnEquipo: false, resumen: false },
+  {
+    titulo: 'Dashboard',
+    detalleAbierto: null,
+    inicioEnEquipo: false,
+    resumen: false,
+    puedeEscribir: false,
+  },
 )
 
 // Planta y selección viven en la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId` o
@@ -236,7 +244,10 @@ const esMonofasico = computed(() =>
       @reintentar="recargarJerarquia"
     />
 
-    <AlarmasActivas :dispositivos-ids="dispositivos.catalogo.map((d) => d.id)" />
+    <AlarmasActivas
+      :dispositivos-ids="dispositivos.catalogo.map((d) => d.id)"
+      :puede-resolver="puedeEscribir"
+    />
 
     <slot name="destacado" />
 
