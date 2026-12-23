@@ -18,6 +18,7 @@ import {
   formatearTension,
 } from '@/shared/utils/format'
 import type { CompensacionHistorica } from '@/core/types/plantaUnifilar'
+import SeccionPlegable from '@/shared/ui/SeccionPlegable.vue'
 import { useVoltageScaling } from '@/shared/composables/useVoltageScaling'
 
 const props = defineProps<{
@@ -27,6 +28,8 @@ const props = defineProps<{
   errorNodo?: string | null
   historialPotencia?: number[]
   historialCosPhi?: number[]
+  /** Si el detalle por fase arranca abierto (usePlegadoRecordado). */
+  detalleAbierto?: boolean
 }>()
 
 const bufferPotenciaNodo = ref<number[]>([])
@@ -204,32 +207,10 @@ const tensionFilaT = computed(() =>
 </script>
 
 <template>
-  <section
-    class="flex h-full min-h-0 flex-col rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 shadow-lg backdrop-blur sm:p-5"
-  >
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-lg font-semibold text-dm-text-0">
-        Telemetría agregada · <span data-test="nombre-nodo">{{ nombreNodo }}</span>
-      </h2>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <span
-          data-test="badge-cantidad-dispositivos"
-          class="inline-flex items-center rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
-        >
-          {{ cantidadDispositivosNodo }} dispositivo{{ cantidadDispositivosNodo === 1 ? '' : 's' }}
-        </span>
-
-        <span
-          v-if="etiquetaNivelTension"
-          data-test="badge-nivel-tension-nodo"
-          class="inline-flex items-center rounded-md bg-dm-primary/15 px-2 py-0.5 text-xs font-semibold text-dm-primary"
-          :title="`Nivel de tensión del nodo agregado. Rango esperado: ${rangoTensionFormato}`"
-        >
-          ⚡ {{ etiquetaNivelTension }}
-        </span>
-      </div>
-    </div>
+  <section class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 sm:p-5">
+    <h2 class="sr-only">
+      Última lectura de <span data-test="nombre-nodo">{{ nombreNodo }}</span>
+    </h2>
 
     <div
       v-if="errorNodo"
@@ -237,7 +218,7 @@ const tensionFilaT = computed(() =>
       role="alert"
       class="mb-3 rounded-lg border border-dm-danger/30 bg-dm-danger/10 px-3 py-2 text-xs text-dm-danger"
     >
-      ⚠️ {{ errorNodo }}
+      {{ errorNodo }}
     </div>
 
     <div
@@ -255,67 +236,65 @@ const tensionFilaT = computed(() =>
       role="alert"
       class="mb-3 rounded-lg border border-dm-warning/30 bg-dm-warning/10 px-3 py-2 text-xs text-dm-warning"
     >
-      ⚠️ {{ dispositivosSinDatoNodo }} de {{ cantidadDispositivosNodo }} dispositivos de este nodo
-      no reportaron dato reciente — el agregado no los incluye mientras tanto.
+      {{ dispositivosSinDatoNodo }} de {{ cantidadDispositivosNodo }} dispositivos de este nodo no
+      reportaron dato reciente — el agregado no los incluye mientras tanto.
     </p>
 
-    <!-- Grilla de KPIs del nodo agregado: Potencia 3Φ + cos φ + Aparente -->
-    <div class="mb-3.5 grid grid-cols-2 gap-2.5 sm:gap-3">
-      <div
-        class="flex flex-col justify-between rounded-xl border border-dm-primary/20 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
-      >
-        <span class="text-[11px] font-semibold text-dm-text-muted"
-          >Potencia Activa 3Φ (Agregada)</span
-        >
-        <div class="mt-1 flex items-baseline justify-between gap-1">
-          <div class="flex items-center gap-1.5">
-            <span
-              data-test="kpi-potencia-activa-nodo"
-              class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
-            >
-              {{ potenciaActivaNodo }}
-            </span>
-            <SparklineTendencia
-              v-if="historialPotenciaNodo.length > 0"
-              :valores="historialPotenciaNodo"
-              etiqueta="Micro-tendencia potencia activa nodo"
-              data-test="sparkline-potencia-nodo"
-            />
-          </div>
+    <!-- Alerta de Sobrecompensación Reactiva Sostenida (Régimen Capacitivo) -->
+    <div
+      v-if="compensacion?.sobrecompensacion_sostenida"
+      data-test="alerta-sobrecompensacion"
+      class="mb-3 rounded-lg border border-dm-warning/30 bg-dm-warning/10 p-2.5"
+      role="alert"
+    >
+      <div class="flex items-center gap-1.5 text-xs font-semibold text-dm-warning">
+        <span>Sobrecompensación Reactiva Sostenida (Régimen Capacitivo)</span>
+      </div>
+      <p class="mt-1.5 text-[11px] leading-relaxed text-dm-text-muted">
+        Banco de capacitores sobredimensionado o con pasos encendidos en vacío.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-x-8 gap-y-3">
+      <div>
+        <span class="text-xs text-dm-text-muted">Potencia activa</span>
+        <div class="flex flex-wrap items-baseline gap-2">
           <span
-            class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
+            data-test="kpi-potencia-activa-nodo"
+            class="font-mono text-3xl font-bold tracking-tight tabular-nums text-dm-text-0"
+            >{{ potenciaActivaNodo }}</span
           >
-            3Φ
-          </span>
+          <SparklineTendencia
+            v-if="historialPotenciaNodo.length > 1"
+            :valores="historialPotenciaNodo"
+            etiqueta="Tendencia de la potencia activa"
+            class="text-dm-text-muted"
+            data-test="sparkline-potencia-nodo"
+          />
         </div>
       </div>
-
-      <div
-        class="flex flex-col justify-between rounded-xl border border-dm-text-0/5 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
-      >
-        <span class="text-[11px] font-semibold text-dm-text-muted">cos φ agregado ⓘ</span>
-        <div class="mt-1 flex items-baseline justify-between gap-1">
-          <div class="flex items-center gap-1.5">
-            <span
-              data-test="kpi-cos-phi-agregado"
-              class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
-            >
-              {{ cosPhiAgregadoTexto }}
-            </span>
-            <SparklineTendencia
-              v-if="historialCosPhiNodo.length > 0"
-              :valores="historialCosPhiNodo"
-              etiqueta="Micro-tendencia factor de potencia nodo"
-              data-test="sparkline-cosphi-nodo"
-            />
-          </div>
+      <div>
+        <span class="text-xs text-dm-text-muted">cos φ agregado</span>
+        <div class="flex flex-wrap items-baseline gap-2">
+          <span
+            data-test="kpi-cos-phi-agregado"
+            class="font-mono text-3xl font-bold tracking-tight tabular-nums text-dm-text-0"
+            >{{ cosPhiAgregadoTexto }}</span
+          >
+          <SparklineTendencia
+            v-if="historialCosPhiNodo.length > 1"
+            :valores="historialCosPhiNodo"
+            etiqueta="Tendencia del cos φ"
+            class="text-dm-text-muted"
+            data-test="sparkline-cosphi-nodo"
+          />
           <span
             v-if="estadoCosPhiNodo !== 'vacio'"
             class="rounded px-1.5 py-0.5 text-[10px] font-bold"
             :class="{
               'bg-dm-success/15 text-dm-success': estadoCosPhiNodo === 'optimo',
               'bg-dm-warning/15 text-dm-warning': estadoCosPhiNodo === 'advertencia',
-              'bg-dm-fase-r/20 text-[#d97706]': estadoCosPhiNodo === 'critico',
+              'bg-dm-danger/15 text-dm-danger': estadoCosPhiNodo === 'critico',
             }"
             title="Clasificado por umbral normativo ENRE — no es un veredicto de penalización tarifaria, eso se evalúa por dispositivo."
           >
@@ -331,164 +310,168 @@ const tensionFilaT = computed(() =>
       </div>
     </div>
 
-    <!-- KPIs secundarios: Potencia Reactiva y Aparente -->
-    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-      <div class="rounded-xl bg-dm-surface-1/60 p-2.5 sm:p-3">
-        <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Reactiva Total</span>
-        <div
-          data-test="kpi-potencia-reactiva-nodo"
-          class="mt-1 text-sm font-extrabold text-dm-text-0 font-mono tabular-nums"
-        >
-          {{ potenciaReactivaNodo }}
-        </div>
-      </div>
-      <div class="rounded-xl bg-dm-surface-1/60 p-2.5 sm:p-3">
-        <span class="text-[11px] font-semibold text-dm-text-muted">Potencia Aparente</span>
-        <div
-          data-test="kpi-potencia-aparente-nodo"
-          class="mt-1 text-sm font-extrabold text-dm-text-0 font-mono tabular-nums"
-        >
-          {{ potenciaAparenteNodo }}
-        </div>
-      </div>
-    </div>
-
-    <!-- Tabla de fases agregadas (R, S, T) -->
-    <div v-if="tieneAgregadoPorFase" class="mt-3.5 flex min-h-0 flex-1 flex-col overflow-hidden">
-      <table class="w-full text-xs">
-        <thead>
-          <tr class="border-b border-dm-text-0/10">
-            <th class="px-2 py-2 text-left font-semibold text-dm-text-muted">Fase</th>
-            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Tensión</th>
-            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Corriente</th>
-            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">P Activa</th>
-            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Q Reactiva</th>
-            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">S Aparente</th>
-            <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">FP</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-dm-text-0/5">
-          <tr>
-            <td data-test="nodo-fase-r" class="px-2 py-2 font-semibold text-dm-fase-r">
-              {{ etiquetasFilaNodo[0] }}
-            </td>
-            <td
-              data-test="nodo-fase-r-tension"
-              class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
-            >
-              {{ tensionFilaR }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseRFormato.corriente }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseRFormato.potenciaActiva }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseRFormato.potenciaReactiva }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseRFormato.potenciaAparente }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseRFormato.factorPotencia }}
-            </td>
-          </tr>
-          <tr>
-            <td data-test="nodo-fase-s" class="px-2 py-2 font-semibold text-dm-fase-s">
-              {{ etiquetasFilaNodo[1] }}
-            </td>
-            <td
-              data-test="nodo-fase-s-tension"
-              class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
-            >
-              {{ tensionFilaS }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseSFormato.corriente }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseSFormato.potenciaActiva }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseSFormato.potenciaReactiva }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseSFormato.potenciaAparente }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseSFormato.factorPotencia }}
-            </td>
-          </tr>
-          <tr>
-            <td data-test="nodo-fase-t" class="px-2 py-2 font-semibold text-dm-fase-t">
-              {{ etiquetasFilaNodo[2] }}
-            </td>
-            <td
-              data-test="nodo-fase-t-tension"
-              class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
-            >
-              {{ tensionFilaT }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseTFormato.corriente }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseTFormato.potenciaActiva }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseTFormato.potenciaReactiva }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseTFormato.potenciaAparente }}
-            </td>
-            <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
-              {{ faseTFormato.factorPotencia }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Compensación Reactiva Histórica (MT / Total Planta) -->
-    <div v-if="tieneCompensacion" class="mt-3.5 flex flex-col gap-2.5">
-      <div class="rounded-xl border border-dm-warning/20 bg-dm-warning/5 p-3">
-        <div class="mb-2.5 flex items-center justify-between">
-          <span class="text-sm font-semibold text-dm-text-0">⚡ Compensación Reactiva</span>
-          <span class="text-[11px] font-medium text-dm-text-muted"
-            >Histórico {{ compensacion?.periodo_dias }} días</span
+    <SeccionPlegable
+      class="mt-2"
+      titulo="Detalle por fase"
+      clave="fases-planta"
+      :abierto-por-defecto="detalleAbierto ?? false"
+    >
+      <dl class="mb-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <div>
+          <dt class="text-xs text-dm-text-muted">Reactiva total</dt>
+          <dd
+            data-test="kpi-potencia-reactiva-nodo"
+            class="font-mono font-bold tabular-nums text-dm-text-0"
           >
+            {{ potenciaReactivaNodo }}
+          </dd>
         </div>
-
-        <!-- Alerta de Sobrecompensación Reactiva Sostenida (Régimen Capacitivo) -->
-        <div
-          v-if="compensacion?.sobrecompensacion_sostenida"
-          data-test="alerta-sobrecompensacion"
-          class="mb-2.5 rounded-lg border border-dm-warning/30 bg-dm-warning/10 p-2.5"
-          role="alert"
-        >
-          <div class="flex items-center gap-1.5 text-xs font-semibold text-dm-warning">
-            <span>⚠️</span>
-            <span>Sobrecompensación Reactiva Sostenida (Régimen Capacitivo)</span>
-          </div>
-          <p class="mt-1.5 text-[11px] leading-relaxed text-dm-text-muted">
-            Banco de capacitores sobredimensionado o con pasos encendidos en vacío.
-          </p>
+        <div>
+          <dt class="text-xs text-dm-text-muted">Aparente</dt>
+          <dd
+            data-test="kpi-potencia-aparente-nodo"
+            class="font-mono font-bold tabular-nums text-dm-text-0"
+          >
+            {{ potenciaAparenteNodo }}
+          </dd>
         </div>
-
-        <!-- Banco Recomendado (KPI principal) -->
+        <div>
+          <dt class="text-xs text-dm-text-muted">Equipos sumados</dt>
+          <dd
+            data-test="badge-cantidad-dispositivos"
+            class="font-mono font-bold tabular-nums text-dm-text-0"
+          >
+            {{
+              `${cantidadDispositivosNodo} dispositivo${cantidadDispositivosNodo === 1 ? '' : 's'}`
+            }}
+          </dd>
+        </div>
+        <div v-if="etiquetaNivelTension" :title="`Rango esperado: ${rangoTensionFormato}`">
+          <dt class="text-xs text-dm-text-muted">Nivel de tensión</dt>
+          <dd
+            data-test="badge-nivel-tension-nodo"
+            class="font-mono font-bold tabular-nums text-dm-text-0"
+          >
+            {{ etiquetaNivelTension }}
+          </dd>
+        </div>
+      </dl>
+      <div
+        v-if="tieneAgregadoPorFase"
+        class="overflow-x-auto"
+        tabindex="0"
+        role="region"
+        aria-label="Mediciones por fase"
+      >
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="border-b border-dm-text-0/10">
+              <th class="px-2 py-2 text-left font-semibold text-dm-text-muted">Fase</th>
+              <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Tensión</th>
+              <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Corriente</th>
+              <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">P Activa</th>
+              <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">Q Reactiva</th>
+              <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">S Aparente</th>
+              <th class="px-2 py-2 text-right font-semibold text-dm-text-muted">FP</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-dm-text-0/5">
+            <tr>
+              <td data-test="nodo-fase-r" class="px-2 py-2 font-semibold text-dm-fase-r">
+                {{ etiquetasFilaNodo[0] }}
+              </td>
+              <td
+                data-test="nodo-fase-r-tension"
+                class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
+              >
+                {{ tensionFilaR }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseRFormato.corriente }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseRFormato.potenciaActiva }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseRFormato.potenciaReactiva }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseRFormato.potenciaAparente }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseRFormato.factorPotencia }}
+              </td>
+            </tr>
+            <tr>
+              <td data-test="nodo-fase-s" class="px-2 py-2 font-semibold text-dm-fase-s">
+                {{ etiquetasFilaNodo[1] }}
+              </td>
+              <td
+                data-test="nodo-fase-s-tension"
+                class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
+              >
+                {{ tensionFilaS }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseSFormato.corriente }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseSFormato.potenciaActiva }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseSFormato.potenciaReactiva }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseSFormato.potenciaAparente }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseSFormato.factorPotencia }}
+              </td>
+            </tr>
+            <tr>
+              <td data-test="nodo-fase-t" class="px-2 py-2 font-semibold text-dm-fase-t">
+                {{ etiquetasFilaNodo[2] }}
+              </td>
+              <td
+                data-test="nodo-fase-t-tension"
+                class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums"
+              >
+                {{ tensionFilaT }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseTFormato.corriente }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseTFormato.potenciaActiva }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseTFormato.potenciaReactiva }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseTFormato.potenciaAparente }}
+              </td>
+              <td class="px-2 py-2 text-right text-dm-text-0 font-mono tabular-nums">
+                {{ faseTFormato.factorPotencia }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="tieneCompensacion" class="mt-4">
+        <h3 class="mb-2 text-sm font-semibold text-dm-text-0">
+          Compensación reactiva · Histórico {{ compensacion?.periodo_dias }} días
+        </h3>
         <div
-          v-else-if="compensacion?.banco_recomendado"
+          v-if="!compensacion?.sobrecompensacion_sostenida && compensacion?.banco_recomendado"
           data-test="banco-recomendado"
-          class="mb-2.5 rounded-lg border border-dm-success/30 bg-dm-success/10 p-2.5"
+          class="mb-2"
         >
-          <span class="text-[11px] font-semibold text-dm-text-muted">Banco Recomendado</span>
-          <div class="mt-1 text-lg font-extrabold text-dm-success">{{ bancoFormateo }}</div>
-          <p class="mt-1.5 text-[10px] leading-relaxed text-dm-text-muted">
+          <span class="text-xs text-dm-text-muted">Banco Recomendado</span>
+          <div class="text-lg font-bold text-dm-text-0">{{ bancoFormateo }}</div>
+          <p class="text-xs text-dm-text-muted">
             {{ compensacion.banco_recomendado.justificacion }}
           </p>
         </div>
-
         <!-- Parámetros del Histórico (tabla resumida) -->
         <div class="grid grid-cols-3 gap-2">
           <div class="rounded-lg bg-dm-surface-1/60 p-2">
@@ -505,6 +488,6 @@ const tensionFilaT = computed(() =>
           </div>
         </div>
       </div>
-    </div>
+    </SeccionPlegable>
   </section>
 </template>

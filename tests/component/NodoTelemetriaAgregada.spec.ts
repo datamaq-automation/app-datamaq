@@ -38,10 +38,17 @@ const resumenMtLinea: NodoResumen = {
   },
 }
 
+/** El detalle arranca cerrado en la vista de planta: estos tests miran su contenido. */
+const DETALLE = { detalleAbierto: true }
+
 describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
   it('en LINEA muestra pares R-S / S-T / T-R y las tensiones compuestas', () => {
     const wrapper = mount(NodoTelemetriaAgregada, {
-      props: { resumenNodo: resumenMtLinea, nombreNodo: 'Acometida MT' },
+      props: {
+        ...DETALLE,
+        resumenNodo: resumenMtLinea,
+        nombreNodo: 'Acometida MT',
+      },
     })
 
     expect(wrapper.get('[data-test="nodo-fase-r"]').text()).toBe('R-S')
@@ -55,7 +62,11 @@ describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
 
   it('en LINEA muestra badge MT con el nominal de línea (13.2 kV)', () => {
     const wrapper = mount(NodoTelemetriaAgregada, {
-      props: { resumenNodo: resumenMtLinea, nombreNodo: 'Acometida MT' },
+      props: {
+        ...DETALLE,
+        resumenNodo: resumenMtLinea,
+        nombreNodo: 'Acometida MT',
+      },
     })
 
     const badge = wrapper.get('[data-test="badge-nivel-tension-nodo"]')
@@ -68,7 +79,11 @@ describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
       magnitud_tension_canonica: undefined,
     }
     const wrapper = mount(NodoTelemetriaAgregada, {
-      props: { resumenNodo: resumenLegacy, nombreNodo: 'Acometida MT' },
+      props: {
+        ...DETALLE,
+        resumenNodo: resumenLegacy,
+        nombreNodo: 'Acometida MT',
+      },
     })
 
     expect(wrapper.get('[data-test="nodo-fase-r"]').text()).toBe('R')
@@ -96,7 +111,11 @@ describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
     }
 
     const wrapper = mount(NodoTelemetriaAgregada, {
-      props: { resumenNodo: resumenConBanco, nombreNodo: 'Acometida MT' },
+      props: {
+        ...DETALLE,
+        resumenNodo: resumenConBanco,
+        nombreNodo: 'Acometida MT',
+      },
     })
 
     expect(wrapper.find('[data-test="alerta-sobrecompensacion"]').exists()).toBe(false)
@@ -124,7 +143,11 @@ describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
     }
 
     const wrapper = mount(NodoTelemetriaAgregada, {
-      props: { resumenNodo: resumenSobrecompensado, nombreNodo: 'Acometida MT' },
+      props: {
+        ...DETALLE,
+        resumenNodo: resumenSobrecompensado,
+        nombreNodo: 'Acometida MT',
+      },
     })
 
     const alerta = wrapper.get('[data-test="alerta-sobrecompensacion"]')
@@ -151,7 +174,11 @@ describe('features/telemetria/components/NodoTelemetriaAgregada', () => {
     }
 
     const wrapper = mount(NodoTelemetriaAgregada, {
-      props: { resumenNodo: resumenOptimo, nombreNodo: 'Acometida MT' },
+      props: {
+        ...DETALLE,
+        resumenNodo: resumenOptimo,
+        nombreNodo: 'Acometida MT',
+      },
     })
 
     expect(wrapper.find('[data-test="alerta-sobrecompensacion"]').exists()).toBe(false)

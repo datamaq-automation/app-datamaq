@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
@@ -464,6 +464,8 @@ describe('features/telemetria/components/LatestReadingCard: edad de lectura', ()
 })
 
 describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () => {
+  beforeEach(() => localStorage.clear())
+
   const resumenValido: NodoResumen = {
     planta_id: 'planta-1',
     nodo_id: 'node-total-planta',
@@ -476,12 +478,13 @@ describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () =>
     dispositivos_sin_dato: [],
   }
 
-  it('muestra las magnitudes agregadas y la cantidad de dispositivos', () => {
+  it('muestra las magnitudes agregadas y la cantidad de dispositivos', async () => {
     const wrapper = mount(LatestReadingCard, {
       props: { modo: 'nodo', resumenNodo: resumenValido, nombreNodo: 'Total Planta' },
     })
 
     expect(wrapper.get('[data-test="nombre-nodo"]').text()).toBe('Total Planta')
+    await wrapper.get('[data-test="btn-plegar-fases-planta"]').trigger('click')
     expect(wrapper.get('[data-test="badge-cantidad-dispositivos"]').text()).toContain('2')
     expect(wrapper.get('[data-test="kpi-potencia-activa-nodo"]').text()).toBe('15.23 kW')
     expect(wrapper.get('[data-test="kpi-cos-phi-agregado"]').text()).toBe('1.00')
@@ -515,12 +518,13 @@ describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () =>
     expect(wrapper.find('[data-test="aviso-dispositivos-sin-dato"]').exists()).toBe(false)
   })
 
-  it('muestra guiones cuando el resumen todavía no cargó (null)', () => {
+  it('muestra guiones cuando el resumen todavía no cargó (null)', async () => {
     const wrapper = mount(LatestReadingCard, {
       props: { modo: 'nodo', resumenNodo: null, nombreNodo: 'Total Planta' },
     })
 
     expect(wrapper.get('[data-test="kpi-potencia-activa-nodo"]').text()).toBe('—')
+    await wrapper.get('[data-test="btn-plegar-fases-planta"]').trigger('click')
     expect(wrapper.get('[data-test="badge-cantidad-dispositivos"]').text()).toContain('0')
   })
 
