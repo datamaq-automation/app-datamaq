@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import type { TrafoInfo } from '@/shared/electrotecnia/tipos'
 
 /**
@@ -7,7 +9,7 @@ import type { TrafoInfo } from '@/shared/electrotecnia/tipos'
  * algunos nodos lo traen con los campos que `trafoInfoDeNodo` exige para reconstruir un `TrafoInfo`.
  * Sin `info` el símbolo se recorta a la forma IEC 60617 + `nombre`.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     x: number
     y: number
@@ -18,6 +20,11 @@ withDefaults(
   { nombre: 'Transformador', info: undefined, activo: false },
 )
 
+// El marco crece hacia la izquierda con el identificador, que termina en x = -28.
+const izquierda = computed(
+  () => -Math.max(90, 28 + Math.ceil((props.info?.tag ?? props.nombre).length * 6.7) + 10),
+)
+
 const emit = defineEmits<{
   (e: 'click'): void
 }>()
@@ -26,14 +33,14 @@ const emit = defineEmits<{
 <template>
   <g
     :transform="`translate(${x}, ${y})`"
-    class="cursor-pointer transition-transform hover:scale-105"
+    class="cursor-pointer transition-colors"
     @click="emit('click')"
   >
     <!-- Marco de Selección / Hover -->
     <rect
-      x="-90"
+      :x="izquierda"
       y="-45"
-      width="180"
+      :width="(info ? 180 : 90) - izquierda - (info ? 0 : 30)"
       height="90"
       rx="8"
       class="fill-dm-surface-0/60 stroke-dm-text-0/10 transition-all hover:stroke-dm-primary/40 hover:fill-dm-surface-1/40"
@@ -93,7 +100,8 @@ const emit = defineEmits<{
         font-size="9"
         class="fill-dm-text-muted font-mono select-none"
       >
-        13.2 / 0.4 kV · ucc {{ info.ucc_porcentaje }}%
+        {{ (info.tension_primaria_V / 1000).toFixed(1) }} /
+        {{ (info.tension_secundaria_V / 1000).toFixed(1) }} kV · ucc {{ info.ucc_porcentaje }}%
       </text>
     </template>
 
