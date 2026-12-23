@@ -113,6 +113,17 @@ const {
                     :equipo-inactivo="dispositivos.esInactivo(alerta.dispositivo_id)"
                   />
                 </div>
+                <RouterLink
+                  data-test="asistencia-alarma"
+                  :to="{
+                    name: 'asistencia',
+                    query: { motivo: 'alarma', dispositivo: alerta.dispositivo_id },
+                  }"
+                  :aria-label="`Pedir asistencia: ${alerta.mensaje}`"
+                  class="mt-1 inline-block py-1 font-semibold text-dm-text-0 underline underline-offset-4"
+                  @click="cerrarMenuNotificaciones"
+                  >Pedir asistencia</RouterLink
+                >
               </div>
               <button
                 data-test="boton-resolver"

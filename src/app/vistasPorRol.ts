@@ -9,7 +9,7 @@ export type ClaveMenu =
   | 'cargas'
   | 'unifilar'
   | 'facturas'
-  | 'asistente'
+  | 'asistencia'
 
 export interface VistaRol {
   /** Nombre del rol en pantalla. */
@@ -32,9 +32,9 @@ const TECNICO: VistaRol = {
     { clave: 'unifilar', etiqueta: 'Unifilar' },
     { clave: 'maquinas', etiqueta: 'Máquinas' },
     { clave: 'dispositivos', etiqueta: 'Dispositivos' },
+    { clave: 'asistencia', etiqueta: 'Asistencia técnica' },
   ],
-  // El asistente responde sobre facturas y costos: queda cerrado hasta que el backend los filtre.
-  rutasVedadas: ['facturas', 'asistente'],
+  rutasVedadas: ['facturas'],
   detalleAbierto: true,
 }
 
@@ -45,6 +45,7 @@ const GERENTE: VistaRol = {
     { clave: 'dashboard', etiqueta: 'Resumen' },
     { clave: 'facturas', etiqueta: 'Facturas' },
     { clave: 'cargas', etiqueta: 'Desglose' },
+    { clave: 'asistencia', etiqueta: 'Asistencia técnica' },
   ],
   rutasVedadas: [],
   detalleAbierto: false,
@@ -61,7 +62,7 @@ const DATAMAQ: VistaRol = {
     { clave: 'cargas', etiqueta: 'Desglose' },
     { clave: 'unifilar', etiqueta: 'Unifilar' },
     { clave: 'facturas', etiqueta: 'Facturas' },
-    { clave: 'asistente', etiqueta: 'Asistente' },
+    { clave: 'asistencia', etiqueta: 'Asistencia técnica' },
   ],
   rutasVedadas: [],
   detalleAbierto: null,

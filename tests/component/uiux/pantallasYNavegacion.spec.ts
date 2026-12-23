@@ -1,10 +1,9 @@
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AppHeaderMovil from '@/app/components/AppHeaderMovil.vue'
 import { construirEnlacesNav } from '@/app/navegacionApp'
-import CopilotChat from '@/features/copilot/components/CopilotChat.vue'
 import FormularioSubidaFactura from '@/features/facturas/components/FormularioSubidaFactura.vue'
 import TablaDispositivos from '@/features/telemetria/components/TablaDispositivos.vue'
 
@@ -67,6 +66,22 @@ describe('tabla de dispositivos', () => {
     expect(texto).not.toMatch(/online/i)
   })
 
+  it('un equipo sin señal ofrece asistencia; uno en línea o inactivo, no', () => {
+    const equipos = [
+      { ...DISPOSITIVO, id: 'd1' },
+      { ...DISPOSITIVO, id: 'd2', estado: 'offline' },
+      { ...DISPOSITIVO, id: 'd3', estado: 'offline', esta_activo: false },
+    ]
+    const wrapper = mount(TablaDispositivos, {
+      props: { dispositivos: equipos as never, seleccionadoId: null },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    const enlaces = wrapper.findAllComponents(RouterLinkStub)
+    expect(enlaces.map((e) => e.props('to'))).toEqual([
+      { name: 'asistencia', query: { motivo: 'sin_datos', dispositivo: 'd2' } },
+    ])
+  })
+
   it('los botones de acción miden al menos 48 px de alto', () => {
     expect(montar().get('[data-test="btn-cargas-dispositivo"]').classes()).toContain('min-h-[48px]')
   })
@@ -74,12 +89,6 @@ describe('tabla de dispositivos', () => {
 
 describe('textos', () => {
   beforeEach(() => setActivePinia(createPinia()))
-
-  it('el asistente no dice «En línea» mientras está en desarrollo', () => {
-    const wrapper = mount(CopilotChat, { global: { stubs: { ModalConectarMcp: true } } })
-    expect(wrapper.text()).not.toContain('En línea')
-    expect(wrapper.find('h1').exists()).toBe(true)
-  })
 
   it('el aviso de carga de facturas no usa jerga interna', () => {
     expect(mount(FormularioSubidaFactura).text()).not.toMatch(/commit|parseo|GitOps/i)

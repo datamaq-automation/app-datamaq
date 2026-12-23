@@ -73,11 +73,11 @@ export function construirEnlacesNav(
       rutas: ['facturas'],
     },
     {
-      to: '/asistente',
-      clave: 'asistente',
-      etiqueta: 'Asistente',
-      dataTestMovil: 'link-movil-asistente',
-      rutas: ['asistente'],
+      to: plantaRuta ? `/asistencia?planta=${encodeURIComponent(plantaRuta)}` : '/asistencia',
+      clave: 'asistencia',
+      etiqueta: 'Asistencia técnica',
+      dataTestMovil: 'link-movil-asistencia',
+      rutas: ['asistencia', 'asistencia-caso'],
     },
   ]
   if (!vista) return enlaces

@@ -138,10 +138,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/asistente',
-      name: 'asistente',
-      component: () => import('@/features/copilot/views/CopilotView.vue'),
-      meta: { requiresAuth: true, layoutInmersivo: true },
+      path: '/asistencia',
+      name: 'asistencia',
+      component: () => import('@/app/views/AsistenciaPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      // Es el enlace del correo de aviso: sin sesión, después del login vuelve al caso.
+      path: '/asistencia/casos/:id',
+      name: 'asistencia-caso',
+      component: () => import('@/app/views/AsistenciaCasoPage.vue'),
+      props: true,
+      meta: { requiresAuth: true, volverTrasLogin: true },
     },
     {
       path: '/oauth/authorize',
@@ -149,7 +157,8 @@ const router = createRouter({
       component: () => import('@/features/oauth/views/OAuthConsentView.vue'),
       meta: { requiresAuth: true },
     },
-    { path: '/soporte', redirect: '/asistente' },
+    { path: '/asistente', redirect: '/asistencia' },
+    { path: '/soporte', redirect: '/asistencia' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
@@ -176,7 +185,7 @@ router.beforeEach(async (to) => {
   }
 
   if (requiereAuth && !auth.estaAutenticado) {
-    if (to.path === '/oauth/authorize' || to.name === 'oauth-authorize') {
+    if (to.name === 'oauth-authorize' || to.meta.volverTrasLogin === true) {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
     return { name: 'login' }

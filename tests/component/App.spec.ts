@@ -77,14 +77,6 @@ describe('App', () => {
     expect(enlace.attributes('rel')).toBe('noopener noreferrer')
   })
 
-  it('en rutas inmersivas (layoutInmersivo: true) no renderiza header ni footer', () => {
-    routeState.meta = { layoutInmersivo: true }
-    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    const wrapper = mount(App, { global: { stubs } })
-    expect(wrapper.find('header').exists()).toBe(false)
-    expect(wrapper.find('footer').exists()).toBe(false)
-  })
-
   it('muestra cabecera con sesión activa', () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
@@ -297,14 +289,14 @@ describe('App', () => {
     expect(badge.text()).toContain('Cooperativa de Trabajo Ejemplo (Planta Beta)')
   })
 
-  it('renderiza el enlace de navegacion a /asistente', async () => {
+  it('renderiza el enlace de navegacion a Asistencia técnica', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const wrapper = mount(App, { global: { stubs } })
     const botonMenu = wrapper.find('[data-test="boton-menu-movil"]')
 
     await botonMenu.trigger('click')
-    const linkAsistente = wrapper.find('[data-test="link-movil-asistente"]')
-    expect(linkAsistente.exists()).toBe(true)
+    const linkAsistencia = wrapper.find('[data-test="link-movil-asistencia"]')
+    expect(linkAsistencia.exists()).toBe(true)
   })
 
   it('renderiza el enlace a WhatsApp oficial en el sidebar desktop y en el menu movil', async () => {

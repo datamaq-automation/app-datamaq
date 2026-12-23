@@ -50,6 +50,16 @@ const hayCritica = computed(() => activas.value.some((alerta) => esCritica(alert
           :iso="alerta.disparada_en"
           :equipo-inactivo="dispositivos.esInactivo(alerta.dispositivo_id)"
         />
+        <RouterLink
+          data-test="asistencia-alarma"
+          :to="{
+            name: 'asistencia',
+            query: { motivo: 'alarma', dispositivo: alerta.dispositivo_id },
+          }"
+          :aria-label="`Pedir asistencia: ${alerta.mensaje}`"
+          class="ml-2 inline-block py-1 font-semibold text-dm-text-0 underline underline-offset-4"
+          >Pedir asistencia</RouterLink
+        >
       </li>
       <li v-if="activas.length > visibles.length" class="text-dm-text-muted">
         <span class="hidden md:inline"
