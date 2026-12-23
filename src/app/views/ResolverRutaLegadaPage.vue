@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { resolverRutaLegada, type DestinoLegado } from '@/app/router/rutasLegadas'
+import { vistaDeRol } from '@/app/vistasPorRol'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import { logInfo } from '@/shared/utils/logger'
@@ -18,6 +20,7 @@ import { logInfo } from '@/shared/utils/logger'
  */
 const props = defineProps<{ destino: DestinoLegado }>()
 
+const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const dispositivos = useDispositivosStore()
@@ -25,6 +28,11 @@ const dispositivos = useDispositivosStore()
 const estado = ref<'resolviendo' | 'sin-planta' | 'error'>('resolviendo')
 
 async function resolver(): Promise<void> {
+  const entraSinSeleccion = props.destino === 'dashboard' && Object.keys(route.query).length === 0
+  if (entraSinSeleccion && vistaDeRol(auth.rol)?.inicio === 'plantas') {
+    await router.replace({ name: 'plantas' })
+    return
+  }
   estado.value = 'resolviendo'
   const traeDispositivo =
     typeof route.query.dispositivo === 'string' || typeof route.query.dispositivos === 'string'

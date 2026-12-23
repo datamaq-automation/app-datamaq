@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ResolverRutaLegadaPage from '@/app/views/ResolverRutaLegadaPage.vue'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { dispositivoValido, plantaValida } from '../fixtures'
 
@@ -62,6 +63,22 @@ describe('app/views/ResolverRutaLegadaPage.vue', () => {
       params: { plantaId: 'p1' },
       query: {},
     })
+  })
+
+  it.each([
+    ['superadmin', 'plantas'],
+    ['admin', 'planta'],
+    ['operador', 'planta'],
+  ] as const)('con vistas por rol, %s inicia en «%s»', async (rol, destino) => {
+    vi.stubEnv('VITE_FEATURE_VISTAS_POR_ROL', 'true')
+    useAuthStore().restaurarSesion({ usuario: 'u', rol })
+    prepararStores('p1')
+
+    mount(ResolverRutaLegadaPage, { props: { destino: 'dashboard' } })
+    await flushPromises()
+    vi.unstubAllEnvs()
+
+    expect(replaceMock).toHaveBeenCalledWith(expect.objectContaining({ name: destino }))
   })
 
   it('sin plantas muestra el estado vacío y no redirige', async () => {

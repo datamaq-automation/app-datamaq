@@ -53,6 +53,12 @@ const router = createRouter({
     },
     { path: '/layout', redirect: '/unifilar' },
     {
+      path: '/plantas',
+      name: 'plantas',
+      component: () => import('@/app/views/PlantasPage.vue'),
+      meta: { requiresAuth: true, requiereRol: ['superadmin'] },
+    },
+    {
       path: '/plantas/:plantaId',
       name: 'planta',
       component: DashboardPage,
