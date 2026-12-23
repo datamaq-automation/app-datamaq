@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, toRefs } from 'vue'
 
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { calcularBarrasPorSlot } from '@/shared/charts/escalas'
-import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { useLayoutAdaptable } from '@/shared/charts/useLayoutAdaptable'
 import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GradienteBarras from '@/shared/ui/charts/GradienteBarras.vue'
@@ -62,22 +62,28 @@ const bins = computed<Bin[]>(() => {
 const conteoMaximo = computed(() => Math.max(...bins.value.map((b) => b.count), 0))
 const totalLecturas = computed(() => valoresPotencia.value.length)
 
-const layout = crearLayoutGrafico({
-  ancho: 600,
-  alto: 240,
-  paddingTop: 20,
-  paddingBottom: 35,
-  paddingLeft: 40,
-  paddingRight: 20,
-})
+const areaGrafico = ref<HTMLElement | null>(null)
+const layout = useLayoutAdaptable(
+  {
+    ancho: 600,
+    alto: 240,
+    paddingTop: 20,
+    paddingBottom: 35,
+    paddingLeft: 40,
+    paddingRight: 20,
+  },
+  areaGrafico,
+)
 
-const ANCHO = layout.ancho
-const ALTO = layout.alto
-const PADDING_TOP = layout.paddingTop
-const PADDING_LEFT = layout.paddingLeft
-const PADDING_RIGHT = layout.paddingRight
-const PLOT_WIDTH = layout.plotWidth
-const PLOT_HEIGHT = layout.plotHeight
+const {
+  ancho: ANCHO,
+  alto: ALTO,
+  paddingTop: PADDING_TOP,
+  paddingLeft: PADDING_LEFT,
+  paddingRight: PADDING_RIGHT,
+  plotWidth: PLOT_WIDTH,
+  plotHeight: PLOT_HEIGHT,
+} = toRefs(layout)
 
 // Escala logarítmica en frecuencia (log10(count+1)): evita que la campana minoritaria
 // quede aplastada contra el eje cuando un estado predomina fuertemente sobre el otro.
@@ -102,7 +108,7 @@ const nivelesY = computed(() => {
 
   return ticks.map((valor) => {
     const frac = alturaLog(valor) / alturaLogMaxima.value
-    const y = PADDING_TOP + PLOT_HEIGHT - frac * PLOT_HEIGHT
+    const y = PADDING_TOP.value + PLOT_HEIGHT.value - frac * PLOT_HEIGHT.value
     return { valor, etiqueta: String(valor), y }
   })
 })
@@ -132,7 +138,7 @@ const marcasX = computed(() => {
   for (let i = 0; i < cantidadMarcas; i++) {
     const frac = i / (cantidadMarcas - 1)
     marcas.push({
-      x: PADDING_LEFT + frac * PLOT_WIDTH,
+      x: PADDING_LEFT.value + frac * PLOT_WIDTH.value,
       etiqueta: formatearPotencia(dominioMin + frac * (dominioMax - dominioMin)),
     })
   }
@@ -170,7 +176,10 @@ const binActivo = computed(() => {
     </div>
 
     <!-- Contenedor del Gráfico de Barras SVG -->
-    <div class="relative h-60 sm:h-72 md:h-80 lg:h-96 xl:max-w-6xl xl:mx-auto w-full">
+    <div
+      ref="areaGrafico"
+      class="relative h-60 sm:h-72 md:h-80 lg:h-96 xl:max-w-6xl xl:mx-auto w-full"
+    >
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
         preserveAspectRatio="none"

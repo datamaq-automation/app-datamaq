@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRefs, watch } from 'vue'
 
 import type { EnergiaAgregada } from '@/core/types/telemetria'
 import {
@@ -8,7 +8,7 @@ import {
   nivelesLinealesY,
   redondearMaximoLimpio,
 } from '@/shared/charts/escalas'
-import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { useLayoutAdaptable } from '@/shared/charts/useLayoutAdaptable'
 import { useHoverGrafico } from '@/shared/charts/useHoverGrafico'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GradienteBarras from '@/shared/ui/charts/GradienteBarras.vue'
@@ -127,21 +127,27 @@ const promedioKwh = computed(() => {
   return totalKwh.value / n
 })
 
-const layout = crearLayoutGrafico({
-  ancho: 600,
-  alto: 240,
-  paddingTop: 20,
-  paddingBottom: 35,
-  paddingLeft: 65,
-  paddingRight: 20,
-})
+const areaGrafico = ref<HTMLElement | null>(null)
+const layout = useLayoutAdaptable(
+  {
+    ancho: 600,
+    alto: 240,
+    paddingTop: 20,
+    paddingBottom: 35,
+    paddingLeft: 78,
+    paddingRight: 20,
+  },
+  areaGrafico,
+)
 
-const ANCHO = layout.ancho
-const ALTO = layout.alto
-const PADDING_TOP = layout.paddingTop
-const PADDING_LEFT = layout.paddingLeft
-const PADDING_RIGHT = layout.paddingRight
-const PLOT_HEIGHT = layout.plotHeight
+const {
+  ancho: ANCHO,
+  alto: ALTO,
+  paddingTop: PADDING_TOP,
+  paddingLeft: PADDING_LEFT,
+  paddingRight: PADDING_RIGHT,
+  plotHeight: PLOT_HEIGHT,
+} = toRefs(layout)
 
 const valorMaximo = computed(() => {
   const max = Math.max(...elementosGrafico.value.map((e) => e.valorKwh), 0)
@@ -209,7 +215,10 @@ const elementoActivo = computed(() => {
     </div>
 
     <!-- Contenedor del Gráfico de Barras SVG -->
-    <div class="relative h-60 sm:h-72 md:h-80 lg:h-96 xl:max-w-6xl xl:mx-auto w-full">
+    <div
+      ref="areaGrafico"
+      class="relative h-60 sm:h-72 md:h-80 lg:h-96 xl:max-w-6xl xl:mx-auto w-full"
+    >
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
         preserveAspectRatio="none"

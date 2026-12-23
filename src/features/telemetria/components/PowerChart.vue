@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRefs, watch } from 'vue'
 
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import { usePowerChartEscalas } from '@/features/telemetria/composables/usePowerChartEscalas'
 import { usePowerChartInteraccion } from '@/features/telemetria/composables/usePowerChartInteraccion'
 import { formatearTooltipFechaPotencia } from '@/features/telemetria/dominio/powerChartCalculos'
-import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { useLayoutAdaptable } from '@/shared/charts/useLayoutAdaptable'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
@@ -134,21 +134,27 @@ function seleccionarRango(horas: number): void {
   }
 }
 
-const layout = crearLayoutGrafico({
-  ancho: 600,
-  alto: 260,
-  paddingTop: 20,
-  paddingBottom: 35,
-  paddingLeft: 55,
-  paddingRight: 20,
-})
+const areaGrafico = ref<HTMLElement | null>(null)
+const layout = useLayoutAdaptable(
+  {
+    ancho: 600,
+    alto: 260,
+    paddingTop: 20,
+    paddingBottom: 35,
+    paddingLeft: 76,
+    paddingRight: 20,
+  },
+  areaGrafico,
+)
 
-const ANCHO = layout.ancho
-const ALTO = layout.alto
-const PADDING_TOP = layout.paddingTop
-const PADDING_LEFT = layout.paddingLeft
-const PADDING_RIGHT = layout.paddingRight
-const PLOT_HEIGHT = layout.plotHeight
+const {
+  ancho: ANCHO,
+  alto: ALTO,
+  paddingTop: PADDING_TOP,
+  paddingLeft: PADDING_LEFT,
+  paddingRight: PADDING_RIGHT,
+  plotHeight: PLOT_HEIGHT,
+} = toRefs(layout)
 
 // Control de visibilidad de series en leyenda (Por defecto SOLO Total Trifásico activo)
 const verTotal = ref(true)
@@ -261,6 +267,7 @@ function alExportarCsv(): void {
 
     <!-- Contenedor del Gráfico de Líneas -->
     <div
+      ref="areaGrafico"
       data-test="area-grafico"
       class="relative h-64 sm:h-72 md:h-80 lg:h-96 xl:max-w-6xl xl:mx-auto w-full transition-opacity duration-200"
       :class="{ 'opacity-50 pointer-events-none': props.cargando }"

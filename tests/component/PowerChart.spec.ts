@@ -443,8 +443,8 @@ describe('features/telemetria/components/PowerChart', () => {
       hour12: false,
     })
 
-    // Hover a la izquierda (10% del ancho = 100px -> mouseX = 60 -> idx 0)
-    await svg.trigger('mousemove', { clientX: 100 })
+    // Hover a la izquierda (15% del ancho = 150px -> mouseX = 90 -> idx 0)
+    await svg.trigger('mousemove', { clientX: 150 })
     expect(wrapper.text()).toContain(hora1)
 
     // Hover a la derecha (90% del ancho = 900px -> mouseX = 540 -> idx 2)
@@ -857,8 +857,8 @@ describe('features/telemetria/components/PowerChart', () => {
       // ancho útil; anclada en la propia lectura quedaría en el borde derecho.
       const punto = wrapper.find('[data-test="punto-muestra"]')
       const cx = Number(punto.attributes('cx'))
-      const anchoUtil = 600 - 55 - 20
-      expect(cx).toBeCloseTo(55 + anchoUtil * 0.25, 0)
+      const anchoUtil = 600 - 76 - 20
+      expect(cx).toBeCloseTo(76 + anchoUtil * 0.25, 0)
     })
   })
 
