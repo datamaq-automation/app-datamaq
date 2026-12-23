@@ -2,22 +2,41 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { marcarLeido } from '@/core/services/asistencia'
-import type { Caso, MensajeCaso } from '@/core/types/asistencia'
+import type {
+  Caso,
+  Conversacion,
+  InicioAsistencia,
+  MensajeCaso,
+  PedidoMensaje,
+} from '@/core/types/asistencia'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResponderCaso from '@/features/asistencia/components/ResponderCaso.vue'
 import { nombreAutor } from '@/features/asistencia/dominio/asistencia'
 import { formatearMomento } from '@/shared/utils/format'
 
-const props = defineProps<{ caso: Caso; esSuperadmin: boolean }>()
-const emit = defineEmits<{ actualizado: [caso: Caso]; recargar: [] }>()
+const props = defineProps<{
+  /** `null`: todavía atiende el asistente. */
+  caso: Caso | null
+  conversacion?: Conversacion | null
+  /** Lo que dice el asistente antes del primer mensaje. */
+  inicio?: InicioAsistencia | null
+  esSuperadmin: boolean
+  enviarMensaje: (pedido: PedidoMensaje) => Promise<MensajeCaso[]>
+}>()
+const borrador = defineModel<string>('borrador', { required: true })
+const emit = defineEmits<{ recargar: [] }>()
+const hilo = computed(() => props.caso ?? props.conversacion ?? null)
 
 // Un mensaje ajeno que llega con la pantalla abierta espera a que la persona lo pida: insertarlo solo
-// movería el campo mientras escribe. Los propios se muestran siempre.
-const mostrados = ref(new Set(props.caso.mensajes.map((m) => m.id)))
+// movería el campo mientras escribe. Los propios y los del asistente, que contesta al instante, no.
+const mensajes = computed(() => hilo.value?.mensajes ?? [])
+const mostrados = ref(new Set(mensajes.value.map((m) => m.id)))
 const visibles = computed(() =>
-  props.caso.mensajes.filter((m) => m.autor === 'yo' || mostrados.value.has(m.id)),
+  mensajes.value.filter(
+    (m) => m.autor === 'yo' || m.autor === 'asistente' || mostrados.value.has(m.id),
+  ),
 )
-const nuevos = computed(() => props.caso.mensajes.filter((m) => !visibles.value.includes(m)))
+const nuevos = computed(() => mensajes.value.filter((m) => !visibles.value.includes(m)))
 const avisoNuevos = computed(() => {
   if (nuevos.value.length === 0) return ''
   return nuevos.value.some((m) => m.autor === 'datamaq')
@@ -28,24 +47,40 @@ const avisoNuevos = computed(() => {
 const elementos = new Map<string, HTMLElement>()
 async function verNuevos(): Promise<void> {
   const primero = nuevos.value.find((m) => m.autor === 'datamaq') ?? nuevos.value[0]
-  mostrados.value = new Set(props.caso.mensajes.map((m) => m.id))
+  mostrados.value = new Set(mensajes.value.map((m) => m.id))
   await nextTick()
   if (primero) elementos.get(primero.id)?.focus()
 }
 
 // Si el canal se apaga con la pantalla abierta, el campo queda: puede haber un mensaje a medio escribir.
-const conCampo = ref(props.caso.puede_escribir)
+const conCampo = ref(hilo.value?.puede_escribir ?? true)
 watch(
-  () => props.caso.puede_escribir,
+  () => hilo.value?.puede_escribir ?? true,
   (puede) => {
     if (puede) conCampo.value = true
   },
 )
 
+const opciones = computed(() => {
+  // En un caso atiende una persona: no hay nada para elegir.
+  if (props.caso || props.conversacion?.caso_id) return []
+  if (!props.conversacion) return props.inicio?.opciones ?? []
+  const ultimo = mensajes.value.at(-1)
+  return ultimo?.autor === 'asistente' ? ultimo.opciones : []
+})
+async function alEnviar(recibidos: MensajeCaso[], porOpcion: boolean): Promise<void> {
+  await nextTick()
+  const ultimo = recibidos.at(-1)
+  const elemento = ultimo && elementos.get(ultimo.id)
+  if (!elemento) return
+  if (porOpcion) elemento.focus()
+  else if (ultimo.autor === 'asistente') elemento.scrollIntoView({ block: 'nearest' })
+}
+
 // Una respuesta queda leída cuando entra en pantalla, no al cargar la página.
 const sinLeer = computed(() => {
-  const respuestas = props.caso.mensajes.filter((m) => m.autor === 'datamaq')
-  const cantidad = props.caso.respuestas_sin_leer
+  const respuestas = mensajes.value.filter((m) => m.autor === 'datamaq')
+  const cantidad = props.caso?.respuestas_sin_leer ?? 0
   return cantidad > 0 ? respuestas.slice(-cantidad).map((m) => m.id) : []
 })
 let leidoHasta = -1
@@ -54,10 +89,10 @@ async function alEntrarEnPantalla(entradas: IntersectionObserverEntry[]): Promis
     .filter((e) => e.isIntersecting)
     .map((e) => (e.target as HTMLElement).dataset['mensaje'] ?? '')
     .filter((id) => sinLeer.value.includes(id))
-  const posicion = (id: string) => props.caso.mensajes.findIndex((m) => m.id === id)
+  const posicion = (id: string) => mensajes.value.findIndex((m) => m.id === id)
   const ultima = Math.max(-1, ...vistas.map(posicion))
-  const mensaje = props.caso.mensajes[ultima]
-  if (!mensaje || ultima <= leidoHasta) return
+  const mensaje = mensajes.value[ultima]
+  if (!props.caso || !mensaje || ultima <= leidoHasta) return
   const anterior = leidoHasta
   leidoHasta = ultima
   try {
@@ -83,10 +118,11 @@ function registrar(mensaje: MensajeCaso, elemento: unknown): void {
   if (mensaje.autor === 'datamaq') observador?.observe(elemento)
 }
 
-const claseMensaje = (autor: string) =>
-  autor === 'datamaq'
-    ? 'border-l-4 border-dm-primary bg-dm-surface-1'
-    : 'border-l border-dm-border-0'
+const CLASES: Record<string, string> = {
+  datamaq: 'border-l-4 border-dm-primary bg-dm-surface-1',
+  asistente: 'border-l-4 border-dm-border-0 bg-dm-surface-1',
+}
+const claseMensaje = (autor: string) => CLASES[autor] ?? 'border-l border-dm-border-0'
 </script>
 
 <template>
@@ -112,9 +148,28 @@ const claseMensaje = (autor: string) =>
         </button>
       </div>
     </div>
-    <h2 id="titulo-conversacion" class="mb-2 text-base font-semibold">Conversación</h2>
+    <!-- En el chat, el título de arriba ya lo dice. -->
+    <h2 id="titulo-conversacion" :class="inicio ? 'sr-only' : 'mb-2 text-base font-semibold'">
+      Conversación
+    </h2>
     <ol class="flex flex-col gap-3">
-      <li data-test="mensaje" class="px-3 py-2" :class="claseMensaje('')">
+      <li
+        v-if="!hilo && inicio"
+        data-test="mensaje"
+        class="px-3 py-2"
+        :class="claseMensaje('asistente')"
+      >
+        <p>
+          <strong>{{ nombreAutor('asistente', esSuperadmin) }}</strong>
+        </p>
+        <p class="whitespace-pre-wrap break-words">{{ inicio.texto }}</p>
+      </li>
+      <li
+        v-if="caso && caso.origen !== 'asistente'"
+        data-test="mensaje"
+        class="px-3 py-2"
+        :class="claseMensaje('')"
+      >
         <p class="text-dm-text-muted">
           <strong class="text-dm-text-0">{{
             nombreAutor(caso.creado_por_mi ? 'yo' : 'otra_persona', esSuperadmin)
@@ -147,10 +202,12 @@ const claseMensaje = (autor: string) =>
     <p v-if="esSuperadmin" class="mt-4 text-dm-text-muted">Se contesta desde Chatwoot.</p>
     <ResponderCaso
       v-else-if="conCampo"
-      :caso-id="caso.id"
-      :resuelto="caso.estado === 'resuelto'"
-      @enviado="emit('actualizado', $event)"
-      @ya-registrado="emit('recargar')"
+      v-model="borrador"
+      :resuelto="caso?.estado === 'resuelto'"
+      :opciones="opciones"
+      :enviar-mensaje="enviarMensaje"
+      @enviado="alEnviar"
+      @recargar="emit('recargar')"
     />
     <EnlaceWhatsapp v-else />
   </section>

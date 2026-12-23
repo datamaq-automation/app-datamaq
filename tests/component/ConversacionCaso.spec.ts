@@ -21,6 +21,7 @@ const mensaje = (id: string, autor: string, extra: Partial<MensajeCaso> = {}): M
   texto: `Texto ${id}`,
   creado_en: MOMENTO,
   entrega: 'entregado',
+  opciones: [],
   ...extra,
 })
 const caso = (extra: Partial<Caso> = {}): Caso => ({
@@ -36,6 +37,7 @@ const caso = (extra: Partial<Caso> = {}): Caso => ({
   creado_por_mi: true,
   respuestas_sin_leer: 0,
   descripcion: 'No veo datos',
+  origen: 'formulario',
   diagnostico: { hallazgos: [], sugerencia: 'No abras el tablero.', evaluado_en: MOMENTO },
   creado_por: null,
   mensajes: [],

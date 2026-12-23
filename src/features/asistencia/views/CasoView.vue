@@ -2,15 +2,16 @@
 import { computed, ref, watch } from 'vue'
 
 import { ApiError } from '@/core/http/client'
-import { cambiarEstadoCaso, obtenerCaso } from '@/core/services/asistencia'
-import type { Caso, EstadoCaso } from '@/core/types/asistencia'
+import { cambiarEstadoCaso, enviarMensaje, obtenerCaso } from '@/core/services/asistencia'
+import type { Caso, EstadoCaso, MensajeCaso, PedidoMensaje } from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResultadoDiagnostico from '@/features/asistencia/components/ResultadoDiagnostico.vue'
-import { useConsultaPeriodica } from '@/features/asistencia/composables/useConsultaPeriodica'
+import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import {
   ESTADOS_CASO,
   etiquetaEstado,
+  lugarCaso,
   tituloMotivo,
 } from '@/features/asistencia/dominio/asistencia'
 import BaseButton from '@/shared/ui/BaseButton.vue'
@@ -30,51 +31,44 @@ const recienCreado = Boolean(
 const conConversacion = ref(false)
 /** Con respuestas, la conversación importa más que la revisión inicial. Se decide al abrir. */
 const revisionPlegada = ref(false)
-let version = 0
+const { fallasSeguidas, invalidar, refrescar } = useHiloEnVivo({
+  pedir: () => obtenerCaso(props.id),
+  aplicar: actualizar,
+  activo: () => conConversacion.value,
+})
 function actualizar(recibido: Caso): void {
-  version += 1
   caso.value = recibido
   if (recibido.puede_escribir || recibido.mensajes.length > 0) conConversacion.value = true
 }
-
-const fallasSeguidas = ref(0)
-let consultando = false
-/** Busca novedades sin tocar lo que se ve si falla. */
-async function refrescar(forzar = false): Promise<void> {
-  if (!caso.value || (consultando && !forzar)) return
-  // Forzado: lo que ya venía en camino puede ser anterior a lo que se busca.
-  if (forzar) version += 1
-  consultando = true
-  const alPedir = version
-  try {
-    const recibido = await obtenerCaso(props.id)
-    // Si mientras tanto se envió un mensaje o cambió el estado, esta respuesta ya es vieja.
-    if (alPedir === version) actualizar(recibido)
-    fallasSeguidas.value = 0
-  } catch {
-    if (alPedir === version) fallasSeguidas.value += 1
-  } finally {
-    consultando = false
+const borrador = ref('')
+async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
+  // Las opciones son del asistente: en un caso atiende una persona.
+  if (!('texto' in pedido)) throw new Error('Un caso solo recibe texto.')
+  const id = props.id
+  const recibido = await enviarMensaje(id, pedido)
+  if (id === props.id) {
+    invalidar()
+    actualizar(recibido)
   }
+  return recibido.mensajes
 }
-useConsultaPeriodica(() => {
-  if (conConversacion.value) void refrescar()
-})
 
 async function cargar(): Promise<void> {
   const id = props.id
   cargando.value = true
   error.value = null
   noExiste.value = false
-  version += 1
+  invalidar()
+  borrador.value = ''
   caso.value = null
   conConversacion.value = false
-  fallasSeguidas.value = 0
   try {
     const recibido = await obtenerCaso(id)
     if (id !== props.id) return
     actualizar(recibido)
-    revisionPlegada.value = recibido.mensajes.some((m) => m.autor === 'datamaq')
+    revisionPlegada.value = recibido.mensajes.some(
+      (m) => m.autor === 'datamaq' || m.autor === 'asistente',
+    )
   } catch (e) {
     if (id !== props.id) return
     noExiste.value = e instanceof ApiError && e.status === 404
@@ -105,7 +99,9 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
   guardando.value = true
   errorEstado.value = null
   try {
-    actualizar(await cambiarEstadoCaso(props.id, estado))
+    const recibido = await cambiarEstadoCaso(props.id, estado)
+    invalidar()
+    actualizar(recibido)
   } catch (e) {
     errorEstado.value = e instanceof Error ? e.message : 'No se pudo cambiar el estado.'
   } finally {
@@ -145,7 +141,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
       </p>
       <h1 class="text-lg font-semibold sm:text-xl">{{ tituloMotivo(caso.motivo) }}</h1>
       <p class="mb-4 text-dm-text-muted">
-        {{ caso.planta_nombre }} · {{ caso.dispositivo_nombre ?? 'Toda la planta' }}
+        {{ lugarCaso(caso) }}
       </p>
 
       <dl class="mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
@@ -184,9 +180,10 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
       <template v-if="conConversacion">
         <ConversacionCaso
           :key="caso.id"
+          v-model:borrador="borrador"
           :caso="caso"
           :es-superadmin="esSuperadmin"
-          @actualizado="actualizar"
+          :enviar-mensaje="enviar"
           @recargar="refrescar(true)"
         />
         <p v-if="fallasSeguidas > 1" role="status" data-test="sin-novedades" class="mb-6">
@@ -198,13 +195,13 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
         <p class="mb-6 whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
       </template>
 
-      <details v-if="revisionPlegada" data-test="revision-plegada">
+      <details v-if="caso.diagnostico && revisionPlegada" data-test="revision-plegada">
         <summary class="min-h-[48px] cursor-pointer py-3 text-base font-semibold">
           Qué encontramos al pedirlo
         </summary>
         <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
       </details>
-      <template v-else>
+      <template v-else-if="caso.diagnostico">
         <h2 class="mb-1 text-base font-semibold">Qué encontramos al pedirlo</h2>
         <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
       </template>

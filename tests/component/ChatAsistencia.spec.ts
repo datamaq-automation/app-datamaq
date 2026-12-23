@@ -1,0 +1,339 @@
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/core/services/asistencia', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/core/services/asistencia')>()),
+  contarSinLeer: vi.fn(),
+  enviarMensaje: vi.fn(),
+  iniciarConversacion: vi.fn(),
+  listarCasos: vi.fn(),
+  marcarLeido: vi.fn(),
+  obtenerCaso: vi.fn(),
+  obtenerConversacion: vi.fn(),
+  obtenerInicio: vi.fn(),
+  responderConversacion: vi.fn(),
+}))
+
+import { ApiError } from '@/core/http/client'
+import * as api from '@/core/services/asistencia'
+import { purgarSesion } from '@/core/services/purgaSesion'
+import type { Caso, Conversacion, MensajeCaso } from '@/core/types/asistencia'
+import PanelAsistencia from '@/features/asistencia/components/PanelAsistencia.vue'
+import { INTERVALO_CONSULTA_MS } from '@/features/asistencia/composables/useConsultaPeriodica'
+import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
+import ConversacionView from '@/features/asistencia/views/ConversacionView.vue'
+
+const MOMENTO = '2025-12-14T18:00:00Z'
+const OPCIONES = [
+  { titulo: 'No llegan datos', valor: 'op-1' },
+  { titulo: 'Hablar con una persona', valor: 'op-2' },
+]
+const mensaje = (id: string, autor: string, extra: Partial<MensajeCaso> = {}): MensajeCaso => ({
+  id,
+  autor,
+  texto: `Texto ${id}`,
+  creado_en: MOMENTO,
+  entrega: 'entregado',
+  opciones: [],
+  ...extra,
+})
+const conversacion = (extra: Partial<Conversacion> = {}): Conversacion => ({
+  id: 'v1',
+  atiende: 'asistente',
+  mensajes: [mensaje('m1', 'yo'), mensaje('m2', 'asistente', { opciones: OPCIONES })],
+  puede_escribir: true,
+  caso_id: null,
+  ...extra,
+})
+const caso = (extra: Partial<Caso> = {}): Caso => ({
+  id: 'c1',
+  planta_id: 'a',
+  planta_nombre: 'Alfa',
+  dispositivo_id: null,
+  dispositivo_nombre: null,
+  motivo: 'sin_datos',
+  estado: 'abierto',
+  creado_en: MOMENTO,
+  actualizado_en: MOMENTO,
+  creado_por_mi: true,
+  respuestas_sin_leer: 0,
+  descripcion: 'Resumen armado por el asistente',
+  origen: 'asistente',
+  diagnostico: null,
+  creado_por: null,
+  mensajes: [mensaje('m1', 'yo'), mensaje('m2', 'asistente', { opciones: OPCIONES })],
+  puede_escribir: true,
+  ...extra,
+})
+const inicio = {
+  disponible: true,
+  texto: 'Hola, ¿qué te pasa?',
+  opciones: OPCIONES,
+  conversacion: null as Conversacion | null,
+}
+
+const montados: { unmount: () => void }[] = []
+beforeEach(() => {
+  vi.resetAllMocks()
+  Element.prototype.scrollIntoView = vi.fn()
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  setActivePinia(createPinia())
+  vi.mocked(api.obtenerInicio).mockResolvedValue(inicio)
+  vi.mocked(api.contarSinLeer).mockResolvedValue(0)
+  vi.mocked(api.listarCasos).mockResolvedValue([])
+})
+afterEach(() => {
+  montados.splice(0).forEach((w) => w.unmount())
+  vi.useRealTimers()
+})
+
+async function montar(
+  componente: typeof PanelAsistencia | typeof ConversacionView = PanelAsistencia,
+) {
+  await useAsistenciaStore().consultarInicio()
+  const w = mount(componente, {
+    props: { contexto: { planta_id: 'a' } },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+    attachTo: document.body,
+  })
+  montados.push(w)
+  await flushPromises()
+  return w
+}
+type Pantalla = Awaited<ReturnType<typeof montar>>
+async function tocar(w: Pantalla, prueba: string) {
+  await w.get(`[data-test="${prueba}"]`).trigger('click')
+  await flushPromises()
+}
+async function abierto() {
+  const w = await montar()
+  await tocar(w, 'btn-asistencia')
+  return w
+}
+const mensajes = (w: Pantalla) => w.findAll('[data-test="mensaje"]').map((m) => m.text())
+const opciones = (w: Pantalla) => w.findAll('[data-test="opcion"]').map((o) => o.text())
+const campo = (w: Pantalla) => w.get('#caso-mensaje').element as HTMLTextAreaElement
+async function escribir(w: Pantalla, texto: string) {
+  await w.get('#caso-mensaje').setValue(texto)
+  await w.get('[data-test="form-mensaje"]').trigger('submit')
+  await flushPromises()
+}
+
+describe('panel: abrir y cerrar', () => {
+  it('no se abre solo; al abrir el foco va al campo y no guarda nada', async () => {
+    const w = await montar()
+    const boton = w.get('[data-test="btn-asistencia"]')
+    expect(w.find('[data-test="panel-asistencia"]').exists()).toBe(false)
+    expect(boton.attributes('aria-expanded')).toBe('false')
+    await tocar(w, 'btn-asistencia')
+    expect(boton.attributes('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(campo(w))
+    expect(mensajes(w)).toEqual([expect.stringMatching(/^Asistente automático.*¿qué te pasa\?/)])
+    expect(api.iniciarConversacion).not.toHaveBeenCalled()
+  })
+
+  it('Escape cierra, devuelve el foco al botón y conserva lo escrito', async () => {
+    const w = await abierto()
+    await w.get('#caso-mensaje').setValue('A medio escribir')
+    await w.get('#caso-mensaje').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(w.find('[data-test="panel-asistencia"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(w.get('[data-test="btn-asistencia"]').element)
+    await tocar(w, 'btn-asistencia')
+    expect(campo(w).value).toBe('A medio escribir')
+  })
+
+  it('al cambiar de página sigue abierto, con el hilo y el texto', async () => {
+    const w = await abierto()
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    await tocar(w, 'opcion')
+    await w.get('#caso-mensaje').setValue('Sigo')
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(conversacion())
+    w.unmount()
+    const otra = await montar()
+    expect(mensajes(otra)).toHaveLength(2)
+    expect(campo(otra).value).toBe('Sigo')
+  })
+
+  it('al cerrar sesión no queda nada, ni lo que vuelve tarde', async () => {
+    const w = await abierto()
+    await w.get('#caso-mensaje').setValue('Privado')
+    let responder = (_: Conversacion) => {}
+    vi.mocked(api.iniciarConversacion).mockReturnValue(new Promise((ok) => (responder = ok)))
+    await w.get('[data-test="form-mensaje"]').trigger('submit')
+    purgarSesion()
+    responder(conversacion())
+    await flushPromises()
+    const { borrador, conversacion: charla, caso: abierta, inicio: saludo } = useAsistenciaStore()
+    expect({ borrador, charla, abierta, saludo }).toEqual({
+      borrador: '',
+      charla: null,
+      abierta: null,
+      saludo: null,
+    })
+  })
+})
+
+describe('chat con el asistente', () => {
+  it('elegir manda el valor con el contexto, una sola vez, y el foco va a la respuesta', async () => {
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    const w = await abierto()
+    expect(opciones(w)).toEqual(['No llegan datos', 'Hablar con una persona'])
+    void w.get('[data-test="opcion"]').trigger('click')
+    void w.get('[data-test="opcion"]').trigger('click')
+    await flushPromises()
+    expect(vi.mocked(api.iniciarConversacion).mock.calls).toEqual([
+      [{ valor: 'op-1', clave_envio: expect.any(String), contexto: { planta_id: 'a' } }],
+    ])
+    expect((document.activeElement as HTMLElement).dataset['mensaje']).toBe('m2')
+    expect(mensajes(w)[1]).toMatch(/^Asistente automático/)
+  })
+
+  it('valen solo las opciones del último mensaje', async () => {
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    vi.mocked(api.responderConversacion).mockResolvedValue(
+      conversacion({ mensajes: [...conversacion().mensajes, mensaje('m3', 'asistente')] }),
+    )
+    const w = await abierto()
+    await escribir(w, 'Hola')
+    expect(opciones(w)).toHaveLength(2)
+    await tocar(w, 'opcion')
+    expect(api.responderConversacion).toHaveBeenCalledWith('v1', {
+      valor: 'op-1',
+      clave_envio: expect.any(String),
+    })
+    expect(opciones(w)).toEqual([])
+  })
+
+  it('si falla, «Reintentar» repite la opción con la misma clave; elegir otra usa otra', async () => {
+    vi.mocked(api.iniciarConversacion).mockRejectedValue(new ApiError('x', 500))
+    const w = await abierto()
+    await tocar(w, 'opcion')
+    expect(w.get('[data-test="error-mensaje"]').text()).toBe('No se pudo enviar.')
+    expect(opciones(w)).toHaveLength(2)
+    await w.get('[data-test="form-mensaje"]').trigger('submit')
+    await flushPromises()
+    await w.findAll('[data-test="opcion"]')[1]!.trigger('click')
+    await flushPromises()
+    const pedidos = vi.mocked(api.iniciarConversacion).mock.calls.map(([p]) => p)
+    expect(pedidos.map((p) => 'valor' in p && p.valor)).toEqual(['op-1', 'op-1', 'op-2'])
+    expect(pedidos[0]!.clave_envio).toBe(pedidos[1]!.clave_envio)
+    expect(pedidos[2]!.clave_envio).not.toBe(pedidos[1]!.clave_envio)
+  })
+
+  it('al pasar a una persona sigue en el caso: sin opciones ni descripción aparte', async () => {
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(
+      conversacion({ atiende: 'persona', caso_id: 'c1' }),
+    )
+    vi.mocked(api.obtenerCaso).mockResolvedValue(caso())
+    vi.mocked(api.enviarMensaje).mockResolvedValue(caso())
+    const w = await abierto()
+    await tocar(w, 'opcion')
+    expect(mensajes(w)).toHaveLength(2)
+    expect(w.text()).not.toContain('Resumen armado')
+    expect(opciones(w)).toEqual([])
+    await escribir(w, 'Gracias')
+    expect(api.enviarMensaje).toHaveBeenCalledWith('c1', {
+      texto: 'Gracias',
+      clave_envio: expect.any(String),
+    })
+  })
+
+  it('si no se puede traer el caso, igual escribe en él', async () => {
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(
+      conversacion({ atiende: 'persona', caso_id: 'c1' }),
+    )
+    vi.mocked(api.obtenerCaso).mockRejectedValue(new ApiError('x', 500))
+    vi.mocked(api.enviarMensaje).mockResolvedValue(caso())
+    const w = await abierto()
+    await tocar(w, 'opcion')
+    expect(mensajes(w)).toHaveLength(2)
+    expect(opciones(w)).toEqual([])
+    await escribir(w, 'Gracias')
+    expect(api.enviarMensaje).toHaveBeenCalledOnce()
+  })
+
+  it('si la conversación ya se cerró, lo dice, conserva el texto y empieza otra', async () => {
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: conversacion() })
+    vi.mocked(api.obtenerConversacion).mockResolvedValueOnce(conversacion())
+    const w = await abierto()
+    expect(mensajes(w)).toHaveLength(2)
+    const cerrada = new ApiError('x', 404, undefined, undefined, 'conversacion_no_encontrada')
+    vi.mocked(api.obtenerConversacion).mockRejectedValue(cerrada)
+    vi.mocked(api.responderConversacion).mockRejectedValue(cerrada)
+    await escribir(w, 'Sigue igual')
+    expect(w.get('[data-test="error-mensaje"]').text()).toContain('se había cerrado')
+    expect(campo(w).value).toBe('Sigue igual')
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    await escribir(w, 'Sigue igual')
+    expect(api.iniciarConversacion).toHaveBeenCalledOnce()
+    expect(campo(w).value).toBe('')
+  })
+})
+
+describe('panel: respuesta de una persona', () => {
+  it('cerrado, el botón avisa; al abrir muestra ese caso con la respuesta a la vista', async () => {
+    const respondido = caso({ mensajes: [mensaje('m9', 'datamaq')], respuestas_sin_leer: 1 })
+    const w = await montar()
+    vi.mocked(api.contarSinLeer).mockResolvedValue(1)
+    vi.advanceTimersByTime(INTERVALO_CONSULTA_MS)
+    await flushPromises()
+    expect(w.get('[data-test="btn-asistencia"]').text()).toBe('Asistencia · Respuesta nueva')
+    expect(w.find('[data-test="panel-asistencia"]').exists()).toBe(false)
+    vi.mocked(api.listarCasos).mockResolvedValue([caso({ id: 'c0' }), respondido])
+    vi.mocked(api.obtenerCaso).mockResolvedValue(respondido)
+    await tocar(w, 'btn-asistencia')
+    expect(api.obtenerCaso).toHaveBeenCalledWith('c1')
+    expect(mensajes(w)).toEqual([expect.stringMatching(/^DataMaq/)])
+    expect(w.get('[data-test="btn-asistencia"]').text()).toBe('Asistencia')
+  })
+
+  it('«Otra consulta» deja el caso y vuelve al saludo', async () => {
+    vi.mocked(api.listarCasos).mockResolvedValue([caso()])
+    vi.mocked(api.obtenerCaso).mockResolvedValue(caso())
+    const w = await abierto()
+    expect(mensajes(w)).toHaveLength(2)
+    await tocar(w, 'otra-consulta')
+    expect(mensajes(w)).toEqual([expect.stringContaining('¿qué te pasa?')])
+    expect(document.activeElement).toBe(campo(w))
+  })
+
+  it('con el asistente no se consulta cada 30 s', async () => {
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    const w = await abierto()
+    await tocar(w, 'opcion')
+    vi.advanceTimersByTime(INTERVALO_CONSULTA_MS * 3)
+    await flushPromises()
+    expect(api.obtenerConversacion).not.toHaveBeenCalled()
+    expect(api.obtenerCaso).not.toHaveBeenCalled()
+  })
+})
+
+describe('teléfono: el mismo asistente en una pantalla', () => {
+  it('retoma la conversación sin terminar y no abre casos', async () => {
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: conversacion() })
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(conversacion())
+    const w = await montar(ConversacionView)
+    expect(mensajes(w)).toHaveLength(2)
+    expect(opciones(w)).toHaveLength(2)
+    expect(api.listarCasos).not.toHaveBeenCalled()
+  })
+})
+
+describe('inicio del asistente', () => {
+  it('con 404 o apagado no hay chat y no se vuelve a preguntar', async () => {
+    const store = useAsistenciaStore()
+    vi.mocked(api.obtenerInicio).mockRejectedValue(new ApiError('x', 404))
+    await store.consultarInicio()
+    await store.consultarInicio()
+    expect(store.inicio).toBeNull()
+    expect(api.obtenerInicio).toHaveBeenCalledOnce()
+    store.$reset()
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, disponible: false })
+    await store.consultarInicio()
+    await store.consultarInicio()
+    expect(store.inicio).toBeNull()
+    expect(api.obtenerInicio).toHaveBeenCalledTimes(2)
+  })
+})

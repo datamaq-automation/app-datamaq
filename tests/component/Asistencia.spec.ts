@@ -19,6 +19,7 @@ vi.mock('@/core/services/asistencia', async (importOriginal) => ({
   listarCasos: vi.fn(),
   obtenerCaso: vi.fn(),
   cambiarEstadoCaso: vi.fn(),
+  obtenerInicio: vi.fn(),
 }))
 
 import AsistenciaPage from '@/app/views/AsistenciaPage.vue'
@@ -55,6 +56,7 @@ const caso = {
   actualizado_en: '2025-12-14T18:00:00Z',
   creado_por_mi: true,
   descripcion: 'No veo datos',
+  origen: 'formulario',
   diagnostico,
   creado_por: null as string | null,
   respuestas_sin_leer: 0,

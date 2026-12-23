@@ -7,6 +7,7 @@ import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import {
   ESTADOS_CASO,
   etiquetaEstado,
+  lugarCaso,
   tituloMotivo,
 } from '@/features/asistencia/dominio/asistencia'
 import { formatearMomento } from '@/shared/utils/format'
@@ -85,8 +86,7 @@ defineExpose({ recargar })
               <span class="shrink-0">{{ etiquetaEstado(caso.estado) }}</span>
             </span>
             <span class="block text-dm-text-muted">
-              {{ caso.planta_nombre }} · {{ caso.dispositivo_nombre ?? 'Toda la planta' }} ·
-              {{ formatearMomento(caso.creado_en)
+              {{ lugarCaso(caso) }} · {{ formatearMomento(caso.creado_en)
               }}<template v-if="caso.creado_por_mi"> · Lo pediste vos</template>
             </span>
             <strong
