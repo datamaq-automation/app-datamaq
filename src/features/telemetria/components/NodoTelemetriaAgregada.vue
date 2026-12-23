@@ -19,7 +19,6 @@ import {
 } from '@/shared/utils/format'
 import type { CompensacionHistorica } from '@/core/types/plantaUnifilar'
 import { useVoltageScaling } from '@/shared/composables/useVoltageScaling'
-import { useEdadLectura } from '@/shared/composables/useEdadLectura'
 
 const props = defineProps<{
   nombreNodo?: string
@@ -67,8 +66,6 @@ const historialCosPhiNodo = computed(() =>
     ? props.historialCosPhi
     : bufferCosPhiNodo.value,
 )
-
-const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.resumenNodo?.registrado_en)
 
 const potenciaActivaNodo = computed(() =>
   formatearPotencia(props.resumenNodo?.potencia_activa_total_w ?? null),
@@ -230,45 +227,6 @@ const tensionFilaT = computed(() =>
           :title="`Nivel de tensión del nodo agregado. Rango esperado: ${rangoTensionFormato}`"
         >
           ⚡ {{ etiquetaNivelTension }}
-        </span>
-
-        <span
-          v-if="obsoleto"
-          data-test="badge-obsoleto-nodo"
-          class="inline-flex items-center rounded-md bg-dm-warning/15 px-2 py-0.5 text-xs font-semibold text-dm-warning"
-          title="Lectura desactualizada (sin datos recientes en vivo)"
-        >
-          Obsoleto
-        </span>
-
-        <span
-          data-test="edad-lectura-nodo"
-          class="inline-flex items-center rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
-          title="Tiempo transcurrido desde la última lectura agregada"
-        >
-          {{ edadTexto }}
-        </span>
-
-        <span
-          data-test="fecha-lectura-nodo"
-          class="inline-flex items-center gap-1.5 rounded-md bg-dm-surface-1/60 px-2 py-0.5 text-xs text-dm-text-muted"
-          title="Fecha y hora de la última lectura registrada en el agregado"
-        >
-          <svg
-            class="h-3.5 w-3.5 opacity-70"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <span>{{ fechaLectura }}</span>
         </span>
       </div>
     </div>

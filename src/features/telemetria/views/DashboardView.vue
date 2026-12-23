@@ -2,10 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 
 import SelectorTopologiaCompacto from '@/features/telemetria/components/SelectorTopologiaCompacto.vue'
-import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
-import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import DashboardAnalisisAvanzado from '@/features/telemetria/components/DashboardAnalisisAvanzado.vue'
-import EstadoDatos from '@/features/telemetria/components/EstadoDatos.vue'
 import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
 import DashboardModoDispositivo from '@/features/telemetria/components/DashboardModoDispositivo.vue'
 import DashboardModoNodo from '@/features/telemetria/components/DashboardModoNodo.vue'
@@ -164,8 +161,6 @@ const estadoConexion = computed(() => {
   return telemetria.conectando ? 'conectando' : 'desconectado'
 })
 
-const mostrarNormativas = ref(false)
-const mostrarSgeDocs = ref(false)
 // Un nodo con un solo medidor muestra la lectura de ese medidor (ver LatestReadingCard).
 const registradoEn = computed(() => {
   const resumen = nodoSeleccionadoId.value ? resumenNodo.value : null
@@ -176,14 +171,6 @@ const registradoEn = computed(() => {
 const { obsoleto: sinDatosNuevos } = useEdadLectura(registradoEn)
 const analisisAvanzadoAbierto = ref(false)
 
-function abrirSgeDocs(): void {
-  mostrarSgeDocs.value = true
-}
-
-function abrirNormativas(): void {
-  mostrarNormativas.value = true
-}
-
 // Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance
 // trifásico no aplican con un único conductor con TI instalado.
 const esMonofasico = computed(() =>
@@ -193,22 +180,14 @@ const esMonofasico = computed(() =>
 
 <template>
   <div class="p-3 sm:p-4">
-    <h1 class="mb-3 text-lg font-semibold text-dm-text-0 sm:text-xl">Dashboard</h1>
-    <EstadoDatos
-      v-if="telemetria.desconectado || telemetria.conectando"
-      class="mb-3"
+    <DashboardCabeceraEstado
+      titulo="Dashboard"
       :estado="estadoConexion"
       :registrado-en="registradoEn"
-    />
-    <DashboardCabeceraEstado
-      :conectado="telemetria.conectado"
-      :desconectado="telemetria.desconectado"
       :error-dispositivos="dispositivos.error"
       :error-telemetria="telemetria.error"
       @reconectar="reconectar"
       @reintentar-telemetria="recargarTelemetria"
-      @abrir-sge-docs="abrirSgeDocs"
-      @abrir-normativas="abrirNormativas"
     />
 
     <SelectorTopologiaCompacto
@@ -296,9 +275,5 @@ const esMonofasico = computed(() =>
       @toggle="analisisAvanzadoAbierto = !analisisAvanzadoAbierto"
       @cambiar-rango-energia="alCambiarRangoEnergia"
     />
-
-    <!-- Modales de Documentación SGE y Normativas Electrotécnicas -->
-    <SgeDocumentationModal :abierto="mostrarSgeDocs" @cerrar="mostrarSgeDocs = false" />
-    <NormativeCriteriaModal :abierto="mostrarNormativas" @cerrar="mostrarNormativas = false" />
   </div>
 </template>

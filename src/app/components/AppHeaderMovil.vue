@@ -21,6 +21,8 @@ const emit = defineEmits<{
   alternar: []
   cerrar: []
   salir: []
+  abrirGuias: []
+  abrirNormativas: []
   seleccionarPlanta: [plantaId: string]
 }>()
 </script>
@@ -204,6 +206,22 @@ const emit = defineEmits<{
           >
             Mi cuenta
           </RouterLink>
+          <button
+            type="button"
+            data-test="btn-guias-movil"
+            class="flex min-h-[48px] cursor-pointer items-center rounded-lg px-3 py-2.5 text-left text-base font-semibold text-dm-text-muted transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
+            @click="emit('abrirGuias')"
+          >
+            Guías de gestión de energía
+          </button>
+          <button
+            type="button"
+            data-test="btn-normativas-movil"
+            class="flex min-h-[48px] cursor-pointer items-center rounded-lg px-3 py-2.5 text-left text-base font-semibold text-dm-text-muted transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
+            @click="emit('abrirNormativas')"
+          >
+            Criterios de medición
+          </button>
           <BaseButton
             data-test="boton-salir-movil"
             variante="secundario"

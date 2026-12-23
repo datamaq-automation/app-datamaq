@@ -4,6 +4,8 @@ import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
 const emit = defineEmits<{
   salir: []
+  abrirGuias: []
+  abrirNormativas: []
 }>()
 
 const theme = useThemeStore()
@@ -13,6 +15,12 @@ const {
   alternar: alternarMenuCuenta,
   cerrar: cerrarMenuCuenta,
 } = useMenuDesplegable()
+
+function elegir(evento: 'abrirGuias' | 'abrirNormativas'): void {
+  cerrarMenuCuenta()
+  if (evento === 'abrirGuias') emit('abrirGuias')
+  else emit('abrirNormativas')
+}
 
 function manejarSalir(): void {
   cerrarMenuCuenta()
@@ -64,6 +72,24 @@ function manejarSalir(): void {
       >
         Mi cuenta
       </RouterLink>
+      <button
+        data-test="btn-abrir-sge-docs"
+        type="button"
+        role="menuitem"
+        class="flex w-full cursor-pointer items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2"
+        @click="elegir('abrirGuias')"
+      >
+        Guías de gestión de energía
+      </button>
+      <button
+        data-test="btn-abrir-normativas"
+        type="button"
+        role="menuitem"
+        class="flex w-full cursor-pointer items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2"
+        @click="elegir('abrirNormativas')"
+      >
+        Criterios de medición
+      </button>
       <button
         data-test="boton-tema"
         type="button"
