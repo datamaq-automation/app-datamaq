@@ -9,7 +9,6 @@ import DashboardAnalisisAvanzado from '@/features/telemetria/components/Dashboar
 import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
 import DashboardModoDispositivo from '@/features/telemetria/components/DashboardModoDispositivo.vue'
 import DashboardModoNodo from '@/features/telemetria/components/DashboardModoNodo.vue'
-import DashboardSelectorNivelIsa101 from '@/features/telemetria/components/DashboardSelectorNivelIsa101.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useVentanaTemporalUrl } from '@/features/telemetria/composables/useVentanaTemporalUrl'
 import { useTelemetriaNodo } from '@/features/telemetria/composables/useTelemetriaNodo'
@@ -20,9 +19,7 @@ import { useDashboardVentana } from '@/features/telemetria/composables/useDashbo
 import {
   calcularUmbralWatts,
   esNodoAcometidaMT,
-  esVisibleEnNivelHmi,
   tieneDemandaMensualNodo,
-  type NivelHmiIsa101,
 } from '@/features/telemetria/dominio/dashboardNiveles'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
@@ -171,21 +168,6 @@ const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
 const analisisAvanzadoAbierto = ref(false)
 
-export type { NivelHmiIsa101 }
-
-const nivelJerarquico = ref<NivelHmiIsa101>('todos')
-
-function seleccionarNivel(nivel: NivelHmiIsa101): void {
-  nivelJerarquico.value = nivel
-  if (nivel === 4) {
-    analisisAvanzadoAbierto.value = true
-  }
-}
-
-function esVisibleEnNivel(nivelesPermitidos: NivelHmiIsa101[]): boolean {
-  return esVisibleEnNivelHmi(nivelJerarquico.value, nivelesPermitidos)
-}
-
 function abrirSgeDocs(): void {
   mostrarSgeDocs.value = true
 }
@@ -223,16 +205,10 @@ const esMonofasico = computed(() =>
       @abrir-normativas="abrirNormativas"
     />
 
-    <DashboardSelectorNivelIsa101
-      :nivel-jerarquico="nivelJerarquico"
-      @seleccionar="seleccionarNivel"
-    />
-
     <!-- Bloques primarios: lo que se mira a diario -->
     <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
       <!-- 1. Selector de dispositivos -->
       <div
-        v-show="esVisibleEnNivel([1, 2, 3, 4])"
         data-test="contenedor-device-selector"
         class="order-1 lg:order-1 lg:min-h-[520px] flex min-h-0 flex-col"
       >
@@ -258,8 +234,6 @@ const esMonofasico = computed(() =>
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <DashboardModoNodo
         v-if="nodoSeleccionadoId"
-        :mostrar-resumen-y-chart="esVisibleEnNivel([1, 2, 3])"
-        :mostrar-demanda-y-tuya="esVisibleEnNivel([1, 2])"
         :nodo-seleccionado-id="nodoSeleccionadoId"
         :nombre-nodo="nombreNodoSeleccionado"
         :resumen-nodo="resumenNodo"
@@ -290,8 +264,6 @@ const esMonofasico = computed(() =>
       <!-- Modo dispositivo: telemetría de un único medidor (comportamiento histórico) -->
       <DashboardModoDispositivo
         v-else
-        :mostrar-reading="esVisibleEnNivel([1, 2, 3])"
-        :mostrar-chart="esVisibleEnNivel([1, 3])"
         :instantanea="telemetria.ultima?.instantanea ?? null"
         :energia="telemetria.ultima?.energia ?? null"
         :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
@@ -313,7 +285,6 @@ const esMonofasico = computed(() =>
 
     <DashboardAnalisisAvanzado
       v-if="!nodoSeleccionadoId"
-      v-show="esVisibleEnNivel([3, 4])"
       :abierto="analisisAvanzadoAbierto"
       :instantanea="telemetria.ultima?.instantanea ?? null"
       :fases-con-ti="dispositivos.seleccionado?.fases_con_ti"
