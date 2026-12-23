@@ -34,6 +34,11 @@ test('las alarmas abiertas se ven todas, con fecha, en escritorio y en el teléf
   await expect(panel.getByRole('button', { name: 'Resolver' })).toHaveCount(8)
   await panel.getByText('tablero general 8').scrollIntoViewIfNeeded()
   await expect(panel.getByText('tablero general 8')).toBeInViewport()
+  // El mensaje se lee entero: desde acá se resuelve.
+  const cortado = await panel
+    .getByText('tablero general 8')
+    .evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflow === 'hidden')
+  expect(cortado).toBe(false)
   await page.screenshot({ path: info.outputPath('escritorio.png') })
 
   // El teléfono no tiene el panel: la lista se abre en el lugar.

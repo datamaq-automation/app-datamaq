@@ -8,7 +8,7 @@ import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
 const alertasStore = useAlertasStore()
 const dispositivos = useDispositivosStore()
-const filtroBuzon = ref<'sin_leer' | 'historial'>('sin_leer')
+const filtroBuzon = ref<'abiertas' | 'historial'>('abiertas')
 
 const {
   abierto: menuNotificacionesAbierto,
@@ -68,13 +68,13 @@ const {
             type="button"
             class="flex-1 rounded-md py-1 text-center transition cursor-pointer"
             :class="
-              filtroBuzon === 'sin_leer'
+              filtroBuzon === 'abiertas'
                 ? 'bg-dm-primary/15 text-dm-primary font-bold'
                 : 'text-dm-text-muted hover:text-dm-text-0'
             "
-            @click="filtroBuzon = 'sin_leer'"
+            @click="filtroBuzon = 'abiertas'"
           >
-            Sin leer ({{ alertasStore.abiertas.length }})
+            Abiertas ({{ alertasStore.abiertas.length }})
           </button>
           <button
             type="button"
@@ -92,8 +92,8 @@ const {
       </div>
 
       <div class="max-h-64 overflow-y-auto divide-y divide-dm-text-0/5">
-        <!-- Vista Pestaña Sin Leer -->
-        <template v-if="filtroBuzon === 'sin_leer'">
+        <!-- Vista Pestaña Abiertas -->
+        <template v-if="filtroBuzon === 'abiertas'">
           <template v-if="alertasStore.abiertas.length > 0">
             <div
               v-for="alerta in alertasStore.abiertas"
@@ -102,7 +102,7 @@ const {
             >
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between font-semibold text-dm-text-0">
-                  <span class="truncate">{{ alerta.mensaje }}</span>
+                  <span class="min-w-0 break-words">{{ alerta.mensaje }}</span>
                   <span class="ml-2 text-[10px] text-dm-text-muted shrink-0">{{
                     alerta.severidad
                   }}</span>
@@ -139,7 +139,7 @@ const {
               class="p-3 text-xs opacity-75 hover:opacity-100 transition-opacity"
             >
               <div class="flex items-center justify-between font-semibold text-dm-text-0">
-                <span class="truncate line-through">{{ alerta.mensaje }}</span>
+                <span class="min-w-0 break-words line-through">{{ alerta.mensaje }}</span>
                 <span class="ml-2 text-[10px] text-dm-success font-medium shrink-0">Resuelta</span>
               </div>
               <div class="mt-1 text-[11px] text-dm-text-muted">
