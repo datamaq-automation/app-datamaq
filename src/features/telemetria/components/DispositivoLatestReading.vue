@@ -130,11 +130,11 @@ const etiquetaEstadoFp = computed(() => {
     <div
       v-if="diagnostico && diagnostico.estado_metrologico !== 'CONFIABLE'"
       data-test="banner-diagnostico-instalacion"
-      class="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-200"
+      class="mb-3 rounded-lg border border-dm-warning/30 bg-dm-warning/10 p-2.5 text-xs text-dm-warning"
     >
-      <div class="flex items-center gap-1.5 font-bold text-amber-300">
+      <div class="flex items-center gap-1.5 font-bold text-dm-warning">
         <svg
-          class="h-4 w-4 shrink-0 text-amber-400"
+          class="h-4 w-4 shrink-0 text-dm-warning"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -156,7 +156,7 @@ const etiquetaEstadoFp = computed(() => {
       </p>
       <p
         v-if="diagnostico.accion_correctiva_sugerida"
-        class="mt-1 font-mono text-[11px] text-amber-300/90"
+        class="mt-1 font-mono text-[11px] text-dm-warning"
       >
         {{ diagnostico.accion_correctiva_sugerida }}
       </p>
@@ -182,7 +182,7 @@ const etiquetaEstadoFp = computed(() => {
           <span
             v-if="esEstimacionSimetrica"
             data-test="badge-potencia-estimada"
-            class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"
+            class="rounded bg-dm-warning/20 px-1.5 py-0.5 text-[10px] font-bold text-dm-warning"
             title="Estimación simétrica (3 × P_S) ante anomalía metrológica de TI en canal R"
           >
             Estimado 3Φ

@@ -173,7 +173,7 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
         class="flex items-center gap-2 border-b border-dm-primary/20 bg-dm-primary/10 px-4 py-2 text-xs font-medium text-dm-text-muted shrink-0"
         role="status"
       >
-        <span class="inline-block h-2 w-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
+        <span class="inline-block h-2 w-2 rounded-full bg-dm-warning shrink-0" aria-hidden="true" />
         <span>Asistente en desarrollo · Diagnóstico acotado a tu planta</span>
       </div>
 
@@ -216,7 +216,7 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
         <div
           v-if="copilotStore.ultimoConsentimientoRequerido && !copilotStore.permiteIaRemota"
           data-test="aviso-consentimiento-requerido"
-          class="mb-2 flex items-center justify-between rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+          class="mb-2 flex items-center justify-between rounded-xl border border-dm-warning/20 bg-dm-warning/10 px-3 py-2 text-xs text-dm-warning"
           role="alert"
         >
           <div class="flex items-center gap-2">

@@ -83,7 +83,7 @@ const clasesEstado: Record<EstadoTension, string> = {
           >
             <stop offset="0%" stop-color="var(--color-dm-danger, #ef4444)" />
             <stop offset="55%" stop-color="var(--color-dm-danger, #ef4444)" />
-            <stop offset="82%" stop-color="var(--color-dm-warning, #f59e0b)" />
+            <stop offset="82%" stop-color="var(--color-dm-warning)" />
             <stop offset="100%" stop-color="var(--color-dm-success, #25d366)" />
           </linearGradient>
 
@@ -97,7 +97,7 @@ const clasesEstado: Record<EstadoTension, string> = {
             gradientUnits="userSpaceOnUse"
           >
             <stop offset="0%" stop-color="var(--color-dm-success, #25d366)" />
-            <stop offset="25%" stop-color="var(--color-dm-warning, #f59e0b)" />
+            <stop offset="25%" stop-color="var(--color-dm-warning)" />
             <stop offset="45%" stop-color="var(--color-dm-danger, #ef4444)" />
             <stop offset="100%" stop-color="var(--color-dm-danger, #ef4444)" />
           </linearGradient>

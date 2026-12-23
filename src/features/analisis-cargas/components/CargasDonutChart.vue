@@ -13,7 +13,7 @@ const props = defineProps<{
 const PALETA = [
   '#3b82f6', // azul
   '#10b981', // verde esmeralda
-  '#f59e0b', // ámbar
+  'var(--color-dm-warning)', // ámbar
   '#8b5cf6', // violeta
   '#ec4899', // rosa
   '#06b6d4', // cian

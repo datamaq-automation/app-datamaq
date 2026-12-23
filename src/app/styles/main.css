@@ -15,7 +15,7 @@
   --color-dm-primary: #ff6a00;
   --color-dm-accent: #ff9a4d;
   --color-dm-success: #25d366;
-  --color-dm-warning: #f59e0b;
+  --color-dm-warning: #facc15; /* Amarillo: no se confunde con el naranja de la marca */
   --color-dm-danger: #ef4444;
   --color-dm-info: #99a9d1;
   --color-dm-dato: #4f9cf9; /* Series y valores medidos: el naranja queda para marca y selección */
@@ -44,7 +44,7 @@
   --text-color-dm-primary: #ff8a33;
   --text-color-dm-accent: #ff9a4d;
   --text-color-dm-success: #25d366;
-  --text-color-dm-warning: #f59e0b;
+  --text-color-dm-warning: #facc15;
   --text-color-dm-danger: #f87171;
   --text-color-dm-dato: #7cb5fb;
   --background-color-dm-danger: #dc2626;
@@ -74,7 +74,7 @@
   --color-dm-primary: #ea580c;
   --color-dm-accent: #f97316;
   --color-dm-success: #16a34a;
-  --color-dm-warning: #d97706;
+  --color-dm-warning: #ca8a04;
   --color-dm-danger: #dc2626;
   --color-dm-info: #64748b;
   --color-dm-dato: #1d4ed8;
@@ -87,7 +87,7 @@
   --text-color-dm-primary: #9a3412;
   --text-color-dm-accent: #9a3412;
   --text-color-dm-success: #166534;
-  --text-color-dm-warning: #92400e;
+  --text-color-dm-warning: #713f12;
   --text-color-dm-danger: #991b1b;
   --text-color-dm-dato: #1e40af;
 

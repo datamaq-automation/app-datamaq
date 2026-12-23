@@ -117,7 +117,7 @@ const contenedorClases = computed(() => {
   if (esSobrecompensacion.value) {
     return 'border-rose-500/30 bg-rose-500/10 text-rose-300'
   }
-  return 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+  return 'border-dm-warning/30 bg-dm-warning/10 text-dm-warning'
 })
 </script>
 
@@ -172,23 +172,25 @@ const contenedorClases = computed(() => {
       <div class="flex items-center gap-2.5">
         <span class="text-base sm:text-lg" aria-hidden="true">💰</span>
         <div>
-          <span class="font-bold text-amber-200">Alerta de Penalización por Energía Reactiva:</span>
+          <span class="font-bold text-dm-warning"
+            >Alerta de Penalización por Energía Reactiva:</span
+          >
           <span
             v-if="
               analitica.penalizacion_estimada_ars !== null &&
               analitica.penalizacion_estimada_ars !== undefined
             "
-            class="ml-1 text-amber-100"
+            class="ml-1 text-dm-warning"
           >
             Penalización estimada en factura mensual de
-            <strong class="font-mono text-amber-200">
+            <strong class="font-mono text-dm-warning">
               {{ formatearMonedaARS(analitica.penalizacion_estimada_ars) }}
             </strong>
             / mes.
           </span>
           <span
             v-if="bancoSugerido !== null"
-            class="block sm:inline sm:ml-1 text-[11px] text-amber-300/80"
+            class="block sm:inline sm:ml-1 text-[11px] text-dm-warning"
           >
             (Banco de capacitores sugerido: {{ bancoSugerido.toFixed(2) }} kVAr).
           </span>
@@ -199,7 +201,7 @@ const contenedorClases = computed(() => {
         v-if="mostrarBotonCotizar"
         data-test="boton-cotizar-banco"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/30 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-dm-warning/20 px-3 py-1.5 text-xs font-semibold text-dm-warning hover:bg-dm-warning/30 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
         @click="emit('cotizar')"
       >
         Cotizar banco

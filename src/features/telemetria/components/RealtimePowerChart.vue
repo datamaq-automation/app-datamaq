@@ -34,7 +34,7 @@ function initChart() {
       },
       {
         label: 'Q (VAR)',
-        stroke: '#f59e0b',
+        stroke: 'var(--color-dm-warning)',
         width: 2,
       },
       {

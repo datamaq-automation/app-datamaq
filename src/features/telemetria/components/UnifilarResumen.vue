@@ -135,7 +135,7 @@ function xTrafo(indice: number): number {
         y1="60"
         :x2="xTrafo(i)"
         y2="150"
-        stroke="#f59e0b"
+        stroke="var(--color-dm-warning)"
         stroke-width="2"
       />
 

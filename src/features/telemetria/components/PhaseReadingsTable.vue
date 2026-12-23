@@ -390,7 +390,7 @@ async function copiarTablaMarkdown(): Promise<void> {
                 <span
                   v-else-if="fila.duplicadoConFase"
                   :data-test="`badge-duplicado-${fila.nombre}`"
-                  class="rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-amber-400"
+                  class="rounded border border-dm-warning/30 bg-dm-warning/20 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-dm-warning"
                   :title="`Sensor toroidal del canal ${fila.nombre} está abrazando el conductor de Fase ${fila.duplicadoConFase}. El FP aparente no es confiable.`"
                 >
                   ⚠️ TI en Fase {{ fila.duplicadoConFase }}

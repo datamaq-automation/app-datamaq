@@ -48,11 +48,18 @@ const emit = defineEmits<{
     />
 
     <!-- Entrada Superior (MT) -->
-    <line x1="0" y1="-45" x2="0" y2="-20" stroke="#f59e0b" stroke-width="2.5" />
+    <line x1="0" y1="-45" x2="0" y2="-20" stroke="var(--color-dm-warning)" stroke-width="2.5" />
 
     <!-- Símbolo IEC 60617: Dos círculos secantes -->
     <!-- Círculo Primario MT -->
-    <circle cx="0" cy="-10" r="16" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+    <circle
+      cx="0"
+      cy="-10"
+      r="16"
+      fill="none"
+      stroke="var(--color-dm-warning)"
+      stroke-width="2.5"
+    />
     <!-- Círculo Secundario BT -->
     <circle cx="0" cy="10" r="16" fill="none" stroke="#0284c7" stroke-width="2.5" />
 
@@ -77,7 +84,7 @@ const emit = defineEmits<{
       y="10"
       text-anchor="end"
       font-size="10"
-      class="fill-amber-500 font-semibold font-mono select-none"
+      class="fill-dm-warning font-semibold font-mono select-none"
     >
       {{ info.potencia_kVA }} kVA
     </text>

@@ -104,7 +104,7 @@ const posicionX = computed<number>(() => {
           y="2"
           width="20"
           height="6"
-          fill="#f59e0b"
+          fill="var(--color-dm-warning)"
           fill-opacity="0.55"
         />
 
@@ -155,7 +155,7 @@ const posicionX = computed<number>(() => {
             zona === 'optimo'
               ? 'var(--color-dm-success, #10b981)'
               : zona === 'advertencia'
-                ? 'var(--color-dm-warning, #f59e0b)'
+                ? 'var(--color-dm-warning)'
                 : 'var(--color-dm-danger, #ef4444)'
           "
           stroke="#000"

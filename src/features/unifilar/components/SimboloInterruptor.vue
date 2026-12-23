@@ -30,7 +30,7 @@ const colorEstado = computed(() => {
     case 'abierto':
       return '#10b981' // Verde IEC (Abierto / Desconectado / Seguro)
     case 'trip':
-      return '#f59e0b' // Ámbar (Disparo por Falla)
+      return 'var(--color-dm-warning)' // Amarillo (Disparo por Falla)
     default:
       return '#94a3b8'
   }
@@ -105,8 +105,8 @@ const textoEstado = computed(() => {
         stroke-width="3"
         stroke-linecap="round"
       />
-      <line x1="8" y1="-12" x2="16" y2="-4" stroke="#f59e0b" stroke-width="2" />
-      <line x1="16" y1="-12" x2="8" y2="-4" stroke="#f59e0b" stroke-width="2" />
+      <line x1="8" y1="-12" x2="16" y2="-4" stroke="var(--color-dm-warning)" stroke-width="2" />
+      <line x1="16" y1="-12" x2="8" y2="-4" stroke="var(--color-dm-warning)" stroke-width="2" />
     </g>
 
     <!-- Símbolo de Disparador Termomagnético (IEC 60617) -->
