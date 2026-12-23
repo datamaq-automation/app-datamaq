@@ -279,6 +279,21 @@ describe('core/services/websocket — WebSocketClient', () => {
     dispatchMock.mockRestore()
   })
 
+  it('ante un cierre 1013 reconecta sin cerrar la sesión', () => {
+    const alCerrarSesion = vi.fn()
+    window.addEventListener('auth:unauthorized', alCerrarSesion)
+    const cliente = new WebSocketClient('ws://test/live')
+    cliente.conectar(vi.fn())
+
+    FakeWebSocket.instances[0]?.emitirOpen()
+    FakeWebSocket.instances[0]?.emitirClose(1013)
+    vi.advanceTimersByTime(1_000)
+
+    expect(FakeWebSocket.instances.length).toBe(2)
+    expect(alCerrarSesion).not.toHaveBeenCalled()
+    window.removeEventListener('auth:unauthorized', alCerrarSesion)
+  })
+
   it('registra y maneja onerror sin lanzar excepciones no controladas', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const cliente = new WebSocketClient('ws://test/live')
