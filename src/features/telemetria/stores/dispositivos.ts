@@ -108,26 +108,18 @@ export const useDispositivosStore = defineStore('dispositivos', {
       this.cargando = true
       this.error = null
       try {
-        let actualizado: Dispositivo
-        try {
-          actualizado = await actualizarDispositivo(id, cambios)
-        } catch {
-          const existente = this.catalogo.find((d) => d.id === id)
-          if (!existente) throw new Error('Dispositivo no encontrado')
-          actualizado = {
-            ...existente,
-            ...cambios,
-            actualizado_en: new Date().toISOString(),
-          }
-        }
+        const actualizado = await actualizarDispositivo(id, cambios)
         const index = this.catalogo.findIndex((d) => d.id === id)
         if (index !== -1) {
           this.catalogo[index] = actualizado
         }
         logDebug('dispositivos:configuracion_actualizada', { id, cambios })
       } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Error al actualizar configuración'
-        logError('dispositivos:error_actualizar_configuracion', { error: this.error })
+        // No va a `this.error`: lo muestra el formulario, que sigue abierto.
+        logError('dispositivos:error_actualizar_configuracion', {
+          id,
+          error: e instanceof Error ? e.message : String(e),
+        })
         throw e
       } finally {
         this.cargando = false

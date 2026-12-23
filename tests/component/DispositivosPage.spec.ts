@@ -30,6 +30,18 @@ describe('app/views/DispositivosPage.vue', () => {
     expect(wrapper.findComponent({ name: 'DispositivosView' }).props('puedeEscribir')).toBe(true)
   })
 
+  it.each([
+    ['superadmin', true],
+    ['admin', false],
+    ['operador', false],
+  ] as const)('%s: puede calibrar = %s', (rol, puede) => {
+    useAuthStore().iniciarSesion('usuario-1', {})
+    useAuthStore().sesion!.rol = rol
+    const vista = mount(DispositivosPage).findComponent({ name: 'DispositivosView' })
+    expect(vista.props('puedeCalibrar')).toBe(puede)
+    expect(vista.props('puedeEscribir')).toBe(true)
+  })
+
   it('pasa puedeEscribir=false sin sesión iniciada', () => {
     const wrapper = mount(DispositivosPage)
     expect(wrapper.findComponent({ name: 'DispositivosView' }).props('puedeEscribir')).toBe(false)
