@@ -1,7 +1,12 @@
 import { defineStore } from 'pinia'
 
-import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
-import type { Dispositivo } from '@/core/types/dispositivo'
+import {
+  actualizarDispositivo,
+  calibrarDispositivo,
+  listarDispositivos,
+  listarPlantas,
+} from '@/core/services/telemetry'
+import type { CalibracionMedidor, CambioCalibracion, Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
 import { logDebug, logError, logInfo, logWarn } from '@/shared/utils/logger'
 
@@ -111,7 +116,9 @@ export const useDispositivosStore = defineStore('dispositivos', {
         const actualizado = await actualizarDispositivo(id, cambios)
         const index = this.catalogo.findIndex((d) => d.id === id)
         if (index !== -1) {
-          this.catalogo[index] = actualizado
+          // Esta respuesta no trae la calibración guardada en la base: se conserva la que ya teníamos.
+          const { invertido, orden_fases } = this.catalogo[index]!
+          this.catalogo[index] = { ...actualizado, invertido, orden_fases }
         }
         logDebug('dispositivos:configuracion_actualizada', { id, cambios })
       } catch (e) {
@@ -123,6 +130,20 @@ export const useDispositivosStore = defineStore('dispositivos', {
         throw e
       } finally {
         this.cargando = false
+      }
+    },
+    /** Inversión y orden de fases, con motivo (queda auditado). Devuelve lo que confirmó el servidor. */
+    async calibrar(id: string, cambio: CambioCalibracion): Promise<CalibracionMedidor> {
+      try {
+        const calibracion = await calibrarDispositivo(id, cambio)
+        this.catalogo = this.catalogo.map((d) => (d.id === id ? { ...d, ...calibracion } : d))
+        return calibracion
+      } catch (e) {
+        logError('dispositivos:error_calibrar', {
+          id,
+          error: e instanceof Error ? e.message : String(e),
+        })
+        throw e
       }
     },
   },

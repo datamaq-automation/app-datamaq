@@ -9,6 +9,7 @@ vi.mock('@/core/services/telemetry', () => ({
   listarDispositivos: vi.fn(),
   listarPlantas: vi.fn(),
   actualizarDispositivo: vi.fn(),
+  calibrarDispositivo: vi.fn(),
 }))
 
 const listarMock = vi.mocked(listarDispositivos)
@@ -150,6 +151,15 @@ describe('features/telemetria/stores/dispositivos', () => {
     await store.actualizarConfiguracion('dev-1', { nombre: 'Nombre Editado' })
     expect(actualizarMock).toHaveBeenCalledWith('dev-1', { nombre: 'Nombre Editado' })
     expect(store.catalogo[0]?.nombre).toBe('Nombre Editado')
+  })
+
+  it('actualizarConfiguracion conserva la calibración: esa respuesta no trae la guardada', async () => {
+    const store = useDispositivosStore()
+    store.catalogo = [{ ...dispositivoValido, invertido: true, orden_fases: ['R', 'T', 'S'] }]
+    actualizarMock.mockResolvedValue({ ...dispositivoValido, invertido: false, orden_fases: null })
+
+    await store.actualizarConfiguracion('dev-1', { nombre: 'Otro' })
+    expect(store.catalogo[0]).toMatchObject({ invertido: true, orden_fases: ['R', 'T', 'S'] })
   })
 
   it('actualizarConfiguracion avisa si el servicio falla y no simula el cambio', async () => {
