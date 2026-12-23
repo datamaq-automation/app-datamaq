@@ -66,14 +66,13 @@ export const WS_ENLACE_ESTABLE_MS = 3_000
 /** Código de cierre con el que el backend rechaza un token inválido/expirado en /ws/live. */
 export const WS_CLOSE_TOKEN_INVALIDO = 4401
 
-/** Edad a partir de la cual la última lectura se considera obsoleta (sin datos en vivo). */
+/** Edad hasta la cual una lectura se muestra «En vivo»; pasada, «Actualizado» con su edad. */
 export const EDAD_LECTURA_OBSOLETA_MS = 30_000
 /**
- * Antigüedad a partir de la cual el gráfico de potencia en vivo avisa que no recibe datos nuevos
- * (issue #175). Más holgada que la de la tarjeta de lectura: un gráfico de 24 h no debe parpadear
- * con cada pausa corta del WebSocket.
+ * Edad a partir de la cual se avisa «Sin datos nuevos», en el estado y en el gráfico. Los medidores
+ * informan cada 5 min y el backend los da por fuera de línea a los 900 s: es el mismo límite.
  */
-export const EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS = 5 * 60_000
+export const EDAD_SIN_DATOS_NUEVOS_MS = 15 * 60_000
 /** Intervalo del reloj interno que refresca la edad de lectura en pantalla. */
 export const EDAD_LECTURA_TICK_MS = 1_000
 /** Intervalo de fallback polling cuando el WebSocket está desconectado. */

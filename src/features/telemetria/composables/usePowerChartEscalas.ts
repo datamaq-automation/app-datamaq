@@ -8,11 +8,12 @@ import {
   calcularMarcasXPotencia,
   calcularValorMaximoPotencia,
 } from '@/features/telemetria/dominio/powerChartCalculos'
+import { obtenerGranularidadMinutos } from '@/features/telemetria/dominio/ventanaTelemetria'
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import { nivelesLinealesY } from '@/shared/charts/escalas'
 import type { crearLayoutGrafico } from '@/shared/charts/layout'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
-import { EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
+import { EDAD_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
 import { formatearPotencia } from '@/shared/utils/format'
 
 export interface OpcionesPowerChartEscalas {
@@ -21,6 +22,8 @@ export interface OpcionesPowerChartEscalas {
   escalarX: (timestampMs: number) => number
   layout: ReturnType<typeof crearLayoutGrafico>
   hasta: () => Date | null
+  /** Ancho de la ventana: define cuánto abarca cada punto. */
+  rangoHoras: () => number
   error?: () => string | null | undefined
   sinFases: () => boolean
   fasesConTi: () => string | null | undefined
@@ -98,9 +101,10 @@ export function usePowerChartEscalas(opciones: OpcionesPowerChartEscalas) {
     ultimaLectura.value ? escalarX(new Date(ultimaLectura.value.registrado_en).getTime()) : 0,
   )
 
+  // Un punto lleva la hora de inicio de su tramo: se suma el tramo para no avisar con datos al día.
   const { edadTexto: edadUltimaLectura, obsoleto: sinDatosNuevos } = useEdadLectura(
     () => (opciones.hasta() === null ? (ultimaLectura.value?.registrado_en ?? null) : null),
-    EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS,
+    () => EDAD_SIN_DATOS_NUEVOS_MS + obtenerGranularidadMinutos(opciones.rangoHoras()) * 60_000,
   )
   const avisoSinDatosNuevos = computed(
     () => opciones.hasta() === null && tieneDatos.value && sinDatosNuevos.value,

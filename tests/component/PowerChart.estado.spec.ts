@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
-import { EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
+import { EDAD_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
 import { lecturaInstantanea } from '../fixtures'
 
 /** Lectura con `registrado_en` desplazado `hace` milisegundos respecto de ahora (mocks del DTO). */
@@ -35,7 +35,7 @@ describe('features/telemetria/components/PowerChart — estados de error y de da
     it('avisa cuando la última lectura supera el umbral del gráfico', () => {
       const wrapper = mount(PowerChart, {
         props: {
-          lecturas: [lecturaHace(EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS + 60_000)],
+          lecturas: [lecturaHace(EDAD_SIN_DATOS_NUEVOS_MS + 16 * 60_000)],
           hasta: null,
         },
       })
@@ -49,7 +49,7 @@ describe('features/telemetria/components/PowerChart — estados de error y de da
     it('no repite el aviso si la pantalla ya lo informa', () => {
       const wrapper = mount(PowerChart, {
         props: {
-          lecturas: [lecturaHace(EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS + 60_000)],
+          lecturas: [lecturaHace(EDAD_SIN_DATOS_NUEVOS_MS + 16 * 60_000)],
           hasta: null,
           avisarSinDatos: false,
         },
@@ -65,10 +65,28 @@ describe('features/telemetria/components/PowerChart — estados de error y de da
       expect(wrapper.find(SELECTOR_AVISO).exists()).toBe(false)
     })
 
+    // Cada punto lleva la hora de inicio de su tramo (5 min en 1 h, 15 min en 24 h, 4 h en 7 días).
+    it.each([
+      [1, 20, false],
+      [1, 21, true],
+      [24, 30, false],
+      [24, 31, true],
+      [168, 255, false],
+      [168, 256, true],
+    ])(
+      'en la ventana de %i h, con el último punto de hace %i min, avisa = %s',
+      (horas, min, avisa) => {
+        const wrapper = mount(PowerChart, {
+          props: { lecturas: [lecturaHace(min * 60_000 - 1_000)], rangoHoras: horas, hasta: null },
+        })
+        expect(wrapper.find(SELECTOR_AVISO).exists()).toBe(avisa)
+      },
+    )
+
     it('no avisa en modo histórico aunque los datos sean viejos (la ventana está anclada en `hasta`)', () => {
       const wrapper = mount(PowerChart, {
         props: {
-          lecturas: [lecturaHace(EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS + 60_000)],
+          lecturas: [lecturaHace(EDAD_SIN_DATOS_NUEVOS_MS + 16 * 60_000)],
           hasta: new Date(),
         },
       })

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
 import DispositivoLatestReading from '@/features/telemetria/components/DispositivoLatestReading.vue'
@@ -18,9 +18,12 @@ describe('hora sin ambigüedad', () => {
 })
 
 describe('un solo indicador de estado', () => {
+  afterEach(() => vi.useRealTimers())
+
   it.each([
     ['conectado', 5, 'En vivo'],
-    ['conectado', 90, 'Sin datos nuevos'],
+    ['conectado', 90, 'Actualizado'],
+    ['conectado', 16 * 60, 'Sin datos nuevos'],
     ['conectando', 5, 'Reconectando'],
     ['desconectado', 5, 'Fuera de línea'],
   ] as const)('enlace %s y lectura de hace %i s: dice «%s» y su edad', (estado, s, texto) => {
@@ -31,6 +34,21 @@ describe('un solo indicador de estado', () => {
     expect(wrapper.get('[data-test="edad-lectura"]').attributes('title')).toContain(
       formatearFecha(haceSegundos(s)).slice(0, 10),
     )
+  })
+
+  // Los medidores informan cada 5 min: entre dos lecturas no hay nada que avisar.
+  it.each([
+    [30_000, 'En vivo', 'text-dm-success'],
+    [30_001, 'Actualizado', 'text-dm-text-0'],
+    [15 * 60_000, 'Actualizado', 'text-dm-text-0'],
+    [15 * 60_000 + 1, 'Sin datos nuevos', 'text-dm-warning'],
+  ])('con el enlace activo, una lectura de hace %i ms dice «%s»', (ms, texto, clase) => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T12:00:00Z') })
+    const registradoEn = new Date(Date.now() - ms).toISOString()
+    const wrapper = mount(EstadoDatos, { props: { estado: 'conectado', registradoEn } })
+    const estado = wrapper.get('[data-test="estado-datos"]')
+    expect(estado.text()).toBe(texto)
+    expect(estado.classes()).toContain(clase)
   })
 
   it('sin ninguna lectura no afirma «En vivo»', () => {

@@ -3,20 +3,27 @@ import { computed } from 'vue'
 
 import type { EstadoConexion } from '@/core/types/websocket'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
+import { EDAD_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
 
 /**
  * Único indicador de estado del Dashboard: junta el enlace y la edad de la última lectura.
- * «En vivo» exige las dos cosas: enlace activo y lectura reciente.
+ * «En vivo» exige las dos cosas: enlace activo y lectura reciente. Entre una lectura y la siguiente
+ * del medidor dice «Actualizado»: no hay nada que atender hasta `EDAD_SIN_DATOS_NUEVOS_MS`.
  */
 const props = defineProps<{
   estado: EstadoConexion
   registradoEn: string | null
 }>()
 
-const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.registradoEn)
+const { edadTexto, obsoleto: pasoElVivo, fechaLectura } = useEdadLectura(() => props.registradoEn)
+const { obsoleto: sinDatosNuevos } = useEdadLectura(
+  () => props.registradoEn,
+  EDAD_SIN_DATOS_NUEVOS_MS,
+)
 
 const TONOS = {
   vivo: { texto: 'text-dm-success', punto: 'bg-dm-success' },
+  neutro: { texto: 'text-dm-text-0', punto: 'bg-dm-text-muted' },
   aviso: { texto: 'text-dm-warning', punto: 'bg-dm-warning' },
   caido: { texto: 'text-dm-danger', punto: 'bg-dm-danger' },
 } as const
@@ -25,7 +32,8 @@ const actual = computed((): { etiqueta: string; tono: keyof typeof TONOS } => {
   if (props.estado === 'desconectado') return { etiqueta: 'Fuera de línea', tono: 'caido' }
   if (props.estado === 'conectando') return { etiqueta: 'Reconectando', tono: 'aviso' }
   if (!props.registradoEn) return { etiqueta: 'Sin lecturas', tono: 'aviso' }
-  if (obsoleto.value) return { etiqueta: 'Sin datos nuevos', tono: 'aviso' }
+  if (sinDatosNuevos.value) return { etiqueta: 'Sin datos nuevos', tono: 'aviso' }
+  if (pasoElVivo.value) return { etiqueta: 'Actualizado', tono: 'neutro' }
   return { etiqueta: 'En vivo', tono: 'vivo' }
 })
 </script>

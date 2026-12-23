@@ -21,7 +21,7 @@ import { esObsoleto, formatearEdadRelativa, formatearFecha } from '@/shared/util
  * @param fuenteRegistradoEn - Ref, getter o valor plano del timestamp ISO de la lectura
  *   (ej. `() => props.instantanea?.registrado_en` o `() => props.resumenNodo?.registrado_en`).
  * @returns Objeto con tres computeds: `edadTexto` (string de edad relativa, ej. "hace 2 min"),
- *   `obsoleto` (boolean si supera `EDAD_LECTURA_OBSOLETA_MS`), `fechaLectura` (string formateado
+ *   `obsoleto` (boolean si supera el umbral, por defecto `EDAD_LECTURA_OBSOLETA_MS`), `fechaLectura` (string formateado
  *   de fecha/hora legible).
  *
  * Uso:
@@ -35,7 +35,7 @@ import { esObsoleto, formatearEdadRelativa, formatearFecha } from '@/shared/util
  */
 export function useEdadLectura(
   fuenteRegistradoEn: MaybeRefOrGetter<string | null | undefined>,
-  umbralObsoletaMs: number = EDAD_LECTURA_OBSOLETA_MS,
+  umbralObsoletaMs: MaybeRefOrGetter<number> = EDAD_LECTURA_OBSOLETA_MS,
 ): {
   edadTexto: ComputedRef<string>
   obsoleto: ComputedRef<boolean>
@@ -62,7 +62,7 @@ export function useEdadLectura(
   )
 
   const obsoleto = computed(() =>
-    esObsoleto(toValue(fuenteRegistradoEn) ?? null, now.value, umbralObsoletaMs),
+    esObsoleto(toValue(fuenteRegistradoEn) ?? null, now.value, toValue(umbralObsoletaMs)),
   )
 
   const fechaLectura = computed(() => formatearFecha(toValue(fuenteRegistradoEn) ?? null))

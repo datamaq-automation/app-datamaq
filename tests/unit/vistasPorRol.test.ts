@@ -13,6 +13,7 @@ import { construirEnlacesNav } from '@/app/navegacionApp'
 import { router } from '@/app/router'
 import { vistaDeRol } from '@/app/vistasPorRol'
 import type { RolUsuario } from '@/core/types/auth'
+import { MeResponseSchema } from '@/core/schemas/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const PLANTA = '/plantas/00000000-0000-4000-8000-0000000000a1'
@@ -68,6 +69,17 @@ describe('vistas por rol', () => {
   it('con la variable apagada el operador sigue entrando a Facturas', async () => {
     vi.stubEnv('VITE_FEATURE_VISTAS_POR_ROL', '')
     useAuthStore().restaurarSesion({ usuario: 'u', rol: 'operador' })
+    await router.push(`${PLANTA}/facturas`)
+    expect(router.currentRoute.value.name).toBe('facturas')
+  })
+
+  it('con la variable apagada el gerente entra, abre Facturas y puede escribir', async () => {
+    vi.stubEnv('VITE_FEATURE_VISTAS_POR_ROL', '')
+    const auth = useAuthStore()
+    auth.restaurarSesion(MeResponseSchema.parse({ usuario: 'g', rol: 'admin' }))
+    expect(auth.estaAutenticado).toBe(true)
+    expect(auth.puedeEscribir).toBe(true)
+    expect(etiquetas('admin')).toEqual(etiquetas('operador'))
     await router.push(`${PLANTA}/facturas`)
     expect(router.currentRoute.value.name).toBe('facturas')
   })
