@@ -31,14 +31,18 @@ describe('features/telemetria/dominio/alerta', () => {
   })
 
   describe('Alertas de Conectividad (D-09)', () => {
-    it('identifica COMMUNICATION_LOST como alerta crítica de corte de comunicación', () => {
-      const alerta = { ...alertaValida, tipo_alerta: 'COMMUNICATION_LOST', severidad: 'CRITICAL' }
+    it('identifica PÉRDIDA_COMUNICACIÓN como alerta crítica de corte de comunicación', () => {
+      const alerta = { ...alertaValida, tipo_alerta: 'PÉRDIDA_COMUNICACIÓN', severidad: 'CRITICAL' }
       expect(esCritica(alerta.severidad)).toBe(true)
       expect(obtenerAccionRecomendada(alerta)).toContain('El medidor no se comunica')
     })
 
-    it('identifica LINK_DEGRADED como advertencia de inestabilidad de enlace', () => {
-      const alerta = { ...alertaValida, tipo_alerta: 'LINK_DEGRADED', severidad: 'WARNING' }
+    it('identifica CONECTIVIDAD_INESTABLE como advertencia de inestabilidad de enlace', () => {
+      const alerta = {
+        ...alertaValida,
+        tipo_alerta: 'CONECTIVIDAD_INESTABLE',
+        severidad: 'WARNING',
+      }
       expect(esAdvertencia(alerta.severidad)).toBe(true)
       expect(obtenerAccionRecomendada(alerta)).toContain('señal Wi-Fi')
     })

@@ -58,14 +58,14 @@ export function esDeInstalacion(alerta: Alerta): boolean {
 
 function frasesRecomendadas(alerta: Alerta): string[] {
   const tipo = alerta.tipo_alerta.toUpperCase()
-  if (tipo.includes('COMMUNICATION_LOST')) {
+  if (tipo.includes('PÉRDIDA_COMUNICACIÓN')) {
     return [
       'El medidor no se comunica. Fijate si hay luz en el sector y si anda el Wi-Fi de la planta.',
       AVISAR_SI_SE_REPITE,
       AVISO_TABLERO,
     ]
   }
-  if (tipo.includes('LINK_DEGRADED')) {
+  if (tipo.includes('CONECTIVIDAD_INESTABLE')) {
     return [
       'La señal Wi-Fi del medidor es débil o inestable. Fijate si anda bien el Wi-Fi de la planta.',
       AVISAR_SI_SE_REPITE,

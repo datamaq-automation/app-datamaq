@@ -54,6 +54,34 @@ describe('features/telemetria/dominio/enrutadorTelemetria', () => {
     }
   })
 
+  // `monitorear_salud_dispositivos.py` de telemetry: el equipo va al final del tópico.
+  it.each([false, true])(
+    'enruta el corte de comunicación aunque sea de otro medidor (resuelta: %s)',
+    (resuelta) => {
+      const corte = {
+        ...alertaValida,
+        dispositivo_id: 'dev-99',
+        tipo_alerta: 'PÉRDIDA_COMUNICACIÓN',
+        severidad: 'CRITICAL',
+        categoria: 'CONECTIVIDAD',
+        mensaje: 'Medidor sin comunicación desde las 14:40 del 23/12',
+        esta_resuelta: resuelta,
+        resuelta_en: resuelta ? '2026-12-23T18:10:00Z' : null,
+      }
+
+      const resultado = enrutarMensajeTelemetria(
+        {
+          topic: 'telemetria/alertas/AABBCCDD0001',
+          data: corte,
+          received_at: '2026-12-23T18:10:00Z',
+        },
+        dispositivoActivo,
+      )
+
+      expect(resultado).toMatchObject({ tipo: 'alerta', alerta: corte })
+    },
+  )
+
   it('ignora subtópicos desconocidos', () => {
     const mensaje = {
       topic: 'telemetria/dev-01/desconocido',
