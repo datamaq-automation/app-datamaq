@@ -6,7 +6,6 @@ import { ApiError, httpClient } from '@/core/http/client'
 import { useMaquinasStore } from '@/features/maquinas/stores/maquinas'
 import { useFacturasStore } from '@/features/facturas/stores/facturasStore'
 import CostoEstimadoFacturaCard from '@/features/facturas/components/CostoEstimadoFacturaCard.vue'
-import TarjetaCostoEnergia from '@/features/facturas/components/TarjetaCostoEnergia.vue'
 import ModalCalibrarMaquina from '@/features/maquinas/components/ModalCalibrarMaquina.vue'
 import { maquinaValida } from '../fixtures'
 
@@ -88,11 +87,11 @@ describe('pantallas: errores del backend se muestran en español', () => {
     expect(wrapper.text()).not.toContain('sin_organizacion_asignada')
   })
 
-  it('TarjetaCostoEnergia muestra usuario_inactivo traducido', async () => {
+  it('CostoEstimadoFacturaCard muestra usuario_inactivo traducido', async () => {
     obtenerCostoEstimadoMock.mockRejectedValueOnce(
       await errorDelBackend(403, { mensaje: 'usuario_inactivo' }),
     )
-    const wrapper = mount(TarjetaCostoEnergia, { props: { plantaId: 'p1' } })
+    const wrapper = mount(CostoEstimadoFacturaCard, { props: { plantaId: 'p1' } })
     await flushPromises()
     expect(wrapper.text()).toContain('Tu cuenta está deshabilitada.')
     expect(wrapper.text()).not.toContain('usuario_inactivo')

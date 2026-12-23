@@ -227,4 +227,33 @@ describe('features/facturas/components/CostoEstimadoFacturaCard.vue', () => {
     expect(wrapper.find('[data-test="costo-energia"]').text()).toContain('51.790')
     expect(wrapper.find('[data-test="costo-no-disponible"]').exists()).toBe(false)
   })
+
+  it('T11: reúne en una sola tarjeta el período, la energía y la tarifa promedio', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce(dtoCompleto)
+    const wrapper = mount(CostoEstimadoFacturaCard, { props: { plantaId: PLANTA_ID } })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(wrapper.get('[data-test="costo-periodo"]').text()).toBe('2024-10')
+    expect(wrapper.get('[data-test="energia-kwh"]').text()).toBe('5,00 MWh')
+    expect(wrapper.get('[data-test="tarifa"]').text()).toMatch(/^\$ [\d.]+,\d{3}\/kWh$/)
+  })
+
+  it('T12: avisa la tarifa desactualizada que informa el backend aunque no haya fecha', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValueOnce({
+      ...dtoCompleto,
+      fechaFacturaUltimaEnergiaArs: null,
+      avisoTarifaDesactualizada: true,
+      periodoFacturaOrigen: '2024-08',
+    })
+    const wrapper = mount(CostoEstimadoFacturaCard, { props: { plantaId: PLANTA_ID } })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(wrapper.get('[data-test="aviso-tarifa"]').text()).toContain('2024-08')
+  })
+
+  it('T13: vuelve a pedir el costo al cambiar de planta', async () => {
+    obtenerCostoEstimadoMock.mockResolvedValue(dtoCompleto)
+    const wrapper = mount(CostoEstimadoFacturaCard, { props: { plantaId: PLANTA_ID } })
+    await wrapper.setProps({ plantaId: 'otra-planta' })
+    expect(obtenerCostoEstimadoMock).toHaveBeenLastCalledWith('otra-planta')
+  })
 })

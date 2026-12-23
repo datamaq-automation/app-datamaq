@@ -8,7 +8,6 @@ import FormularioSubidaFactura from '@/features/facturas/components/FormularioSu
 import GraficoEnergiaFactura from '@/features/facturas/components/GraficoEnergiaFactura.vue'
 import GraficoPotenciaFactura from '@/features/facturas/components/GraficoPotenciaFactura.vue'
 import RecomendadorCscCard from '@/features/facturas/components/RecomendadorCscCard.vue'
-import TarjetaCostoEnergia from '@/features/facturas/components/TarjetaCostoEnergia.vue'
 import TablaHistoricoFacturas from '@/features/facturas/components/TablaHistoricoFacturas.vue'
 import { useFacturaSeleccionadaUrl } from '@/features/facturas/composables/useFacturaSeleccionadaUrl'
 import { vecinosPeriodo } from '@/features/facturas/dominio/navegacionFactura'
@@ -47,9 +46,6 @@ watchEffect(() => {
     <h1 class="text-xl font-bold text-dm-text-0 sm:text-2xl">Facturas</h1>
     <BaseCard titulo="Costo estimado del período">
       <CostoEstimadoFacturaCard :planta-id="plantaId" />
-    </BaseCard>
-    <BaseCard titulo="Costo de energía">
-      <TarjetaCostoEnergia :planta-id="plantaId" />
     </BaseCard>
     <p v-if="facturas.error" data-test="facturas-error" class="text-sm text-dm-danger">
       {{ facturas.error }}
