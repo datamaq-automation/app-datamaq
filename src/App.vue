@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import PanelAsistencia from '@/features/asistencia/components/PanelAsistencia.vue'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import ModalInactividad from '@/features/auth/components/ModalInactividad.vue'
@@ -15,6 +16,7 @@ import AppBuzonNotificaciones from '@/app/components/AppBuzonNotificaciones.vue'
 import type { IdDocumento } from '@/app/documentos'
 import AppHeaderMovil from '@/app/components/AppHeaderMovil.vue'
 import AppMenuCuenta from '@/app/components/AppMenuCuenta.vue'
+import { usePanelAsistencia } from '@/app/composables/usePanelAsistencia'
 import { construirEnlacesNav, esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
 import { vistaDeRol } from '@/app/vistasPorRol'
 import { useThemeStore } from '@/app/stores/theme'
@@ -39,6 +41,7 @@ watch(
   },
   { immediate: true },
 )
+const { panelVisible, contextoPanel } = usePanelAsistencia()
 const enlaceCodigoFuente = urlCodigoFuente(obtenerVersion().version)
 
 /** Planta de la ruta actual (`/plantas/:plantaId/…`), si la hay. */
@@ -222,8 +225,9 @@ const mostrarCabecera = computed(() => {
           </RouterLink>
         </nav>
 
-        <!-- Soporte Técnico WhatsApp Desktop -->
+        <!-- Soporte Técnico WhatsApp Desktop; con el chat a la vista, está dentro del panel -->
         <a
+          v-if="!panelVisible"
           :href="URL_WHATSAPP_SOPORTE"
           target="_blank"
           rel="noopener noreferrer"
@@ -279,7 +283,12 @@ const mostrarCabecera = computed(() => {
 
     <!-- Área Principal de Contenido -->
     <div class="flex flex-1 flex-col overflow-hidden min-w-0">
-      <main id="contenido-principal" class="flex-1 overflow-y-auto">
+      <!-- Con el chat, espacio al final para que su botón no tape el último control. -->
+      <main
+        id="contenido-principal"
+        class="flex-1 overflow-y-auto"
+        :class="{ 'pb-20': panelVisible }"
+      >
         <RouterView />
       </main>
       <footer
@@ -301,6 +310,7 @@ const mostrarCabecera = computed(() => {
         </div>
       </footer>
     </div>
+    <PanelAsistencia v-if="panelVisible" :contexto="contextoPanel" />
     <VersionBadge />
     <ToastAviso />
     <template v-if="auth.estaAutenticado">

@@ -145,6 +145,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/asistencia/conversacion',
+      name: 'asistencia-conversacion',
+      component: () => import('@/app/views/AsistenciaConversacionPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       // Es el enlace del correo de aviso: sin sesión, después del login vuelve al caso.
       path: '/asistencia/casos/:id',
       name: 'asistencia-caso',

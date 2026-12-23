@@ -99,7 +99,7 @@ function permisosDe(scope: string): string {
         data-test="toast-feedback"
         role="status"
         aria-live="polite"
-        class="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-dm-primary/40 bg-dm-surface-1 px-4 py-3 text-xs font-medium text-dm-text-0 shadow-2xl backdrop-blur"
+        class="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-2 rounded-xl border border-dm-primary/40 bg-dm-surface-1 px-4 py-3 text-xs font-medium text-dm-text-0 shadow-2xl backdrop-blur"
       >
         <span class="inline-block h-2 w-2 rounded-full bg-dm-success" />
         <span>{{ toastFeedback }}</span>

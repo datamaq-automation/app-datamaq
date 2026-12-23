@@ -50,7 +50,7 @@ for (const ancho of [360, 1440]) {
     await expect(page.locator('[data-test="mensaje"]')).toHaveCount(2)
     await expect.poll(() => leidos).toEqual([{ hasta_mensaje_id: 'm1' }])
 
-    const campo = page.getByLabel('Escribile a DataMaq')
+    const campo = page.getByLabel('Escribí tu mensaje')
     await campo.focus()
     await page.keyboard.type('Está encendido')
     await page.keyboard.press('Tab')

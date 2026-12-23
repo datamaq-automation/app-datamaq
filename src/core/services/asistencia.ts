@@ -2,17 +2,24 @@ import { httpClient } from '@/core/http/client'
 import {
   CasoResumenSchema,
   CasoSchema,
+  ConversacionSchema,
   DiagnosticoAsistenciaSchema,
+  InicioAsistenciaSchema,
+  SinLeerSchema,
 } from '@/core/schemas/asistencia'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import type {
   Caso,
   CasoResumen,
+  ContextoConversacion,
+  Conversacion,
   DiagnosticoAsistencia,
   EstadoCaso,
+  InicioAsistencia,
   PedidoCaso,
   PedidoDiagnostico,
   PedidoMensaje,
+  PedidoMensajeCaso,
 } from '@/core/types/asistencia'
 
 const BASE = '/api/v1/asistencia'
@@ -46,8 +53,45 @@ export async function obtenerCaso(id: string): Promise<Caso> {
   return parsearSeguro(CasoSchema, data, 'caso de asistencia')
 }
 
+/** Saludo y primeras opciones del asistente. 404 o `disponible=false`: no hay chat. */
+export async function obtenerInicio(): Promise<InicioAsistencia> {
+  const { data } = await httpClient.get<unknown>(`${BASE}/inicio`)
+  return parsearSeguro(InicioAsistenciaSchema, data, 'inicio de asistencia')
+}
+
+/** Primer mensaje al asistente. Recién acá se guarda algo. */
+export async function iniciarConversacion(
+  pedido: PedidoMensaje & { contexto?: ContextoConversacion },
+): Promise<Conversacion> {
+  const { data } = await httpClient.post<unknown>(`${BASE}/conversaciones`, pedido)
+  return parsearSeguro(ConversacionSchema, data, 'conversación de asistencia')
+}
+
+export async function obtenerConversacion(id: string): Promise<Conversacion> {
+  const { data } = await httpClient.get<unknown>(`${BASE}/conversaciones/${encodeURIComponent(id)}`)
+  return parsearSeguro(ConversacionSchema, data, 'conversación de asistencia')
+}
+
+/** Vuelve con lo que contestó el asistente. */
+export async function responderConversacion(
+  id: string,
+  pedido: PedidoMensaje,
+): Promise<Conversacion> {
+  const { data } = await httpClient.post<unknown>(
+    `${BASE}/conversaciones/${encodeURIComponent(id)}/mensajes`,
+    pedido,
+  )
+  return parsearSeguro(ConversacionSchema, data, 'conversación de asistencia')
+}
+
+/** Cuántos casos tienen respuestas de DataMaq sin leer. */
+export async function contarSinLeer(): Promise<number> {
+  const { data } = await httpClient.get<unknown>(`${BASE}/sin-leer`)
+  return parsearSeguro(SinLeerSchema, data, 'respuestas sin leer').casos
+}
+
 /** Devuelve el caso entero: si estaba resuelto, vuelve reabierto. */
-export async function enviarMensaje(id: string, pedido: PedidoMensaje): Promise<Caso> {
+export async function enviarMensaje(id: string, pedido: PedidoMensajeCaso): Promise<Caso> {
   const { data } = await httpClient.post<unknown>(
     `${BASE}/casos/${encodeURIComponent(id)}/mensajes`,
     pedido,
@@ -58,6 +102,13 @@ export async function enviarMensaje(id: string, pedido: PedidoMensaje): Promise<
 /** Marca leídas las respuestas hasta ese mensaje: una que llegue mientras tanto sigue sin leer. */
 export async function marcarLeido(id: string, hastaMensajeId: string): Promise<void> {
   await httpClient.post(`${BASE}/casos/${encodeURIComponent(id)}/leido`, {
+    hasta_mensaje_id: hastaMensajeId,
+  })
+}
+
+/** Igual que en el caso: una persona puede contestar antes de que haya uno. */
+export async function marcarConversacionLeida(id: string, hastaMensajeId: string): Promise<void> {
+  await httpClient.post(`${BASE}/conversaciones/${encodeURIComponent(id)}/leido`, {
     hasta_mensaje_id: hastaMensajeId,
   })
 }

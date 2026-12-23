@@ -3,16 +3,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { httpClient } from '@/core/http/client'
 import {
   cambiarEstadoCaso,
+  contarSinLeer,
   crearCaso,
   diagnosticar,
   enviarMensaje,
+  iniciarConversacion,
   listarCasos,
+  marcarConversacionLeida,
   marcarLeido,
   obtenerCaso,
+  obtenerConversacion,
+  obtenerInicio,
+  responderConversacion,
 } from '@/core/services/asistencia'
 import {
   describirNivel,
   etiquetaEstado,
+  nombreAutor,
   textoEspera,
   tituloMotivo,
 } from '@/features/asistencia/dominio/asistencia'
@@ -89,6 +96,56 @@ describe('core/services/asistencia', () => {
   })
 })
 
+describe('asistencia: conversación con el asistente', () => {
+  const charla = {
+    id: 'v/1',
+    atiende: 'asistente',
+    mensajes: [
+      {
+        id: 'm1',
+        autor: 'asistente',
+        texto: 'Hola',
+        creado_en: '2026-12-23T12:00:00Z',
+        opciones: [],
+      },
+    ],
+    puede_escribir: true,
+    caso_id: null,
+  }
+
+  it('inicia, lee y responde en sus rutas', async () => {
+    const post = vi.spyOn(httpClient, 'post').mockResolvedValue({ data: charla })
+    const get = vi.spyOn(httpClient, 'get').mockResolvedValue({ data: charla })
+    const pedido = { valor: 'op-1', clave_envio: 'k' }
+    expect((await iniciarConversacion(pedido)).mensajes[0]?.entrega).toBe('entregado')
+    expect(post).toHaveBeenLastCalledWith('/api/v1/asistencia/conversaciones', pedido)
+    await responderConversacion('v/1', pedido)
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/v1/asistencia/conversaciones/v%2F1/mensajes',
+      pedido,
+    )
+    await marcarConversacionLeida('v/1', 'm1')
+    expect(post).toHaveBeenLastCalledWith('/api/v1/asistencia/conversaciones/v%2F1/leido', {
+      hasta_mensaje_id: 'm1',
+    })
+    await obtenerConversacion('v/1')
+    expect(get).toHaveBeenLastCalledWith('/api/v1/asistencia/conversaciones/v%2F1')
+  })
+
+  it('el inicio apagado puede venir sin textos; sin-leer devuelve la cantidad', async () => {
+    const get = vi.spyOn(httpClient, 'get').mockResolvedValue({ data: { disponible: false } })
+    expect(await obtenerInicio()).toEqual({
+      disponible: false,
+      texto: '',
+      opciones: [],
+      conversacion: null,
+    })
+    get.mockResolvedValue({ data: { casos: 2 } })
+    expect(await contarSinLeer()).toBe(2)
+    expect(get).toHaveBeenLastCalledWith('/api/v1/asistencia/sin-leer')
+  })
+})
+
 describe('asistencia/dominio', () => {
   it('cada nivel se lee sin depender del color, y uno desconocido no rompe', () => {
     expect(
@@ -106,5 +163,10 @@ describe('asistencia/dominio', () => {
     expect(textoEspera(5)).toContain('en 1 minuto.')
     expect(textoEspera(61)).toContain('en 2 minutos.')
     expect(textoEspera(undefined)).toBe('Probá de nuevo más tarde.')
+  })
+
+  it('el asistente nunca se confunde con DataMaq', () => {
+    expect(nombreAutor('asistente', false)).toBe('Asistente automático')
+    expect(nombreAutor('datamaq', false)).toBe('DataMaq')
   })
 })

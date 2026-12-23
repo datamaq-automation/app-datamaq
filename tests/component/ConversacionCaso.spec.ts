@@ -35,6 +35,7 @@ const mensaje = (id: string, autor: string, extra: Partial<MensajeCaso> = {}): M
   texto: `Texto ${id}`,
   creado_en: MOMENTO,
   entrega: 'entregado',
+  opciones: [],
   ...extra,
 })
 const caso = (extra: Partial<Caso> = {}): Caso => ({
@@ -50,6 +51,7 @@ const caso = (extra: Partial<Caso> = {}): Caso => ({
   creado_por_mi: true,
   respuestas_sin_leer: 0,
   descripcion: 'No veo datos',
+  origen: 'formulario',
   diagnostico: { hallazgos: [], sugerencia: 'No abras el tablero.', evaluado_en: MOMENTO },
   creado_por: null,
   mensajes: [],
@@ -202,6 +204,9 @@ describe('conversación: enviar', () => {
     expect(mensajes(w)).toHaveLength(2)
     expect(w.get('[data-test="estado-caso"]').text()).toBe('Abierto')
     expect(w.text()).not.toContain('Este caso está resuelto')
+    expect(w.text()).toContain('Te respondemos dentro de un día hábil.')
+    await enviar(w, 'Otra cosa')
+    expect(w.text()).not.toContain('día hábil')
   })
 
   it('si falla conserva el texto y reintenta con la misma clave; el siguiente usa otra', async () => {

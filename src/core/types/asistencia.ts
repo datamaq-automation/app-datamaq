@@ -4,9 +4,12 @@ import type {
   AvisoConversacionSchema,
   CasoResumenSchema,
   CasoSchema,
+  ConversacionSchema,
   DiagnosticoAsistenciaSchema,
   HallazgoSchema,
+  InicioAsistenciaSchema,
   MensajeCasoSchema,
+  OpcionSchema,
 } from '@/core/schemas/asistencia'
 
 export type Hallazgo = z.infer<typeof HallazgoSchema>
@@ -14,6 +17,9 @@ export type DiagnosticoAsistencia = z.infer<typeof DiagnosticoAsistenciaSchema>
 export type CasoResumen = z.infer<typeof CasoResumenSchema>
 export type Caso = z.infer<typeof CasoSchema>
 
+export type Opcion = z.infer<typeof OpcionSchema>
+export type Conversacion = z.infer<typeof ConversacionSchema>
+export type InicioAsistencia = z.infer<typeof InicioAsistenciaSchema>
 export type AvisoConversacion = z.infer<typeof AvisoConversacionSchema>
 export type MensajeCaso = z.infer<typeof MensajeCasoSchema>
 
@@ -27,10 +33,18 @@ export interface PedidoDiagnostico {
   dispositivo_id?: string
 }
 
-export interface PedidoMensaje {
-  texto: string
-  /** UUID del mensaje: repetirlo no crea otro. */
-  clave_envio: string
+/** Lo que escribió la persona o la opción que eligió. */
+export type ContenidoMensaje = { texto: string } | { valor: string }
+
+/** UUID del mensaje: repetirlo no crea otro. */
+export type PedidoMensaje = ContenidoMensaje & { clave_envio: string }
+/** Un caso recibe solo texto: las opciones son del asistente. */
+export type PedidoMensajeCaso = { texto: string; clave_envio: string }
+
+/** Dónde estaba la persona al escribir. El servidor valida el permiso y decide si lo usa. */
+export interface ContextoConversacion {
+  planta_id?: string
+  dispositivo_id?: string
 }
 
 export interface PedidoCaso extends PedidoDiagnostico {

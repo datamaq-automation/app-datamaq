@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue'
 
 import { ApiError } from '@/core/http/client'
-import { cambiarEstadoCaso, obtenerCaso } from '@/core/services/asistencia'
-import type { Caso, EstadoCaso } from '@/core/types/asistencia'
+import { cambiarEstadoCaso, enviarMensaje, obtenerCaso } from '@/core/services/asistencia'
+import type { Caso, EstadoCaso, MensajeCaso, PedidoMensaje } from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResultadoDiagnostico from '@/features/asistencia/components/ResultadoDiagnostico.vue'
@@ -11,6 +11,7 @@ import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import {
   ESTADOS_CASO,
+  PLAZO_RESPUESTA,
   etiquetaEstado,
   tituloMotivo,
 } from '@/features/asistencia/dominio/asistencia'
@@ -46,6 +47,15 @@ function guardar(recibido: Caso): void {
   invalidar()
   actualizar(recibido)
 }
+const borrador = ref('')
+async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
+  // Las opciones son del asistente: en un caso atiende una persona.
+  if (!('texto' in pedido)) throw new Error('Un caso solo recibe texto.')
+  const id = props.id
+  const recibido = await enviarMensaje(id, pedido)
+  if (id === props.id) guardar(recibido)
+  return recibido.mensajes
+}
 
 async function cargar(): Promise<void> {
   const id = props.id
@@ -53,13 +63,16 @@ async function cargar(): Promise<void> {
   error.value = null
   noExiste.value = false
   invalidar()
+  borrador.value = ''
   caso.value = null
   conConversacion.value = false
   try {
     const recibido = await obtenerCaso(id)
     if (id !== props.id) return
     actualizar(recibido)
-    revisionPlegada.value = recibido.mensajes.some((m) => m.autor === 'datamaq')
+    revisionPlegada.value = recibido.mensajes.some(
+      (m) => m.autor === 'datamaq' || m.autor === 'asistente',
+    )
   } catch (e) {
     if (id !== props.id) return
     noExiste.value = e instanceof ApiError && e.status === 404
@@ -126,7 +139,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
 
     <template v-else-if="caso">
       <p v-if="recienCreado" role="status" class="mb-3 font-semibold text-dm-success">
-        Registramos tu pedido. Acá podés ver su estado.
+        Recibimos tu pedido. {{ PLAZO_RESPUESTA }} Acá podés ver su estado.
       </p>
       <h1 class="text-lg font-semibold sm:text-xl">{{ tituloMotivo(caso.motivo) }}</h1>
       <p class="mb-4 text-dm-text-muted">
@@ -169,9 +182,10 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
       <template v-if="conConversacion">
         <ConversacionCaso
           :key="caso.id"
+          v-model:borrador="borrador"
           :caso="caso"
           :es-superadmin="esSuperadmin"
-          @actualizado="guardar"
+          :enviar-mensaje="enviar"
           @recargar="refrescar(true)"
         />
         <SinNovedades v-if="huboFalla" @reintentar="refrescar(true)" />

@@ -11,6 +11,8 @@ const CODIGOS_DEL_BACKEND = [
   'codigo_2fa_invalido',
   'codigo_invalido_o_expirado',
   'contrasena_debil',
+  'conversacion_cerrada',
+  'conversacion_no_encontrada',
   'credenciales_invalidas',
   'dispositivo_no_encontrado',
   'envio_codigo_no_disponible',
