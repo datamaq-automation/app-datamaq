@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, nextTick, ref, onMounted, watch } from 'vue'
 import type { EstadoInterruptor } from '@/features/unifilar/types/unifilar'
-import type { NodoLayout2D } from '@/features/unifilar/dominio/layoutUnifilar'
+import { recortarEtiqueta, type NodoLayout2D } from '@/features/unifilar/dominio/layoutUnifilar'
 import type { TrafoInfo } from '@/shared/electrotecnia/tipos'
 import SimboloAcometidaMT from '@/shared/ui/electrotecnia/SimboloAcometidaMT.vue'
 import SimboloInterruptor from '@/features/unifilar/components/SimboloInterruptor.vue'
@@ -18,6 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const svgRef = ref<SVGSVGElement | null>(null)
+const contenidoRef = ref<SVGGElement | null>(null)
 const unifilarStore = useUnifilarStore()
 
 const nodosConBarra = computed(() => unifilarStore.layout2D.nodos.filter((n) => Boolean(n.barra)))
@@ -72,12 +73,16 @@ const {
   onMouseDown,
   onMouseMove,
   onMouseUp,
+  onTouchStart,
+  onTouchMove,
   onWheel,
+  zoomLevel,
+  ajustarAContenido,
 } = useSvgPanZoom({
   baseWidth: 1100,
   baseHeight: 680,
   minZoom: 0.5,
-  maxZoom: 3.0,
+  maxZoom: 6,
   // En pantallas angostas el ancho real limita la escala visual a ~0.3x (viewBox panorámico
   // 1100x680 dentro de un contenedor angosto) volviendo el texto ilegible; arrancar más cerca
   // compensa eso. En pantallas anchas, zoom 1.2 centra y amplifica manteniendo todo visible.
@@ -87,9 +92,29 @@ const {
   contentCenterY: 202.5,
 })
 
+/** Mide lo dibujado (símbolos y rótulos incluidos) y lo encuadra. */
+function encuadrarContenido(): void {
+  const grupo = contenidoRef.value
+  if (typeof grupo?.getBBox !== 'function') return
+  ajustarAContenido(grupo.getBBox())
+}
+
 onMounted(() => {
   setSvgElement(svgRef.value)
+  encuadrarContenido()
 })
+watch(
+  () => unifilarStore.layout2D.nodos,
+  () => void nextTick(encuadrarContenido),
+)
+
+const ETIQUETA_TIPO: Record<NodoLayout2D['tipo'], string> = {
+  acometida: 'Acometida',
+  transformador: 'Transformador',
+  tgbt: 'TGBT',
+  seccional: 'Tablero seccional',
+  carga: 'Carga',
+}
 
 defineExpose({
   zoomIn,
@@ -106,7 +131,10 @@ defineExpose({
     <svg
       ref="svgRef"
       class="h-full w-full select-none"
-      :class="isDragging ? 'cursor-grabbing' : 'cursor-grab'"
+      :class="[
+        isDragging ? 'cursor-grabbing' : 'cursor-grab',
+        zoomLevel > 1.01 ? 'touch-none' : 'touch-pan-y',
+      ]"
       :viewBox="viewBoxStr"
       preserveAspectRatio="xMidYMid meet"
       data-test="svg-unifilar-canvas"
@@ -114,6 +142,9 @@ defineExpose({
       @mousemove="onMouseMove($event, svgRef)"
       @mouseup="onMouseUp"
       @mouseleave="onMouseUp"
+      @touchstart.passive="onTouchStart"
+      @touchmove.passive="onTouchMove($event, svgRef)"
+      @touchend="onMouseUp"
       @wheel="onWheel($event, svgRef)"
     >
       <defs>
@@ -127,7 +158,7 @@ defineExpose({
       <rect x="-1000" y="-1000" width="3500" height="3000" fill="url(#grid-pattern)" />
 
       <!-- CONTENIDO DEL ESQUEMA UNIFILAR DINÁMICO (Layout 2D) -->
-      <g v-if="unifilarStore.layout2D.nodos.length > 0">
+      <g v-if="unifilarStore.layout2D.nodos.length > 0" ref="contenidoRef">
         <!-- 1. Enlaces Eléctricos / Conectores -->
         <g v-for="enlace in unifilarStore.layout2D.enlaces" :key="enlace.id">
           <path
@@ -161,7 +192,12 @@ defineExpose({
           v-for="nodo in unifilarStore.layout2D.nodos"
           :key="nodo.id"
           data-test="nodo-unifilar-dinamico"
-          class="cursor-pointer transition-transform duration-150 hover:scale-105"
+          role="button"
+          tabindex="0"
+          :aria-pressed="nodoSeleccionadoId === nodo.id"
+          class="nodo-unifilar cursor-pointer"
+          @keydown.enter.prevent="emit('select-node', nodo.id)"
+          @keydown.space.prevent="emit('select-node', nodo.id)"
           @click="emit('select-node', nodo.id)"
         >
           <!-- Acometida MT Dinámica -->
@@ -221,15 +257,17 @@ defineExpose({
               text-anchor="middle"
               class="fill-dm-text-0 text-[11px] font-semibold"
             >
-              {{ nodo.nombre }}
+              {{ recortarEtiqueta(nodo.nombre) }}
+              <title>{{ nodo.nombre }}</title>
             </text>
             <text
               :x="nodo.posicion.x"
               :y="nodo.posicion.y + 12"
               text-anchor="middle"
-              class="fill-dm-text-muted text-[9px] uppercase tracking-wider"
+              class="fill-dm-text-muted text-[9px] tracking-wide"
             >
-              {{ nodo.tipo }} {{ nodo.nivel_tension ? '· ' + nodo.nivel_tension : '' }}
+              {{ ETIQUETA_TIPO[nodo.tipo] }}
+              {{ nodo.nivel_tension ? '· ' + nodo.nivel_tension : '' }}
             </text>
           </g>
         </g>
@@ -237,3 +275,10 @@ defineExpose({
     </svg>
   </div>
 </template>
+
+<style scoped>
+.nodo-unifilar:focus-visible {
+  outline: 3px solid var(--color-dm-primary);
+  outline-offset: 4px;
+}
+</style>

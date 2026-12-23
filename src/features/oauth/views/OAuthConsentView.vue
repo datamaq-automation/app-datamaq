@@ -225,7 +225,7 @@ async function cancelar(): Promise<void> {
 </script>
 
 <template>
-  <main
+  <div
     class="flex min-h-screen items-center justify-center bg-dm-bg-0 p-4 py-8 text-dm-text-0 sm:p-6"
   >
     <div class="w-full max-w-lg">
@@ -455,7 +455,7 @@ async function cancelar(): Promise<void> {
                 Sin planta asignada
               </span>
             </div>
-            <p v-if="consentInfo?.planta_activa_nombre" class="text-[11px] text-dm-text-muted/80">
+            <p v-if="consentInfo?.planta_activa_nombre" class="text-[11px] text-dm-text-muted">
               La conexión solo tendrá visibilidad de los medidores y analíticas pertenecientes a
               esta planta (<strong class="text-dm-text-0">{{
                 consentInfo.planta_activa_nombre
@@ -592,5 +592,5 @@ async function cancelar(): Promise<void> {
         </div>
       </BaseCard>
     </div>
-  </main>
+  </div>
 </template>

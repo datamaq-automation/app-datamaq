@@ -109,7 +109,7 @@ function formatearFecha(fechaStr: string | null | undefined): string {
         class="rounded-xl border border-dashed border-dm-text-0/15 p-5 text-center text-xs text-dm-text-muted"
       >
         <p>No tenés aplicaciones externas ni asistentes conectados a tu cuenta.</p>
-        <p class="text-[11px] text-dm-text-muted/70 mt-1">
+        <p class="text-[11px] text-dm-text-muted mt-1">
           Al autorizar un asistente como Claude (Anthropic), aparecerá listado aquí con opción de
           revocación inmediata.
         </p>

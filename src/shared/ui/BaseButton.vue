@@ -6,7 +6,8 @@ defineProps<{
 }>()
 
 const CLASES: Record<string, string> = {
-  primario: 'bg-dm-primary text-white hover:bg-dm-accent active:bg-[#e55900] shadow-sm',
+  primario:
+    'bg-dm-primary text-dm-on-primary hover:bg-dm-primary-hover active:bg-dm-primary shadow-sm',
   secundario: 'border border-dm-primary bg-transparent text-dm-primary hover:bg-dm-primary/10',
   peligro: 'bg-dm-danger text-white hover:brightness-110 active:brightness-95 shadow-sm',
 }
