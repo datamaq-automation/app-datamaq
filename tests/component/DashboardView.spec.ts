@@ -220,7 +220,7 @@ import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
-import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
+import SelectorTopologiaCompacto from '@/features/telemetria/components/SelectorTopologiaCompacto.vue'
 
 describe('features/telemetria/views/DashboardView', () => {
   beforeEach(() => {
@@ -305,13 +305,11 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain('fallo de red')
   })
 
-  it('aplica ordenamiento responsivo mobile-first con PowerChart en los bloques primarios', () => {
-    const wrapper = shallowMount(DashboardView)
-    const powerChartContenedor = wrapper.find('[data-test="contenedor-power-chart"]')
-
-    expect(powerChartContenedor.exists()).toBe(true)
-    expect(powerChartContenedor.classes()).toContain('order-3')
-    expect(powerChartContenedor.classes()).toContain('lg:order-3')
+  it('muestra la lectura antes que el gráfico, sin reordenar con CSS', () => {
+    const bloques = shallowMount(DashboardView)
+      .findAll('[data-test="contenedor-latest-reading"], [data-test="contenedor-power-chart"]')
+      .map((b) => b.attributes('data-test'))
+    expect(bloques).toEqual(['contenedor-latest-reading', 'contenedor-power-chart'])
   })
 
   it('arranca con "Análisis avanzado" colapsado y lo expande al hacer clic', async () => {
@@ -649,7 +647,7 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(false)
 
     await wrapper
-      .findComponent(SelectorJerarquicoDispositivo)
+      .findComponent(SelectorTopologiaCompacto)
       .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(true)
@@ -658,7 +656,7 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.find('[data-test="btn-toggle-analisis-avanzado"]').exists()).toBe(false)
 
     // Volver a elegir un dispositivo normal restaura el modo dispositivo.
-    await wrapper.findComponent(SelectorJerarquicoDispositivo).vm.$emit('seleccionar', 'dev-1')
+    await wrapper.findComponent(SelectorTopologiaCompacto).vm.$emit('seleccionar', 'dev-1')
 
     expect(wrapper.find('[data-test="contenedor-latest-reading"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="contenedor-nodo-resumen"]').exists()).toBe(false)
@@ -673,7 +671,7 @@ describe('features/telemetria/views/DashboardView', () => {
     })
 
     await wrapper
-      .findComponent(SelectorJerarquicoDispositivo)
+      .findComponent(SelectorTopologiaCompacto)
       .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     const nodoResumen = wrapper.findComponent(LatestReadingCard)
@@ -701,7 +699,7 @@ describe('features/telemetria/views/DashboardView', () => {
       global: { stubs: { BaseCard: false } },
     })
     await wrapper
-      .findComponent(SelectorJerarquicoDispositivo)
+      .findComponent(SelectorTopologiaCompacto)
       .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     expect(wrapper.find('[data-test="contenedor-demanda-mensual"]').exists()).toBe(true)
@@ -775,7 +773,7 @@ describe('features/telemetria/views/DashboardView', () => {
     const wrapper = shallowMount(DashboardView, { global: { stubs: { BaseCard: false } } })
 
     await wrapper
-      .findComponent(SelectorJerarquicoDispositivo)
+      .findComponent(SelectorTopologiaCompacto)
       .vm.$emit('seleccionar-nodo', 'node-total-planta')
 
     expect(pushMock).toHaveBeenCalledWith({
@@ -790,7 +788,7 @@ describe('features/telemetria/views/DashboardView', () => {
     jerarquiaEstado.error = 'Sin conexión con la jerarquía'
     // `BaseCard` no debe quedar stubeado: el slot por defecto es donde vive el selector.
     const wrapper = shallowMount(DashboardView, { global: { stubs: { BaseCard: false } } })
-    const selector = wrapper.findComponent(SelectorJerarquicoDispositivo)
+    const selector = wrapper.findComponent(SelectorTopologiaCompacto)
 
     // El Dashboard es el host que sí atiende `seleccionar-nodo`: declara la capacidad.
     expect(selector.props('permiteNodoAgregado')).toBe(true)
@@ -869,7 +867,7 @@ describe('features/telemetria/views/DashboardView', () => {
         global: { stubs: { BaseCard: false } },
       })
       await wrapper
-        .findComponent(SelectorJerarquicoDispositivo)
+        .findComponent(SelectorTopologiaCompacto)
         .vm.$emit('seleccionar-nodo', 'node-total-planta')
       await flushPromises()
       return wrapper

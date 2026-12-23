@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
-import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
+import SelectorTopologiaCompacto from '@/features/telemetria/components/SelectorTopologiaCompacto.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
@@ -23,7 +23,6 @@ import {
 } from '@/features/telemetria/dominio/dashboardNiveles'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
-import BaseCard from '@/shared/ui/BaseCard.vue'
 
 // Planta y selección viven en la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId` o
 // `/plantas/:plantaId/nodos/:nodoId`), no en un ref local — así cualquier componente puede disparar
@@ -92,7 +91,7 @@ const {
 })
 
 // Telemetría por nodo (suma de dispositivos aguas abajo, ej. "Total Planta"): modo alternativo
-// al dispositivo puntual, elegido desde el mismo SelectorJerarquicoDispositivo ("Σ Total").
+// al dispositivo puntual, elegido desde el mismo SelectorTopologiaCompacto ("Σ Total").
 const plantaIdActual = computed(() => plantaIdReal.value)
 const nombreNodoSeleccionado = computed(() =>
   nodoSeleccionadoId.value ? jerarquia.nombreNodo(nodoSeleccionadoId.value) : '',
@@ -205,32 +204,24 @@ const esMonofasico = computed(() =>
       @abrir-normativas="abrirNormativas"
     />
 
-    <!-- Bloques primarios: lo que se mira a diario -->
-    <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
-      <!-- 1. Selector de dispositivos -->
-      <div
-        data-test="contenedor-device-selector"
-        class="order-1 lg:order-1 lg:min-h-[520px] flex min-h-0 flex-col"
-      >
-        <div class="flex-1 min-h-0 overflow-hidden">
-          <BaseCard>
-            <SelectorJerarquicoDispositivo
-              :dispositivos="dispositivos.catalogo"
-              :seleccionado-id="nodoSeleccionadoId ? null : dispositivos.seleccionadoId"
-              :nodo-seleccionado-id="nodoSeleccionadoId"
-              :nodos="jerarquia.nodos"
-              :cargando="jerarquia.cargando"
-              :error="jerarquia.error"
-              :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
-              permite-nodo-agregado
-              @seleccionar="seleccionarDispositivoDesdeSelector"
-              @seleccionar-nodo="seleccionarNodo"
-              @reintentar="recargarJerarquia"
-            />
-          </BaseCard>
-        </div>
-      </div>
+    <SelectorTopologiaCompacto
+      class="mb-3 sm:mb-4"
+      data-test="contenedor-device-selector"
+      :dispositivos="dispositivos.catalogo"
+      :seleccionado-id="nodoSeleccionadoId ? null : dispositivos.seleccionadoId"
+      :nodo-seleccionado-id="nodoSeleccionadoId"
+      :nodos="jerarquia.nodos"
+      :cargando="jerarquia.cargando"
+      :error="jerarquia.error"
+      :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
+      permite-nodo-agregado
+      @seleccionar="seleccionarDispositivoDesdeSelector"
+      @seleccionar-nodo="seleccionarNodo"
+      @reintentar="recargarJerarquia"
+    />
 
+    <!-- Bloques primarios: lo que se mira a diario -->
+    <div class="flex flex-col gap-3 sm:gap-4">
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <DashboardModoNodo
         v-if="nodoSeleccionadoId"

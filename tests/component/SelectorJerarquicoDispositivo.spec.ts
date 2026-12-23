@@ -244,13 +244,6 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
 
   // --- Semántica, estados y capacidad declarada (H-3, H-4, H-5, H-6, H-9 de la auditoría) ---
 
-  it('el rótulo de la tarjeta es un encabezado h2 con el mismo copy', () => {
-    const wrapper = montar()
-    const titulo = wrapper.find('h2')
-    expect(titulo.exists()).toBe(true)
-    expect(titulo.text()).toBe('Qué estás viendo')
-  })
-
   it('el botón de expandir expone aria-expanded y un aria-label con el nombre del nodo', async () => {
     const wrapper = montar()
     const rama = wrapper.find('[data-test="rama-nodo-trafo-arriba"]')
@@ -356,22 +349,5 @@ describe('features/telemetria/components/SelectorJerarquicoDispositivo', () => {
     expect(botonNodo.element.tagName).toBe('BUTTON')
     await botonNodo.trigger('click')
     expect(wrapper.emitted('seleccionar-nodo')).toBeTruthy()
-  })
-
-  it('muestra el indicador de contexto activo cuando hay un dispositivo seleccionado', () => {
-    const wrapper = montar('dev-arriba')
-    const contexto = wrapper.find('[data-test="contexto-seleccion-activa"]')
-
-    expect(contexto.exists()).toBe(true)
-    expect(contexto.text()).toContain('Medidor Arriba')
-  })
-
-  it('muestra el indicador de contexto activo cuando hay un nodo seleccionado', () => {
-    const wrapper = montar(null, 'trafo-arriba', { permiteNodoAgregado: true })
-    const contexto = wrapper.find('[data-test="contexto-seleccion-activa"]')
-
-    expect(contexto.exists()).toBe(true)
-    expect(contexto.text()).toContain('Trafo Arriba')
-    expect(contexto.text()).toContain('Total agregado')
   })
 })

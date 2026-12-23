@@ -50,7 +50,7 @@ Reglas:
 | :-------------- | :----------------------------------------------------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------- |
 | `periodo`       | `1h`, `8h`, `24h`, `7d`: ancho de la ventana del gráfico de potencia                 | `24h` (no se escribe)   | `features/telemetria/composables/useVentanaTemporalUrl.ts`, `dominio/ventanaUrl.ts` |
 | `conta`         | ISO 8601 UTC sin milisegundos (`2026-09-20T14:00:00Z`): instante final de la ventana | en vivo (no se escribe) | idem                                                                                |
-| `visualizacion` | `texto` \| `grafico`                                                                 | `grafico`               | `features/telemetria/composables/useSeleccionVisualizacion.ts`                      |
+| `visualizacion` | `texto` \| `texto`                                                                   | `grafico`               | `features/telemetria/composables/useSeleccionVisualizacion.ts`                      |
 
 - `periodo` desconocido, `conta` que no se puede interpretar o futura, o un parámetro repetido →
   vuelve al valor por defecto sin error y se limpia la URL.

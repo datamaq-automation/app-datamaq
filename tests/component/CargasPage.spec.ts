@@ -67,7 +67,7 @@ describe('app/views/CargasPage.vue', () => {
     const wrapper = mount(CargasPage)
 
     expect(wrapper.find('#selector-dispositivo').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'SelectorJerarquicoDispositivo' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'SelectorTopologiaCompacto' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'CargasView' }).exists()).toBe(true)
     expect(spyCargarTodo).toHaveBeenCalledWith('dev-1')
   })
@@ -125,11 +125,8 @@ describe('app/views/CargasPage.vue', () => {
       },
     ]
     jerarquiaStore.nodos = nodosCargas
-    // El selector por default abre en modo "gráfico" (mini-unifilar); este test ejercita el
-    // árbol de texto, así que fuerza el modo vía la URL simulada.
-    queryMock.visualizacion = 'texto'
-
     const wrapper = mount(CargasPage)
+    await wrapper.get('[data-test="btn-abrir-topologia"]').trigger('click')
 
     // El árbol sí está operativo (los dos nodos raíz se pintan): la ausencia del chip no es un
     // efecto del estado de carga, sino de que /cargas no declara `permite-node-agregado`.
