@@ -9,7 +9,7 @@ const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
 </script>
 
 <template>
-  <main
+  <div
     class="flex h-screen items-start justify-center overflow-hidden bg-dm-bg-0 p-3 pt-16 sm:items-center sm:p-4 sm:pt-4"
   >
     <div class="w-full max-w-sm">
@@ -53,5 +53,5 @@ const dominioSitio = computed(() => SITIO_URL.replace(/^https?:\/\//, ''))
         </a>
       </p>
     </div>
-  </main>
+  </div>
 </template>

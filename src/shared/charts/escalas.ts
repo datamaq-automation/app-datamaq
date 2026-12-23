@@ -109,6 +109,9 @@ export function calcularBarrasPorSlot<T>(
   })
 }
 
+/** Ancho que ocupa un rótulo como «2026-08», para que no se encimen en un gráfico angosto. */
+const SEPARACION_MINIMA_ROTULOS = 43
+
 /**
  * Genera marcas para el eje X equiespaciadas a lo largo de las ranuras temporales.
  */
@@ -124,16 +127,25 @@ export function marcasEquiespaciadas<T>(
 
   const slotWidth = layout.plotWidth / n
 
-  if (n <= umbralTodos) {
+  const entranTodos = slotWidth >= SEPARACION_MINIMA_ROTULOS
+
+  if (n === 1 || (n <= umbralTodos && entranTodos)) {
     return items.map((item, i) => ({
       x: layout.paddingLeft + i * slotWidth + slotWidth / 2,
       etiqueta: obtenerEtiqueta(item),
     }))
   }
 
-  const paso = (n - 1) / (cantidadMarcas - 1)
+  let cantidad = Math.min(cantidadMarcas, n)
+  while (
+    cantidad > 2 &&
+    Math.floor((n - 1) / (cantidad - 1)) * slotWidth < SEPARACION_MINIMA_ROTULOS
+  ) {
+    cantidad--
+  }
+  const paso = (n - 1) / (cantidad - 1)
   const marcas: MarcaEjeX[] = []
-  for (let i = 0; i < cantidadMarcas; i++) {
+  for (let i = 0; i < cantidad; i++) {
     const idx = Math.round(i * paso)
     const item = items[idx]
     if (!item) continue

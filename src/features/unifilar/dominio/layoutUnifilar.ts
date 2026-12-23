@@ -72,6 +72,21 @@ const DIMENSIONES_TIPO: Record<NodoUnifilar['tipo'], Dimensiones2D> = {
   carga: { ancho: 80, alto: 50 },
 }
 
+const ANCHO_CARACTER = 6.6
+const MAX_CARACTERES = 26
+
+/** Nombre que entra en la caja del nodo; el completo queda en el `title` y en la etiqueta accesible. */
+export function recortarEtiqueta(nombre: string): string {
+  return nombre.length > MAX_CARACTERES ? `${nombre.slice(0, MAX_CARACTERES - 1)}…` : nombre
+}
+
+/** Ancho real de lo que se dibuja: el símbolo de cada tipo y, si es más largo, su nombre. */
+function dimensionesNodo(nodo: NodoUnifilar): Dimensiones2D {
+  const base = DIMENSIONES_TIPO[nodo.tipo] ?? { ancho: 80, alto: 50 }
+  const anchoTexto = Math.ceil(recortarEtiqueta(nodo.nombre).length * ANCHO_CARACTER) + 16
+  return { ...base, ancho: Math.max(base.ancho, anchoTexto) }
+}
+
 const NIVEL_BASE_Y: Record<NodoUnifilar['tipo'], number> = {
   acometida: 60,
   transformador: 180,
@@ -97,7 +112,7 @@ function calcularAnchosSubarbol(
   nodo: NodoArbol,
   espacioHorizontal: number,
 ): { nodoConMetricas: NodoConMetricas; anchoTotal: number } {
-  const dimensiones = DIMENSIONES_TIPO[nodo.nodo.tipo] ?? { ancho: 80, alto: 50 }
+  const dimensiones = dimensionesNodo(nodo.nodo)
 
   if (nodo.hijos.length === 0) {
     const anchoLeaf = Math.max(dimensiones.ancho + 40, espacioHorizontal)

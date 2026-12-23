@@ -124,7 +124,7 @@ const vistaDisponible = computed(() => {
       <div
         v-if="tarifaPasadaUnCiclo && fechaFacturaFormateada"
         data-test="aviso-tarifa"
-        class="mt-2 rounded-lg bg-yellow-50 p-3 text-xs text-yellow-700 dark:bg-yellow-900 dark:text-yellow-100"
+        class="mt-2 rounded-lg bg-dm-warning/10 p-3 text-xs text-dm-warning"
       >
         ⚠️ Tarifa de {{ fechaFacturaFormateada }}: más de 35 días sin actualizar
       </div>
@@ -137,5 +137,9 @@ const vistaDisponible = computed(() => {
         Estimación provisoria: puede sobreestimar en meses sin exceso de potencia.
       </p>
     </template>
+
+    <p v-else data-test="costo-sin-datos" class="text-sm text-dm-text-muted">
+      Todavía no hay datos para estimar el costo de este período.
+    </p>
   </div>
 </template>

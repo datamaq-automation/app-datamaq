@@ -55,11 +55,12 @@ const clasesEstado: Record<EstadoTension, string> = {
     :data-test="`gauge-${id}`"
     class="flex flex-col items-center rounded-2xl border border-dm-text-0/5 bg-dm-surface-1/40 p-2.5 sm:p-3 shadow-inner"
     :class="clasesEstado[estado]"
+    role="group"
     :aria-label="`${nombre}: ${formateado}`"
   >
     <!-- Dial SVG simétrico con tamaño fluido y aspect-square -->
     <div class="relative aspect-square w-full max-w-37.5 sm:max-w-42.5">
-      <svg viewBox="0 0 200 200" class="h-full w-full select-none" role="img">
+      <svg viewBox="0 0 200 200" class="h-full w-full select-none" aria-hidden="true">
         <defs>
           <radialGradient :id="`bezel-${id}`" cx="50%" cy="50%" r="50%">
             <stop offset="85%" stop-color="currentColor" stop-opacity="0.12" />

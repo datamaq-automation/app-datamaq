@@ -108,8 +108,8 @@ function onResetView() {
           </span>
         </div>
         <p class="mt-1 text-sm text-dm-text-muted">
-          Topología esquemática vectorial de distribución de potencia, jerarquía de barras y
-          aparamenta de corte en tiempo real.
+          Cómo se distribuye la energía desde la acometida hasta cada carga. Elegí un nodo para ver
+          su detalle.
         </p>
       </div>
 
@@ -120,12 +120,6 @@ function onResetView() {
             {{ dispositivoActual.nombre || dispositivoActual.device_uid }}
           </p>
         </div>
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400"
-        >
-          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Topología en Vivo</span>
-        </span>
       </div>
     </header>
 

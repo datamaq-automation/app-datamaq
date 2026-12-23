@@ -20,7 +20,7 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
     <span
       v-if="hayTramoVivo"
       data-test="badge-en-vivo"
-      class="mr-auto inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-500"
+      class="mr-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-success/40 bg-dm-success/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-dm-success"
     >
       <span class="relative flex h-2 w-2">
         <span
@@ -60,8 +60,9 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
       :class="
         verTotal
           ? 'border-dm-primary/40 bg-dm-primary/15 text-dm-primary shadow-sm font-semibold'
-          : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
       "
+      :aria-pressed="verTotal"
       @click="verTotal = !verTotal"
     >
       <span class="h-2.5 w-2.5 rounded-full bg-dm-primary"></span>
@@ -79,8 +80,9 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
       :class="
         verFaseR
           ? 'border-dm-fase-r/50 bg-dm-fase-r/25 text-[#d97706] shadow-sm font-semibold'
-          : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
       "
+      :aria-pressed="verFaseR"
       @click="verFaseR = !verFaseR"
     >
       <span
@@ -99,8 +101,9 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
       :class="
         verFaseS
           ? 'border-neutral-500 bg-neutral-800 text-neutral-100 shadow-sm font-semibold'
-          : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
       "
+      :aria-pressed="verFaseS"
       @click="verFaseS = !verFaseS"
     >
       <span
@@ -119,8 +122,9 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
       :class="
         verFaseT
           ? 'border-red-500/50 bg-red-500/20 text-red-400 shadow-sm font-semibold'
-          : 'border-dm-text-0/10 text-dm-text-muted/60 opacity-60 hover:opacity-90'
+          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
       "
+      :aria-pressed="verFaseT"
       @click="verFaseT = !verFaseT"
     >
       <span

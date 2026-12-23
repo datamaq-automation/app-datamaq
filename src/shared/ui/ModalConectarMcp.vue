@@ -297,7 +297,7 @@ const {
           <span class="font-semibold text-dm-text-0">Alcance de Permisos: </span>
           <span data-test="alcance-permiso-mcp">{{ ALCANCE_PERMISO_MCP }}</span>
         </div>
-        <p class="text-dm-text-muted/70 italic" data-test="descargo-legal-mcp">
+        <p class="text-dm-text-muted italic" data-test="descargo-legal-mcp">
           Escenario técnico sugerido con fines informativos. Conexión segura exclusivamente mediante
           SSE Remoto Directo sin wrappers ni proxies intermediarios.
         </p>

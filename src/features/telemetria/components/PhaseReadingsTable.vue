@@ -394,8 +394,8 @@ async function copiarTablaMarkdown(): Promise<void> {
       </button>
     </div>
 
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-105 text-center text-sm">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Mediciones por fase">
+      <table class="w-full min-w-105 text-center text-xs sm:text-sm">
         <thead>
           <tr class="text-xs uppercase text-dm-text-muted">
             <th v-if="!esMonofasico" scope="col" class="px-2 py-1 whitespace-nowrap">Fase</th>

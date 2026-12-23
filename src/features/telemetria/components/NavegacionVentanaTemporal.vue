@@ -11,12 +11,17 @@ import {
  * Controles de posición de la ventana del gráfico de potencia (◀ ▶ "Ahora") e indicador de modo.
  * Separados del selector de ancho: el ancho elige *cuánto* se mira, esto elige *cuándo*.
  */
-const props = defineProps<{
-  hasta: Date | null
-  rangoHoras: number
-  /** Corte de retención informado por el backend (`X-Datos-Desde`); `null` = sin corte. */
-  datosDesde: Date | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    hasta: Date | null
+    rangoHoras: number
+    /** Corte de retención informado por el backend (`X-Datos-Desde`); `null` = sin corte. */
+    datosDesde: Date | null
+    /** `false` cuando la ventana llega al presente pero no entran datos nuevos o el enlace cayó. */
+    enVivoReal?: boolean
+  }>(),
+  { enVivoReal: true },
+)
 
 const emit = defineEmits<{
   (e: 'desplazar', direccion: DireccionDesplazamiento): void
@@ -24,6 +29,12 @@ const emit = defineEmits<{
 }>()
 
 const enVivo = computed(() => props.hasta === null)
+const indicador = computed(() => {
+  if (!enVivo.value) return { icono: '⏸', texto: 'Histórico' }
+  return props.enVivoReal
+    ? { icono: '●', texto: 'En vivo' }
+    : { icono: '⚠', texto: 'Sin datos en vivo' }
+})
 const retrocederHabilitado = computed(() =>
   puedeRetroceder(props.hasta, props.rangoHoras, props.datosDesde, Date.now()),
 )
@@ -45,13 +56,13 @@ const claseFlecha =
       role="status"
       class="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase tracking-wide"
       :class="
-        enVivo
-          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
+        enVivo && enVivoReal
+          ? 'border-dm-success/40 bg-dm-success/15 text-dm-success'
           : 'border-dm-warning/40 bg-dm-warning/15 text-dm-warning'
       "
     >
-      <span aria-hidden="true">{{ enVivo ? '●' : '⏸' }}</span>
-      {{ enVivo ? 'En vivo' : 'Histórico' }}
+      <span aria-hidden="true">{{ indicador.icono }}</span>
+      {{ indicador.texto }}
     </span>
 
     <div

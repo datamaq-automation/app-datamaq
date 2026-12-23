@@ -194,7 +194,7 @@ function permisosDe(scope: string): string {
             class="rounded-xl border border-dashed border-dm-text-0/15 p-5 text-center text-xs text-dm-text-muted"
           >
             <p>No hay asistentes ni aplicaciones autorizados.</p>
-            <p class="text-[11px] text-dm-text-muted/70 mt-1">
+            <p class="text-[11px] text-dm-text-muted mt-1">
               Al conectar un asistente con el conector OAuth, aparecerá aquí y podrás revocar su
               acceso.
             </p>

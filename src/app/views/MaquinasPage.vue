@@ -158,6 +158,7 @@ async function confirmarMaquinaInferida(payload: {
 <template>
   <div class="maquinas-page flex-1 overflow-y-auto">
     <div class="mx-auto max-w-7xl px-4 pt-4 pb-8 sm:px-6">
+      <h1 class="mb-4 text-xl font-bold text-dm-text-0 sm:text-2xl">Máquinas registradas</h1>
       <div class="mb-4 max-w-xs">
         <SelectorMaquina
           :maquinas="maquinas.maquinas"
@@ -190,9 +191,9 @@ async function confirmarMaquinaInferida(payload: {
             <div class="flex items-center gap-2">
               <span class="text-lg" aria-hidden="true">⚡</span>
               <div>
-                <h3 class="text-sm font-bold text-dm-text-0">
+                <h2 class="text-sm font-bold text-dm-text-0">
                   Máquinas propuestas por Machine Learning (NILM)
-                </h3>
+                </h2>
                 <p class="text-xs text-dm-text-muted">
                   Firmas detectadas por telemetría pendientes de homologación en planta
                 </p>

@@ -2,13 +2,17 @@
 import NavegacionVentanaTemporal from '@/features/telemetria/components/NavegacionVentanaTemporal.vue'
 import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
 
-defineProps<{
-  hasta: Date | null
-  rangoActivo: number
-  datosDesde: Date | null
-  tieneDatos: boolean
-  cargando?: boolean
-}>()
+withDefaults(
+  defineProps<{
+    hasta: Date | null
+    rangoActivo: number
+    datosDesde: Date | null
+    tieneDatos: boolean
+    cargando?: boolean
+    enVivoReal?: boolean
+  }>(),
+  { enVivoReal: true },
+)
 
 const emit = defineEmits<{
   (e: 'desplazarVentana', direccion: DireccionDesplazamiento): void
@@ -27,6 +31,7 @@ const emit = defineEmits<{
         :hasta="hasta"
         :rango-horas="rangoActivo"
         :datos-desde="datosDesde"
+        :en-vivo-real="enVivoReal"
         @desplazar="(direccion) => emit('desplazarVentana', direccion)"
         @volver-ahora="emit('volverAhora')"
       />
