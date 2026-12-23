@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DOCUMENTOS, type IdDocumento } from '@/app/documentos'
 import { useThemeStore } from '@/app/stores/theme'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
@@ -9,8 +10,7 @@ defineProps<{
 
 const emit = defineEmits<{
   salir: []
-  abrirGuias: []
-  abrirNormativas: []
+  abrirDocumento: [id: IdDocumento]
 }>()
 
 const theme = useThemeStore()
@@ -21,10 +21,9 @@ const {
   cerrar: cerrarMenuCuenta,
 } = useMenuDesplegable()
 
-function elegir(evento: 'abrirGuias' | 'abrirNormativas'): void {
+function abrirDocumento(id: IdDocumento): void {
   cerrarMenuCuenta()
-  if (evento === 'abrirGuias') emit('abrirGuias')
-  else emit('abrirNormativas')
+  emit('abrirDocumento', id)
 }
 
 function manejarSalir(): void {
@@ -85,22 +84,15 @@ function manejarSalir(): void {
         Mi cuenta
       </RouterLink>
       <button
-        data-test="btn-abrir-sge-docs"
+        v-for="documento in DOCUMENTOS"
+        :key="documento.id"
+        :data-test="`btn-abrir-${documento.id}`"
         type="button"
         role="menuitem"
         class="flex w-full cursor-pointer items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2"
-        @click="elegir('abrirGuias')"
+        @click="abrirDocumento(documento.id)"
       >
-        Guías de gestión de energía
-      </button>
-      <button
-        data-test="btn-abrir-normativas"
-        type="button"
-        role="menuitem"
-        class="flex w-full cursor-pointer items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2"
-        @click="elegir('abrirNormativas')"
-      >
-        Criterios de medición
+        {{ documento.titulo }}
       </button>
       <button
         data-test="boton-tema"
