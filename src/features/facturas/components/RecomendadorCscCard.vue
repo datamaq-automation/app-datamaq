@@ -26,10 +26,9 @@ withDefaults(
   <div
     class="flex flex-col gap-3 rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 shadow-sm sm:p-5"
   >
-    <div class="flex items-center justify-between gap-2 border-b border-dm-text-0/5 pb-2.5">
+    <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="text-lg" aria-hidden="true">⚡</span>
-        <h2 class="text-sm font-bold text-dm-text-0 sm:text-base">
+        <h2 class="text-lg font-semibold text-dm-text-0">
           Recomendador de Capacidad Convenida (CSC)
         </h2>
       </div>
@@ -62,11 +61,9 @@ withDefaults(
 
     <!-- Contenido con recomendación -->
     <div v-else class="flex flex-col gap-4">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="flex flex-wrap gap-x-8 gap-y-3">
         <!-- CSC Actual -->
-        <div
-          class="flex flex-col justify-between rounded-xl border border-dm-text-0/5 bg-dm-surface-1/50 p-3"
-        >
+        <div class="flex flex-col">
           <span class="text-xs font-medium text-dm-text-muted">CSC Actual</span>
           <div class="mt-1 flex items-baseline gap-1">
             <span data-test="csc-actual" class="text-xl font-extrabold text-dm-text-0">
@@ -77,23 +74,19 @@ withDefaults(
         </div>
 
         <!-- CSC Óptima -->
-        <div
-          class="flex flex-col justify-between rounded-xl border border-dm-primary/30 bg-dm-primary/10 p-3"
-        >
-          <span class="text-xs font-medium text-dm-primary">CSC Óptima Sugerida</span>
+        <div class="flex flex-col">
+          <span class="text-xs font-medium text-dm-text-muted">CSC Óptima Sugerida</span>
           <div class="mt-1 flex items-baseline gap-1">
-            <span data-test="csc-optima" class="text-xl font-extrabold text-dm-primary">
+            <span data-test="csc-optima" class="text-xl font-extrabold text-dm-text-0">
               {{ recomendacion.cscOptimaKw.toFixed(1) }}
             </span>
-            <span class="text-xs text-dm-primary">kW</span>
+            <span class="text-xs text-dm-text-0">kW</span>
           </div>
         </div>
 
         <!-- Ahorro Anual Proyectado -->
-        <div
-          class="flex flex-col justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3"
-        >
-          <span class="text-xs font-medium text-dm-success">Ahorro Anual Proyectado</span>
+        <div class="flex flex-col">
+          <span class="text-xs font-medium text-dm-text-muted">Ahorro Anual Proyectado</span>
           <div class="mt-1 flex items-baseline gap-1">
             <span
               data-test="ahorro-anual-proyectado"

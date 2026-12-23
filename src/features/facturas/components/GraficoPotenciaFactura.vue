@@ -130,7 +130,7 @@ const gruposBarras = computed<GrupoBarras[]>(() => {
   const anchoSubBarra = anchoGrupo / 3
 
   const colores = {
-    adquirida: 'var(--color-dm-primary)',
+    adquirida: 'var(--color-dm-dato)',
     contratada: 'var(--color-dm-text-muted)',
     excedida: 'var(--color-dm-danger)',
   }
@@ -178,7 +178,7 @@ const marcasSinFactura = computed(() => {
   <div class="flex flex-col gap-2">
     <div class="flex flex-wrap gap-3 px-1 text-[11px] text-dm-text-muted">
       <span class="inline-flex items-center gap-1">
-        <span class="h-2 w-2 rounded-sm" style="background: var(--color-dm-primary)"></span>
+        <span class="h-2 w-2 rounded-sm" style="background: var(--color-dm-dato)"></span>
         Adquirida
       </span>
       <span class="inline-flex items-center gap-1">

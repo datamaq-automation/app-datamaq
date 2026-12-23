@@ -110,4 +110,27 @@ describe('features/facturas/views/FacturasView.vue — detalle por URL', () => {
     expect(wrapper.find('[data-test="detalle-factura"]').exists()).toBe(false)
     expect(replaceMock).toHaveBeenCalledWith({ query: { otra: 'x' } })
   })
+
+  it('un solo gráfico de potencia, con selector de franja', async () => {
+    const wrapper = montarConFacturas({})
+    await flushPromises()
+    const grafico = () => wrapper.findAllComponents({ name: 'GraficoPotenciaFactura' })
+    expect(grafico()).toHaveLength(1)
+    expect(grafico()[0]!.props('franja')).toBe('punta')
+
+    await wrapper.get('[data-test="btn-franja-fueraPunta"]').trigger('click')
+    expect(grafico()).toHaveLength(1)
+    expect(grafico()[0]!.props('franja')).toBe('fueraPunta')
+  })
+
+  it('la carga manual está detrás de un botón y «Subir factura» no se muestra', async () => {
+    localStorage.clear()
+    const wrapper = montarConFacturas({})
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'FormularioCargaFactura' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'FormularioSubidaFactura' }).exists()).toBe(false)
+
+    await wrapper.get('[data-test="btn-plegar-factura-manual"]').trigger('click')
+    expect(wrapper.findComponent({ name: 'FormularioCargaFactura' }).exists()).toBe(true)
+  })
 })
