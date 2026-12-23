@@ -9,6 +9,7 @@ import PlanEstadoBadge from '@/features/auth/components/PlanEstadoBadge.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
+import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import AppBuzonNotificaciones from '@/app/components/AppBuzonNotificaciones.vue'
 import type { IdDocumento } from '@/app/documentos'
@@ -29,6 +30,15 @@ const route = useRoute()
 const router = useRouter()
 const theme = useThemeStore()
 const { cerrarSesion } = useLogin()
+// Las alarmas se piden al entrar, en cualquier pantalla: por el enlace en vivo solo llegan las nuevas.
+const alertas = useAlertasStore()
+watch(
+  () => auth.estaAutenticado,
+  (autenticado) => {
+    if (autenticado) void alertas.cargar(undefined, true)
+  },
+  { immediate: true },
+)
 const enlaceCodigoFuente = urlCodigoFuente(obtenerVersion().version)
 
 /** Planta de la ruta actual (`/plantas/:plantaId/…`), si la hay. */
@@ -253,6 +263,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 
     <AppHeaderMovil
       v-if="mostrarCabecera && !esRutaInmersiva"
+      :alarmas="alertas.abiertas.length"
       :nombre-rol="vistaRol?.nombre"
       :abierto="menuMovilAbierto"
       :contexto-organizacion="auth.contextoOrganizacion"

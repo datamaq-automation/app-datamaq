@@ -13,8 +13,10 @@ const props = defineProps<{
 const MAXIMO_VISIBLE = 3
 const alertas = useAlertasStore()
 
-// Por el enlace en vivo solo llegan las alarmas nuevas: las que ya estaban activas hay que pedirlas.
-onMounted(() => void alertas.cargar(undefined, true))
+// Por el enlace en vivo solo llegan las nuevas; al entrar a la app el pedido ya lo hizo `App.vue`.
+onMounted(() => {
+  if (!alertas.cargando) void alertas.cargar(undefined, true)
+})
 
 const activas = computed(() =>
   alertas.abiertas
