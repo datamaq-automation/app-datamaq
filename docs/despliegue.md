@@ -6,7 +6,8 @@ sin recompilar. Siempre a mano y con aprobación del dueño; un merge no desplie
 
 **Estado: sin activar.** Hasta que se carguen las claves y se pruebe en staging, publica DevOps a mano.
 
-- `CD Deploy Staging` no se usa hasta el próximo release: `app-dev` sigue en `main` hasta entonces.
+- `app-dev` muestra `develop` (`decisions/2026-12-23_app-dev-sirve-develop.md`, repo padre). Se actualiza
+  después de `api-dev`: al revés, una pantalla nueva puede pedir rutas que el backend todavía no tiene.
 - `DEPLOY_REMOTE_DIR_CYBERSYN` no se carga todavía: Cybersyn quedó en una versión anterior y falta decidir
   si se actualiza junto con DataMaq.
 - `production` ya pide revisor, pero falta limitarlo a la rama `main`. Es parte de la activación.
@@ -42,7 +43,8 @@ repositorio: así staging no puede tomar los datos de producción.
   se publica y el run lo avisa.
 - En la VPS: un usuario por entorno, sin `sudo`, con escritura solo en su directorio, y `rsync` instalado.
 
-`CD Deploy Staging` aparece en Actions cuando el archivo llega a `main`, la rama por defecto.
+`CD Deploy Staging` aparece en Actions cuando el archivo llega a `main`, la rama por defecto. Hasta
+entonces, `app-dev` lo publica DevOps a mano.
 
 Las vistas por rol se fijan al compilar y el paquete sale con ellas apagadas. Encenderlas es un cambio en
 `ci.yml`, con su propio PR.
