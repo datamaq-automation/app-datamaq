@@ -92,6 +92,14 @@ test('técnico: escribir la URL de Facturas o del Asistente lo devuelve a su ini
   )
 })
 
+test('las alarmas activas se ven también entrando directo a otra pantalla', async ({ page }) => {
+  await simularApi(page, 'normal', { rol: 'operador' })
+  await page.goto(`${PLANTA}/unifilar`)
+  await expect(page.locator('[data-test="boton-notificaciones"]')).toContainText('1')
+  await page.setViewportSize({ width: 360, height: 780 })
+  await expect(page.getByRole('link', { name: '1 alarma' })).toBeVisible()
+})
+
 test('gerente: el costo se ve sin deslizar en 360 px y el detalle técnico recuerda que se abrió', async ({
   page,
 }) => {

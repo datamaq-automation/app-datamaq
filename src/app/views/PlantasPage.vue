@@ -12,7 +12,7 @@ const alertas = useAlertasStore()
 onMounted(() => {
   if (dispositivos.plantas.length === 0) void dispositivos.cargarPlantas()
   void dispositivos.cargarCatalogo()
-  void alertas.cargar(undefined, true)
+  if (!alertas.cargando) void alertas.cargar(undefined, true)
 })
 
 const filas = computed(() =>

@@ -9,6 +9,8 @@ import BaseButton from '@/shared/ui/BaseButton.vue'
 defineProps<{
   /** Rol en pantalla; solo con las vistas por rol encendidas. */
   nombreRol?: string
+  /** Alarmas sin resolver: en el teléfono el menú está cerrado y no se vería el contador. */
+  alarmas?: number
   abierto: boolean
   contextoOrganizacion: string | null | undefined
   mostrarSelectorPlanta: boolean
@@ -56,6 +58,13 @@ const emit = defineEmits<{
         </span>
         <span>{{ MARCA.nombreCorto }}</span>
       </a>
+      <RouterLink
+        v-if="alarmas"
+        :to="{ name: 'dashboard' }"
+        data-test="alarmas-movil"
+        class="ml-auto mr-3 inline-flex min-h-[48px] items-center text-sm font-semibold text-dm-danger no-underline"
+        >{{ alarmas }} {{ alarmas === 1 ? 'alarma' : 'alarmas' }}</RouterLink
+      >
 
       <div class="flex items-center gap-2">
         <button

@@ -26,7 +26,7 @@ La interfaz muestra todo con el mismo peso y repite datos. Medido sobre `develop
 2. Los mismos componentes para todos los roles: cambian el orden, el menú y qué viene abierto.
 3. Lo que cada uno abre o cierra se recuerda en el navegador (`localStorage`), y si no se puede guardar, la pantalla funciona igual.
 4. Un dato que sale de una pantalla queda accesible en otra, salvo los importes para el técnico.
-5. El técnico no ve importes ni entra a Facturas por URL. Es solo interfaz: el bloqueo real lo hace el backend.
+5. El técnico no ve importes ni entra a Facturas por URL. Tampoco al Asistente, que responde sobre costos, hasta que el backend los filtre. Es solo interfaz: el bloqueo real lo hace el backend.
 6. El naranja se usa para marca y selección. Los valores usan color neutro o de dato, y las alertas su propio color.
 
 ## 3. Etapas
@@ -39,6 +39,7 @@ La interfaz muestra todo con el mismo peso y repite datos. Medido sobre `develop
 
 | Regla                                         | Test                              |
 | --------------------------------------------- | --------------------------------- |
+| Alarmas visibles en toda la app               | `tests/e2e/uiPorRol.spec.ts`      |
 | Densidad, primera medición y etapa 1          | `tests/e2e/uiSimple.spec.ts`      |
 | Menú, inicio y permisos por rol               | `tests/unit/vistasPorRol.test.ts` |
 | El técnico no ve importes ni entra a Facturas | `tests/e2e/uiPorRol.spec.ts`      |
