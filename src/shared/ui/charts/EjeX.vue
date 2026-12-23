@@ -36,7 +36,7 @@ withDefaults(
       :x="marca.x.toFixed(1)"
       :y="yTexto"
       text-anchor="middle"
-      font-size="10"
+      font-size="11"
       font-weight="500"
       class="fill-dm-text-muted select-none"
     >

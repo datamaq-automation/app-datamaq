@@ -38,6 +38,21 @@ const umbralFueraPuntaVisible = computed(() => {
     posicionYFueraPunta.value <= props.paddingTop + props.plotHeight
   )
 })
+
+// Con los dos límites iguales o muy cercanos, el rótulo del más bajo va debajo de su línea.
+const SEPARACION_ROTULOS = 14
+const rotuloFueraPuntaY = computed(() => {
+  const fuera = posicionYFueraPunta.value ?? 0
+  const punta = umbralPuntaVisible.value ? posicionYPunta.value : null
+  const chocan = punta !== null && Math.abs(fuera - punta) < SEPARACION_ROTULOS
+  return chocan && fuera >= punta ? fuera + 12 : fuera - 4
+})
+const rotuloPuntaY = computed(() => {
+  const punta = posicionYPunta.value ?? 0
+  const fuera = umbralFueraPuntaVisible.value ? posicionYFueraPunta.value : null
+  const chocan = fuera !== null && Math.abs(fuera - punta) < SEPARACION_ROTULOS
+  return chocan && punta > fuera ? punta + 12 : punta - 4
+})
 </script>
 
 <template>
@@ -59,9 +74,9 @@ const umbralFueraPuntaVisible = computed(() => {
       />
       <text
         :x="xFin - 6"
-        :y="posicionYFueraPunta - 4"
+        :y="rotuloFueraPuntaY"
         text-anchor="end"
-        class="fill-dm-text-muted text-[10px] font-semibold tracking-wider select-none pointer-events-none"
+        class="fill-dm-text-muted text-[11px] font-semibold tracking-wider select-none pointer-events-none"
       >
         Fuera de Punta: {{ formatearPotencia(umbralFueraPuntaW ?? null) }}
       </text>
@@ -81,9 +96,9 @@ const umbralFueraPuntaVisible = computed(() => {
       />
       <text
         :x="xFin - 6"
-        :y="posicionYPunta - 4"
+        :y="rotuloPuntaY"
         text-anchor="end"
-        class="fill-dm-warning text-[10px] font-bold tracking-wider select-none pointer-events-none"
+        class="fill-dm-warning text-[11px] font-bold tracking-wider select-none pointer-events-none"
       >
         Punta (18-23h): {{ formatearPotencia(umbralPuntaW ?? null) }}
       </text>

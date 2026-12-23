@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, toRefs } from 'vue'
 
 import { serieMensualContinua } from '@/core/dominio/serieMensual'
 import type { FacturaPeriodoDTO } from '@/core/types/facturas'
@@ -8,7 +8,7 @@ import {
   nivelesLinealesY,
   redondearMaximoLimpio,
 } from '@/shared/charts/escalas'
-import { crearLayoutGrafico } from '@/shared/charts/layout'
+import { useLayoutAdaptable } from '@/shared/charts/useLayoutAdaptable'
 import EjeX from '@/shared/ui/charts/EjeX.vue'
 import GrillaEjeY from '@/shared/ui/charts/GrillaEjeY.vue'
 import MensajeSinDatos from '@/shared/ui/charts/MensajeSinDatos.vue'
@@ -60,21 +60,27 @@ function valores(factura: FacturaPeriodoDTO): {
       }
 }
 
-const layout = crearLayoutGrafico({
-  ancho: 600,
-  alto: 220,
-  paddingTop: 20,
-  paddingBottom: 30,
-  paddingLeft: 55,
-  paddingRight: 20,
-})
+const areaGrafico = ref<HTMLElement | null>(null)
+const layout = useLayoutAdaptable(
+  {
+    ancho: 600,
+    alto: 220,
+    paddingTop: 20,
+    paddingBottom: 30,
+    paddingLeft: 64,
+    paddingRight: 20,
+  },
+  areaGrafico,
+)
 
-const ANCHO = layout.ancho
-const ALTO = layout.alto
-const PADDING_TOP = layout.paddingTop
-const PADDING_LEFT = layout.paddingLeft
-const PADDING_RIGHT = layout.paddingRight
-const PLOT_HEIGHT = layout.plotHeight
+const {
+  ancho: ANCHO,
+  alto: ALTO,
+  paddingTop: PADDING_TOP,
+  paddingLeft: PADDING_LEFT,
+  paddingRight: PADDING_RIGHT,
+  plotHeight: PLOT_HEIGHT,
+} = toRefs(layout)
 
 const valorMaximo = computed(() => {
   const max = Math.max(
@@ -184,7 +190,7 @@ const marcasSinFactura = computed(() => {
         Excedida
       </span>
     </div>
-    <div class="relative h-52 w-full sm:h-64">
+    <div ref="areaGrafico" class="relative h-52 w-full sm:h-64">
       <svg
         :viewBox="`0 0 ${ANCHO} ${ALTO}`"
         preserveAspectRatio="none"
