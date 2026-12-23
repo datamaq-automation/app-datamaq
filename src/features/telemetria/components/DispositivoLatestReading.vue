@@ -10,6 +10,7 @@ import {
   obtenerTooltipFactorPotencia,
 } from '@/features/telemetria/dominio/calidadEnergia'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
+import { AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
 import { caracterReactivo } from '@/shared/electrotecnia/potencia'
 import { formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 import SeccionPlegable from '@/shared/ui/SeccionPlegable.vue'
@@ -154,11 +155,12 @@ const etiquetaEstadoFp = computed(() => {
           >{{ Math.round(diagnostico.potencia_estimada_simetrica_w / 1000) }} kW</strong
         >
       </p>
-      <p
-        v-if="diagnostico.accion_correctiva_sugerida"
-        class="mt-1 font-mono text-[11px] text-dm-warning"
-      >
-        {{ diagnostico.accion_correctiva_sugerida }}
+      <!-- `accion_correctiva_sugerida` no se muestra: pide mover sensores adentro del tablero (#327). -->
+      <p class="mt-1">
+        <template v-if="diagnostico.fases_comprometidas.length > 0">
+          Fases con medición dudosa: {{ diagnostico.fases_comprometidas.join(', ') }}.
+        </template>
+        Avisanos y lo revisamos. {{ AVISO_TABLERO }}
       </p>
     </div>
 

@@ -9,6 +9,7 @@ import {
   presentarSecuencia,
   type Tono,
 } from '@/features/telemetria/dominio/diagnosticoFasorial'
+import { AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
 
 const props = defineProps<{
   diagnostico: DiagnosticoFasorial
@@ -111,27 +112,21 @@ const fallaInstalacionTIs = computed(() => {
 })
 
 const detallesFallasTIs = computed(() => {
-  const detalles: string[] = []
-  const { R, S, T } = props.diagnostico.fases
-  if (R.estado_ti && R.estado_ti.includes('DUPLICADO'))
-    detalles.push(
-      'Canal R: TI montado sobre conductor físico de otra fase. FP y potencia de Fase R no son representativos.',
-    )
-  if (S.estado_ti && S.estado_ti.includes('DUPLICADO'))
-    detalles.push(
-      'Canal S: TI montado sobre conductor físico de otra fase. FP y potencia de Fase S no son representativos.',
-    )
-  if (T.estado_ti && T.estado_ti.includes('DUPLICADO'))
-    detalles.push(
-      'Canal T: TI montado sobre conductor físico de otra fase. FP y potencia de Fase T no son representativos.',
-    )
-  if (R.estado_ti === 'DESCONECTADO')
-    detalles.push('Canal R: Sin corriente medida. Verificar conexión del secundario del TI.')
-  if (S.estado_ti === 'DESCONECTADO')
-    detalles.push('Canal S: Sin corriente medida. Verificar conexión del secundario del TI.')
-  if (T.estado_ti === 'DESCONECTADO')
-    detalles.push('Canal T: Sin corriente medida. Verificar conexión del secundario del TI.')
-  return detalles
+  const { fases } = props.diagnostico
+  const canales = ['R', 'S', 'T'] as const
+  return [
+    ...canales
+      .filter((canal) => fases[canal].estado_ti?.includes('DUPLICADO'))
+      .map(
+        (canal) =>
+          `Canal ${canal}: mide el conductor de otra fase. El factor de potencia y la potencia de la fase ${canal} no son representativos. Avisanos.`,
+      ),
+    ...canales
+      .filter((canal) => fases[canal].estado_ti === 'DESCONECTADO')
+      .map(
+        (canal) => `Canal ${canal}: sin corriente medida. Si la carga está encendida, avisanos.`,
+      ),
+  ]
 })
 </script>
 
@@ -215,6 +210,7 @@ const detallesFallasTIs = computed(() => {
               {{ detalle }}
             </li>
           </ul>
+          <p class="mt-1 text-[11px] text-dm-warning">{{ AVISO_TABLERO }}</p>
         </div>
       </div>
     </div>

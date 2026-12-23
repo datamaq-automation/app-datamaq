@@ -42,7 +42,7 @@ describe('features/telemetria/components/AlertaItem.vue', () => {
 
     const accion = wrapper.find('[data-test="accion-recomendada"]')
     expect(accion.exists()).toBe(true)
-    expect(accion.text()).toContain('Verificar orientación física del sensor TI')
+    expect(accion.text()).toContain('No abras el tablero')
     expect(wrapper.find('[data-test="badge-fase-R"]').exists()).toBe(true)
   })
 

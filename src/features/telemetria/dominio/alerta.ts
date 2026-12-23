@@ -1,4 +1,5 @@
 import type { Alerta, FaseAlerta } from '@/core/types/alerta'
+import { AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
 
 export function esCritica(severidad: string): boolean {
   const s = severidad.toLowerCase()
@@ -48,25 +49,25 @@ export function obtenerFase(alerta: Alerta): FaseAlerta | null {
 export function obtenerAccionRecomendada(alerta: Alerta): string | null {
   const tipo = alerta.tipo_alerta.toUpperCase()
   if (tipo.includes('COMMUNICATION_LOST')) {
-    return 'Corte de comunicación: Verificar suministro eléctrico y enlace Wi-Fi local del medidor.'
+    return `El medidor no se comunica. Fijate si hay luz en el sector y si anda el Wi-Fi de la planta. Si sigue así, avisanos. ${AVISO_TABLERO}`
   }
   if (tipo.includes('LINK_DEGRADED')) {
-    return 'Degradación de enlace: Verificar intensidad de señal RSSI y estabilidad del AP Wi-Fi en planta.'
+    return 'La señal Wi-Fi del medidor es débil o inestable. Fijate si anda bien el Wi-Fi de la planta. Si sigue así, avisanos.'
   }
   if (tipo.includes('CRUCE_TI_FASE')) {
-    return 'Verificar orientación física del sensor TI en la fase señalada.'
+    return `La medición de la fase señalada no es coherente y puede no ser confiable. Avisanos y lo revisamos. ${AVISO_TABLERO}`
   }
   if (tipo === 'DESBALANCE_CORRIENTE_CRITICAL') {
-    return 'Desbalance crítico (>40%): riesgo de disparo o sobrecalentamiento del neutro.'
+    return `Desbalance crítico (>40%): riesgo de disparo o sobrecalentamiento del neutro. Avisanos y lo revisamos. ${AVISO_TABLERO}`
   }
   if (tipo === 'DESBALANCE_CORRIENTE') {
-    return 'Desbalance moderado (>25%): revisar distribución de cargas entre fases.'
+    return `Desbalance moderado (>25%): el consumo está mal repartido entre las fases. Avisanos y lo revisamos. ${AVISO_TABLERO}`
   }
   if (tipo.includes('SECUENCIA_FASES_INVERSA')) {
-    return 'Secuencia angular inversa (CBA): advertencia de riesgo de rotación inversa en motores trifásicos.'
+    return `Secuencia angular inversa (CBA): los motores trifásicos pueden girar al revés. Avisanos y lo revisamos. ${AVISO_TABLERO}`
   }
   if (tipo.includes('SOBRECOMPENSACION_REACTIVA')) {
-    return 'Banco de capacitores sobredimensionado o con pasos encendidos en vacío.'
+    return `Banco de capacitores sobredimensionado o con pasos encendidos en vacío. Avisanos y lo revisamos. ${AVISO_TABLERO}`
   }
   return null
 }

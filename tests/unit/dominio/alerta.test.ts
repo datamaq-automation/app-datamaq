@@ -34,15 +34,13 @@ describe('features/telemetria/dominio/alerta', () => {
     it('identifica COMMUNICATION_LOST como alerta crítica de corte de comunicación', () => {
       const alerta = { ...alertaValida, tipo_alerta: 'COMMUNICATION_LOST', severidad: 'CRITICAL' }
       expect(esCritica(alerta.severidad)).toBe(true)
-      expect(obtenerAccionRecomendada(alerta)).toContain(
-        'Verificar suministro eléctrico y enlace Wi-Fi',
-      )
+      expect(obtenerAccionRecomendada(alerta)).toContain('El medidor no se comunica')
     })
 
     it('identifica LINK_DEGRADED como advertencia de inestabilidad de enlace', () => {
       const alerta = { ...alertaValida, tipo_alerta: 'LINK_DEGRADED', severidad: 'WARNING' }
       expect(esAdvertencia(alerta.severidad)).toBe(true)
-      expect(obtenerAccionRecomendada(alerta)).toContain('Verificar intensidad de señal RSSI')
+      expect(obtenerAccionRecomendada(alerta)).toContain('señal Wi-Fi')
     })
   })
 
@@ -79,7 +77,7 @@ describe('features/telemetria/dominio/alerta', () => {
   describe('obtenerAccionRecomendada', () => {
     it('recomienda acciones para alertas de diagnóstico eléctrico crítico o advertencia', () => {
       expect(obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'CRUCE_TI_FASE' })).toContain(
-        'Verificar orientación física del sensor TI',
+        'La medición de la fase señalada no es coherente',
       )
 
       expect(
