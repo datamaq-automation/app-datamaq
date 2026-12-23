@@ -11,6 +11,11 @@ export function esAdvertencia(severidad: string): boolean {
   return s === 'warning' || s === 'advertencia' || s === 'media'
 }
 
+/** Cómo se nombra la severidad en pantalla. */
+export function etiquetaSeveridad(severidad: string): string {
+  return esCritica(severidad) ? 'Crítica' : 'Aviso'
+}
+
 export function obtenerFase(alerta: Alerta): FaseAlerta | null {
   if (alerta.fase) {
     const f = alerta.fase.toUpperCase()

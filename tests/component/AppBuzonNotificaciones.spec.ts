@@ -49,6 +49,17 @@ describe('AppBuzonNotificaciones', () => {
     }
   })
 
+  it('dice la severidad en español, igual que el Dashboard', async () => {
+    useAlertasStore().items = [
+      { ...alarma(1), severidad: 'CRITICAL' },
+      { ...alarma(2), severidad: 'WARNING' },
+    ]
+    const filas = (await abrir()).findAll('[data-test="notificacion"]').map((f) => f.text())
+    expect(filas[0]).toContain('Crítica')
+    expect(filas[1]).toContain('Aviso')
+    expect(filas.join()).not.toMatch(/CRITICAL|WARNING/)
+  })
+
   it('lista todas las abiertas, con su fecha', async () => {
     useAlertasStore().items = ids.map((id) => alarma(id))
     const w = await abrir()
