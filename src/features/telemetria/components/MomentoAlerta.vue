@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
-import { formatearMomentoAlerta } from '@/features/telemetria/dominio/alerta'
+import { formatearMomento } from '@/shared/utils/format'
 
 defineProps<{
   iso: string
@@ -20,7 +20,7 @@ onUnmounted(() => clearInterval(reloj))
 
 <template>
   <span class="text-dm-text-muted"
-    >{{ formatearMomentoAlerta(iso, ahora)
+    >{{ formatearMomento(iso, ahora)
     }}<template v-if="equipoInactivo"> · equipo inactivo</template></span
   >
 </template>

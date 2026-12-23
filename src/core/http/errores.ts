@@ -6,6 +6,8 @@
 export const CODIGOS_ERROR: Readonly<Record<string, string>> = {
   alerta_no_encontrada: 'No se encontró la alerta.',
   asistente_no_disponible: 'El asistente no está disponible en este momento.',
+  caso_no_encontrado: 'No se encontró el caso.',
+  clave_envio_reutilizada: 'Ese pedido ya estaba registrado con otros datos.',
   codigo_2fa_invalido: 'El código de verificación es incorrecto.',
   codigo_invalido_o_expirado: 'El código es incorrecto o venció.',
   contrasena_debil: 'La contraseña no cumple con los requisitos de seguridad.',
@@ -14,6 +16,7 @@ export const CODIGOS_ERROR: Readonly<Record<string, string>> = {
   envio_codigo_no_disponible: 'No pudimos enviar el código. Intentá más tarde.',
   evento_no_encontrado: 'No se encontró el evento.',
   forbidden: 'No tenés permiso para realizar esta acción.',
+  limite_de_casos: 'Llegaste al máximo de pedidos por hora.',
   maquina_no_encontrada: 'No se encontró la máquina.',
   planta_no_encontrada: 'No se encontró la planta.',
   sin_organizacion_asignada: 'Tu usuario no tiene una organización asignada.',

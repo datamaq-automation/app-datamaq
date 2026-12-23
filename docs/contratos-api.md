@@ -473,3 +473,17 @@ temporal que ocultaba el valor en la UI de Cargas fue revertida en v1.9.0.
 - `hoy.base_en`: lectura que fija la base (la última anterior a `desde` o, si no hay, la primera del
   día). Si dista más de 15 min de `desde`, la app avisa.
 - 404 (incluye backends sin el endpoint): la app no muestra el bloque.
+
+## Asistencia técnica (#321)
+
+Fuente: `specs/asistencia-tecnica-clientes.md` de `datamaq-telemetry`. La app usa estas rutas y no depende de los textos:
+
+| Ruta                                   | Uso en la app                                                                                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/asistencia/diagnosticos` | «Revisar». No guarda nada                                                                                                                    |
+| `POST /api/v1/asistencia/casos`        | «Pedir asistencia». `clave_envio` se conserva al reintentar: 201 y 200 llevan al caso; 409, el pedido anterior ya estaba; 429, `Retry-After` |
+| `GET /api/v1/asistencia/casos`         | Lista, hasta 50. El filtro por estado es solo de `superadmin`                                                                                |
+| `GET /api/v1/asistencia/casos/{id}`    | Detalle. 404 también si la planta es ajena                                                                                                   |
+| `PATCH /api/v1/asistencia/casos/{id}`  | Cambio de estado, solo `superadmin`                                                                                                          |
+
+`motivo`, `estado` y `nivel` se validan como texto: un valor nuevo se muestra con una etiqueta genérica en vez de voltear la pantalla.

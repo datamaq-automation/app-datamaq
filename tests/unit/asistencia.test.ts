@@ -1,0 +1,83 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { httpClient } from '@/core/http/client'
+import {
+  cambiarEstadoCaso,
+  crearCaso,
+  diagnosticar,
+  listarCasos,
+  obtenerCaso,
+} from '@/core/services/asistencia'
+import {
+  describirNivel,
+  etiquetaEstado,
+  textoEspera,
+  tituloMotivo,
+} from '@/features/asistencia/dominio/asistencia'
+
+const diagnostico = { hallazgos: [], sugerencia: 'x', evaluado_en: '2026-12-23T12:00:00Z' }
+const resumen = {
+  id: 'c/1',
+  planta_id: 'p',
+  planta_nombre: 'P',
+  dispositivo_id: null,
+  dispositivo_nombre: null,
+  motivo: 'motivo_nuevo',
+  estado: 'estado_nuevo',
+  creado_en: '2026-12-23T12:00:00Z',
+  actualizado_en: '2026-12-23T12:00:00Z',
+  creado_por_mi: false,
+}
+const caso = { ...resumen, descripcion: 'd', diagnostico, creado_por: null }
+
+describe('core/services/asistencia', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('usa las rutas del contrato', async () => {
+    const post = vi.spyOn(httpClient, 'post')
+    const pedido = { planta_id: 'p', motivo: 'otro' as const }
+    post.mockResolvedValueOnce({ data: diagnostico })
+    await diagnosticar(pedido)
+    expect(post).toHaveBeenLastCalledWith('/api/v1/asistencia/diagnosticos', pedido)
+
+    const alta = { ...pedido, descripcion: 'd', clave_envio: 'k' }
+    post.mockResolvedValueOnce({ data: caso })
+    await crearCaso(alta)
+    expect(post).toHaveBeenLastCalledWith('/api/v1/asistencia/casos', alta)
+
+    const get = vi.spyOn(httpClient, 'get').mockResolvedValueOnce({ data: caso })
+    await obtenerCaso('c/1')
+    expect(get).toHaveBeenLastCalledWith('/api/v1/asistencia/casos/c%2F1')
+
+    const patch = vi.spyOn(httpClient, 'patch').mockResolvedValueOnce({ data: caso })
+    await cambiarEstadoCaso('c/1', 'resuelto')
+    expect(patch).toHaveBeenCalledWith('/api/v1/asistencia/casos/c%2F1', { estado: 'resuelto' })
+  })
+
+  it('lista con el tope y, si se pide, por estado; un motivo o estado nuevo no se descarta', async () => {
+    const get = vi.spyOn(httpClient, 'get').mockResolvedValue({ data: [resumen] })
+    expect(await listarCasos()).toHaveLength(1)
+    expect(get).toHaveBeenLastCalledWith('/api/v1/asistencia/casos', { params: { limite: 50 } })
+    await listarCasos('abierto')
+    expect(get).toHaveBeenLastCalledWith('/api/v1/asistencia/casos', {
+      params: { limite: 50, estado: 'abierto' },
+    })
+  })
+})
+
+describe('asistencia/dominio', () => {
+  it('cada nivel se lee sin depender del color, y uno desconocido no rompe', () => {
+    expect(
+      ['ok', 'atencion', 'problema', 'sin_dato', 'nuevo'].map((n) => describirNivel(n).etiqueta),
+    ).toEqual(['Bien', 'Atención', 'Problema', 'Sin dato', 'Dato'])
+    expect(tituloMotivo('motivo_nuevo')).toBe('Otro')
+    expect(etiquetaEstado('en_curso')).toBe('En curso')
+    expect(etiquetaEstado('estado_nuevo')).toBe('estado_nuevo')
+  })
+
+  it('la espera se dice en minutos, hacia arriba', () => {
+    expect(textoEspera(5)).toContain('en 1 minuto.')
+    expect(textoEspera(61)).toContain('en 2 minutos.')
+    expect(textoEspera(undefined)).toBe('Probá de nuevo más tarde.')
+  })
+})

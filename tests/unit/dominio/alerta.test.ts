@@ -4,11 +4,11 @@ import {
   esAdvertencia,
   esCritica,
   formatearDuracion,
-  formatearMomentoAlerta,
   formatearTipoAlerta,
   obtenerAccionRecomendada,
   obtenerFase,
 } from '@/features/telemetria/dominio/alerta'
+import { formatearMomento } from '@/shared/utils/format'
 import { alertaValida } from '../../fixtures'
 
 describe('features/telemetria/dominio/alerta', () => {
@@ -112,30 +112,30 @@ describe('features/telemetria/dominio/alerta', () => {
     })
   })
 
-  describe('formatearMomentoAlerta', () => {
+  describe('formatearMomento', () => {
     const ahora = new Date('2026-12-23T12:00:00-03:00')
 
     it('de hoy, solo la hora argentina', () => {
-      expect(formatearMomentoAlerta('2026-12-23T12:30:00Z', ahora)).toBe('09:30')
+      expect(formatearMomento('2026-12-23T12:30:00Z', ahora)).toBe('09:30')
     })
 
     it('de otro día, con la fecha; de otro año, con el año', () => {
-      expect(formatearMomentoAlerta('2026-12-14T17:25:00Z', ahora)).toBe('14/12 14:25')
-      expect(formatearMomentoAlerta('2025-12-23T12:30:00Z', ahora)).toBe('23/12/2025 09:30')
+      expect(formatearMomento('2026-12-14T17:25:00Z', ahora)).toBe('14/12 14:25')
+      expect(formatearMomento('2025-12-23T12:30:00Z', ahora)).toBe('23/12/2025 09:30')
     })
 
     it('decide el día con la hora argentina, no con UTC', () => {
       // 22:30 del 22 en Argentina ya es 23 en UTC: es de ayer.
-      expect(formatearMomentoAlerta('2026-12-23T01:30:00Z', ahora)).toBe('22/12 22:30')
+      expect(formatearMomento('2026-12-23T01:30:00Z', ahora)).toBe('22/12 22:30')
       // A las 22:00 del 23 en UTC ya es 24, pero la alarma de esa mañana sigue siendo de hoy.
       const noche = new Date('2026-12-24T01:00:00Z')
-      expect(formatearMomentoAlerta('2026-12-23T12:30:00Z', noche)).toBe('09:30')
+      expect(formatearMomento('2026-12-23T12:30:00Z', noche)).toBe('09:30')
       // Medianoche se escribe 00:00, no 24:00.
-      expect(formatearMomentoAlerta('2026-12-23T03:00:00Z', ahora)).toBe('00:00')
+      expect(formatearMomento('2026-12-23T03:00:00Z', ahora)).toBe('00:00')
     })
 
     it('devuelve el string original si la fecha es inválida', () => {
-      expect(formatearMomentoAlerta('no-es-fecha')).toBe('no-es-fecha')
+      expect(formatearMomento('no-es-fecha')).toBe('no-es-fecha')
     })
   })
 
