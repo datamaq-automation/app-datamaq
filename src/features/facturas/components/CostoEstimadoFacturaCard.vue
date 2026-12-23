@@ -3,7 +3,7 @@ import { computed, ref, watchEffect } from 'vue'
 
 import { costoEstimadoService } from '@/features/facturas/services/costoEstimadoService'
 import type { CostoEstimadoDTO } from '@/core/types/facturas'
-import { formatearMonedaARS } from '@/shared/utils/format'
+import { formatearEnergia, formatearMonedaARS } from '@/shared/utils/format'
 import { logError } from '@/shared/utils/logger'
 
 const props = defineProps<{
@@ -27,6 +27,13 @@ watchEffect(async () => {
   } finally {
     cargando.value = false
   }
+})
+
+const tarifaFormateada = computed(() => {
+  const tarifa = costo.value?.valorEnergiaArsKwhPromedio ?? null
+  if (tarifa === null) return null
+  const formato = { minimumFractionDigits: 3, maximumFractionDigits: 3 }
+  return `$ ${tarifa.toLocaleString('es-AR', formato)}/kWh`
 })
 
 const costoEnergiaFormateado = computed(() => {
@@ -55,6 +62,7 @@ const costoTotalFormateado = computed(() => {
 })
 
 const tarifaPasadaUnCiclo = computed(() => {
+  if (costo.value?.avisoTarifaDesactualizada) return true
   if (!costo.value?.fechaFacturaUltimaEnergiaArs) return false
   const fecha = new Date(costo.value.fechaFacturaUltimaEnergiaArs)
   const ahora = new Date()
@@ -63,7 +71,7 @@ const tarifaPasadaUnCiclo = computed(() => {
 })
 
 const fechaFacturaFormateada = computed(() => {
-  if (!costo.value?.fechaFacturaUltimaEnergiaArs) return null
+  if (!costo.value?.fechaFacturaUltimaEnergiaArs) return costo.value?.periodoFacturaOrigen ?? null
   const fecha = new Date(costo.value.fechaFacturaUltimaEnergiaArs)
   return fecha.toLocaleDateString('es-AR', { year: 'numeric', month: 'short', day: 'numeric' })
 })
@@ -74,7 +82,7 @@ const vistaDisponible = computed(() => {
 </script>
 
 <template>
-  <div data-test="costo-estimado-card" class="flex flex-col gap-4">
+  <div data-test="costo-estimado-card" class="flex flex-col gap-3">
     <div v-if="cargando" class="text-sm text-dm-text-muted">Cargando...</div>
     <div v-else-if="error" class="text-sm text-dm-danger">{{ error }}</div>
 
@@ -97,43 +105,54 @@ const vistaDisponible = computed(() => {
 
     <!-- Con datos -->
     <template v-else-if="vistaDisponible && costo">
-      <!-- Bloque de energía -->
-      <div class="flex items-center justify-between border-b border-dm-border-light pb-3">
-        <span class="text-sm text-dm-text-muted">Energía:</span>
-        <span data-test="costo-energia" class="font-semibold">{{ costoEnergiaFormateado }}</span>
-      </div>
+      <p data-test="costo-total" class="text-3xl font-bold tabular-nums text-dm-text-0">
+        {{ costoTotalFormateado }}
+      </p>
+      <dl class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        <div>
+          <dt class="text-xs text-dm-text-muted">Energía</dt>
+          <dd>
+            <span data-test="costo-energia" class="font-semibold">{{
+              costoEnergiaFormateado
+            }}</span>
+            <span class="block text-xs text-dm-text-muted">
+              <span data-test="energia-kwh">{{
+                formatearEnergia(costo.kwhConsumidoPeriodoActual)
+              }}</span>
+              <template v-if="tarifaFormateada">
+                a <span data-test="tarifa">{{ tarifaFormateada }}</span></template
+              >
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-dm-text-muted">Potencia</dt>
+          <dd v-if="costoPotenciaFormateado" data-test="costo-potencia" class="font-semibold">
+            {{ costoPotenciaFormateado }}
+          </dd>
+          <dd v-else data-test="costo-potencia-sin-dato" class="text-xs text-dm-text-muted">
+            {{ costo.motivoPotenciaSinDato }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-dm-text-muted">Período</dt>
+          <dd data-test="costo-periodo" class="font-semibold">{{ costo.periodoActual }}</dd>
+        </div>
+      </dl>
 
-      <!-- Bloque de potencia -->
-      <div class="flex items-center justify-between border-b border-dm-border-light pb-3">
-        <span class="text-sm text-dm-text-muted">Potencia:</span>
-        <span v-if="costoPotenciaFormateado" data-test="costo-potencia" class="font-semibold">
-          {{ costoPotenciaFormateado }}
-        </span>
-        <span v-else data-test="costo-potencia-sin-dato" class="text-xs text-dm-text-muted">
-          {{ costo.motivoPotenciaSinDato }}
-        </span>
-      </div>
-
-      <!-- Total -->
-      <div class="flex items-center justify-between border-t-2 border-dm-border pt-3">
-        <span class="font-semibold">Total estimado:</span>
-        <span data-test="costo-total" class="text-lg font-bold">{{ costoTotalFormateado }}</span>
-      </div>
-
-      <!-- Aviso de tarifa desactualizada -->
-      <div
+      <p
         v-if="tarifaPasadaUnCiclo && fechaFacturaFormateada"
         data-test="aviso-tarifa"
-        class="mt-2 rounded-lg bg-dm-warning/10 p-3 text-xs text-dm-warning"
+        class="text-xs text-dm-warning"
       >
-        ⚠️ Tarifa de {{ fechaFacturaFormateada }}: más de 35 días sin actualizar
-      </div>
-      <div v-else-if="fechaFacturaFormateada" class="mt-2 text-xs text-dm-text-muted">
+        Tarifa de {{ fechaFacturaFormateada }}: más de 35 días sin actualizar
+      </p>
+      <p v-else-if="fechaFacturaFormateada" class="text-xs text-dm-text-muted">
         Tarifa vigente desde {{ fechaFacturaFormateada }}
-      </div>
+      </p>
 
       <!-- Leyenda: el costo es una estimación provisoria (decisión 2026-10-14, M-2 pendiente) -->
-      <p data-test="leyenda-provisoria" class="mt-2 text-xs text-dm-text-muted">
+      <p data-test="leyenda-provisoria" class="text-xs text-dm-text-muted">
         Estimación provisoria: puede sobreestimar en meses sin exceso de potencia.
       </p>
     </template>
