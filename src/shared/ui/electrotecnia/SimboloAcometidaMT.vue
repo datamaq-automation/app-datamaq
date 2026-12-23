@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 /**
  * `tensionV`/`frecuenciaHz` son opcionales porque el backend real solo garantiza `nivel_tension`
  * (`"MT" | "BT"`) y `tension_nominal_V` por nodo, no la frecuencia exacta; los nodos de producción
  * aún pueden llegar sin esos campos. Sin tensión el símbolo se recorta a la forma geométrica IEC +
  * nombre, sin la fila de detalle técnico.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     x: number
     y: number
@@ -22,6 +24,9 @@ withDefaults(
   },
 )
 
+// El marco crece con el nombre (≈6,7 px por carácter), que arranca en x = -42.
+const ancho = computed(() => Math.max(220, 68 + Math.ceil(props.nombre.length * 6.7) + 10))
+
 const emit = defineEmits<{
   (e: 'click'): void
 }>()
@@ -30,14 +35,14 @@ const emit = defineEmits<{
 <template>
   <g
     :transform="`translate(${x}, ${y})`"
-    class="cursor-pointer transition-transform hover:scale-105"
+    class="cursor-pointer transition-colors"
     @click="emit('click')"
   >
     <!-- Marco de Selección / Hover -->
     <rect
       x="-110"
       y="-35"
-      width="220"
+      :width="ancho"
       height="70"
       rx="8"
       class="fill-dm-surface-0/70 stroke-amber-500/30 transition-all hover:stroke-amber-500 hover:fill-dm-surface-1/50"
@@ -68,7 +73,6 @@ const emit = defineEmits<{
       {{ (tensionV / 1000).toFixed(1) }} kV<template v-if="frecuenciaHz != null">
         · {{ frecuenciaHz }} Hz</template
       >
-      · Trifásica
     </text>
 
     <!-- Conector de Salida Inferior hacia Trafo -->

@@ -18,6 +18,18 @@ export interface SvgPanZoomOptions {
   contentCenterY?: number
 }
 
+export interface CajaContenido {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+const MARGEN_CONTENIDO = 24
+const ESCALA_MAXIMA = 1.6
+/** Píxeles por unidad: por debajo, los rótulos de 11 px bajan de 6 px. */
+const ESCALA_LEGIBLE = 0.6
+
 export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
   const baseWidth = options.baseWidth ?? 1200
   const baseHeight = options.baseHeight ?? 800
@@ -82,17 +94,42 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
 
   const isDragging = ref(false)
   const dragStart = reactive({ x: 0, y: 0 })
-  const zoomLevel = computed(() => baseWidth / viewBox.width)
+  const zoomLevel = computed(() => vistaCompleta.width / viewBox.width)
+
+  // Vista completa a la que vuelve `resetView()`; `ajustarAContenido` la reemplaza por el encuadre
+  // del diagrama real.
+  const vistaCompleta = reactive({ minX: 0, minY: 0, width: baseWidth, height: baseHeight })
 
   const viewBoxStr = computed(
     () => `${viewBox.minX} ${viewBox.minY} ${viewBox.width} ${viewBox.height}`,
   )
 
   function resetView() {
-    viewBox.minX = 0
-    viewBox.minY = 0
-    viewBox.width = baseWidth
-    viewBox.height = baseHeight
+    Object.assign(viewBox, vistaCompleta)
+  }
+
+  /**
+   * Encuadra el contenido real, centrado y con margen. Un diagrama chico no se agranda más de
+   * `ESCALA_MAXIMA`; uno que quedaría ilegible arranca acercado, y «Centrar» lo muestra entero.
+   */
+  function ajustarAContenido(caja: CajaContenido): void {
+    const rect = svgContainer.value?.getBoundingClientRect()
+    if (!rect || rect.width <= 0 || rect.height <= 0 || caja.width <= 0) return
+
+    const encuadrar = (escala: number, centroX: number, centroY: number) => {
+      const width = rect.width / escala
+      const height = rect.height / escala
+      return { minX: centroX - width / 2, minY: centroY - height / 2, width, height }
+    }
+    const centroX = caja.x + caja.width / 2
+    const centroY = caja.y + caja.height / 2
+    const escala = Math.min(
+      rect.width / (caja.width + MARGEN_CONTENIDO * 2),
+      rect.height / (caja.height + MARGEN_CONTENIDO * 2),
+      ESCALA_MAXIMA,
+    )
+    Object.assign(vistaCompleta, encuadrar(escala, centroX, centroY))
+    Object.assign(viewBox, encuadrar(Math.max(escala, ESCALA_LEGIBLE), centroX, centroY))
   }
 
   function zoomAtPoint(
@@ -107,8 +144,8 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
 
     if (Math.abs(effectiveFactor - 1) < 0.001) return
 
-    const newWidth = baseWidth / targetZoom
-    const newHeight = baseHeight / targetZoom
+    const newWidth = vistaCompleta.width / targetZoom
+    const newHeight = vistaCompleta.height / targetZoom
 
     if (clientX !== undefined && clientY !== undefined && svgEl) {
       const rect = svgEl.getBoundingClientRect()
@@ -147,19 +184,36 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
   }
 
   function onMouseMove(e: MouseEvent, svgEl?: SVGSVGElement | null) {
+    desplazar(e.clientX, e.clientY, svgEl)
+  }
+
+  function desplazar(clientX: number, clientY: number, svgEl?: SVGSVGElement | null) {
     if (!isDragging.value) return
     const rect = svgEl?.getBoundingClientRect()
     const scaleX = rect ? viewBox.width / rect.width : 1
     const scaleY = rect ? viewBox.height / rect.height : 1
 
-    const dx = (e.clientX - dragStart.x) * scaleX
-    const dy = (e.clientY - dragStart.y) * scaleY
+    const dx = (clientX - dragStart.x) * scaleX
+    const dy = (clientY - dragStart.y) * scaleY
 
     viewBox.minX -= dx
     viewBox.minY -= dy
 
-    dragStart.x = e.clientX
-    dragStart.y = e.clientY
+    dragStart.x = clientX
+    dragStart.y = clientY
+  }
+
+  function onTouchStart(e: TouchEvent) {
+    const toque = e.touches[0]
+    if (e.touches.length !== 1 || !toque) return
+    isDragging.value = true
+    dragStart.x = toque.clientX
+    dragStart.y = toque.clientY
+  }
+
+  function onTouchMove(e: TouchEvent, svgEl?: SVGSVGElement | null) {
+    const toque = e.touches[0]
+    if (toque) desplazar(toque.clientX, toque.clientY, svgEl)
   }
 
   function onMouseUp() {
@@ -195,6 +249,9 @@ export function useSvgPanZoom(options: SvgPanZoomOptions = {}) {
     onMouseDown,
     onMouseMove,
     onMouseUp,
+    onTouchStart,
+    onTouchMove,
+    ajustarAContenido,
     onWheel,
   }
 }
