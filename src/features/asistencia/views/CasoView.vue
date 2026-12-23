@@ -11,7 +11,6 @@ import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import {
   ESTADOS_CASO,
   etiquetaEstado,
-  lugarCaso,
   tituloMotivo,
 } from '@/features/asistencia/dominio/asistencia'
 import BaseButton from '@/shared/ui/BaseButton.vue'
@@ -141,7 +140,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
       </p>
       <h1 class="text-lg font-semibold sm:text-xl">{{ tituloMotivo(caso.motivo) }}</h1>
       <p class="mb-4 text-dm-text-muted">
-        {{ lugarCaso(caso) }}
+        {{ caso.planta_nombre }} · {{ caso.dispositivo_nombre ?? 'Toda la planta' }}
       </p>
 
       <dl class="mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
@@ -195,13 +194,13 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
         <p class="mb-6 whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
       </template>
 
-      <details v-if="caso.diagnostico && revisionPlegada" data-test="revision-plegada">
+      <details v-if="revisionPlegada" data-test="revision-plegada">
         <summary class="min-h-[48px] cursor-pointer py-3 text-base font-semibold">
           Qué encontramos al pedirlo
         </summary>
         <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
       </details>
-      <template v-else-if="caso.diagnostico">
+      <template v-else>
         <h2 class="mb-1 text-base font-semibold">Qué encontramos al pedirlo</h2>
         <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
       </template>

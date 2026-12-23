@@ -49,18 +49,8 @@ export function esMotivo(valor: unknown): valor is MotivoAsistencia {
   return MOTIVOS.some((motivo) => motivo.id === valor)
 }
 
-export function tituloMotivo(id: string | null): string {
-  if (id === null) return 'Consulta'
+export function tituloMotivo(id: string): string {
   return MOTIVOS.find((motivo) => motivo.id === id)?.titulo ?? 'Otro'
-}
-
-/** Planta y equipo; un caso que empezó en el chat puede no tenerlos todavía. */
-export function lugarCaso(caso: {
-  planta_nombre: string | null
-  dispositivo_nombre: string | null
-}): string {
-  if (caso.planta_nombre === null) return 'Planta sin indicar'
-  return `${caso.planta_nombre} · ${caso.dispositivo_nombre ?? 'Toda la planta'}`
 }
 
 export function etiquetaEstado(id: string): string {

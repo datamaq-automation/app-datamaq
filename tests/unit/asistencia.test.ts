@@ -18,7 +18,6 @@ import {
 import {
   describirNivel,
   etiquetaEstado,
-  lugarCaso,
   nombreAutor,
   textoEspera,
   tituloMotivo,
@@ -161,13 +160,8 @@ describe('asistencia/dominio', () => {
     expect(textoEspera(undefined)).toBe('Probá de nuevo más tarde.')
   })
 
-  it('el asistente nunca se confunde con DataMaq, y un caso sin planta se entiende', () => {
+  it('el asistente nunca se confunde con DataMaq', () => {
     expect(nombreAutor('asistente', false)).toBe('Asistente automático')
     expect(nombreAutor('datamaq', false)).toBe('DataMaq')
-    expect(tituloMotivo(null)).toBe('Consulta')
-    expect(lugarCaso({ planta_nombre: null, dispositivo_nombre: null })).toBe('Planta sin indicar')
-    expect(lugarCaso({ planta_nombre: 'Alfa', dispositivo_nombre: null })).toBe(
-      'Alfa · Toda la planta',
-    )
   })
 })

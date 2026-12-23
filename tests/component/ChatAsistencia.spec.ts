@@ -60,7 +60,7 @@ const caso = (extra: Partial<Caso> = {}): Caso => ({
   respuestas_sin_leer: 0,
   descripcion: 'Resumen armado por el asistente',
   origen: 'asistente',
-  diagnostico: null,
+  diagnostico: { hallazgos: [], sugerencia: 'x', evaluado_en: MOMENTO },
   creado_por: null,
   mensajes: [mensaje('m1', 'yo'), mensaje('m2', 'asistente', { opciones: OPCIONES })],
   puede_escribir: true,
@@ -188,6 +188,17 @@ describe('chat con el asistente', () => {
     ])
     expect((document.activeElement as HTMLElement).dataset['mensaje']).toBe('m2')
     expect(mensajes(w)[1]).toMatch(/^Asistente automático/)
+  })
+
+  it('si ya había otra empezada en el teléfono, muestra el hilo entero que vuelve', async () => {
+    const previos = [mensaje('a1', 'yo'), mensaje('a2', 'asistente', { opciones: OPCIONES })]
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(
+      conversacion({ id: 'v0', mensajes: [...previos, ...conversacion().mensajes] }),
+    )
+    const w = await abierto()
+    await escribir(w, 'Hola')
+    expect(mensajes(w)).toHaveLength(4)
+    expect(opciones(w)).toHaveLength(2)
   })
 
   it('valen solo las opciones del último mensaje', async () => {

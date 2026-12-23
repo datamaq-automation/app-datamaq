@@ -36,12 +36,11 @@ export const MensajeCasoSchema = z.object({
 
 export const CasoResumenSchema = z.object({
   id: z.string(),
-  // Un caso que empieza en el chat puede no tener todavía planta, motivo ni revisión.
-  planta_id: z.string().nullable(),
-  planta_nombre: z.string().nullable(),
+  planta_id: z.string(),
+  planta_nombre: z.string(),
   dispositivo_id: z.string().nullable(),
   dispositivo_nombre: z.string().nullable(),
-  motivo: z.string().nullable(),
+  motivo: z.string(),
   estado: z.string(),
   creado_en: z.string(),
   actualizado_en: z.string(),
@@ -54,7 +53,7 @@ export const CasoSchema = CasoResumenSchema.extend({
   /** Con `asistente`, la descripción ya está entre los mensajes. */
   origen: z.string().default('formulario'),
   descripcion: z.string(),
-  diagnostico: DiagnosticoAsistenciaSchema.nullable(),
+  diagnostico: DiagnosticoAsistenciaSchema,
   /** Solo lo recibe el superadmin. */
   creado_por: z.string().nullable(),
   /** Del más viejo al más nuevo, sin repetir la descripción. */
