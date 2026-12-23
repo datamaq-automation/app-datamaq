@@ -8,6 +8,7 @@ import {
   clasificarFactorPotencia,
   obtenerTooltipFactorPotencia,
 } from '@/features/telemetria/dominio/calidadEnergia'
+import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { caracterReactivo } from '@/shared/electrotecnia/potencia'
 import { formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
@@ -20,6 +21,8 @@ const props = defineProps<{
 }>()
 
 const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.instantanea?.registrado_en)
+
+const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 
 const diagnostico = computed(() => props.instantanea?.diagnostico_instalacion ?? null)
 
@@ -145,9 +148,9 @@ const etiquetaEstadoFp = computed(() => {
       <div
         class="flex flex-col justify-between rounded-xl border border-dm-primary/20 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
       >
-        <span class="text-[11px] font-semibold text-dm-text-muted"
-          >Potencia Activa 3Φ (Pot III)</span
-        >
+        <span class="text-[11px] font-semibold text-dm-text-muted">{{
+          esMonofasico ? 'Potencia activa' : 'Potencia activa 3Φ'
+        }}</span>
         <div class="mt-1 flex items-baseline justify-between gap-1">
           <span
             data-test="kpi-potencia-trifasica"
@@ -156,13 +159,13 @@ const etiquetaEstadoFp = computed(() => {
             {{ potenciaTotal }}
           </span>
           <span
-            v-if="!esEstimacionSimetrica"
+            v-if="!esEstimacionSimetrica && !esMonofasico"
             class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
           >
             3Φ
           </span>
           <span
-            v-else
+            v-if="esEstimacionSimetrica"
             data-test="badge-potencia-estimada"
             class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"
             title="Estimación simétrica (3 × P_S) ante anomalía metrológica de TI en canal R"

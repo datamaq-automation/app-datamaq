@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import { usePowerChartEscalas } from '@/features/telemetria/composables/usePowerChartEscalas'
@@ -216,6 +216,11 @@ const {
   verFaseT,
 })
 
+/** Solo se afirma «En vivo» con el enlace activo y lecturas recientes. */
+const enVivoReal = computed(
+  () => props.estadoConexion === 'conectado' && !avisoSinDatosNuevos.value,
+)
+
 const formatearTooltipFecha = formatearTooltipFechaPotencia
 
 function alExportarCsv(): void {
@@ -235,7 +240,7 @@ function alExportarCsv(): void {
       v-model:ver-fase-r="verFaseR"
       v-model:ver-fase-s="verFaseS"
       v-model:ver-fase-t="verFaseT"
-      :hay-tramo-vivo="hayTramoVivo"
+      :hay-tramo-vivo="hayTramoVivo && enVivoReal"
       :hay-umbrales="hayUmbrales"
       :es-monofasico="esMonofasico"
       :tiene-fase-r="tieneFaseR"
@@ -382,6 +387,7 @@ function alExportarCsv(): void {
       :datos-desde="props.datosDesde"
       :tiene-datos="tieneDatos"
       :cargando="props.cargando"
+      :en-vivo-real="enVivoReal"
       @desplazar-ventana="(direccion) => emit('desplazarVentana', direccion)"
       @volver-ahora="emit('volverAhora')"
       @exportar-csv="alExportarCsv"
