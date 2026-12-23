@@ -13,7 +13,7 @@ import { lecturaInstantanea, plantaValida } from '../../../fixtures'
 
 describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue #75)', () => {
   describe('A. Affordance No Cromática para Fases Eléctricas', () => {
-    it('PhaseReadingsTable renderiza glifos explícitos [R / L1], [S / L2], [T / L3] y [N] en modo normal', () => {
+    it('PhaseReadingsTable renderiza la letra de cada fase y su conductor', () => {
       const wrapper = mount(PhaseReadingsTable, {
         props: {
           instantanea: lecturaInstantanea,
@@ -21,13 +21,14 @@ describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue
         },
       })
 
-      expect(wrapper.get('[data-test="glifo-fase-R"]').text()).toBe('[R / L1]')
-      expect(wrapper.get('[data-test="glifo-fase-S"]').text()).toBe('[S / L2]')
-      expect(wrapper.get('[data-test="glifo-fase-T"]').text()).toBe('[T / L3]')
-      expect(wrapper.get('[data-test="glifo-fase-N"]').text()).toBe('[N]')
+      expect(wrapper.get('[data-test="badge-fase-R"]').text()).toBe('R')
+      expect(wrapper.get('[data-test="badge-fase-S"]').text()).toBe('S')
+      expect(wrapper.get('[data-test="badge-fase-T"]').text()).toBe('T')
+      expect(wrapper.get('[data-test="badge-fase-N"]').text()).toBe('N')
+      expect(wrapper.get('[data-test="badge-fase-R"]').attributes('title')).toContain('L1')
     })
 
-    it('PhaseReadingsTable renderiza glifos compuestos [R-S / L1-L2], [S-T / L2-L3], [T-R / L3-L1] en modo línea', () => {
+    it('PhaseReadingsTable renderiza los pares R-S, S-T y T-R en modo línea', () => {
       const faseAgregada = {
         voltage_V: 7808.8,
         current_A: 12.3,
@@ -70,9 +71,9 @@ describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue
         },
       })
 
-      expect(wrapper.get('[data-test="glifo-fase-R"]').text()).toBe('[R-S / L1-L2]')
-      expect(wrapper.get('[data-test="glifo-fase-S"]').text()).toBe('[S-T / L2-L3]')
-      expect(wrapper.get('[data-test="glifo-fase-T"]').text()).toBe('[T-R / L3-L1]')
+      expect(wrapper.get('[data-test="badge-fase-R"]').text()).toBe('R-S')
+      expect(wrapper.get('[data-test="badge-fase-S"]').text()).toBe('S-T')
+      expect(wrapper.get('[data-test="badge-fase-T"]').text()).toBe('T-R')
     })
 
     it('VoltageGaugesCard renderiza pastillas no cromáticas en cada reloj voltímetro', () => {
@@ -215,10 +216,6 @@ describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue
       expect(celdaPotenciaR.classes()).toContain('font-mono')
       expect(celdaPotenciaR.classes()).toContain('tabular-nums')
 
-      const celdaPotenciaTotal = wrapper.get('[data-test="potencia-activa-total"]')
-      expect(celdaPotenciaTotal.classes()).toContain('font-mono')
-      expect(celdaPotenciaTotal.classes()).toContain('tabular-nums')
-
       // Potencia reactiva Q por fase y total
       const celdaReactivaR = wrapper.get('[data-test="potencia-reactiva-R"]')
       expect(celdaReactivaR.classes()).toContain('font-mono')
@@ -232,10 +229,6 @@ describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue
       const celdaFpR = wrapper.get('[data-test="factor-potencia-R"]')
       expect(celdaFpR.classes()).toContain('font-mono')
       expect(celdaFpR.classes()).toContain('tabular-nums')
-
-      const celdaFpTotal = wrapper.get('[data-test="factor-potencia-total"]')
-      expect(celdaFpTotal.classes()).toContain('font-mono')
-      expect(celdaFpTotal.classes()).toContain('tabular-nums')
 
       // Tensiones por fase y consolidada
       const celdaTensionR = wrapper.get('[data-test="tension-R"]')

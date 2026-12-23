@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import IndicadorRangoCosPhi from '@/features/telemetria/components/IndicadorRangoCosPhi.vue'
-import SparklineTendencia from '@/features/telemetria/components/SparklineTendencia.vue'
 import { esCargaStandby } from '@/features/telemetria/dominio/calidadEnergia'
 import { esMagnitudLinea } from '@/features/telemetria/dominio/tensionCanonica'
 import {
@@ -25,44 +24,7 @@ const props = defineProps<{
   instantanea: LecturaInstantanea | null
   fasesConTi?: string | null
   resumenNodo?: NodoResumen | null
-  historialPotenciaActiva?: number[]
-  historialFactorPotencia?: number[]
 }>()
-
-const bufferPotenciaInterno = ref<number[]>([])
-const bufferCosPhiInterno = ref<number[]>([])
-
-watch(
-  () => props.instantanea,
-  (nueva) => {
-    if (!nueva) return
-    const potenciaVal =
-      nueva.potencia_activa_total_W ??
-      (nueva as unknown as { potencia_activa_total_w?: number }).potencia_activa_total_w
-    if (typeof potenciaVal === 'number' && !Number.isNaN(potenciaVal)) {
-      bufferPotenciaInterno.value = [...bufferPotenciaInterno.value.slice(-19), potenciaVal]
-    }
-    if (nueva.factor_potencia_total !== null && nueva.factor_potencia_total !== undefined) {
-      bufferCosPhiInterno.value = [
-        ...bufferCosPhiInterno.value.slice(-19),
-        nueva.factor_potencia_total,
-      ]
-    }
-  },
-  { immediate: true },
-)
-
-const historialPotencia = computed(() =>
-  props.historialPotenciaActiva && props.historialPotenciaActiva.length > 0
-    ? props.historialPotenciaActiva
-    : bufferPotenciaInterno.value,
-)
-
-const historialCosPhi = computed(() =>
-  props.historialFactorPotencia && props.historialFactorPotencia.length > 0
-    ? props.historialFactorPotencia
-    : bufferCosPhiInterno.value,
-)
 
 function tieneTiInstalado(faseLetra: 'R' | 'S' | 'T'): boolean {
   return tieneTiInstaladoEnFases(props.fasesConTi, faseLetra)
@@ -96,8 +58,7 @@ const filas = computed(() => {
     {
       nombre: 'R',
       etiqueta: esLinea.value ? 'R-S' : 'R',
-      glifoFase: esLinea.value ? '[R-S / L1-L2]' : '[R / L1]',
-      colorNombre: 'Marrón',
+      conductor: esLinea.value ? 'R-S / L1-L2' : 'R / L1 (Marrón)',
       badgeColor: 'bg-dm-fase-r/20 text-[#d97706] border-dm-fase-r/40',
       tension: esLinea.value
         ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_rs_V ?? null)
@@ -120,8 +81,7 @@ const filas = computed(() => {
     {
       nombre: 'S',
       etiqueta: esLinea.value ? 'S-T' : 'S',
-      glifoFase: esLinea.value ? '[S-T / L2-L3]' : '[S / L2]',
-      colorNombre: 'Negro',
+      conductor: esLinea.value ? 'S-T / L2-L3' : 'S / L2 (Negro)',
       badgeColor: 'bg-neutral-800 text-neutral-200 border-neutral-600',
       tension: esLinea.value
         ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_st_V ?? null)
@@ -144,8 +104,7 @@ const filas = computed(() => {
     {
       nombre: 'T',
       etiqueta: esLinea.value ? 'T-R' : 'T',
-      glifoFase: esLinea.value ? '[T-R / L3-L1]' : '[T / L3]',
-      colorNombre: 'Rojo',
+      conductor: esLinea.value ? 'T-R / L3-L1' : 'T / L3 (Rojo)',
       badgeColor: 'bg-red-500/20 text-red-400 border-red-500/40',
       tension: esLinea.value
         ? formatearTension(props.resumenNodo?.agregado_por_fase?.tension_linea_tr_V ?? null)
@@ -168,8 +127,7 @@ const filas = computed(() => {
     {
       nombre: 'N',
       etiqueta: 'N',
-      glifoFase: '[N]',
-      colorNombre: 'Celeste (Neutro)',
+      conductor: 'Neutro (celeste)',
       badgeColor: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
       tension: formatearTensionNeutro(props.instantanea?.tension_neutro_estimada_V ?? null),
       corriente: formatearAmperaje(props.instantanea?.corriente_neutro_estimada_A ?? null),
@@ -397,22 +355,14 @@ async function copiarTablaMarkdown(): Promise<void> {
               data-rotulo="Fase"
               class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0"
             >
-              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
-                <span
-                  :data-test="`badge-fase-${fila.nombre}`"
-                  class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
-                  :class="fila.badgeColor"
-                  :title="`Conductor ${fila.nombre} (${fila.colorNombre})`"
-                >
-                  {{ fila.etiqueta }}
-                </span>
-                <span
-                  :data-test="`glifo-fase-${fila.nombre}`"
-                  class="font-mono text-xs font-bold text-dm-text-0 tracking-tight"
-                >
-                  {{ fila.glifoFase }}
-                </span>
-              </div>
+              <span
+                :data-test="`badge-fase-${fila.nombre}`"
+                class="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold"
+                :class="fila.badgeColor"
+                :title="`Conductor ${fila.conductor}`"
+              >
+                {{ fila.etiqueta }}
+              </span>
             </td>
             <td
               role="cell"
@@ -511,106 +461,39 @@ async function copiarTablaMarkdown(): Promise<void> {
             </td>
           </tr>
         </tbody>
-        <tfoot v-if="!esMonofasico && !esLinea" role="rowgroup">
-          <tr role="row" class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
-            <td
-              role="cell"
-              data-rotulo="Fase"
-              class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0"
-            >
-              <div class="flex items-center justify-center">
-                <span
-                  data-test="badge-fase-total"
-                  class="inline-flex h-5 w-6 items-center justify-center rounded border border-dm-primary/40 bg-dm-primary/15 text-[10px] font-extrabold text-dm-primary font-mono"
-                  title="Consolidado Trifásico Total (3Φ)"
-                >
-                  3Φ
-                </span>
-              </div>
-            </td>
-            <td
-              role="cell"
-              data-rotulo="Tensión"
-              data-test="tension-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
-            >
-              {{ formatearTension(tensionPromedio) }}
-            </td>
-            <td
-              role="cell"
-              data-rotulo="Amperaje"
-              data-test="corriente-total"
-              class="px-2 py-2 whitespace-nowrap font-normal text-dm-text-muted font-mono tabular-nums"
-            >
-              —
-            </td>
-            <td
-              role="cell"
-              data-rotulo="Pot. Activa"
-              data-test="potencia-activa-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary font-mono tabular-nums text-base"
-            >
-              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
-                <span>{{ potenciaActivaTotal }}</span>
-                <SparklineTendencia
-                  v-if="historialPotencia.length > 0"
-                  :valores="historialPotencia"
-                  etiqueta="Micro-tendencia de potencia activa total"
-                  data-test="sparkline-potencia-total"
-                />
-              </div>
-            </td>
-            <td
-              role="cell"
-              data-rotulo="Pot. Reactiva"
-              data-test="potencia-reactiva-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
-            >
-              {{ potenciaReactivaTotal }}
-            </td>
-            <td
-              role="cell"
-              data-rotulo="FP"
-              data-test="factor-potencia-total"
-              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
-            >
-              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
-                <span>{{ factorPotenciaTotal }}</span>
-                <IndicadorRangoCosPhi
-                  v-if="
-                    props.instantanea?.factor_potencia_total !== null &&
-                    props.instantanea?.factor_potencia_total !== undefined
-                  "
-                  :valor="props.instantanea.factor_potencia_total"
-                  data-test="indicador-cosphi-total"
-                />
-                <SparklineTendencia
-                  v-if="historialCosPhi.length > 0"
-                  :valores="historialCosPhi"
-                  etiqueta="Micro-tendencia de factor de potencia total"
-                  data-test="sparkline-cosphi-total"
-                />
-                <span
-                  v-if="phiTotalGrados !== null"
-                  data-test="phi-total"
-                  class="text-[11px] font-normal text-dm-text-muted font-mono tabular-nums"
-                  :title="`Ángulo de desfasaje total (ϕ): ${phiTotalGrados > 0 ? '+' : ''}${phiTotalGrados}°${tipoReactivaTotal ? ' ' + tipoReactivaTotal : ''}`"
-                >
-                  ({{ phiTotalGrados > 0 ? '+' : '' }}{{ phiTotalGrados }}°{{
-                    tipoReactivaTotal ? ' ' : ''
-                  }}<span
-                    v-if="tipoReactivaTotal"
-                    data-test="tipo-reactiva-total"
-                    class="ml-0.5 font-sans"
-                    >{{ tipoReactivaTotal }}</span
-                  >)
-                </span>
-              </div>
-            </td>
-          </tr>
-        </tfoot>
       </table>
     </div>
+
+    <!-- Totales que no están arriba: la potencia y el FP totales encabezan la lectura. -->
+    <dl
+      v-if="!esMonofasico && !esLinea"
+      data-test="totales-trifasicos"
+      class="flex flex-wrap gap-x-6 gap-y-1 border-t border-dm-text-0/10 pt-2 text-xs text-dm-text-muted"
+    >
+      <div class="flex gap-1.5">
+        <dt>Tensión promedio</dt>
+        <dd data-test="tension-total" class="font-mono font-bold tabular-nums text-dm-text-0">
+          {{ formatearTension(tensionPromedio) }}
+        </dd>
+      </div>
+      <div class="flex gap-1.5">
+        <dt>Reactiva total</dt>
+        <dd
+          data-test="potencia-reactiva-total"
+          class="font-mono font-bold tabular-nums text-dm-text-0"
+        >
+          {{ potenciaReactivaTotal }}
+        </dd>
+      </div>
+      <div v-if="phiTotalGrados !== null" class="flex gap-1.5">
+        <dt>Desfasaje total (ϕ)</dt>
+        <dd data-test="phi-total" class="font-mono font-bold tabular-nums text-dm-text-0">
+          {{ phiTotalGrados > 0 ? '+' : '' }}{{ phiTotalGrados }}°{{
+            tipoReactivaTotal ? ` ${tipoReactivaTotal}` : ''
+          }}
+        </dd>
+      </div>
+    </dl>
   </div>
 </template>
 
@@ -636,13 +519,11 @@ async function copiarTablaMarkdown(): Promise<void> {
     clip-path: inset(50%);
   }
 
-  tbody,
-  tfoot {
+  tbody {
     display: block;
   }
 
-  tbody tr,
-  tfoot tr {
+  tbody tr {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem 0.25rem;

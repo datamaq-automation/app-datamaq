@@ -100,7 +100,7 @@ describe('HMI Industrial de Alto Desempeño y Alarmas (ANSI/ISA-101.01 & ISA-18.
   })
 
   describe('3. Integración en PhaseReadingsTable.vue', () => {
-    it('renderiza indicadores de rango de cos φ en filas activas y en consolidado 3Φ', () => {
+    it('renderiza indicadores de rango de cos φ en filas activas', () => {
       const wrapper = mount(PhaseReadingsTable, {
         props: {
           instantanea: lecturaInstantanea,
@@ -113,12 +113,8 @@ describe('HMI Industrial de Alto Desempeño y Alarmas (ANSI/ISA-101.01 & ISA-18.
       expect(wrapper.find('[data-test="indicador-cosphi-S"]').exists()).toBe(true)
       expect(wrapper.find('[data-test="indicador-cosphi-T"]').exists()).toBe(true)
 
-      // Indicador en pie consolidado 3Φ
-      expect(wrapper.find('[data-test="indicador-cosphi-total"]').exists()).toBe(true)
-
       // Preserva texto numérico tabular limpio en celda
       expect(wrapper.get('[data-test="factor-potencia-R"]').text()).toBe('0.99')
-      expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('0.99')
     })
   })
 })

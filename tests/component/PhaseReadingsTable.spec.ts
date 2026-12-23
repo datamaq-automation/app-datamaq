@@ -7,7 +7,7 @@ import type { LecturaInstantanea } from '@/core/types/telemetria'
 import { lecturaInstantanea } from '../fixtures'
 
 describe('features/telemetria/components/PhaseReadingsTable', () => {
-  it('renderiza estructura completa con 4 filas (R, S, T, N) y pie de tabla consolidado 3Φ', () => {
+  it('renderiza estructura completa con 4 filas (R, S, T, N) y totales trifásicos sin repetir los de la cabecera', () => {
     const wrapper = mount(PhaseReadingsTable, {
       props: {
         instantanea: lecturaInstantanea,
@@ -32,12 +32,11 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(wrapper.get('[data-test="corriente-N"]').text()).toBe('45.20 A')
 
     // Totales trifásicos
-    expect(wrapper.get('[data-test="badge-fase-total"]').text()).toBe('3Φ')
     expect(wrapper.get('[data-test="tension-total"]').text()).toBe('223.1 V')
-    expect(wrapper.get('[data-test="corriente-total"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="potencia-activa-total"]').text()).toBe('755.0 W')
     expect(wrapper.get('[data-test="potencia-reactiva-total"]').text()).toBe('90.0 VAR')
-    expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('0.99')
+    // Potencia y FP totales encabezan la lectura (DispositivoLatestReading).
+    expect(wrapper.find('[data-test="potencia-activa-total"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="factor-potencia-total"]').exists()).toBe(false)
   })
 
   it('muestra placeholders con instantánea nula o sin datos', () => {
@@ -52,9 +51,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(wrapper.get('[data-test="factor-potencia-R"]').text()).toBe('—')
 
     expect(wrapper.get('[data-test="tension-total"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="potencia-activa-total"]').text()).toBe('—')
     expect(wrapper.get('[data-test="potencia-reactiva-total"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('—')
   })
 
   it('en medidor monofásico (fasesConTi="R") oculta filas S, T, N, el consolidado 3Φ y la columna Fase (D-16)', () => {
@@ -75,7 +72,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(wrapper.find('[data-test="tension-N"]').exists()).toBe(false)
 
     // Consolidado 3Φ oculto
-    expect(wrapper.find('[data-test="badge-fase-total"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="totales-trifasicos"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="tension-total"]').exists()).toBe(false)
 
     // Columna "Fase" oculta (encabezado y celdas de badge de conductor)
@@ -104,7 +101,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(wrapper.get('[data-test="factor-potencia-T"]').text()).toBe('—')
 
     // Con más de una fase instalada, se conserva el consolidado 3Φ y la columna Fase
-    expect(wrapper.find('[data-test="badge-fase-total"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="totales-trifasicos"]').exists()).toBe(true)
   })
 
   it('muestra badge "Sin TI" en fase R cuando la configuración es "S,T"', () => {
@@ -256,11 +253,7 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
 
     const phiTotal = wrapper.find('[data-test="phi-total"]')
     expect(phiTotal.exists()).toBe(true)
-    expect(phiTotal.text()).toBe('(-15.4° Ind.)')
-
-    const tipoTot = wrapper.find('[data-test="tipo-reactiva-total"]')
-    expect(tipoTot.exists()).toBe(true)
-    expect(tipoTot.text()).toBe('Ind.')
+    expect(phiTotal.text()).toBe('-15.4° Ind.')
   })
 
   it('muestra badge de calibracion angular por software cuando angulo_correccion esta presente', () => {
@@ -402,13 +395,13 @@ describe('PhaseReadingsTable — nodo LINEA (tensiones compuestas)', () => {
     })
 
     expect(wrapper.find('[data-test="tension-N"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="badge-fase-total"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="totales-trifasicos"]').exists()).toBe(false)
   })
 
   // En pantalla angosta cada fase ocupa dos renglones y el encabezado no se ve: cada celda debe
   // llevar su rótulo, y los roles explícitos conservan la tabla al cambiar `display`.
   it.each([
-    ['R,S,T', 6, 5],
+    ['R,S,T', 6, 4],
     ['R', 5, 1],
   ])(
     'con TI en %s rotula cada medición y conserva la semántica de tabla',

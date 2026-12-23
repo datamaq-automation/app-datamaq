@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
 import SparklineTendencia from '@/features/telemetria/components/SparklineTendencia.vue'
-import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
+import DispositivoLatestReading from '@/features/telemetria/components/DispositivoLatestReading.vue'
 import NodoTelemetriaAgregada from '@/features/telemetria/components/NodoTelemetriaAgregada.vue'
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
-import type { LecturaInstantanea } from '@/core/types/telemetria'
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import { lecturaInstantanea } from '../../../fixtures'
 
@@ -178,33 +177,19 @@ describe('ANSI/ISA-101.01 HPHMI — Fase 2', () => {
     })
   })
 
-  describe('Integración de Sparklines en PhaseReadingsTable.vue', () => {
-    const instantaneaBase: LecturaInstantanea = {
-      ...lecturaInstantanea,
-      potencia_activa_total_W: 6600,
-      potencia_reactiva_total_VAR: 1200,
-      factor_potencia_total: 0.98,
-    }
-
-    it('renderiza micro-tendencias de potencia total y factor de potencia', () => {
-      const wrapper = mount(PhaseReadingsTable, {
-        props: {
-          instantanea: instantaneaBase,
-          fasesConTi: 'RST',
-          historialPotenciaActiva: [6000, 6200, 6400, 6600],
-          historialFactorPotencia: [0.95, 0.96, 0.97, 0.98],
-        },
+  describe('Integración de Sparklines en DispositivoLatestReading.vue', () => {
+    it('muestra la tendencia junto a la potencia y al FP desde la segunda lectura', async () => {
+      const wrapper = mount(DispositivoLatestReading, {
+        props: { instantanea: lecturaInstantanea, fasesConTi: 'R,S,T' },
       })
+      expect(wrapper.find('[data-test="sparkline-potencia-total"]').exists()).toBe(false)
 
-      const sparklinePotencia = wrapper.find('[data-test="sparkline-potencia-total"]')
-      expect(sparklinePotencia.exists()).toBe(true)
-
-      const sparklineCosPhi = wrapper.find('[data-test="sparkline-cosphi-total"]')
-      expect(sparklineCosPhi.exists()).toBe(true)
-
-      // El formateo de texto numérico se preserva
-      expect(wrapper.get('[data-test="potencia-activa-total"]').text()).toContain('6.60 kW')
-      expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toContain('0.98')
+      await wrapper.setProps({
+        instantanea: { ...lecturaInstantanea, potencia_activa_total_W: 6600 },
+      })
+      expect(wrapper.find('[data-test="sparkline-potencia-total"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test="sparkline-cosphi-total"]').exists()).toBe(true)
+      expect(wrapper.get('[data-test="kpi-potencia-trifasica"]').text()).toBe('6.60 kW')
     })
   })
 
