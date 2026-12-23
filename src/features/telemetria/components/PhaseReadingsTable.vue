@@ -82,7 +82,6 @@ function obtenerTipoReactiva(
 // y se ocultan por completo en lugar de mostrarse con el badge "Sin TI".
 const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 const esLinea = computed(() => esMagnitudLinea(props.resumenNodo?.magnitud_tension_canonica))
-const diagnostico = computed(() => props.instantanea?.diagnostico_instalacion ?? null)
 
 const filas = computed(() => {
   const r = props.instantanea?.fase_r
@@ -319,41 +318,6 @@ async function copiarTablaMarkdown(): Promise<void> {
 
 <template>
   <div class="flex min-h-0 flex-col">
-    <div
-      v-if="diagnostico && diagnostico.estado_metrologico !== 'CONFIABLE'"
-      data-test="banner-diagnostico-instalacion"
-      class="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-200"
-    >
-      <div class="flex items-center gap-1.5 font-bold text-amber-300">
-        <svg
-          class="h-4 w-4 shrink-0 text-amber-400"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          />
-        </svg>
-        <span>Estado de Instalación: {{ diagnostico.estado_metrologico }}</span>
-      </div>
-      <p v-if="diagnostico.potencia_estimada_simetrica_w" class="mt-1 text-dm-text-muted">
-        Potencia simétrica estimada:
-        <strong class="text-dm-text-0"
-          >{{ Math.round(diagnostico.potencia_estimada_simetrica_w / 1000) }} kW</strong
-        >
-      </p>
-      <p
-        v-if="diagnostico.accion_correctiva_sugerida"
-        class="mt-1 font-mono text-[11px] text-amber-300/90"
-      >
-        {{ diagnostico.accion_correctiva_sugerida }}
-      </p>
-    </div>
-
     <div class="mb-2 flex items-center justify-end">
       <button
         type="button"

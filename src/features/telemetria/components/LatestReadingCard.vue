@@ -42,6 +42,8 @@ const debeRenderizarComoDispositivo = computed(
     :energia="energia"
     :fases-con-ti="fasesConTi"
     :resumen-nodo="resumenNodo"
+    :clave-detalle="modo === 'nodo' ? 'fases-planta' : 'fases-equipo'"
+    :detalle-abierto="modo === 'dispositivo'"
   />
   <NodoTelemetriaAgregada
     v-else
