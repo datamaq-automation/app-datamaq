@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
+import { ANCHOS, medirDesborde, violacionesGraves } from './soporte/auditoria'
 import { PANTALLAS, simularApi, type Escenario } from './soporte/mocksApi'
 
 /**
@@ -8,11 +8,6 @@ import { PANTALLAS, simularApi, type Escenario } from './soporte/mocksApi'
  * violaciones axe serias o críticas (WCAG 2.1 A/AA) en los tres anchos y en cada estado.
  * `CAPTURAS_DIR` guarda además una captura por caso.
  */
-const ANCHOS = [
-  { ancho: 360, alto: 780 },
-  { ancho: 768, alto: 1024 },
-  { ancho: 1440, alto: 900 },
-]
 // Cada estado en el tema por defecto (oscuro), y el estado normal también en claro.
 const CASOS: { escenario: Escenario; tema: 'oscuro' | 'claro' }[] = [
   { escenario: 'normal', tema: 'oscuro' },
@@ -44,24 +39,10 @@ for (const { nombre, ruta, publica } of PANTALLAS) {
         if (dir)
           await page.screenshot({ path: `${dir}/${nombre}-${escenario}-${tema}-${ancho}.png` })
 
-        const desborde = await page.evaluate(() => {
-          const main = document.querySelector('main')
-          return Math.max(
-            document.documentElement.scrollWidth - window.innerWidth,
-            main ? main.scrollWidth - main.clientWidth : 0,
-          )
-        })
-        expect.soft(desborde, `desborde horizontal en ${ancho}px`).toBeLessThanOrEqual(0)
-
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-          .analyze()
-        const graves = violations
-          .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-          .flatMap((v) =>
-            v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.html.slice(0, 160)}`),
-          )
-        expect.soft(graves, `violaciones axe en ${ancho}px`).toEqual([])
+        expect
+          .soft(await medirDesborde(page), `desborde horizontal en ${ancho}px`)
+          .toBeLessThanOrEqual(0)
+        expect.soft(await violacionesGraves(page), `violaciones axe en ${ancho}px`).toEqual([])
       }
     })
   }

@@ -23,5 +23,14 @@ export default defineConfig({
   ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
-    : { command: 'npm run dev', port: 5173, reuseExistingServer: !process.env.CI },
+    : [
+        { command: 'npm run dev', port: 5173, reuseExistingServer: !process.env.CI },
+        // Las vistas por rol están apagadas por defecto: su spec usa un servidor con la variable encendida.
+        {
+          command: 'npm run dev -- --port 5174 --strictPort',
+          port: 5174,
+          env: { VITE_FEATURE_VISTAS_POR_ROL: 'true' },
+          reuseExistingServer: !process.env.CI,
+        },
+      ],
 })
