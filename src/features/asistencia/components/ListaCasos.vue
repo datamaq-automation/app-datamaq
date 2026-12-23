@@ -89,6 +89,12 @@ defineExpose({ recargar })
               {{ formatearMomento(caso.creado_en)
               }}<template v-if="caso.creado_por_mi"> · Lo pediste vos</template>
             </span>
+            <strong
+              v-if="caso.respuestas_sin_leer > 0"
+              data-test="respuesta-nueva"
+              class="block text-dm-warning"
+              >Respuesta nueva</strong
+            >
           </RouterLink>
         </li>
       </ul>

@@ -266,6 +266,19 @@ describe('core/http/client', () => {
       })
     })
 
+    it('sin Retry-After toma los segundos del cuerpo del 429', async () => {
+      const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
+      const error = {
+        response: { status: 429, data: { detail: 'limite_de_mensajes', segundos: 540 } },
+        message: 'x',
+      }
+
+      await expect(manejador?.(error)).rejects.toMatchObject({
+        codigo: 'limite_de_mensajes',
+        retryAfterSegundos: 540,
+      })
+    })
+
     it('deja retryAfterSegundos undefined si Retry-After no es numérico', async () => {
       const manejador = httpClient.interceptors.response?.handlers?.[0]?.rejected
       const error = {

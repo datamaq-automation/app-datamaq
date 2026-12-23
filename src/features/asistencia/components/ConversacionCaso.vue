@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+
+import { marcarLeido } from '@/core/services/asistencia'
+import type { Caso, MensajeCaso } from '@/core/types/asistencia'
+import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
+import ResponderCaso from '@/features/asistencia/components/ResponderCaso.vue'
+import { nombreAutor } from '@/features/asistencia/dominio/asistencia'
+import { formatearMomento } from '@/shared/utils/format'
+
+const props = defineProps<{ caso: Caso; esSuperadmin: boolean }>()
+const emit = defineEmits<{ actualizado: [caso: Caso]; recargar: [] }>()
+
+// Un mensaje ajeno que llega con la pantalla abierta espera a que la persona lo pida: insertarlo solo
+// movería el campo mientras escribe. Los propios se muestran siempre.
+const mostrados = ref(new Set(props.caso.mensajes.map((m) => m.id)))
+const visibles = computed(() =>
+  props.caso.mensajes.filter((m) => m.autor === 'yo' || mostrados.value.has(m.id)),
+)
+const nuevos = computed(() => props.caso.mensajes.filter((m) => !visibles.value.includes(m)))
+const avisoNuevos = computed(() => {
+  if (nuevos.value.length === 0) return ''
+  return nuevos.value.some((m) => m.autor === 'datamaq')
+    ? 'DataMaq respondió.'
+    : 'Hay un mensaje nuevo.'
+})
+
+const elementos = new Map<string, HTMLElement>()
+async function verNuevos(): Promise<void> {
+  const primero = nuevos.value.find((m) => m.autor === 'datamaq') ?? nuevos.value[0]
+  mostrados.value = new Set(props.caso.mensajes.map((m) => m.id))
+  await nextTick()
+  if (primero) elementos.get(primero.id)?.focus()
+}
+
+// Si el canal se apaga con la pantalla abierta, el campo queda: puede haber un mensaje a medio escribir.
+const conCampo = ref(props.caso.puede_escribir)
+watch(
+  () => props.caso.puede_escribir,
+  (puede) => {
+    if (puede) conCampo.value = true
+  },
+)
+
+// Una respuesta queda leída cuando entra en pantalla, no al cargar la página.
+const sinLeer = computed(() => {
+  const respuestas = props.caso.mensajes.filter((m) => m.autor === 'datamaq')
+  const cantidad = props.caso.respuestas_sin_leer
+  return cantidad > 0 ? respuestas.slice(-cantidad).map((m) => m.id) : []
+})
+let leidoHasta = -1
+async function alEntrarEnPantalla(entradas: IntersectionObserverEntry[]): Promise<void> {
+  const vistas = entradas
+    .filter((e) => e.isIntersecting)
+    .map((e) => (e.target as HTMLElement).dataset['mensaje'] ?? '')
+    .filter((id) => sinLeer.value.includes(id))
+  const posicion = (id: string) => props.caso.mensajes.findIndex((m) => m.id === id)
+  const ultima = Math.max(-1, ...vistas.map(posicion))
+  const mensaje = props.caso.mensajes[ultima]
+  if (!mensaje || ultima <= leidoHasta) return
+  const anterior = leidoHasta
+  leidoHasta = ultima
+  try {
+    await marcarLeido(props.caso.id, mensaje.id)
+  } catch {
+    // Sigue como no leída: se vuelve a intentar la próxima vez que entre en pantalla.
+    leidoHasta = anterior
+  }
+}
+const observador =
+  typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(alEntrarEnPantalla)
+onBeforeUnmount(() => observador?.disconnect())
+
+function registrar(mensaje: MensajeCaso, elemento: unknown): void {
+  const previo = elementos.get(mensaje.id)
+  if (elemento === previo) return
+  if (previo) observador?.unobserve(previo)
+  if (!(elemento instanceof HTMLElement)) {
+    elementos.delete(mensaje.id)
+    return
+  }
+  elementos.set(mensaje.id, elemento)
+  if (mensaje.autor === 'datamaq') observador?.observe(elemento)
+}
+
+const claseMensaje = (autor: string) =>
+  autor === 'datamaq'
+    ? 'border-l-4 border-dm-primary bg-dm-surface-1'
+    : 'border-l border-dm-border-0'
+</script>
+
+<template>
+  <section aria-labelledby="titulo-conversacion" data-test="conversacion" class="mb-6">
+    <!-- Sin alto propio y fijo arriba: no empuja ni tapa el campo, solo cubre mensajes anteriores.
+         La región existe desde el principio: si aparece junto con el texto, algunos lectores no la leen. -->
+    <div class="sticky top-0 z-10 h-0">
+      <div
+        class="flex flex-wrap items-center gap-x-3"
+        :class="{
+          'rounded-xl border border-dm-primary bg-dm-surface-0 px-3 shadow-lg': avisoNuevos,
+        }"
+      >
+        <p role="status" data-test="aviso-respuesta">{{ avisoNuevos }}</p>
+        <button
+          v-if="avisoNuevos"
+          type="button"
+          data-test="ver-respuesta"
+          class="min-h-[48px] cursor-pointer font-semibold underline underline-offset-4"
+          @click="verNuevos"
+        >
+          {{ avisoNuevos === 'DataMaq respondió.' ? 'Ver respuesta' : 'Ver mensaje' }}
+        </button>
+      </div>
+    </div>
+    <h2 id="titulo-conversacion" class="mb-2 text-base font-semibold">Conversación</h2>
+    <ol class="flex flex-col gap-3">
+      <li data-test="mensaje" class="px-3 py-2" :class="claseMensaje('')">
+        <p class="text-dm-text-muted">
+          <strong class="text-dm-text-0">{{
+            nombreAutor(caso.creado_por_mi ? 'yo' : 'otra_persona', esSuperadmin)
+          }}</strong>
+          · {{ formatearMomento(caso.creado_en) }}
+        </p>
+        <p class="whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
+      </li>
+      <li
+        v-for="mensaje in visibles"
+        :key="mensaje.id"
+        :ref="(elemento) => registrar(mensaje, elemento)"
+        tabindex="-1"
+        data-test="mensaje"
+        :data-mensaje="mensaje.id"
+        class="scroll-mt-4 px-3 py-2 outline-none focus:ring-2 focus:ring-dm-primary/50"
+        :class="claseMensaje(mensaje.autor)"
+      >
+        <p class="text-dm-text-muted">
+          <strong class="text-dm-text-0">{{ nombreAutor(mensaje.autor, esSuperadmin) }}</strong>
+          · {{ formatearMomento(mensaje.creado_en) }}
+        </p>
+        <p class="whitespace-pre-wrap break-words">{{ mensaje.texto }}</p>
+        <p v-if="mensaje.entrega === 'pendiente'" class="mt-1 text-dm-text-muted">
+          Guardado. Todavía no le llegó a DataMaq; se reintenta solo.
+        </p>
+      </li>
+    </ol>
+
+    <p v-if="esSuperadmin" class="mt-4 text-dm-text-muted">Se contesta desde Chatwoot.</p>
+    <ResponderCaso
+      v-else-if="conCampo"
+      :caso-id="caso.id"
+      :resuelto="caso.estado === 'resuelto'"
+      @enviado="emit('actualizado', $event)"
+      @ya-registrado="emit('recargar')"
+    />
+    <EnlaceWhatsapp v-else />
+  </section>
+</template>

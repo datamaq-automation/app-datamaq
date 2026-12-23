@@ -5,6 +5,7 @@ import { CODIGOS_ERROR, mensajeGenericoPorStatus, traducirErrorBackend } from '@
 const CODIGOS_DEL_BACKEND = [
   'alerta_no_encontrada',
   'asistente_no_disponible',
+  'canal_apagado',
   'caso_no_encontrado',
   'clave_envio_reutilizada',
   'codigo_2fa_invalido',
@@ -16,6 +17,7 @@ const CODIGOS_DEL_BACKEND = [
   'evento_no_encontrado',
   'forbidden',
   'limite_de_casos',
+  'limite_de_mensajes',
   'maquina_no_encontrada',
   'planta_no_encontrada',
   'sin_organizacion_asignada',

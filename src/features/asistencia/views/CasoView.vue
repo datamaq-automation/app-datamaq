@@ -4,8 +4,11 @@ import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/core/http/client'
 import { cambiarEstadoCaso, obtenerCaso } from '@/core/services/asistencia'
 import type { Caso, EstadoCaso } from '@/core/types/asistencia'
+import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResultadoDiagnostico from '@/features/asistencia/components/ResultadoDiagnostico.vue'
+import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
+import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import {
   ESTADOS_CASO,
   etiquetaEstado,
@@ -24,15 +27,39 @@ const recienCreado = Boolean(
   (window.history.state as { recienCreado?: boolean } | null)?.recienCreado,
 )
 
+// Sin canal y sin mensajes, el caso se ve como antes de tener conversación.
+const conConversacion = ref(false)
+/** Con respuestas, la conversación importa más que la revisión inicial. Se decide al abrir. */
+const revisionPlegada = ref(false)
+const { huboFalla, invalidar, refrescar } = useHiloEnVivo({
+  pedir: () => obtenerCaso(props.id),
+  aplicar: actualizar,
+  activo: () => conConversacion.value,
+  esDeEsta: (aviso) => aviso.caso_id === props.id,
+})
+function actualizar(recibido: Caso): void {
+  caso.value = recibido
+  if (recibido.puede_escribir || recibido.mensajes.length > 0) conConversacion.value = true
+}
+/** Lo que devuelve un envío o un cambio de estado es más nuevo que cualquier pedido en camino. */
+function guardar(recibido: Caso): void {
+  invalidar()
+  actualizar(recibido)
+}
+
 async function cargar(): Promise<void> {
   const id = props.id
   cargando.value = true
   error.value = null
   noExiste.value = false
+  invalidar()
   caso.value = null
+  conConversacion.value = false
   try {
     const recibido = await obtenerCaso(id)
-    if (id === props.id) caso.value = recibido
+    if (id !== props.id) return
+    actualizar(recibido)
+    revisionPlegada.value = recibido.mensajes.some((m) => m.autor === 'datamaq')
   } catch (e) {
     if (id !== props.id) return
     noExiste.value = e instanceof ApiError && e.status === 404
@@ -63,7 +90,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
   guardando.value = true
   errorEstado.value = null
   try {
-    caso.value = await cambiarEstadoCaso(props.id, estado)
+    guardar(await cambiarEstadoCaso(props.id, estado))
   } catch (e) {
     errorEstado.value = e instanceof Error ? e.message : 'No se pudo cambiar el estado.'
   } finally {
@@ -139,11 +166,31 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
         <p v-if="errorEstado" role="alert" class="w-full text-dm-danger">{{ errorEstado }}</p>
       </div>
 
-      <h2 class="mb-1 text-base font-semibold">Qué pasa</h2>
-      <p class="mb-6 whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
+      <template v-if="conConversacion">
+        <ConversacionCaso
+          :key="caso.id"
+          :caso="caso"
+          :es-superadmin="esSuperadmin"
+          @actualizado="guardar"
+          @recargar="refrescar(true)"
+        />
+        <SinNovedades v-if="huboFalla" @reintentar="refrescar(true)" />
+      </template>
+      <template v-else>
+        <h2 class="mb-1 text-base font-semibold">Qué pasa</h2>
+        <p class="mb-6 whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
+      </template>
 
-      <h2 class="mb-1 text-base font-semibold">Qué encontramos al pedirlo</h2>
-      <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
+      <details v-if="revisionPlegada" data-test="revision-plegada">
+        <summary class="min-h-[48px] cursor-pointer py-3 text-base font-semibold">
+          Qué encontramos al pedirlo
+        </summary>
+        <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
+      </details>
+      <template v-else>
+        <h2 class="mb-1 text-base font-semibold">Qué encontramos al pedirlo</h2>
+        <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
+      </template>
     </template>
   </div>
 </template>
