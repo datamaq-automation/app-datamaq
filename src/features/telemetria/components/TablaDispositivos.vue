@@ -98,10 +98,9 @@ function ubicacionTexto(tag: string | null): string {
                 type="button"
                 data-test="btn-cargas-dispositivo"
                 class="inline-flex items-center gap-1 rounded-lg border border-dm-text-0/15 bg-dm-surface-1 px-3 py-1 min-h-[48px] text-xs font-semibold text-dm-text-0 transition hover:border-dm-accent hover:bg-dm-accent/15 hover:text-dm-accent cursor-pointer"
-                title="Ver desagregación de cargas y NILM"
+                title="Ver qué aparatos explican el consumo"
                 @click.stop="emit('cargas', dispositivo.id)"
               >
-                <span aria-hidden="true">⚡</span>
                 <span>Cargas</span>
               </button>
               <button

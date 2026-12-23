@@ -68,11 +68,11 @@ function formatearFecha(fechaStr: string | null | undefined): string {
 </script>
 
 <template>
-  <BaseCard titulo="Aplicaciones Conectadas / Integraciones" data-test="card-integraciones">
+  <BaseCard titulo="Aplicaciones conectadas" data-test="card-integraciones">
     <div class="space-y-4">
       <p class="text-xs text-dm-text-muted">
         Asistentes y servicios externos autorizados para acceder a los datos y telemetría de tu
-        cuenta mediante OAuth 2.0 y servidores MCP.
+        cuenta.
       </p>
 
       <!-- Mensaje de error general si ocurre -->

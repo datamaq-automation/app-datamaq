@@ -195,7 +195,7 @@ function alGuardar(): void {
         <div class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4 space-y-3">
           <div class="flex items-center gap-2 text-dm-primary font-bold text-xs">
             <span>🏷️</span>
-            <span>IDENTIFICACIÓN Y UBICACIÓN (NORMA ISA-5.1)</span>
+            <span>IDENTIFICACIÓN Y UBICACIÓN</span>
           </div>
 
           <BaseCampoTexto
@@ -210,7 +210,7 @@ function alGuardar(): void {
           <BaseCampoTexto
             id="input-ubicacion-tag"
             v-model="ubicacionTag"
-            etiqueta="Ubicación / Tag de Tablero (Tag ISA)"
+            etiqueta="Ubicación o etiqueta del tablero"
             data-test="input-ubicacion-tag"
             placeholder="ej. Nave 2 · Sala de Celdas BT · TGBT-02"
           />

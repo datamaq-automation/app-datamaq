@@ -187,7 +187,7 @@ function enviarConfirmacion(): void {
       <div class="flex items-start justify-between border-b border-dm-border-0 pb-3">
         <div>
           <h3 id="titulo-modal-confirmar-inferida" class="text-base font-semibold text-dm-text-0">
-            Confirmar máquina inferida (NILM)
+            Confirmar máquina detectada
           </h3>
           <p class="text-xs text-dm-text-muted mt-0.5">
             Homologación de la firma detectada por telemetría

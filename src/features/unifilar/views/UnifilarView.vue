@@ -100,12 +100,7 @@ function onResetView() {
     <header class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
         <div class="flex items-center gap-3">
-          <h1 class="text-2xl font-bold text-dm-text-0 sm:text-3xl">Diagrama Unifilar Eléctrico</h1>
-          <span
-            class="hidden rounded-md border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-dm-primary sm:inline-block"
-          >
-            IEC 60617 / 61439
-          </span>
+          <h1 class="text-2xl font-bold text-dm-text-0 sm:text-3xl">Unifilar</h1>
         </div>
         <p class="mt-1 text-sm text-dm-text-muted">
           Cómo se distribuye la energía desde la acometida hasta cada carga. Elegí un nodo para ver

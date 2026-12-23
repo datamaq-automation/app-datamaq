@@ -62,7 +62,7 @@ describe('features/analisis-cargas/views/CargasView.vue', () => {
       },
     })
 
-    expect(wrapper.text()).toContain('Desagregación de Cargas (NILM)')
+    expect(wrapper.text()).not.toContain('NILM')
     expect(wrapper.text()).toContain('Desglose de Consumo')
     expect(wrapper.text()).toContain('Bandeja de Eventos')
     expect(wrapper.text()).toContain('Catálogo de Aparatos')

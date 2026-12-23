@@ -48,7 +48,6 @@ const emit = defineEmits<{
     class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-4 py-3 text-sm text-dm-danger"
   >
     <div class="flex items-center gap-2">
-      <span aria-hidden="true">⚠️</span>
       <span>{{ errorTelemetria }}</span>
     </div>
     <button

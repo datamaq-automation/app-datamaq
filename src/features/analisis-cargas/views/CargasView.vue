@@ -88,7 +88,7 @@ async function manejarConfirmarIntervalo(
       <div>
         <h1 class="text-xl sm:text-2xl font-bold text-dm-text-0">Desglose de consumo</h1>
         <p class="text-xs sm:text-sm text-dm-text-muted mt-0.5">
-          Desagregación de Cargas (NILM): qué aparatos explican el consumo medido.
+          Qué aparatos explican el consumo medido.
         </p>
       </div>
 

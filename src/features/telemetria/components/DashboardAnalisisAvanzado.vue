@@ -97,7 +97,6 @@ const emit = defineEmits<{
             data-test="nota-instalacion-monofasica"
             class="order-4 flex items-center justify-center gap-2 rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 px-4 py-3 text-sm text-dm-text-muted lg:col-span-3"
           >
-            <span aria-hidden="true">🏠</span>
             <span
               >Instalación monofásica: la rotación de fases y el desbalance trifásico no aplican con
               un único conductor instalado.</span
