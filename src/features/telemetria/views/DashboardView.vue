@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
+import AlarmasActivas from '@/features/telemetria/components/AlarmasActivas.vue'
 import SelectorTopologiaCompacto from '@/features/telemetria/components/SelectorTopologiaCompacto.vue'
 import DashboardAnalisisAvanzado from '@/features/telemetria/components/DashboardAnalisisAvanzado.vue'
 import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
@@ -205,6 +206,8 @@ const esMonofasico = computed(() =>
       @seleccionar-nodo="seleccionarNodo"
       @reintentar="recargarJerarquia"
     />
+
+    <AlarmasActivas :dispositivos-ids="dispositivos.catalogo.map((d) => d.id)" />
 
     <!-- Bloques primarios: lo que se mira a diario -->
     <div class="flex flex-col gap-3 sm:gap-4">
