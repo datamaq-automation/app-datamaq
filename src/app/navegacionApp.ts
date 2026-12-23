@@ -9,8 +9,12 @@ export interface EnlaceNav {
 /**
  * Construye los enlaces de navegación principal manteniendo la planta activa en la ruta cuando existe.
  */
-export function construirEnlacesNav(plantaRuta: string | null): EnlaceNav[] {
+export function construirEnlacesNav(
+  plantaRuta: string | null,
+  plantaActiva: string | null = null,
+): EnlaceNav[] {
   const base = plantaRuta ? `/plantas/${encodeURIComponent(plantaRuta)}` : null
+  const plantaFacturas = plantaRuta ?? plantaActiva
   return [
     {
       to: base ?? '/',
@@ -43,7 +47,8 @@ export function construirEnlacesNav(plantaRuta: string | null): EnlaceNav[] {
       rutas: ['unifilar-entrada', 'unifilar'],
     },
     {
-      to: base ? `${base}/facturas` : '/',
+      // Facturas no tiene ruta sin planta: fuera de una, usa la planta activa.
+      to: plantaFacturas ? `/plantas/${encodeURIComponent(plantaFacturas)}/facturas` : '/',
       etiqueta: 'Facturas',
       dataTestMovil: 'link-movil-facturas',
       rutas: ['facturas'],

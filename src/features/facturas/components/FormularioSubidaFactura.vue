@@ -10,9 +10,8 @@ import BaseButton from '@/shared/ui/BaseButton.vue'
 <template>
   <div class="flex flex-col gap-3">
     <p data-test="factura-aviso-gitops" class="text-sm text-dm-text-muted">
-      La carga de facturas se hace hoy por un proceso interno del equipo (parseo del PDF y commit
-      del histórico), no desde esta pantalla. Esta sección queda deshabilitada hasta que se defina
-      un flujo de subida directa.
+      Por ahora no se pueden subir facturas desde esta pantalla: las incorpora el equipo de DataMaq.
+      Los campos quedan deshabilitados hasta que la subida directa esté disponible.
     </p>
     <div class="flex flex-col gap-3 opacity-50">
       <div>

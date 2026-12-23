@@ -43,6 +43,7 @@ const textoVisible = computed(() => {
   return `build ${c}`
 })
 
+// Oculto por debajo de `lg`: fijo en la esquina tapa el pie y el campo del asistente.
 onMounted(async () => {
   if (!import.meta.env.DEV) return
 
@@ -66,10 +67,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div
-    class="version-badge fixed bottom-2 right-2 z-50 rounded-full bg-dm-bg-0/80 px-2.5 py-1 text-[10px] font-medium text-dm-text-muted shadow-sm"
+  <aside
+    aria-label="Versión de la aplicación"
+    class="version-badge hidden lg:block fixed bottom-2 right-2 z-50 rounded-full bg-dm-bg-0/80 px-2.5 py-1 text-[10px] font-medium text-dm-text-muted shadow-sm"
     :title="fechaVisible"
   >
     {{ textoVisible }}
-  </div>
+  </aside>
 </template>

@@ -39,7 +39,7 @@ function contactarSoporte() {
       <button
         data-test="btn-solicitar-sgen"
         type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg bg-dm-primary px-3.5 py-2 text-xs font-semibold text-white transition-all hover:bg-dm-primary-hover active:scale-95 shadow-sm cursor-pointer touch-manipulation whitespace-nowrap"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-dm-primary px-3.5 py-2 text-xs font-semibold text-dm-on-primary transition-all hover:bg-dm-primary-hover active:scale-95 shadow-sm cursor-pointer touch-manipulation whitespace-nowrap"
         @click="contactarSoporte"
       >
         <span>🌱</span>

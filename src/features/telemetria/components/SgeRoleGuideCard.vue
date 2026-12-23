@@ -46,7 +46,7 @@ defineEmits<{
           type="button"
           data-test="btn-firmar-acuse"
           :disabled="firmando"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-dm-primary px-3 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-dm-primary px-3 py-1 text-xs font-semibold text-dm-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
           @click="$emit('firmar-acuse', articulo.id)"
         >
           <span>✍️</span>

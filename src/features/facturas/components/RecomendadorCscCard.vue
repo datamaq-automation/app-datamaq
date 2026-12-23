@@ -28,10 +28,10 @@ withDefaults(
   >
     <div class="flex items-center justify-between gap-2 border-b border-dm-text-0/5 pb-2.5">
       <div class="flex items-center gap-2">
-        <span class="text-lg">⚡</span>
-        <h3 class="text-sm font-bold text-dm-text-0 sm:text-base">
+        <span class="text-lg" aria-hidden="true">⚡</span>
+        <h2 class="text-sm font-bold text-dm-text-0 sm:text-base">
           Recomendador de Capacidad Convenida (CSC)
-        </h3>
+        </h2>
       </div>
       <span
         v-if="recomendacion?.distribuidora"
@@ -56,8 +56,8 @@ withDefaults(
       data-test="recomendador-empty"
       class="py-6 text-center text-sm text-dm-text-muted"
     >
-      Se requiere un historial mínimo de liquidaciones oficiales para emitir la recomendación
-      determinista de capacidad convenida.
+      Se requiere un historial mínimo de liquidaciones oficiales para calcular la capacidad
+      convenida que conviene contratar.
     </div>
 
     <!-- Contenido con recomendación -->
@@ -93,11 +93,11 @@ withDefaults(
         <div
           class="flex flex-col justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3"
         >
-          <span class="text-xs font-medium text-emerald-400">Ahorro Anual Proyectado</span>
+          <span class="text-xs font-medium text-dm-success">Ahorro Anual Proyectado</span>
           <div class="mt-1 flex items-baseline gap-1">
             <span
               data-test="ahorro-anual-proyectado"
-              class="text-xl font-extrabold text-emerald-400"
+              class="text-xl font-extrabold text-dm-success"
             >
               {{ formatearMonedaARS(recomendacion.ahorroAnualArs) }}
             </span>

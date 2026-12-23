@@ -1,15 +1,10 @@
 <script setup lang="ts">
+import { esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
 import type { Planta } from '@/core/types/planta'
 import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
 import { SITIO_URL } from '@/shared/config/constants'
 import { MARCA } from '@/shared/config/marca'
 import BaseButton from '@/shared/ui/BaseButton.vue'
-
-interface EnlaceNavMovil {
-  to: string
-  etiqueta: string
-  dataTestMovil: string
-}
 
 defineProps<{
   abierto: boolean
@@ -17,7 +12,9 @@ defineProps<{
   mostrarSelectorPlanta: boolean
   plantas: Planta[]
   plantaActiva: Planta | null
-  enlacesNav: EnlaceNavMovil[]
+  enlacesNav: EnlaceNav[]
+  /** Nombre de la ruta actual, para marcar su enlace. */
+  rutaActual?: unknown
 }>()
 
 const emit = defineEmits<{
@@ -60,7 +57,7 @@ const emit = defineEmits<{
         <button
           data-test="boton-menu-movil"
           type="button"
-          class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition-all duration-200 ease-out hover:bg-dm-surface-1 active:scale-95 md:hidden cursor-pointer touch-manipulation"
+          class="relative inline-flex h-12 w-12 items-center justify-center rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 text-dm-text-0 transition-all duration-200 ease-out hover:bg-dm-surface-1 active:scale-95 md:hidden cursor-pointer touch-manipulation"
           :aria-label="abierto ? 'Cerrar menú' : 'Abrir menú'"
           :aria-expanded="abierto ? 'true' : 'false'"
           aria-controls="menu-movil"
@@ -163,7 +160,13 @@ const emit = defineEmits<{
             :key="enlace.etiqueta"
             :to="enlace.to"
             :data-test="enlace.dataTestMovil"
-            class="flex items-center rounded-lg px-3 py-2.5 text-base font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
+            class="flex min-h-[48px] items-center rounded-lg border-l-4 px-3 py-2.5 text-base no-underline transition-colors hover:bg-dm-surface-1"
+            :class="
+              esEnlaceNavActivo(rutaActual, enlace)
+                ? 'border-dm-primary bg-dm-primary/15 font-bold text-dm-primary'
+                : 'border-transparent font-semibold text-dm-text-muted hover:text-dm-text-0'
+            "
+            :aria-current="esEnlaceNavActivo(rutaActual, enlace) ? 'page' : undefined"
             @click="emit('cerrar')"
           >
             {{ enlace.etiqueta }}
