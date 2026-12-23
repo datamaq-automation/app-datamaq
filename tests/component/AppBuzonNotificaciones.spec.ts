@@ -15,16 +15,15 @@ async function abrir() {
 describe('AppBuzonNotificaciones', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('en una alarma de TI pide no abrir el tablero, una sola vez', async () => {
+  it('en una alarma de TI pide no abrir el tablero, fuera del mensaje cortado', async () => {
     const base = { ...alertaValida, tipo_alerta: 'TI_INVERTIDO', esta_resuelta: false }
     const aviso =
       'Si se repite, avisanos. No abras el tablero: eso lo hace solo personal electricista habilitado.'
     for (const mensaje of ['Posible inversión.', `Posible inversión. ${aviso}`]) {
       useAlertasStore().items = [{ ...base, mensaje }]
       const w = await abrir()
-      expect(w.text().split(aviso)).toHaveLength(2)
-      // Se lee entero: cortado, el aviso no llega.
-      expect(w.find('.truncate').exists()).toBe(false)
+      expect(w.get('.truncate').text()).toBe(mensaje)
+      expect(w.get('[data-test="aviso-tablero"]').text()).toBe(aviso)
     }
   })
 })
