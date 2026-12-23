@@ -195,7 +195,13 @@ httpClient.interceptors.response.use(
       }
     }
 
-    const retryAfterSegundos = segundosDeRetryAfter(encabezado(headers, 'retry-after'))
+    // Entre orígenes el navegador puede ocultar `Retry-After`: algunos 429 repiten los segundos en el cuerpo.
+    const segundosDelCuerpo =
+      status === 429 && esObjeto(data) && typeof data['segundos'] === 'number'
+        ? data['segundos']
+        : undefined
+    const retryAfterSegundos =
+      segundosDeRetryAfter(encabezado(headers, 'retry-after')) ?? segundosDelCuerpo
     const requestId = encabezado(headers, 'x-request-id')
 
     // `detail` (HTTPException) o `mensaje` (errores de dominio): ambos pasan por el catálogo.
