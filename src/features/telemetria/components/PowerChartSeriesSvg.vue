@@ -85,7 +85,7 @@ const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_ac
         v-if="verTotal"
         :puntos="puntosTotal"
         :grosor="3"
-        clase="stroke-dm-primary transition-all duration-300 shadow-sm"
+        clase="stroke-dm-dato transition-all duration-300 shadow-sm"
       />
     </g>
 
@@ -117,7 +117,7 @@ const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_ac
         :puntos="puntosTotalVivo"
         :grosor="3"
         dasharray="4 3"
-        clase="stroke-dm-primary"
+        clase="stroke-dm-dato"
       />
 
       <!-- Punto pulsante en el extremo más reciente -->
@@ -126,14 +126,14 @@ const puntosTVivo = computed(() => generarPuntosSerieVivo((l) => l.fase_t.net_ac
         :cx="posicionVivoX"
         :cy="calcularY(ultimaLectura.potencia_activa_total_W)"
         r="7"
-        class="fill-dm-primary opacity-60 animate-ping"
+        class="fill-dm-dato opacity-60 animate-ping"
       />
       <circle
         v-if="verTotal && ultimaLectura"
         :cx="posicionVivoX"
         :cy="calcularY(ultimaLectura.potencia_activa_total_W)"
         r="4"
-        class="fill-dm-primary stroke-dm-bg-0"
+        class="fill-dm-dato stroke-dm-bg-0"
         stroke-width="1.5"
       />
     </g>

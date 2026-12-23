@@ -64,7 +64,7 @@ describe('tokens de color', () => {
     const color = (token: string, prefijo = ''): string =>
       tema[`${prefijo}color-dm-${token}`] ?? tema[`color-dm-${token}`]!
 
-    it.each(['primary', 'accent', 'success', 'warning', 'danger'])(
+    it.each(['primary', 'accent', 'success', 'warning', 'danger', 'dato'])(
       'el texto %s se lee sobre las superficies y sobre su propio fondo tenue',
       (token) => {
         const texto = canales(color(token, 'text-'))

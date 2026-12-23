@@ -18,6 +18,7 @@
   --color-dm-warning: #f59e0b;
   --color-dm-danger: #ef4444;
   --color-dm-info: #99a9d1;
+  --color-dm-dato: #4f9cf9; /* Series y valores medidos: el naranja queda para marca y selección */
 
   /* Texto sobre el naranja de marca: el blanco da 2,87:1 y no llega a WCAG AA (1.4.3). */
   --color-dm-on-primary: #0c092f;
@@ -45,6 +46,7 @@
   --text-color-dm-success: #25d366;
   --text-color-dm-warning: #f59e0b;
   --text-color-dm-danger: #f87171;
+  --text-color-dm-dato: #7cb5fb;
   --background-color-dm-danger: #dc2626;
 
   /* Código de Colores Normativo IRAM 2183 / IEC 60446 */
@@ -75,6 +77,7 @@
   --color-dm-warning: #d97706;
   --color-dm-danger: #dc2626;
   --color-dm-info: #64748b;
+  --color-dm-dato: #1d4ed8;
 
   --color-dm-on-primary: #0f172a;
   --color-dm-primary-hover: #f97316;
@@ -86,6 +89,7 @@
   --text-color-dm-success: #166534;
   --text-color-dm-warning: #92400e;
   --text-color-dm-danger: #991b1b;
+  --text-color-dm-dato: #1e40af;
 
   --color-dm-fase-r: #5c2810; /* Marrón café puro IRAM (no anaranjado) */
   --color-dm-fase-s: #0f172a; /* Negro puro IRAM */

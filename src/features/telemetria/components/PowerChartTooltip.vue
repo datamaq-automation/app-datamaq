@@ -32,12 +32,9 @@ defineProps<{
         >
       </div>
       <div class="space-y-1">
-        <div
-          v-if="verTotal"
-          class="flex items-center justify-between gap-3 text-dm-primary font-bold"
-        >
+        <div v-if="verTotal" class="flex items-center justify-between gap-3 text-dm-dato font-bold">
           <span class="inline-flex items-center gap-1">
-            <span class="h-2 w-2 rounded-full bg-dm-primary"></span>
+            <span class="h-2 w-2 rounded-full bg-dm-dato"></span>
             Total:
           </span>
           <span>{{ formatearPotencia(lecturaActiva.potencia_activa_total_W) }}</span>

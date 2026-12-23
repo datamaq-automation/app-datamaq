@@ -123,7 +123,7 @@ describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue
       expect(wrapperN.get('[data-test="badge-fase-N"]').text()).toBe('[N]')
     })
 
-    it('PowerChart incorpora identificadores no cromáticos [R / L1], [S / L2], [T / L3] y [3Φ] en botones de fase', () => {
+    it('PowerChart nombra cada serie: el color no es la única pista', () => {
       const wrapper = mount(PowerChart, {
         props: {
           lecturas: [{ ...lecturaInstantanea, origen: 'vivo' as const }],
@@ -132,10 +132,10 @@ describe('Ergonomía de Interacción y Accesibilidad (ISO 9241-210 / 220 / Issue
       })
 
       const textoBotones = wrapper.findAll('button').map((b) => b.text())
-      expect(textoBotones.some((t) => t.includes('[3Φ]'))).toBe(true)
-      expect(textoBotones.some((t) => t.includes('[R / L1]'))).toBe(true)
-      expect(textoBotones.some((t) => t.includes('[S / L2]'))).toBe(true)
-      expect(textoBotones.some((t) => t.includes('[T / L3]'))).toBe(true)
+      expect(textoBotones.some((t) => t.includes('Total'))).toBe(true)
+      expect(textoBotones.some((t) => t.includes('Fase R'))).toBe(true)
+      expect(textoBotones.some((t) => t.includes('Fase S'))).toBe(true)
+      expect(textoBotones.some((t) => t.includes('Fase T'))).toBe(true)
     })
   })
 
