@@ -6,6 +6,8 @@ import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 import { logDebug } from '@/shared/utils/logger'
 
 interface OpcionesReconciliacionDashboard {
+  /** Sin selección, se abre el primer equipo del catálogo y no el nodo de la acometida. */
+  inicioEnEquipo?: () => boolean
   plantaIdReal: Ref<string | null>
   dispositivoSeleccionadoId: Ref<string | null>
   nodoSeleccionadoId: Ref<string | null>
@@ -81,6 +83,7 @@ export function useDashboardReconciliacion(opts: OpcionesReconciliacionDashboard
   watch(
     [arbolUnifilar, opts.plantaIdReal, opts.dispositivoSeleccionadoId, opts.nodoSeleccionadoId],
     ([arbol, planta, dispositivo, nodo]) => {
+      if (opts.inicioEnEquipo?.()) return
       if (dispositivo || nodo || !planta || !arbol.raices.length) return
       if (opts.jerarquiaPlantaId() !== planta) {
         logDebug('dashboard:auto_seleccionar_nodo_mt_esperando_planta', {

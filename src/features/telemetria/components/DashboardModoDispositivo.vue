@@ -21,6 +21,7 @@ defineProps<{
   identificador: string | null
   /** El gráfico avisa que no entran datos solo si la cabecera no lo está diciendo ya. */
   avisarSinDatos: boolean
+  detalleAbierto: boolean | null
 }>()
 
 const emit = defineEmits<{
@@ -33,7 +34,12 @@ const emit = defineEmits<{
 <template>
   <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
   <div data-test="contenedor-latest-reading">
-    <LatestReadingCard :instantanea="instantanea" :energia="energia" :fases-con-ti="fasesConTi" />
+    <LatestReadingCard
+      :instantanea="instantanea"
+      :energia="energia"
+      :fases-con-ti="fasesConTi"
+      :detalle-abierto="detalleAbierto"
+    />
   </div>
 
   <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->

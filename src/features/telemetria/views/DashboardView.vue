@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 
 import AlarmasActivas from '@/features/telemetria/components/AlarmasActivas.vue'
 import SelectorTopologiaCompacto from '@/features/telemetria/components/SelectorTopologiaCompacto.vue'
@@ -21,7 +21,21 @@ import {
 } from '@/features/telemetria/dominio/dashboardNiveles'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
+import { usePlegadoRecordado } from '@/shared/composables/usePlegadoRecordado'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
+
+const props = withDefaults(
+  defineProps<{
+    titulo?: string
+    /** Si el detalle por fase arranca abierto. `null`: abierto en un equipo, cerrado en la planta. */
+    detalleAbierto?: boolean | null
+    /** Sin selección en la URL, abre el primer equipo en vez del total de la planta. */
+    inicioEnEquipo?: boolean
+    /** Resumen de planta: la demanda va primero y el gráfico de potencia, plegado. */
+    resumen?: boolean
+  }>(),
+  { titulo: 'Dashboard', detalleAbierto: null, inicioEnEquipo: false, resumen: false },
+)
 
 // Planta y selección viven en la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId` o
 // `/plantas/:plantaId/nodos/:nodoId`), no en un ref local — así cualquier componente puede disparar
@@ -143,6 +157,7 @@ function seleccionarDispositivoDesdeSelector(id: string): void {
 }
 
 useDashboardReconciliacion({
+  inicioEnEquipo: () => props.inicioEnEquipo,
   plantaIdReal,
   dispositivoSeleccionadoId,
   nodoSeleccionadoId,
@@ -170,7 +185,7 @@ const registradoEn = computed(() => {
 })
 /** Con el estado general ya en «Sin datos nuevos», el gráfico no lo repite. */
 const { obsoleto: sinDatosNuevos } = useEdadLectura(registradoEn)
-const analisisAvanzadoAbierto = ref(false)
+const analisisAvanzadoAbierto = usePlegadoRecordado('analisis-avanzado', false)
 
 // Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance
 // trifásico no aplican con un único conductor con TI instalado.
@@ -182,7 +197,7 @@ const esMonofasico = computed(() =>
 <template>
   <div class="p-3 sm:p-4">
     <DashboardCabeceraEstado
-      titulo="Dashboard"
+      :titulo="titulo"
       :estado="estadoConexion"
       :registrado-en="registradoEn"
       :error-dispositivos="dispositivos.error"
@@ -209,11 +224,15 @@ const esMonofasico = computed(() =>
 
     <AlarmasActivas :dispositivos-ids="dispositivos.catalogo.map((d) => d.id)" />
 
+    <slot name="destacado" />
+
     <!-- Bloques primarios: lo que se mira a diario -->
     <div class="flex flex-col gap-3 sm:gap-4">
       <!-- Modo nodo: telemetría agregada de un nodo unifilar (suma de dispositivos aguas abajo) -->
       <DashboardModoNodo
         v-if="nodoSeleccionadoId"
+        :detalle-abierto="detalleAbierto"
+        :resumen="resumen"
         :nodo-seleccionado-id="nodoSeleccionadoId"
         :nombre-nodo="nombreNodoSeleccionado"
         :resumen-nodo="resumenNodo"
@@ -245,6 +264,7 @@ const esMonofasico = computed(() =>
       <!-- Modo dispositivo: telemetría de un único medidor (comportamiento histórico) -->
       <DashboardModoDispositivo
         v-else
+        :detalle-abierto="detalleAbierto"
         :instantanea="telemetria.ultima?.instantanea ?? null"
         :energia="telemetria.ultima?.energia ?? null"
         :fases-con-ti="dispositivos.seleccionado?.fases_con_ti ?? null"
@@ -278,5 +298,7 @@ const esMonofasico = computed(() =>
       @toggle="analisisAvanzadoAbierto = !analisisAvanzadoAbierto"
       @cambiar-rango-energia="alCambiarRangoEnergia"
     />
+
+    <slot name="pie" />
   </div>
 </template>

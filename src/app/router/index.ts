@@ -10,7 +10,7 @@ import { MARCA } from '@/shared/config/marca'
 
 // Las tres rutas del Dashboard comparten un único import (y la misma instancia al cambiar de
 // params: Vue Router reutiliza el componente, que observa `route.params`).
-const DashboardView = () => import('@/features/telemetria/views/DashboardView.vue')
+const DashboardPage = () => import('@/app/views/DashboardPage.vue')
 const CargasPage = () => import('@/app/views/CargasPage.vue')
 
 const router = createRouter({
@@ -55,19 +55,19 @@ const router = createRouter({
     {
       path: '/plantas/:plantaId',
       name: 'planta',
-      component: DashboardView,
+      component: DashboardPage,
       meta: { requiresAuth: true },
     },
     {
       path: '/plantas/:plantaId/dispositivos/:dispositivoId',
       name: 'dashboard-dispositivo',
-      component: DashboardView,
+      component: DashboardPage,
       meta: { requiresAuth: true },
     },
     {
       path: '/plantas/:plantaId/nodos/:nodoId',
       name: 'dashboard-nodo',
-      component: DashboardView,
+      component: DashboardPage,
       meta: { requiresAuth: true },
     },
     {

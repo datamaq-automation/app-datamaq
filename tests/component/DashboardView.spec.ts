@@ -227,6 +227,7 @@ describe('features/telemetria/views/DashboardView', () => {
     config.global.stubs.DashboardCabeceraEstado = false
     config.global.stubs.DashboardAnalisisAvanzado = false
     config.global.stubs.DashboardModoNodo = false
+    config.global.stubs.SeccionPlegable = false
     config.global.stubs.DashboardModoDispositivo = false
     estado.dispositivos.error = null
     estado.dispositivos.catalogo = []
@@ -677,6 +678,31 @@ describe('features/telemetria/views/DashboardView', () => {
     const powerChart = wrapper.findComponent(PowerChart)
     expect(powerChart.props('umbralPuntaW')).toBe(150000)
     expect(powerChart.props('umbralFueraPuntaW')).toBe(180000)
+  })
+
+  it('el resumen pone la demanda primero y pliega el gráfico de potencia', async () => {
+    localStorage.clear()
+    nodoTelemetriaEstado.resumen = {
+      planta_id: 'p1',
+      nodo_id: 'n1',
+      es_virtual: true,
+      dispositivos_ids: ['dev-1', 'dev-2'],
+      potencia_activa_total_w: 120000,
+      dispositivos_sin_dato: [],
+      potencia_contratada_punta_kw: 150,
+    }
+    const wrapper = shallowMount(DashboardView, {
+      props: { resumen: true },
+      global: { stubs: { BaseCard: false } },
+    })
+    await wrapper.findComponent(SelectorTopologiaCompacto).vm.$emit('seleccionar-nodo', 'n1')
+
+    expect(wrapper.get('[data-test="contenedor-demanda-mensual"]').classes()).toContain(
+      'order-first',
+    )
+    expect(wrapper.findComponent(PowerChart).exists()).toBe(false)
+    await wrapper.get('[data-test="btn-plegar-grafico-planta"]').trigger('click')
+    expect(wrapper.findComponent(PowerChart).exists()).toBe(true)
   })
 
   it('sin dispositivo en la ruta, reemplaza la URL con el default de la planta (replace, no push)', () => {
