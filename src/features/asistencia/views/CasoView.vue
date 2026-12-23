@@ -4,8 +4,10 @@ import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/core/http/client'
 import { cambiarEstadoCaso, obtenerCaso } from '@/core/services/asistencia'
 import type { Caso, EstadoCaso } from '@/core/types/asistencia'
+import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResultadoDiagnostico from '@/features/asistencia/components/ResultadoDiagnostico.vue'
+import { useConsultaPeriodica } from '@/features/asistencia/composables/useConsultaPeriodica'
 import {
   ESTADOS_CASO,
   etiquetaEstado,
@@ -24,15 +26,55 @@ const recienCreado = Boolean(
   (window.history.state as { recienCreado?: boolean } | null)?.recienCreado,
 )
 
+// Sin canal y sin mensajes, el caso se ve como antes de tener conversación.
+const conConversacion = ref(false)
+/** Con respuestas, la conversación importa más que la revisión inicial. Se decide al abrir. */
+const revisionPlegada = ref(false)
+let version = 0
+function actualizar(recibido: Caso): void {
+  version += 1
+  caso.value = recibido
+  if (recibido.puede_escribir || recibido.mensajes.length > 0) conConversacion.value = true
+}
+
+const fallasSeguidas = ref(0)
+let consultando = false
+/** Busca novedades sin tocar lo que se ve si falla. */
+async function refrescar(forzar = false): Promise<void> {
+  if (!caso.value || (consultando && !forzar)) return
+  // Forzado: lo que ya venía en camino puede ser anterior a lo que se busca.
+  if (forzar) version += 1
+  consultando = true
+  const alPedir = version
+  try {
+    const recibido = await obtenerCaso(props.id)
+    // Si mientras tanto se envió un mensaje o cambió el estado, esta respuesta ya es vieja.
+    if (alPedir === version) actualizar(recibido)
+    fallasSeguidas.value = 0
+  } catch {
+    if (alPedir === version) fallasSeguidas.value += 1
+  } finally {
+    consultando = false
+  }
+}
+useConsultaPeriodica(() => {
+  if (conConversacion.value) void refrescar()
+})
+
 async function cargar(): Promise<void> {
   const id = props.id
   cargando.value = true
   error.value = null
   noExiste.value = false
+  version += 1
   caso.value = null
+  conConversacion.value = false
+  fallasSeguidas.value = 0
   try {
     const recibido = await obtenerCaso(id)
-    if (id === props.id) caso.value = recibido
+    if (id !== props.id) return
+    actualizar(recibido)
+    revisionPlegada.value = recibido.mensajes.some((m) => m.autor === 'datamaq')
   } catch (e) {
     if (id !== props.id) return
     noExiste.value = e instanceof ApiError && e.status === 404
@@ -63,7 +105,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
   guardando.value = true
   errorEstado.value = null
   try {
-    caso.value = await cambiarEstadoCaso(props.id, estado)
+    actualizar(await cambiarEstadoCaso(props.id, estado))
   } catch (e) {
     errorEstado.value = e instanceof Error ? e.message : 'No se pudo cambiar el estado.'
   } finally {
@@ -139,11 +181,33 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
         <p v-if="errorEstado" role="alert" class="w-full text-dm-danger">{{ errorEstado }}</p>
       </div>
 
-      <h2 class="mb-1 text-base font-semibold">Qué pasa</h2>
-      <p class="mb-6 whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
+      <template v-if="conConversacion">
+        <ConversacionCaso
+          :key="caso.id"
+          :caso="caso"
+          :es-superadmin="esSuperadmin"
+          @actualizado="actualizar"
+          @recargar="refrescar(true)"
+        />
+        <p v-if="fallasSeguidas > 1" role="status" data-test="sin-novedades" class="mb-6">
+          No pudimos buscar respuestas nuevas. Lo que ves puede estar desactualizado.
+        </p>
+      </template>
+      <template v-else>
+        <h2 class="mb-1 text-base font-semibold">Qué pasa</h2>
+        <p class="mb-6 whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
+      </template>
 
-      <h2 class="mb-1 text-base font-semibold">Qué encontramos al pedirlo</h2>
-      <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
+      <details v-if="revisionPlegada" data-test="revision-plegada">
+        <summary class="min-h-[48px] cursor-pointer py-3 text-base font-semibold">
+          Qué encontramos al pedirlo
+        </summary>
+        <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
+      </details>
+      <template v-else>
+        <h2 class="mb-1 text-base font-semibold">Qué encontramos al pedirlo</h2>
+        <ResultadoDiagnostico :diagnostico="caso.diagnostico" />
+      </template>
     </template>
   </div>
 </template>

@@ -57,6 +57,9 @@ const caso = {
   descripcion: 'No veo datos',
   diagnostico,
   creado_por: null as string | null,
+  respuestas_sin_leer: 0,
+  mensajes: [],
+  puede_escribir: false,
 }
 const planta = (id: string) => ({ ...plantaValida, id, slug: id, nombre: `Planta ${id}` })
 const equipo = (id: string, planta_id: string, esta_activo = true) => ({
@@ -245,6 +248,15 @@ describe('Asistencia técnica: casos', () => {
     const admin = await abrir({}, 'superadmin')
     await admin.get('[data-test="filtro-estado"]').setValue('en_curso')
     expect(api.listarCasos).toHaveBeenLastCalledWith('en_curso')
+  })
+
+  it('la lista dice en palabras cuál tiene una respuesta nueva', async () => {
+    vi.mocked(api.listarCasos).mockResolvedValue([
+      { ...caso, respuestas_sin_leer: 2 },
+      { ...caso, id: 'c2' },
+    ])
+    const filas = (await abrir()).findAll('[data-test="fila-caso"]')
+    expect(filas.map((f) => f.text().includes('Respuesta nueva'))).toEqual([true, false])
   })
 
   it('si la lista falla lo dice, no que no hay casos', async () => {

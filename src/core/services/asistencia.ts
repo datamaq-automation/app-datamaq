@@ -12,6 +12,7 @@ import type {
   EstadoCaso,
   PedidoCaso,
   PedidoDiagnostico,
+  PedidoMensaje,
 } from '@/core/types/asistencia'
 
 const BASE = '/api/v1/asistencia'
@@ -40,6 +41,22 @@ export async function listarCasos(estado?: EstadoCaso): Promise<CasoResumen[]> {
 export async function obtenerCaso(id: string): Promise<Caso> {
   const { data } = await httpClient.get<unknown>(`${BASE}/casos/${encodeURIComponent(id)}`)
   return parsearSeguro(CasoSchema, data, 'caso de asistencia')
+}
+
+/** Devuelve el caso entero: si estaba resuelto, vuelve reabierto. */
+export async function enviarMensaje(id: string, pedido: PedidoMensaje): Promise<Caso> {
+  const { data } = await httpClient.post<unknown>(
+    `${BASE}/casos/${encodeURIComponent(id)}/mensajes`,
+    pedido,
+  )
+  return parsearSeguro(CasoSchema, data, 'caso de asistencia')
+}
+
+/** Marca leídas las respuestas hasta ese mensaje: una que llegue mientras tanto sigue sin leer. */
+export async function marcarLeido(id: string, hastaMensajeId: string): Promise<void> {
+  await httpClient.post(`${BASE}/casos/${encodeURIComponent(id)}/leido`, {
+    hasta_mensaje_id: hastaMensajeId,
+  })
 }
 
 /** Solo superadmin. */

@@ -5,7 +5,9 @@ import {
   cambiarEstadoCaso,
   crearCaso,
   diagnosticar,
+  enviarMensaje,
   listarCasos,
+  marcarLeido,
   obtenerCaso,
 } from '@/core/services/asistencia'
 import {
@@ -61,6 +63,28 @@ describe('core/services/asistencia', () => {
     await listarCasos('abierto')
     expect(get).toHaveBeenLastCalledWith('/api/v1/asistencia/casos', {
       params: { limite: 50, estado: 'abierto' },
+    })
+  })
+
+  it('un backend sin conversación deja el caso sin mensajes y sin campo', async () => {
+    vi.spyOn(httpClient, 'get').mockResolvedValueOnce({ data: caso })
+    expect(await obtenerCaso('c/1')).toMatchObject({
+      mensajes: [],
+      puede_escribir: false,
+      respuestas_sin_leer: 0,
+    })
+  })
+
+  it('envía un mensaje y marca hasta cuál se leyó', async () => {
+    const post = vi.spyOn(httpClient, 'post').mockResolvedValue({ data: caso })
+    await enviarMensaje('c/1', { texto: 't', clave_envio: 'k' })
+    expect(post).toHaveBeenLastCalledWith('/api/v1/asistencia/casos/c%2F1/mensajes', {
+      texto: 't',
+      clave_envio: 'k',
+    })
+    await marcarLeido('c/1', 'm1')
+    expect(post).toHaveBeenLastCalledWith('/api/v1/asistencia/casos/c%2F1/leido', {
+      hasta_mensaje_id: 'm1',
     })
   })
 })

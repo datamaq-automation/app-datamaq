@@ -35,6 +35,14 @@ export const ESTADOS_CASO: readonly { id: EstadoCaso; etiqueta: string }[] = [
 ]
 
 export const LARGO_MAXIMO_DESCRIPCION = 2000
+export const LARGO_MAXIMO_MENSAJE = 2000
+
+/** Quién escribió, en palabras. DataMaq (superadmin) ve al resto como «Cliente». */
+export function nombreAutor(autor: string, esSuperadmin: boolean): string {
+  if (autor === 'datamaq') return 'DataMaq'
+  if (esSuperadmin) return 'Cliente'
+  return autor === 'yo' ? 'Vos' : 'Otra persona de tu planta'
+}
 
 export function esMotivo(valor: unknown): valor is MotivoAsistencia {
   return MOTIVOS.some((motivo) => motivo.id === valor)

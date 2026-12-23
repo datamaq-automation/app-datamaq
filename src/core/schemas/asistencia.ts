@@ -18,6 +18,16 @@ export const DiagnosticoAsistenciaSchema = z.object({
   evaluado_en: z.string(),
 })
 
+// Conversación (#325). Los valores por defecto dejan la pantalla como antes con un backend que todavía
+// no la tiene.
+export const MensajeCasoSchema = z.object({
+  id: z.string(),
+  autor: z.string(),
+  texto: z.string(),
+  creado_en: z.string(),
+  entrega: z.string().default('entregado'),
+})
+
 export const CasoResumenSchema = z.object({
   id: z.string(),
   planta_id: z.string(),
@@ -29,6 +39,8 @@ export const CasoResumenSchema = z.object({
   creado_en: z.string(),
   actualizado_en: z.string(),
   creado_por_mi: z.boolean(),
+  /** Respuestas de DataMaq que este usuario no leyó. */
+  respuestas_sin_leer: z.number().default(0),
 })
 
 export const CasoSchema = CasoResumenSchema.extend({
@@ -36,4 +48,7 @@ export const CasoSchema = CasoResumenSchema.extend({
   diagnostico: DiagnosticoAsistenciaSchema,
   /** Solo lo recibe el superadmin. */
   creado_por: z.string().nullable(),
+  /** Del más viejo al más nuevo, sin repetir la descripción. */
+  mensajes: z.array(MensajeCasoSchema).default([]),
+  puede_escribir: z.boolean().default(false),
 })
