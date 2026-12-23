@@ -67,7 +67,7 @@ describe('features/analisis-cargas/views/CargasView.vue', () => {
     expect(wrapper.text()).toContain('Bandeja de Eventos')
     expect(wrapper.text()).toContain('Catálogo de Aparatos')
     expect(wrapper.text()).toContain('100.0 kWh')
-    expect(wrapper.text()).toContain('Residual Honesto')
+    expect(wrapper.text()).toContain('Consumo no atribuido')
   })
 
   it('permite cambiar el rango de días y disparar análisis', async () => {

@@ -39,6 +39,9 @@ export const useCargasStore = defineStore('cargas', {
     cargasActivas: (state): Carga[] => state.cargas.filter((c) => c.activa),
     tieneCargas: (state): boolean => state.cargas.length > 0,
     itemsAtribucion: (state): ItemAtribucion[] => state.atribucion?.items ?? [],
+    /** Aparatos del catálogo con consumo atribuido (excluye el ítem «No atribuido»). */
+    aparatosAtribuidos: (state): number =>
+      (state.atribucion?.items ?? []).filter((i) => i.carga_id !== null).length,
     intervalosPendientes: (state): IntervaloActividad[] =>
       state.intervalos.filter((i) => !i.esta_atribuido),
     porcentajeResidual: (state): number => state.atribucion?.residual_porcentaje ?? 0,
