@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import type { NodoResumen } from '@/core/types/plantaUnifilar'
 import PhaseReadingsTable from '@/features/telemetria/components/PhaseReadingsTable.vue'
+import SparklineTendencia from '@/features/telemetria/components/SparklineTendencia.vue'
 import {
   clasificarFactorPotencia,
   obtenerTooltipFactorPotencia,
@@ -11,13 +12,41 @@ import {
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { caracterReactivo } from '@/shared/electrotecnia/potencia'
 import { formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
+import SeccionPlegable from '@/shared/ui/SeccionPlegable.vue'
 
-const props = defineProps<{
-  instantanea?: LecturaInstantanea | null
-  energia?: AcumuladoEnergia | null
-  fasesConTi?: string | null
-  resumenNodo?: NodoResumen | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    instantanea?: LecturaInstantanea | null
+    energia?: AcumuladoEnergia | null
+    fasesConTi?: string | null
+    resumenNodo?: NodoResumen | null
+    /** Sección del detalle por fase y si arranca abierta (usePlegadoRecordado). */
+    claveDetalle?: string
+    detalleAbierto?: boolean
+  }>(),
+  {
+    instantanea: null,
+    energia: null,
+    fasesConTi: null,
+    resumenNodo: null,
+    claveDetalle: 'fases-equipo',
+    detalleAbierto: true,
+  },
+)
+
+// Tendencia de las últimas lecturas recibidas con la pantalla abierta.
+const historialPotencia = ref<number[]>([])
+const historialFp = ref<number[]>([])
+watch(
+  () => props.instantanea,
+  (nueva) => {
+    const agregar = (serie: number[], valor: number | null | undefined) =>
+      typeof valor === 'number' && !Number.isNaN(valor) ? [...serie.slice(-19), valor] : serie
+    historialPotencia.value = agregar(historialPotencia.value, nueva?.potencia_activa_total_W)
+    historialFp.value = agregar(historialFp.value, nueva?.factor_potencia_total)
+  },
+  { immediate: true },
+)
 
 const esMonofasico = computed(() => esInstalacionMonofasica(props.fasesConTi))
 
@@ -94,63 +123,98 @@ const etiquetaEstadoFp = computed(() => {
 </script>
 
 <template>
-  <section
-    class="flex h-full min-h-0 flex-col rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 shadow-lg backdrop-blur sm:p-5"
-  >
+  <section class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 sm:p-5">
     <h2 class="sr-only">Última lectura</h2>
 
-    <!-- Banner superior de KPIs Trifásicos -->
-    <div class="mb-3.5 grid grid-cols-2 gap-2.5 sm:gap-3">
-      <div
-        class="flex flex-col justify-between rounded-xl border border-dm-primary/20 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
+    <!-- Alarma: fuera del detalle plegable para que se vea siempre. -->
+    <div
+      v-if="diagnostico && diagnostico.estado_metrologico !== 'CONFIABLE'"
+      data-test="banner-diagnostico-instalacion"
+      class="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-200"
+    >
+      <div class="flex items-center gap-1.5 font-bold text-amber-300">
+        <svg
+          class="h-4 w-4 shrink-0 text-amber-400"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+          />
+        </svg>
+        <span>Estado de Instalación: {{ diagnostico.estado_metrologico }}</span>
+      </div>
+      <p v-if="diagnostico.potencia_estimada_simetrica_w" class="mt-1 text-dm-text-muted">
+        Potencia simétrica estimada:
+        <strong class="text-dm-text-0"
+          >{{ Math.round(diagnostico.potencia_estimada_simetrica_w / 1000) }} kW</strong
+        >
+      </p>
+      <p
+        v-if="diagnostico.accion_correctiva_sugerida"
+        class="mt-1 font-mono text-[11px] text-amber-300/90"
       >
-        <span class="text-[11px] font-semibold text-dm-text-muted">{{
-          esMonofasico ? 'Potencia activa' : 'Potencia activa 3Φ'
-        }}</span>
-        <div class="mt-1 flex items-baseline justify-between gap-1">
+        {{ diagnostico.accion_correctiva_sugerida }}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-x-8 gap-y-3">
+      <div>
+        <span class="text-xs text-dm-text-muted">Potencia activa</span>
+        <div class="flex flex-wrap items-baseline gap-2">
           <span
             data-test="kpi-potencia-trifasica"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
+            class="text-3xl font-bold tracking-tight text-dm-text-0 font-mono tabular-nums"
           >
             {{ potenciaTotal }}
           </span>
-          <span
-            v-if="!esEstimacionSimetrica && !esMonofasico"
-            class="rounded bg-dm-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-dm-primary"
-          >
-            3Φ
-          </span>
+          <SparklineTendencia
+            v-if="historialPotencia.length > 1"
+            :valores="historialPotencia"
+            etiqueta="Tendencia de la potencia activa"
+            class="text-dm-text-muted"
+            data-test="sparkline-potencia-total"
+          />
           <span
             v-if="esEstimacionSimetrica"
             data-test="badge-potencia-estimada"
             class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"
             title="Estimación simétrica (3 × P_S) ante anomalía metrológica de TI en canal R"
           >
-            ⚡ Estimado 3Φ
+            Estimado 3Φ
           </span>
         </div>
         <div
           v-if="esEstimacionSimetrica"
           data-test="kpi-potencia-bruta-subtitulo"
-          class="mt-1.5 flex items-center justify-between border-t border-dm-text-0/10 pt-1 text-[10px] text-dm-text-muted"
+          class="mt-1.5 flex gap-2 text-xs text-dm-text-muted"
         >
           <span>Medición bruta:</span>
           <span class="font-mono font-medium text-dm-text-0/75">{{ potenciaBrutaTotal }}</span>
         </div>
       </div>
 
-      <div
-        class="flex flex-col justify-between rounded-xl border border-dm-text-0/5 bg-dm-surface-1/50 p-2.5 sm:p-3 shadow-inner"
-      >
-        <span class="text-[11px] font-semibold text-dm-text-muted">Factor de Potencia (FP)</span>
-        <div class="mt-1 flex items-baseline justify-between gap-1">
+      <div>
+        <span class="text-xs text-dm-text-muted">Factor de potencia</span>
+        <div class="flex flex-wrap items-baseline gap-2">
           <span
             data-test="kpi-factor-potencia"
             :title="tooltipEstadoFp"
-            class="text-lg font-extrabold tracking-tight sm:text-xl text-dm-text-0 font-mono tabular-nums"
+            class="text-3xl font-bold tracking-tight text-dm-text-0 font-mono tabular-nums"
           >
             {{ factorPotencia }}
           </span>
+          <SparklineTendencia
+            v-if="historialFp.length > 1"
+            :valores="historialFp"
+            etiqueta="Tendencia del factor de potencia"
+            class="text-dm-text-muted"
+            data-test="sparkline-cosphi-total"
+          />
           <span
             v-if="!esEstimacionSimetricaFp && estadoFp !== 'vacio'"
             data-test="badge-estado-fp"
@@ -170,7 +234,7 @@ const etiquetaEstadoFp = computed(() => {
             class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400"
             title="Estimación simétrica a partir de la fase sana ante anomalía metrológica de TI en canal R"
           >
-            ⚡ Estimado
+            Estimado
           </span>
         </div>
         <span
@@ -187,7 +251,7 @@ const etiquetaEstadoFp = computed(() => {
         <div
           v-if="esEstimacionSimetricaFp"
           data-test="kpi-fp-bruto-subtitulo"
-          class="mt-1.5 flex items-center justify-between border-t border-dm-text-0/10 pt-1 text-[10px] text-dm-text-muted"
+          class="mt-1.5 flex gap-2 text-xs text-dm-text-muted"
         >
           <span>Medición bruta:</span>
           <span class="font-mono font-medium text-dm-text-0/75">{{ factorPotenciaBruto }}</span>
@@ -195,7 +259,7 @@ const etiquetaEstadoFp = computed(() => {
         <div
           v-if="analitica?.requiere_compensacion && analitica.banco_sugerido_kvar != null"
           data-test="badge-compensacion-reactiva"
-          class="mt-1.5 flex items-center justify-between border-t border-dm-text-0/10 pt-1 text-[10px] text-dm-text-muted"
+          class="mt-1.5 flex gap-2 text-xs text-dm-text-muted"
         >
           <span>Banco sugerido:</span>
           <span class="font-mono font-medium text-dm-text-0/75">
@@ -205,12 +269,17 @@ const etiquetaEstadoFp = computed(() => {
       </div>
     </div>
 
-    <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <SeccionPlegable
+      class="mt-2"
+      :titulo="esMonofasico ? 'Más mediciones' : 'Detalle por fase'"
+      :clave="claveDetalle"
+      :abierto-por-defecto="detalleAbierto"
+    >
       <PhaseReadingsTable
         :instantanea="instantanea ?? null"
         :fases-con-ti="fasesConTi"
         :resumen-nodo="resumenNodo ?? null"
       />
-    </div>
+    </SeccionPlegable>
   </section>
 </template>

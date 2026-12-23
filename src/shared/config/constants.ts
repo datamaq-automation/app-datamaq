@@ -94,3 +94,4 @@ export const TIEMPO_INACTIVIDAD_EXPIRACION_MS = 20 * 60 * 1000
 
 /** Claves de persistencia local (sin secretos). */
 export const TEMA_STORAGE_KEY = 'datamaq.tema'
+export const PLEGADO_STORAGE_PREFIJO = 'datamaq.plegado.'

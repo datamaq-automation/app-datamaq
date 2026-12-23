@@ -56,9 +56,7 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     })
     expect(wrapper.get('[data-test="kpi-potencia-trifasica"]').text()).toBe('—')
     expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="potencia-activa-total"]').text()).toBe('—')
     expect(wrapper.get('[data-test="potencia-reactiva-total"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('—')
     expect(wrapper.get('[data-test="tension-total"]').text()).toBe('—')
 
     expect(wrapper.get('[data-test="tension-R"]').text()).toBe('—')
@@ -95,9 +93,7 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     // KPIs de cabecera y totales trifásicos
     expect(wrapper.get('[data-test="kpi-potencia-trifasica"]').text()).toBe('755.0 W')
     expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('0.99')
-    expect(wrapper.get('[data-test="potencia-activa-total"]').text()).toBe('755.0 W')
     expect(wrapper.get('[data-test="potencia-reactiva-total"]').text()).toBe('90.0 VAR')
-    expect(wrapper.get('[data-test="factor-potencia-total"]').text()).toBe('0.99')
     expect(wrapper.get('[data-test="tension-total"]').text()).toBe('223.1 V')
 
     expect(wrapper.get('[data-test="tension-R"]').text()).toBe('223.4 V')
@@ -286,6 +282,34 @@ describe('features/telemetria/components/LatestReadingCard: edad de lectura', ()
     vi.useRealTimers()
   })
 
+  it('muestra banner de diagnostico de instalacion DEGRADADO aunque el detalle esté cerrado', () => {
+    const lecturaDegradada = {
+      ...lecturaInstantanea,
+      diagnostico_instalacion: {
+        estado_metrologico: 'DEGRADADO' as const,
+        fases_validas: ['S'],
+        fases_comprometidas: ['R', 'T'],
+        anomalias_detectadas: ['TIS_EN_MISMA_FASE: Canal R en Fase S'],
+        potencia_estimada_simetrica_w: 177000,
+        accion_correctiva_sugerida: 'Reubicar sensor toroidal del canal R',
+      },
+    }
+
+    localStorage.setItem('datamaq.plegado.fases-equipo', 'cerrado')
+    const wrapper = mount(LatestReadingCard, {
+      props: {
+        instantanea: lecturaDegradada,
+      },
+    })
+
+    const banner = wrapper.get('[data-test="banner-diagnostico-instalacion"]')
+    expect(banner.text()).toContain('DEGRADADO')
+    expect(banner.text()).toContain('177 kW')
+    expect(banner.text()).toContain('Reubicar sensor toroidal')
+    expect(wrapper.find('[data-test="tension-R"]').exists()).toBe(false)
+    localStorage.clear()
+  })
+
   it('muestra potencia estimada simétrica, badge de contingencia y subtítulo de medición bruta cuando la instalación está DEGRADADA', () => {
     const lecturaDegradada: LecturaInstantanea = {
       ...lecturaInstantanea,
@@ -308,13 +332,13 @@ describe('features/telemetria/components/LatestReadingCard: edad de lectura', ()
     expect(wrapper.get('[data-test="kpi-potencia-trifasica"]').text()).toBe('177.00 kW')
     // Debe mostrar el badge de estimación
     expect(wrapper.find('[data-test="badge-potencia-estimada"]').exists()).toBe(true)
-    expect(wrapper.get('[data-test="badge-potencia-estimada"]').text()).toContain('⚡ Estimado 3Φ')
+    expect(wrapper.get('[data-test="badge-potencia-estimada"]').text()).toContain('Estimado 3Φ')
     // Debe mostrar la medición bruta de hardware en el subtítulo
     expect(wrapper.find('[data-test="kpi-potencia-bruta-subtitulo"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="kpi-potencia-bruta-subtitulo"]').text()).toContain('56.80 kW')
   })
 
-  it('mantiene la potencia bruta directa y badge estándar 3Φ cuando la instalación es CONFIABLE', () => {
+  it('mantiene la potencia bruta directa sin aviso de estimación cuando la instalación es CONFIABLE', () => {
     const lecturaConfiable: LecturaInstantanea = {
       ...lecturaInstantanea,
       potencia_activa_total_W: 56800,
@@ -360,7 +384,7 @@ describe('features/telemetria/components/LatestReadingCard: edad de lectura', ()
     expect(wrapper.get('[data-test="kpi-factor-potencia"]').text()).toBe('0.99')
     // Badge de estimación presente
     expect(wrapper.find('[data-test="badge-fp-estimado"]').exists()).toBe(true)
-    expect(wrapper.get('[data-test="badge-fp-estimado"]').text()).toContain('⚡ Estimado')
+    expect(wrapper.get('[data-test="badge-fp-estimado"]').text()).toContain('Estimado')
     // Subtítulo con lectura física bruta de hardware presente
     expect(wrapper.find('[data-test="kpi-fp-bruto-subtitulo"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="kpi-fp-bruto-subtitulo"]').text()).toContain('0.57')
@@ -558,7 +582,7 @@ describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () =>
     expect(wrapper.find('[data-test="tension-R"]').exists()).toBe(false)
   })
 
-  it('en nodo de 1 dispositivo LINEA propaga resumenNodo y muestra compuestas', () => {
+  it('en nodo de 1 dispositivo LINEA propaga resumenNodo y muestra compuestas', async () => {
     const faseAgregada = {
       voltage_V: 7808.8,
       current_A: 12.3,
@@ -597,6 +621,8 @@ describe('features/telemetria/components/LatestReadingCard (modo="nodo")', () =>
       },
     })
 
+    // En la vista de planta el detalle arranca cerrado.
+    await wrapper.get('[data-test="btn-plegar-fases-planta"]').trigger('click')
     expect(wrapper.get('[data-test="tension-R"]').text()).toBe('13525.2 V')
   })
 })

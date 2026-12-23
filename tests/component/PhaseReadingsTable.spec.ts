@@ -216,31 +216,6 @@ describe('features/telemetria/components/PhaseReadingsTable', () => {
     expect(badgeDuplicado.attributes('title')).toContain('Fase S')
   })
 
-  it('muestra banner de diagnostico de instalacion cuando estado_metrologico es DEGRADADO', () => {
-    const lecturaDegradada = {
-      ...lecturaInstantanea,
-      diagnostico_instalacion: {
-        estado_metrologico: 'DEGRADADO' as const,
-        fases_validas: ['S'],
-        fases_comprometidas: ['R', 'T'],
-        anomalias_detectadas: ['TIS_EN_MISMA_FASE: Canal R en Fase S'],
-        potencia_estimada_simetrica_w: 177000,
-        accion_correctiva_sugerida: 'Reubicar sensor toroidal del canal R',
-      },
-    }
-
-    const wrapper = mount(PhaseReadingsTable, {
-      props: {
-        instantanea: lecturaDegradada,
-      },
-    })
-
-    const banner = wrapper.get('[data-test="banner-diagnostico-instalacion"]')
-    expect(banner.text()).toContain('DEGRADADO')
-    expect(banner.text()).toContain('177 kW')
-    expect(banner.text()).toContain('Reubicar sensor toroidal')
-  })
-
   it('muestra ángulo de desfasaje phi junto al factor de potencia cuando está presente', () => {
     const instConPhi = {
       ...lecturaInstantanea,
