@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 
 import MomentoAlerta from '@/features/telemetria/components/MomentoAlerta.vue'
 import ResolverAlarma from '@/features/telemetria/components/ResolverAlarma.vue'
-import { esCritica } from '@/features/telemetria/dominio/alerta'
+import { avisoDeInstalacion, esCritica } from '@/features/telemetria/dominio/alerta'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 
@@ -80,7 +80,7 @@ async function resolver(id: number): Promise<void> {
         <strong :class="esCritica(alerta.severidad) ? 'text-dm-danger' : 'text-dm-warning'">{{
           esCritica(alerta.severidad) ? 'Crítica' : 'Aviso'
         }}</strong>
-        {{ alerta.mensaje }}
+        {{ alerta.mensaje }} {{ avisoDeInstalacion(alerta) }}
         <MomentoAlerta
           :iso="alerta.disparada_en"
           :equipo-inactivo="dispositivos.esInactivo(alerta.dispositivo_id)"

@@ -101,10 +101,18 @@ function frasesRecomendadas(alerta: Alerta): string[] {
   return []
 }
 
-/** Sin las frases que el mensaje del backend ya dice: van en la misma tarjeta. */
+/** Sin las frases que el mensaje del backend ya dice: van juntas. */
+function sinRepetir(alerta: Alerta, frases: string[]): string | null {
+  return frases.filter((frase) => !alerta.mensaje.includes(frase)).join(' ') || null
+}
+
 export function obtenerAccionRecomendada(alerta: Alerta): string | null {
-  const nuevas = frasesRecomendadas(alerta).filter((frase) => !alerta.mensaje.includes(frase))
-  return nuevas.join(' ') || null
+  return sinRepetir(alerta, frasesRecomendadas(alerta))
+}
+
+/** Acompaña al mensaje donde la alarma se lista sin acción recomendada. */
+export function avisoDeInstalacion(alerta: Alerta): string | null {
+  return esDeInstalacion(alerta) ? sinRepetir(alerta, [AVISAR_SI_SE_REPITE, AVISO_TABLERO]) : null
 }
 
 export function formatearTipoAlerta(tipo: string): string {
