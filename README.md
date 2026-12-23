@@ -57,8 +57,8 @@ npm run test:e2e   # Playwright; no forma parte del guantelete
 ```
 
 El hook `.husky/pre-push` (instalado por `npm ci` mediante el script `prepare`) corre el guantelete y
-bloquea el push si falla. El CI (`ci.yml`) lo ejecuta en los PR hacia `develop` y `main`; no corre en
-PR abiertos desde un fork.
+bloquea el push si falla. El CI (`ci.yml`) lo ejecuta en jobs paralelos en los PR hacia `develop` y
+`main` y después de cada merge, y suma la búsqueda de secretos.
 
 ## Estructura
 

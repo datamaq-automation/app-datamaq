@@ -1,38 +1,44 @@
 name: CI
 
-# Gauntlet completo del frontend en GitHub, en cada PR hacia develop y hacia main.
-# Es el mismo `npm run gauntlet` que corre el hook pre-push local, pero queda registrado en
-# GitHub por commit. El deploy a producción (`deploy.yml`) es manual desde main y no depende de
-# este CI (decisions/2026-11-21_deploys-manuales-por-devops.md).
-# El check siempre se reporta (requerido por la protección de main). El gauntlet corre solo si
-# cambia código, config de build/tests o estos workflows (lista en el paso "Detectar cambios
-# relevantes"); si no cambió nada de eso, el job termina en éxito sin gastar minutos de build.
-# Decisión: decisions/2026-11-27_ci-obligatorio-en-develop-y-gate-de-merge.md (CI-2): el CI corre
-# en los PR a develop y a main, y se mergea solo con checks en verde. Reemplaza a
-# decisions/2026-10-27_ci-solo-en-pr-a-main.md. El hook pre-push local sigue corriendo el gauntlet.
-# Guarda anti-fork y sin artefactos: decisions/2026-11-28_ci-app-datamaq-runner-propio-y-guarda-forks.md.
+# Gauntlet del frontend repartido en jobs paralelos. Es lo mismo que `npm run gauntlet` (el hook
+# pre-push local), más la búsqueda de secretos y el build de las dos marcas.
+#   PR a develop o main: política de PR, análisis estático, tests en dos partes, build y secretos.
+#   Push a develop o main (el merge): lo mismo, y guarda el paquete compilado de ese commit.
+#   A mano (workflow_dispatch): para rehacer el paquete de un commit cuando venció.
+# El job `gauntlet` es el check que exige la protección de main: conserva su nombre, une la cobertura
+# y falla si cualquier otro job no terminó en éxito. Si el PR no toca código, los jobs pesados se
+# omiten y el check queda en éxito.
+# No despliega ni usa secretos. Referencia de diseño: www-madypack.
+# Decisiones: 2026-11-27_ci-obligatorio-en-develop-y-gate-de-merge.md (CI-2) y
+# 2026-11-28_ci-app-datamaq-runner-propio-y-guarda-forks.md (repo padre).
 
 on:
   pull_request:
     branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# Un solo run vivo por PR (o por ref en main): un push nuevo cancela el run anterior.
+# Un push nuevo al PR cancela su corrida anterior. En develop y main no se cancela: cada commit
+# necesita su paquete.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   politica-pr:
     name: Política de PR (CI-8)
     runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
-    if: ${{ vars.USAR_RUNNER_PUBLICO == 'true' || github.event.pull_request.head.repo.full_name == github.repository }}
+    timeout-minutes: 5
+    if: ${{ github.event_name == 'pull_request' && (vars.USAR_RUNNER_PUBLICO == 'true' || github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Node.js 20
@@ -49,41 +55,38 @@ jobs:
           DCO_OBLIGATORIO: ${{ github.base_ref != 'main' && 'true' || 'false' }}
         run: node scripts/verificar_politica_pr.mjs
 
-  gauntlet:
-    name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
-    # Conmuta a ubuntu-latest cuando USAR_RUNNER_PUBLICO='true' (repo público).
-    # Mientras el repo sea privado, usa el runner autoalojado `datamaq-ci` con guarda anti-fork.
+  cambios:
+    name: Detectar cambios relevantes
     runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
-    if: ${{ vars.USAR_RUNNER_PUBLICO == 'true' || github.event.pull_request.head.repo.full_name == github.repository }}
+    timeout-minutes: 5
+    if: ${{ (vars.USAR_RUNNER_PUBLICO == 'true' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    outputs:
+      relevante: ${{ steps.cambios.outputs.relevante }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          # Historial completo: el paso de detección necesita el commit base del PR o del push.
+          persist-credentials: false
+          # Historial completo: la detección necesita el commit base del PR.
           fetch-depth: 0
 
       - name: Detectar cambios relevantes
         id: cambios
         env:
           EVENTO: ${{ github.event_name }}
-          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           relevante=false
-          # Push nuevo (rama sin base) o base sin objeto: se corre el gauntlet por seguridad.
-          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+          # Push o corrida manual: siempre completo, porque de ahí sale el paquete del commit.
+          if [ "$EVENTO" != "pull_request" ]; then
             relevante=true
           else
-            if [ "$EVENTO" = "pull_request" ]; then
-              archivos=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-            else
-              archivos=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
-            fi
-            # Misma lista que tenía el filtro paths: (mantener sincronizada con la descripción del workflow).
+            archivos=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
             while IFS= read -r archivo; do
               case "$archivo" in
-                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/ci.yml|.github/workflows/deploy.yml)
+                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/*|.github/actions/*|vitest.config.ts|.gitleaksignore)
                   relevante=true
                   break ;;
               esac
@@ -92,22 +95,188 @@ jobs:
           echo "relevante=$relevante" >> "$GITHUB_OUTPUT"
           echo "Cambios relevantes: $relevante"
 
-      - name: Setup Node.js 20
-        if: steps.cambios.outputs.relevante == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+  estatico:
+    name: Lint, tipos, formato, arquitectura y licencias
+    needs: cambios
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    timeout-minutes: 10
+    if: ${{ (vars.USAR_RUNNER_PUBLICO == 'true' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.cambios.outputs.relevante == 'true' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 20
-          # Cachea el store de npm (clave = package-lock.json), no node_modules.
-          cache: npm
+          persist-credentials: false
 
-      - name: Instalar dependencias
-        if: steps.cambios.outputs.relevante == 'true'
-        run: npm ci
+      - name: Preparar Node
+        uses: ./.github/actions/preparar-node
 
-      - name: Gauntlet completo
-        if: steps.cambios.outputs.relevante == 'true'
-        run: npm run gauntlet
+      - name: Lint (ESLint)
+        run: npm run lint
 
-      - name: Sin cambios relevantes
-        if: steps.cambios.outputs.relevante != 'true'
-        run: echo "Sin cambios relevantes, gauntlet omitido. El check requerido queda en éxito."
+      - name: Tipos (vue-tsc)
+        run: npm run type-check
+
+      - name: Formato (Prettier)
+        run: npm run format:check
+
+      - name: Arquitectura
+        run: npm run test:architecture
+
+      - name: Licencias
+        run: npm run check:licencias
+
+  tests:
+    name: Tests (parte ${{ matrix.parte }} de 2)
+    needs: cambios
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    timeout-minutes: 15
+    if: ${{ (vars.USAR_RUNNER_PUBLICO == 'true' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.cambios.outputs.relevante == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node
+        uses: ./.github/actions/preparar-node
+
+      # Media suite no llega sola al 85 %: acá los umbrales van en 0 y el job `gauntlet` exige los de
+      # vitest.config.ts sobre la cobertura unida.
+      - name: Tests con cobertura parcial
+        run: >-
+          npx vitest run --coverage --shard=${{ matrix.parte }}/2
+          --reporter=default --reporter=blob
+          --outputFile.blob=blob-report/parte-${{ matrix.parte }}.json
+          --coverage.thresholds.lines=0 --coverage.thresholds.statements=0
+          --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
+
+      - name: Guardar resultado parcial
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tests-parte-${{ matrix.parte }}
+          path: blob-report/
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    name: Build (DataMaq y Cybersyn)
+    needs: cambios
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    timeout-minutes: 10
+    if: ${{ (vars.USAR_RUNNER_PUBLICO == 'true' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.cambios.outputs.relevante == 'true' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # Commit suelto, sin rama: la versión que muestra la app es solo el hash.
+          ref: ${{ github.sha }}
+
+      - name: Preparar Node
+        uses: ./.github/actions/preparar-node
+
+      # Los tipos ya los revisa `estatico`: acá solo se compila. Mismo origen para API y WebSocket, así
+      # el mismo paquete sirve en staging y en producción.
+      - name: Compilar las dos marcas
+        env:
+          VITE_API_URL: ''
+          VITE_WS_URL: /ws/live
+          VITE_MCP_URL: https://api.datamaq.com.ar/mcp/
+        run: |
+          set -euo pipefail
+          VITE_MARCA=comercial npx vite build
+          VITE_MARCA=cybersyn npx vite build --outDir dist-cybersyn
+
+      - name: Guardar el paquete del commit
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-paquete-${{ github.sha }}
+          path: |
+            dist/
+            dist-cybersyn/
+          retention-days: 90
+          if-no-files-found: error
+
+  # Bloqueante. Binario fijado por versión y SHA256; --redact evita imprimir valores en el log.
+  secretos:
+    name: Búsqueda de secretos (gitleaks)
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    timeout-minutes: 5
+    if: ${{ (vars.USAR_RUNNER_PUBLICO == 'true' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: gitleaks sobre el historial
+        env:
+          GITLEAKS_VERSION: '8.30.1'
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          curl -sSfL --retry 3 -o "$tmp/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $tmp/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$tmp/gitleaks.tar.gz" -C "$tmp" gitleaks
+          "$tmp/gitleaks" git --no-banner --redact --verbose --exit-code 1 --log-opts=HEAD .
+
+  gauntlet:
+    name: Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)
+    needs: [cambios, estatico, tests, build, secretos]
+    # Conmuta a ubuntu-latest cuando USAR_RUNNER_PUBLICO='true' (repo público).
+    # Mientras el repo sea privado, usa el runner autoalojado `datamaq-ci` con guarda anti-fork.
+    runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
+    timeout-minutes: 10
+    # always(): si otro job falla, este tiene que correr y fallar. Omitido contaría como aprobado.
+    if: ${{ always() && (vars.USAR_RUNNER_PUBLICO == 'true' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    steps:
+      - name: Exigir que todos los jobs hayan pasado
+        env:
+          RELEVANTE: ${{ needs.cambios.outputs.relevante }}
+          CAMBIOS: ${{ needs.cambios.result }}
+          SECRETOS: ${{ needs.secretos.result }}
+          ESTATICO: ${{ needs.estatico.result }}
+          TESTS: ${{ needs.tests.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          set -euo pipefail
+          echo "relevante=$RELEVANTE cambios=$CAMBIOS secretos=$SECRETOS estatico=$ESTATICO tests=$TESTS build=$BUILD"
+          [ "$CAMBIOS" = success ] && [ "$SECRETOS" = success ] || exit 1
+          if [ "$RELEVANTE" = false ]; then
+            echo "Sin cambios relevantes: gauntlet omitido."
+            exit 0
+          fi
+          [ "$ESTATICO" = success ] && [ "$TESTS" = success ] && [ "$BUILD" = success ] || exit 1
+
+      - name: Checkout
+        if: needs.cambios.outputs.relevante == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node
+        if: needs.cambios.outputs.relevante == 'true'
+        uses: ./.github/actions/preparar-node
+
+      - name: Descargar resultados parciales
+        if: needs.cambios.outputs.relevante == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: tests-parte-*
+          path: blob-report
+          merge-multiple: true
+
+      - name: Unir tests y exigir la cobertura mínima
+        if: needs.cambios.outputs.relevante == 'true'
+        run: |
+          set -euo pipefail
+          test "$(ls blob-report/*.json | wc -l)" -eq 2
+          npx vitest run --merge-reports=blob-report --coverage
