@@ -36,7 +36,7 @@ const maquinaSeleccionada = computed<Maquina | null>(() => {
     <div class="flex items-center justify-between gap-2">
       <label for="selector-maquina" class="text-sm font-semibold text-dm-text-muted">
         Máquina
-        <span v-if="maquinas.length > 0" class="text-xs font-normal text-dm-text-muted/70">
+        <span v-if="maquinas.length > 0" class="text-xs font-normal text-dm-text-muted">
           ({{ maquinas.length }})
         </span>
       </label>
