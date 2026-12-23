@@ -22,7 +22,7 @@ La interfaz muestra todo con el mismo peso y repite datos. Medido sobre `develop
 
 ## 2. Reglas
 
-1. Las alarmas y los errores se ven siempre, con cualquier rol y aunque el bloque esté plegado. La alarma lleva la fecha si no es de hoy, y la de un equipo inactivo se muestra con esa aclaración.
+1. Las alarmas y los errores se ven siempre, con cualquier rol y aunque el bloque esté plegado. La alarma lleva la fecha si no es de hoy, y la de un equipo inactivo se muestra con esa aclaración. Se resuelve desde Notificaciones o, en el teléfono, que no tiene ese panel, desde el Dashboard, con confirmación en la fila y solo si el rol puede escribir.
 2. Los mismos componentes para todos los roles: cambian el orden, el menú y qué viene abierto.
 3. Lo que cada uno abre o cierra se recuerda en el navegador (`localStorage`), y si no se puede guardar, la pantalla funciona igual.
 4. Un dato que sale de una pantalla queda accesible en otra, salvo los importes para el técnico.
