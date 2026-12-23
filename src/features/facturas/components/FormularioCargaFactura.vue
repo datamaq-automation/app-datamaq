@@ -210,7 +210,7 @@ function alGuardar(): void {
         type="button"
         data-test="btn-guardar-factura"
         :disabled="!puedeGuardar"
-        class="inline-flex items-center justify-center gap-2 rounded-xl bg-dm-primary px-4 py-2.5 text-sm font-semibold text-dm-surface-0 shadow-sm transition-all duration-150 ease-out active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 hover:bg-dm-primary/90"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-dm-primary px-4 py-2.5 text-sm font-semibold text-dm-on-primary shadow-sm transition-all duration-150 ease-out active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 hover:bg-dm-primary/90"
         @click="alGuardar"
       >
         Guardar Factura

@@ -28,6 +28,18 @@ type TabActiva = 'desglose' | 'bandeja' | 'catalogo'
 const tabActiva = ref<TabActiva>('desglose')
 const modalCrearAbierto = ref(false)
 
+const pestana = (tab: TabActiva) => ({
+  id: `pestana-${tab}`,
+  role: 'tab',
+  'aria-selected': tabActiva.value === tab,
+  'aria-controls': `panel-${tab}`,
+})
+const panel = (tab: TabActiva) => ({
+  id: `panel-${tab}`,
+  role: 'tabpanel',
+  'aria-labelledby': `pestana-${tab}`,
+})
+
 const diasSeleccionados = computed({
   get: () => store.diasAnalisis,
   set: (val: number) => {
@@ -74,9 +86,9 @@ async function manejarConfirmarIntervalo(
     <!-- Cabecera y Selector de Ventana -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-dm-text-0">Desagregación de Cargas (NILM)</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-dm-text-0">Desglose de consumo</h1>
         <p class="text-xs sm:text-sm text-dm-text-muted mt-0.5">
-          Identificación determinista de aparatos, balance de energía acumulada y corrección humana.
+          Desagregación de Cargas (NILM): qué aparatos explican el consumo medido.
         </p>
       </div>
 
@@ -104,6 +116,8 @@ async function manejarConfirmarIntervalo(
       </div>
     </div>
 
+    <slot name="selector" />
+
     <!-- Error Banner si ocurre -->
     <div
       v-if="store.error"
@@ -122,15 +136,20 @@ async function manejarConfirmarIntervalo(
 
     <!-- Navegación por pestañas -->
     <div class="border-b border-dm-border-0">
-      <nav class="flex space-x-6 text-sm font-medium" aria-label="Pestañas de Desagregación">
+      <div
+        role="tablist"
+        class="flex gap-4 overflow-x-auto text-sm font-medium sm:gap-6"
+        aria-label="Secciones del desglose de consumo"
+      >
         <button
           type="button"
-          class="pb-3 border-b-2 transition-colors cursor-pointer"
+          class="shrink-0 min-h-[48px] border-b-2 transition-colors cursor-pointer"
           :class="
             tabActiva === 'desglose'
               ? 'border-dm-accent text-dm-accent font-semibold'
               : 'border-transparent text-dm-text-muted hover:text-dm-text-0'
           "
+          v-bind="pestana('desglose')"
           @click="tabActiva = 'desglose'"
         >
           Desglose de Consumo
@@ -138,12 +157,13 @@ async function manejarConfirmarIntervalo(
 
         <button
           type="button"
-          class="pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2"
+          class="shrink-0 min-h-[48px] border-b-2 transition-colors cursor-pointer flex items-center gap-2"
           :class="
             tabActiva === 'bandeja'
               ? 'border-dm-accent text-dm-accent font-semibold'
               : 'border-transparent text-dm-text-muted hover:text-dm-text-0'
           "
+          v-bind="pestana('bandeja')"
           @click="tabActiva = 'bandeja'"
         >
           <span>Bandeja de Eventos</span>
@@ -156,24 +176,25 @@ async function manejarConfirmarIntervalo(
 
         <button
           type="button"
-          class="pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2"
+          class="shrink-0 min-h-[48px] border-b-2 transition-colors cursor-pointer flex items-center gap-2"
           :class="
             tabActiva === 'catalogo'
               ? 'border-dm-accent text-dm-accent font-semibold'
               : 'border-transparent text-dm-text-muted hover:text-dm-text-0'
           "
+          v-bind="pestana('catalogo')"
           @click="tabActiva = 'catalogo'"
         >
           <span>Catálogo de Aparatos</span>
           <span class="text-xs text-dm-text-muted">({{ store.cargas.length }})</span>
         </button>
-      </nav>
+      </div>
     </div>
 
     <!-- Contenido de Pestañas -->
 
     <!-- 1. Pestaña Desglose de Consumo -->
-    <div v-if="tabActiva === 'desglose'" class="space-y-6">
+    <div v-if="tabActiva === 'desglose'" v-bind="panel('desglose')" class="space-y-6">
       <!-- Advertencia o calidad de análisis -->
       <div
         v-if="store.atribucion?.advertencia"
@@ -205,12 +226,13 @@ async function manejarConfirmarIntervalo(
             }}
           </div>
           <p class="text-xs text-dm-text-muted mt-1">
-            Explicada por {{ store.itemsAtribucion.length }} aparato(s) del catálogo.
+            Explicada por {{ store.aparatosAtribuidos }}
+            {{ store.aparatosAtribuidos === 1 ? 'aparato' : 'aparatos' }} del catálogo.
           </p>
         </BaseCard>
 
-        <BaseCard titulo="Residual Honesto">
-          <div class="text-2xl font-bold font-mono text-slate-400">
+        <BaseCard titulo="Consumo no atribuido">
+          <div class="text-2xl font-bold font-mono text-dm-text-0">
             {{
               store.atribucion?.residual_kwh !== null &&
               store.atribucion?.residual_kwh !== undefined
@@ -221,7 +243,7 @@ async function manejarConfirmarIntervalo(
               ({{ store.porcentajeResidual.toFixed(1) }}%)
             </span>
           </div>
-          <p class="text-xs text-dm-text-muted mt-1">Consumo no atribuido a las firmas actuales.</p>
+          <p class="text-xs text-dm-text-muted mt-1">Todavía no se sabe qué aparato lo produjo.</p>
         </BaseCard>
       </div>
 
@@ -237,7 +259,7 @@ async function manejarConfirmarIntervalo(
     </div>
 
     <!-- 2. Pestaña Bandeja de Eventos -->
-    <div v-else-if="tabActiva === 'bandeja'" class="space-y-4">
+    <div v-else-if="tabActiva === 'bandeja'" v-bind="panel('bandeja')" class="space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-semibold text-dm-text-0">Eventos de Consumo Detectados</h2>
@@ -258,7 +280,7 @@ async function manejarConfirmarIntervalo(
     </div>
 
     <!-- 3. Pestaña Catálogo de Aparatos -->
-    <div v-else-if="tabActiva === 'catalogo'">
+    <div v-else-if="tabActiva === 'catalogo'" v-bind="panel('catalogo')">
       <CatalogoCargas
         :cargas="store.cargas"
         :cargando="store.cargando"

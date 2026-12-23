@@ -45,7 +45,9 @@ const mostrarSelectorPlanta = computed(
 
 const menuMovilAbierto = ref(false)
 
-const enlacesNav = computed<EnlaceNav[]>(() => construirEnlacesNav(plantaRuta.value))
+const enlacesNav = computed<EnlaceNav[]>(() =>
+  construirEnlacesNav(plantaRuta.value, plantaActiva.value?.slug ?? null),
+)
 function esEnlaceActivo(enlace: EnlaceNav): boolean {
   return esEnlaceNavActivo(route.name, enlace)
 }
@@ -189,8 +191,12 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
             v-for="enlace in enlacesNav"
             :key="enlace.etiqueta"
             :to="enlace.to"
-            class="flex items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-dm-text-muted no-underline transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
-            :class="{ 'bg-dm-primary/10 text-dm-primary font-bold': esEnlaceActivo(enlace) }"
+            class="flex items-center rounded-xl border-l-4 px-3 py-2.5 text-sm no-underline transition-colors hover:bg-dm-surface-1"
+            :class="
+              esEnlaceActivo(enlace)
+                ? 'border-dm-primary bg-dm-primary/15 font-bold text-dm-primary'
+                : 'border-transparent font-semibold text-dm-text-muted hover:text-dm-text-0'
+            "
             :aria-current="esEnlaceActivo(enlace) ? 'page' : undefined"
           >
             {{ enlace.etiqueta }}
@@ -238,6 +244,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
       :plantas="dispositivosStore.plantas"
       :planta-activa="plantaActiva"
       :enlaces-nav="enlacesNav"
+      :ruta-actual="route.name"
       @alternar="alternarMenuMovil"
       @cerrar="cerrarMenuMovil"
       @salir="salirDesdeMenuMovil"
@@ -260,7 +267,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
         <div class="mx-auto max-w-7xl px-4 text-center">
           <p class="text-xs text-dm-text-muted">
             <span class="font-bold text-dm-text-0">{{ MARCA.nombreCorto }}</span>
-            <span class="opacity-60"> · © 2026 · </span>
+            <span> · © 2026 · </span>
             <a
               data-testid="enlace-codigo-fuente"
               :href="enlaceCodigoFuente"

@@ -101,7 +101,7 @@ async function on2FADesactivado(): Promise<void> {
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 space-y-6">
+  <div class="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 space-y-6">
     <h1 class="text-2xl font-bold text-dm-text-0 sm:text-3xl">Mi cuenta</h1>
 
     <!-- Datos de la cuenta -->
@@ -224,5 +224,5 @@ async function on2FADesactivado(): Promise<void> {
       @cerrar="modalDesactivarAbierto = false"
       @desactivado="on2FADesactivado"
     />
-  </main>
+  </div>
 </template>
