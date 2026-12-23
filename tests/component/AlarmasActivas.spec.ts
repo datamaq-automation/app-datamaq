@@ -44,6 +44,11 @@ describe('AlarmasActivas', () => {
     expect(w.text()).toContain('Alarma 1')
   })
 
+  it('en una alarma de TI pide no abrir el tablero', async () => {
+    listar.mockResolvedValue([{ ...alerta(1, 'alta'), tipo_alerta: 'TI_DESCONECTADO' }])
+    expect((await montar()).text()).toContain('No abras el tablero')
+  })
+
   it('muestra primero las críticas, hasta tres, y dice cuántas faltan', async () => {
     listar.mockResolvedValue([
       alerta(1, 'media'),

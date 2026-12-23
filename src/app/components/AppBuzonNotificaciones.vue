@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 
 import MomentoAlerta from '@/features/telemetria/components/MomentoAlerta.vue'
+import { avisoDeInstalacion } from '@/features/telemetria/dominio/alerta'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
@@ -107,6 +108,9 @@ const {
                     alerta.severidad
                   }}</span>
                 </div>
+                <p v-if="avisoDeInstalacion(alerta)" class="mt-1 text-dm-text-0">
+                  {{ avisoDeInstalacion(alerta) }}
+                </p>
                 <div class="mt-1 text-[11px] text-dm-text-muted">
                   <MomentoAlerta
                     :iso="alerta.disparada_en"
