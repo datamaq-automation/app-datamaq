@@ -85,7 +85,7 @@ const mensajeEstado = computed(() => {
         >
           {{ etiquetaEstado }}
         </span>
-        <span data-test="estado-enlace-mensaje" class="text-xs opacity-85 text-dm-text-muted">
+        <span data-test="estado-enlace-mensaje" class="text-xs text-dm-text-muted">
           {{ mensajeEstado }}
         </span>
       </div>
@@ -97,7 +97,7 @@ const mensajeEstado = computed(() => {
       data-test="boton-reconectar-enlace"
       type="button"
       class="inline-flex min-h-[48px] min-w-[48px] sm:min-h-0 sm:min-w-0 items-center gap-1.5 rounded-lg border border-dm-danger/40 bg-dm-danger/20 px-3 py-1.5 text-xs font-semibold text-dm-danger transition-all duration-150 ease-out hover:bg-dm-danger/30 active:scale-95 cursor-pointer touch-manipulation focus:outline-none focus:ring-2 focus:ring-dm-danger/50"
-      aria-label="Reintentar conexión de telemetría en vivo"
+      aria-label="Reconectar la telemetría en vivo"
       @click="emit('reconectar')"
     >
       <svg

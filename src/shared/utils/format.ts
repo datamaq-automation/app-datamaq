@@ -55,7 +55,16 @@ export function formatearFecha(iso: string | null): string {
   if (iso === null) return GUION
   const fecha = new Date(iso)
   if (Number.isNaN(fecha.getTime())) return GUION
-  return fecha.toLocaleString('es-AR')
+  // `es-AR` usa 12 h sin a. m./p. m.: sin `h23`, las 22:34 se muestran como 10:34.
+  return fecha.toLocaleString('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  })
 }
 
 export function formatearMonedaARS(monto: number | null): string {

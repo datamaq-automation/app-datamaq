@@ -3,7 +3,6 @@ import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
 defineProps<{
   conectado: boolean
-  conectando: boolean
   desconectado: boolean
   errorDispositivos: string | null
   errorTelemetria: string | null
@@ -42,30 +41,19 @@ function manejarAbrirNormativas(): void {
     aria-live="polite"
     class="mb-4 flex flex-wrap items-center gap-3 pointer-events-auto"
   >
+    <!-- Con el enlace caído o reconectando, el estado lo informa BannerEstadoEnlace. -->
     <span
+      v-if="conectado"
       data-test="estado-conexion"
-      class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium transition-colors"
-      :class="{
-        'bg-dm-success/15 text-dm-success': conectado,
-        'bg-dm-warning/15 text-dm-warning': conectando,
-        'bg-dm-danger/15 text-dm-danger': desconectado,
-      }"
+      class="inline-flex items-center gap-2 rounded-full bg-dm-success/15 px-3 py-1 text-xs font-medium text-dm-success"
     >
       <span class="relative flex h-2 w-2">
         <span
-          v-if="conectado"
           class="absolute inline-flex h-full w-full animate-ping rounded-full bg-dm-success opacity-75"
         />
-        <span
-          class="relative inline-flex h-2 w-2 rounded-full"
-          :class="{
-            'bg-dm-success': conectado,
-            'bg-dm-warning animate-pulse': conectando,
-            'bg-dm-danger': desconectado,
-          }"
-        />
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-dm-success" />
       </span>
-      {{ conectado ? 'En vivo' : conectando ? 'Conectando...' : 'Desconectado' }}
+      En vivo
     </span>
 
     <!-- Botón de Reconexión Manual cuando está desconectado (touch target industrial >=48px) -->
@@ -73,7 +61,7 @@ function manejarAbrirNormativas(): void {
       v-if="desconectado"
       data-test="boton-reconectar"
       type="button"
-      class="inline-flex min-h-[48px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
+      class="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-dm-primary/30 bg-dm-primary/10 px-2.5 py-1 text-xs font-semibold text-dm-primary transition-all duration-150 ease-out hover:bg-dm-primary/20 active:scale-95 cursor-pointer touch-manipulation"
       @click="emit('reconectar')"
     >
       <svg
@@ -97,7 +85,7 @@ function manejarAbrirNormativas(): void {
       <button
         data-test="btn-abrir-menu-docs"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 text-xs font-semibold text-dm-text-0 transition-all duration-150 ease-out hover:bg-dm-surface-2 hover:border-dm-text-0/30 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/15 bg-dm-surface-1/60 px-3 py-1 min-h-[48px] text-xs font-semibold text-dm-text-0 transition-all duration-150 ease-out hover:bg-dm-surface-2 hover:border-dm-text-0/30 active:scale-95 cursor-pointer shadow-sm touch-manipulation"
         :aria-expanded="menuDocsAbierto"
         aria-haspopup="menu"
         @click="alternarMenuDocs"
@@ -158,7 +146,7 @@ function manejarAbrirNormativas(): void {
     <button
       data-test="btn-reintentar-telemetria"
       type="button"
-      class="inline-flex items-center gap-1.5 rounded-lg border border-dm-danger/40 bg-dm-danger/20 px-3 py-1 text-xs font-semibold text-dm-danger transition-all duration-150 ease-out hover:bg-dm-danger/30 active:scale-95 cursor-pointer touch-manipulation"
+      class="inline-flex items-center gap-1.5 rounded-lg border border-dm-danger/40 bg-dm-danger/20 px-3 py-1 min-h-[48px] text-xs font-semibold text-dm-danger transition-all duration-150 ease-out hover:bg-dm-danger/30 active:scale-95 cursor-pointer touch-manipulation"
       @click="emit('reintentarTelemetria')"
     >
       <svg

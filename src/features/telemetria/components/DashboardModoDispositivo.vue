@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { EstadoConexion } from '@/core/types/websocket'
 import type { AcumuladoEnergia, LecturaInstantanea } from '@/core/types/telemetria'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
 import PowerChart from '@/features/telemetria/components/PowerChart.vue'
@@ -21,6 +22,7 @@ defineProps<{
   errorInstantaneas?: string | null
   potenciaReferenciaInstantaneas?: number | null
   identificador: string | null
+  estadoConexion?: EstadoConexion
 }>()
 
 const emit = defineEmits<{
@@ -59,6 +61,7 @@ const emit = defineEmits<{
         :error="errorInstantaneas"
         :potencia-referencia-w="potenciaReferenciaInstantaneas"
         :identificador="identificador"
+        :estado-conexion="estadoConexion"
         @cambiar-rango="emit('cambiarRango', $event)"
         @desplazar-ventana="emit('desplazarVentana', $event)"
         @volver-ahora="emit('volverAhora')"

@@ -162,6 +162,11 @@ useDashboardReconciliacion({
   seleccionarNodo,
 })
 
+const estadoConexion = computed(() => {
+  if (telemetria.conectado) return 'conectado'
+  return telemetria.conectando ? 'conectando' : 'desconectado'
+})
+
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
 const analisisAvanzadoAbierto = ref(false)
@@ -198,19 +203,17 @@ const esMonofasico = computed(() =>
 
 <template>
   <div class="p-3 sm:p-4">
+    <h1 class="mb-3 text-lg font-semibold text-dm-text-0 sm:text-xl">Dashboard</h1>
     <!-- Monitor de Enlace Accesible No Intrusivo (ISO 9241-210 & 220) -->
     <BannerEstadoEnlace
       v-if="telemetria.desconectado || telemetria.conectando"
       class="mb-3"
-      :estado="
-        telemetria.conectado ? 'conectado' : telemetria.conectando ? 'conectando' : 'desconectado'
-      "
-      @reconectar="reconectar"
+      :estado="estadoConexion"
+      :mostrar-boton-reconectar="false"
     />
 
     <DashboardCabeceraEstado
       :conectado="telemetria.conectado"
-      :conectando="telemetria.conectando"
       :desconectado="telemetria.desconectado"
       :error-dispositivos="dispositivos.error"
       :error-telemetria="telemetria.error"
@@ -301,6 +304,7 @@ const esMonofasico = computed(() =>
         :error-instantaneas="telemetria.errorInstantaneas"
         :potencia-referencia-instantaneas="telemetria.potenciaReferenciaInstantaneas"
         :identificador="dispositivos.seleccionado?.id ?? dispositivos.seleccionado?.nombre ?? null"
+        :estado-conexion="estadoConexion"
         @cambiar-rango="alCambiarRangoPotencia"
         @desplazar-ventana="alDesplazarVentana"
         @volver-ahora="alVolverAhora"

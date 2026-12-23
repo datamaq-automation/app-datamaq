@@ -524,6 +524,7 @@ describe('features/telemetria/components/PowerChart', () => {
   })
 
   it('muestra el badge "En vivo" y una polyline punteada superpuesta solo cuando hay lecturas de origen vivo', () => {
+    vi.useFakeTimers({ now: new Date('2026-08-17T10:06:00Z'), toFake: ['Date'] })
     const historico = { ...lecturaInstantanea, registrado_en: '2026-08-17T10:00:00Z' }
     const vivo = {
       ...lecturaInstantanea,
@@ -538,6 +539,7 @@ describe('features/telemetria/components/PowerChart', () => {
     const conVivo = mount(PowerChart, { props: { lecturas: [historico, vivo] } })
     expect(conVivo.find('[data-test="badge-en-vivo"]').exists()).toBe(true)
     expect(conVivo.find('[data-test="tramo-vivo"]').exists()).toBe(true)
+    vi.useRealTimers()
   })
 
   it('dibuja el overlay punteado del tramo vivo también para las fases R/S/T activadas', async () => {
