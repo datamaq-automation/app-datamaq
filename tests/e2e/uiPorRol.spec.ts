@@ -67,15 +67,15 @@ for (const caso of ROLES) {
   })
 }
 
-test('técnico: ninguna pantalla muestra importes', async ({ page }) => {
-  await simularApi(page, 'normal', { rol: 'operador' })
-  for (const { nombre, ruta } of PANTALLAS.filter((p) => !p.publica)) {
+for (const { nombre, ruta } of PANTALLAS.filter((p) => !p.publica)) {
+  test(`técnico: ${nombre} no muestra importes`, async ({ page }) => {
+    await simularApi(page, 'normal', { rol: 'operador' })
     await page.goto(ruta)
     await page.locator('#contenido-principal > *').first().waitFor()
     await page.waitForLoadState('networkidle')
-    expect.soft(await page.locator('body').innerText(), nombre).not.toMatch(IMPORTE)
-  }
-})
+    expect(await page.locator('body').innerText()).not.toMatch(IMPORTE)
+  })
+}
 
 test('técnico: escribir la URL de Facturas lo devuelve a su inicio', async ({ page }) => {
   const pedidos: string[] = []
