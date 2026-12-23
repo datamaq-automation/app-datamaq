@@ -73,7 +73,8 @@ const GUARDA_FORK = 'github.event.pull_request.head.repo.full_name == github.rep
 interface Job {
   'runs-on'?: unknown
   if?: string
-  steps?: Array<{ name?: string; uses?: string; run?: string }>
+  needs?: string | string[]
+  steps?: Array<{ name?: string; if?: string; uses?: string; run?: string }>
 }
 interface Workflow {
   on?: Record<string, { branches?: string[] } | null>
@@ -86,10 +87,49 @@ describe('CI-2 y seguridad de workflows públicos (#93, #129)', () => {
     expect(workflow.on?.pull_request?.branches).toEqual(['develop', 'main'])
   })
 
-  it('ci.yml no sube artefactos ni escribe el archivo de detección (cuota de la cuenta)', () => {
-    const pasos = (leerWorkflow(RUTA_CI) as Workflow).jobs?.gauntlet?.steps ?? []
-    expect(pasos.some((paso) => paso.uses?.startsWith('actions/upload-artifact'))).toBe(false)
-    expect(pasos.some((paso) => paso.run?.includes('ci-deteccion'))).toBe(false)
+  it('ci.yml guarda el paquete compilado solo fuera de los PR, con el commit en el nombre', () => {
+    const jobs = (leerWorkflow(RUTA_CI) as Workflow).jobs ?? {}
+    const subidas = Object.entries(jobs).flatMap(([job, { steps }]) =>
+      (steps ?? [])
+        .filter((paso) => paso.uses?.startsWith('actions/upload-artifact'))
+        .map((paso) => ({ job, si: paso.if, texto: JSON.stringify(paso) })),
+    )
+    expect(subidas.map(({ job }) => job)).toEqual(['tests', 'build'])
+    const paquete = subidas.find(({ job }) => job === 'build')
+    expect(paquete?.si).toBe("github.event_name != 'pull_request'")
+    expect(paquete?.texto).toContain('app-paquete-${{ github.sha }}')
+  })
+
+  it('el check requerido depende de todos los jobs y corre aunque alguno falle', () => {
+    const jobs = (leerWorkflow(RUTA_CI) as Workflow).jobs ?? {}
+    const { gauntlet } = jobs
+    // Nombre exacto que exige la protección de main.
+    expect(JSON.stringify(gauntlet)).toContain(
+      'Gauntlet (lint, tipos, formato, arquitectura, cobertura, build)',
+    )
+    // Un job omitido cuenta como aprobado: sin always(), una falla previa dejaría mergear.
+    expect(gauntlet?.if).toContain('always()')
+    const otros = Object.keys(jobs).filter((job) => !['gauntlet', 'politica-pr'].includes(job))
+    expect([...(gauntlet?.needs ?? [])].sort()).toEqual(otros.sort())
+    const control = gauntlet?.steps?.[0]?.run ?? ''
+    for (const job of otros) expect(control).toContain(`"$${job.toUpperCase()}" = success`)
+  })
+
+  it('los jobs paralelos cubren todos los pasos del gauntlet local', () => {
+    const jobs = (leerWorkflow(RUTA_CI) as Workflow).jobs ?? {}
+    const comandos = Object.values(jobs)
+      .flatMap(({ steps }) => (steps ?? []).map((paso) => paso.run ?? ''))
+      .join('\n')
+    const paquete = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf-8')) as {
+      scripts: Record<string, string>
+    }
+    const equivalentes: Record<string, string> = {
+      'npm run test:coverage': 'npx vitest run --merge-reports=blob-report --coverage',
+      'npm run build': 'npx vite build',
+    }
+    for (const paso of (paquete.scripts.gauntlet ?? '').split(' && ')) {
+      expect(comandos).toContain(equivalentes[paso] ?? paso)
+    }
   })
 
   it('los workflows de asistentes Claude fueron retirados para repo público (#129)', () => {
@@ -119,12 +159,13 @@ describe('CI-2 y seguridad de workflows públicos (#93, #129)', () => {
 // app-datamaq#129: un tag se puede mover; el SHA no.
 describe('acciones de terceros fijadas por SHA (#129)', () => {
   it('todo `uses:` apunta a un commit completo, con la versión en un comentario', () => {
-    const dir = resolve(process.cwd(), '.github/workflows')
-    const usos = readdirSync(dir).flatMap((archivo) =>
-      readFileSync(resolve(dir, archivo), 'utf-8')
-        .split('\n')
-        .filter((linea) => /^\s*(-\s+)?uses:/.test(linea)),
-    )
+    const dir = resolve(process.cwd(), '.github')
+    const usos = readdirSync(dir, { recursive: true, encoding: 'utf-8' })
+      .filter((archivo) => archivo.endsWith('.yml'))
+      .flatMap((archivo) => readFileSync(resolve(dir, archivo), 'utf-8').split('\n'))
+      .filter((linea) => /^\s*(-\s+)?uses:/.test(linea))
+      // Acciones y workflows de este mismo repo: van en el commit, no se fijan por SHA.
+      .filter((linea) => !/uses: \.\/\.github\//.test(linea))
     expect(usos.length).toBeGreaterThan(0)
     for (const uso of usos) {
       expect(uso).toMatch(/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/)
