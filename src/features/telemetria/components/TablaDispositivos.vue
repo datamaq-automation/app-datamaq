@@ -85,7 +85,21 @@ function ubicacionTexto(tag: string | null): string {
                 }})
               </span>
             </td>
-            <td class="px-2 py-2 text-dm-text-0">{{ estadoTexto(dispositivo.estado) }}</td>
+            <td class="px-2 py-2 text-dm-text-0">
+              {{ estadoTexto(dispositivo.estado) }}
+              <RouterLink
+                v-if="dispositivo.esta_activo && dispositivo.estado.toLowerCase() === 'offline'"
+                data-test="asistencia-dispositivo"
+                :to="{
+                  name: 'asistencia',
+                  query: { motivo: 'sin_datos', dispositivo: dispositivo.id },
+                }"
+                :aria-label="`Pedir asistencia: ${dispositivo.nombre}`"
+                class="flex min-h-[48px] items-center font-semibold text-dm-text-0 underline underline-offset-4"
+                @click.stop
+                >Pedir asistencia</RouterLink
+              >
+            </td>
             <td class="px-2 py-2 text-dm-text-0">{{ activoTexto(dispositivo.esta_activo) }}</td>
             <td class="px-2 py-2 text-dm-text-0">
               {{ formatearFecha(dispositivo.visto_por_ultima_vez) }}

@@ -75,35 +75,6 @@ export function formatearTipoAlerta(tipo: string): string {
   return tipo.replace(/_/g, ' ').toUpperCase()
 }
 
-const partesEnPlanta = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
-
-function descomponer(fecha: Date): Record<string, string> {
-  return Object.fromEntries(partesEnPlanta.formatToParts(fecha).map((p) => [p.type, p.value]))
-}
-
-/**
- * Momento de una alarma en hora argentina: «14:25» si es de hoy, «14/12 14:25» si no, y con el año
- * si es de otro. Una alarma puede seguir abierta semanas: con la hora sola parecería de hoy.
- */
-export function formatearMomentoAlerta(iso: string, ahora: Date = new Date()): string {
-  const fecha = new Date(iso)
-  if (Number.isNaN(fecha.getTime())) return iso
-  const f = descomponer(fecha)
-  const hoy = descomponer(ahora)
-  const hora = `${f.hour}:${f.minute}`
-  if (f.year !== hoy.year) return `${f.day}/${f.month}/${f.year} ${hora}`
-  if (f.month !== hoy.month || f.day !== hoy.day) return `${f.day}/${f.month} ${hora}`
-  return hora
-}
-
 export function formatearDuracion(segundos: number | null | undefined): string | null {
   if (segundos === null || segundos === undefined || segundos <= 0) return null
   const s = Math.round(segundos)

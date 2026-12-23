@@ -175,15 +175,19 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.name).toBe('solo-superadmin')
   })
 
-  it('resuelve /asistente con layoutInmersivo y redirige /soporte a /asistente', async () => {
-    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
-    await router.push('/asistente')
-    expect(router.currentRoute.value.name).toBe('asistente')
-    expect(router.currentRoute.value.meta.layoutInmersivo).toBe(true)
+  it.each(['/asistente', '/soporte'])(
+    '%s sigue funcionando: lleva a la asistencia',
+    async (vieja) => {
+      useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+      await router.push(vieja)
+      expect(router.currentRoute.value.name).toBe('asistencia')
+    },
+  )
 
-    await router.push('/soporte')
-    expect(router.currentRoute.value.name).toBe('asistente')
-    expect(router.currentRoute.value.path).toBe('/asistente')
+  it('el enlace del correo, sin sesión, recuerda el caso para después del login', async () => {
+    await router.push('/asistencia/casos/caso-1')
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.redirect).toBe('/asistencia/casos/caso-1')
   })
 
   it('redirige /oauth/authorize a login preservando todos los query parameters de OAuth cuando no hay sesión', async () => {
@@ -205,6 +209,16 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.path).toBe('/oauth/authorize')
     expect(router.currentRoute.value.query.client_id).toBe('claude-ai')
   })
+
+  it.each(['//otro-sitio.test', '/\\otro-sitio.test', 'https://otro-sitio.test'])(
+    'con sesión, /login ignora un redirect a otro sitio: %s',
+    async (redirect) => {
+      useAuthStore().restaurarSesion({ usuario: 'u', rol: 'operador' })
+      await router.push('/dispositivos')
+      await router.push({ name: 'login', query: { redirect } })
+      expect(router.currentRoute.value.name).toBe('dashboard')
+    },
+  )
 
   it('redirige a redirect query al visitar /login con sesión ya iniciada', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })

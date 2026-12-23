@@ -7,6 +7,7 @@ import { CLAVE_REINTENTO_CHUNK, manejarErrorModuloDinamico } from '@/app/router/
 import { vistaDeRol } from '@/app/vistasPorRol'
 import ResolverRutaLegadaPage from '@/app/views/ResolverRutaLegadaPage.vue'
 import { MARCA } from '@/shared/config/marca'
+import { rutaInterna } from '@/shared/utils/rutaInterna'
 
 // Las tres rutas del Dashboard comparten un único import (y la misma instancia al cambiar de
 // params: Vue Router reutiliza el componente, que observa `route.params`).
@@ -138,10 +139,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/asistente',
-      name: 'asistente',
-      component: () => import('@/features/copilot/views/CopilotView.vue'),
-      meta: { requiresAuth: true, layoutInmersivo: true },
+      path: '/asistencia',
+      name: 'asistencia',
+      component: () => import('@/app/views/AsistenciaPage.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      // Es el enlace del correo de aviso: sin sesión, después del login vuelve al caso.
+      path: '/asistencia/casos/:id',
+      name: 'asistencia-caso',
+      component: () => import('@/app/views/AsistenciaCasoPage.vue'),
+      props: true,
+      meta: { requiresAuth: true, volverTrasLogin: true },
     },
     {
       path: '/oauth/authorize',
@@ -149,7 +158,8 @@ const router = createRouter({
       component: () => import('@/features/oauth/views/OAuthConsentView.vue'),
       meta: { requiresAuth: true },
     },
-    { path: '/soporte', redirect: '/asistente' },
+    { path: '/asistente', redirect: '/asistencia' },
+    { path: '/soporte', redirect: '/asistencia' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
@@ -176,7 +186,7 @@ router.beforeEach(async (to) => {
   }
 
   if (requiereAuth && !auth.estaAutenticado) {
-    if (to.path === '/oauth/authorize' || to.name === 'oauth-authorize') {
+    if (to.name === 'oauth-authorize' || to.meta.volverTrasLogin === true) {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
     return { name: 'login' }
@@ -202,11 +212,7 @@ router.beforeEach(async (to) => {
       auth.cerrarSesion()
       return true
     }
-    const redirect = to.query.redirect
-    if (typeof redirect === 'string' && redirect.startsWith('/')) {
-      return redirect
-    }
-    return { name: 'dashboard' }
+    return rutaInterna(to.query.redirect) ?? { name: 'dashboard' }
   }
   return true
 })

@@ -11,6 +11,8 @@ export const TERMINOS_URL = `${SITIO_URL}/legal#terminos`
 export const PRIVACIDAD_URL = `${SITIO_URL}/legal#privacidad`
 export const CONTACTO_PRIVACIDAD_EMAIL = MARCA.emailPrivacidad
 
+export const URL_WHATSAPP_SOPORTE = 'https://wa.me/541156297160'
+
 export const API_URL = import.meta.env.VITE_API_URL ?? ''
 export const WS_URL = import.meta.env.VITE_WS_URL ?? '/ws/live'
 

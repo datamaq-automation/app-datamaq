@@ -186,6 +186,18 @@ const registradoEn = computed(() => {
 })
 /** Con el estado general ya en «Sin datos nuevos», el gráfico no lo repite. */
 const { obsoleto: sinDatosNuevos } = useEdadLectura(registradoEn, EDAD_SIN_DATOS_NUEVOS_MS)
+/** Con el enlace caído la demora puede ser de la conexión, no del equipo. */
+const asistencia = computed(() => {
+  if (!sinDatosNuevos.value || estadoConexion.value !== 'conectado') return null
+  const equipo = nodoSeleccionadoId.value ? undefined : dispositivos.seleccionadoId
+  return {
+    name: 'asistencia',
+    query: {
+      motivo: 'sin_datos',
+      ...(equipo ? { dispositivo: equipo } : { planta: plantaIdReal.value }),
+    },
+  }
+})
 const analisisAvanzadoAbierto = usePlegadoRecordado('analisis-avanzado', false)
 
 // Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance
@@ -203,6 +215,7 @@ const esMonofasico = computed(() =>
       :registrado-en="registradoEn"
       :error-dispositivos="dispositivos.error"
       :error-telemetria="telemetria.error"
+      :asistencia="asistencia"
       @reconectar="reconectar"
       @reintentar-telemetria="recargarTelemetria"
     />

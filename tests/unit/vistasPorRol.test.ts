@@ -6,7 +6,7 @@ vi.mock('@/core/services/telemetry', async (importOriginal) => ({
   listarPlantas: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('@/app/views/FacturasPage.vue', () => ({ default: { template: '<div />' } }))
-vi.mock('@/features/copilot/views/CopilotView.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/app/views/AsistenciaPage.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/app/views/UnifilarPage.vue', () => ({ default: { template: '<div />' } }))
 
 import { construirEnlacesNav } from '@/app/navegacionApp'
@@ -28,8 +28,12 @@ describe('vistas por rol', () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it.each([
-    ['operador', 'Técnico de mantenimiento', ['Dashboard', 'Unifilar', 'Máquinas', 'Dispositivos']],
-    ['admin', 'Gerente o dueño', ['Resumen', 'Facturas', 'Desglose']],
+    [
+      'operador',
+      'Técnico de mantenimiento',
+      ['Dashboard', 'Unifilar', 'Máquinas', 'Dispositivos', 'Asistencia técnica'],
+    ],
+    ['admin', 'Gerente o dueño', ['Resumen', 'Facturas', 'Desglose', 'Asistencia técnica']],
   ] as const)('%s se muestra como «%s» con su menú', (rol, nombre, menu) => {
     expect(vistaDeRol(rol)?.nombre).toBe(nombre)
     expect(etiquetas(rol)).toEqual(menu)
@@ -38,7 +42,13 @@ describe('vistas por rol', () => {
   it('DataMaq llega a todo desde el menú', () => {
     expect(vistaDeRol('superadmin')?.nombre).toBe('DataMaq')
     expect(etiquetas('superadmin')).toEqual(
-      expect.arrayContaining(['Plantas', 'Dashboard', 'Facturas', 'Unifilar', 'Asistente']),
+      expect.arrayContaining([
+        'Plantas',
+        'Dashboard',
+        'Facturas',
+        'Unifilar',
+        'Asistencia técnica',
+      ]),
     )
   })
 
@@ -54,7 +64,7 @@ describe('vistas por rol', () => {
 
   it.each([
     ['operador', `${PLANTA}/facturas`, false],
-    ['operador', '/asistente', false],
+    ['operador', '/asistencia', true],
     ['operador', `${PLANTA}/unifilar`, true],
     ['admin', `${PLANTA}/facturas`, true],
     ['admin', `${PLANTA}/unifilar`, true],

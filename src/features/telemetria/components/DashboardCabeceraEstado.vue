@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
+
 import type { EstadoConexion } from '@/core/types/websocket'
 import EstadoDatos from '@/features/telemetria/components/EstadoDatos.vue'
 
@@ -9,6 +11,8 @@ defineProps<{
   registradoEn: string | null
   errorDispositivos: string | null
   errorTelemetria: string | null
+  /** Con el equipo o la planta sin datos nuevos: a dónde ir para pedir asistencia. */
+  asistencia?: RouteLocationRaw | null
 }>()
 
 const emit = defineEmits<{
@@ -21,6 +25,13 @@ const emit = defineEmits<{
   <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
     <h1 class="mr-auto text-lg font-semibold text-dm-text-0 sm:text-xl">{{ titulo }}</h1>
     <EstadoDatos :estado="estado" :registrado-en="registradoEn" />
+    <RouterLink
+      v-if="asistencia"
+      data-test="asistencia-sin-datos"
+      :to="asistencia"
+      class="inline-flex min-h-[48px] items-center text-sm font-semibold text-dm-text-0 underline underline-offset-4"
+      >Pedir asistencia</RouterLink
+    >
     <button
       v-if="estado === 'desconectado'"
       data-test="boton-reconectar"

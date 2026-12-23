@@ -3,7 +3,7 @@ import { DOCUMENTOS, type IdDocumento } from '@/app/documentos'
 import { esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
 import type { Planta } from '@/core/types/planta'
 import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
-import { SITIO_URL } from '@/shared/config/constants'
+import { SITIO_URL, URL_WHATSAPP_SOPORTE } from '@/shared/config/constants'
 import { MARCA } from '@/shared/config/marca'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
@@ -189,7 +189,7 @@ const emit = defineEmits<{
         <div class="mt-3 flex flex-col gap-2 border-t border-dm-text-0/10 pt-3">
           <!-- Soporte Técnico WhatsApp Móvil -->
           <a
-            href="https://wa.me/541156297160"
+            :href="URL_WHATSAPP_SOPORTE"
             target="_blank"
             rel="noopener noreferrer"
             data-test="link-whatsapp-movil"

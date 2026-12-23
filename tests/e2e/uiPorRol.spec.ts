@@ -20,13 +20,13 @@ const ROLES = [
     rol: 'operador',
     inicio: new RegExp(`${PLANTA}/dispositivos/`),
     titulo: 'Dashboard',
-    menu: ['Dashboard', 'Unifilar', 'Máquinas', 'Dispositivos'],
+    menu: ['Dashboard', 'Unifilar', 'Máquinas', 'Dispositivos', 'Asistencia técnica'],
   },
   {
     rol: 'admin',
     inicio: new RegExp(`${PLANTA}/nodos/`),
     titulo: 'Resumen',
-    menu: ['Resumen', 'Facturas', 'Desglose'],
+    menu: ['Resumen', 'Facturas', 'Desglose', 'Asistencia técnica'],
   },
   {
     rol: 'superadmin',
@@ -40,7 +40,7 @@ const ROLES = [
       'Desglose',
       'Unifilar',
       'Facturas',
-      'Asistente',
+      'Asistencia técnica',
     ],
   },
 ] as const
@@ -67,26 +67,22 @@ for (const caso of ROLES) {
   })
 }
 
-test('técnico: ninguna pantalla muestra importes', async ({ page }) => {
-  await simularApi(page, 'normal', { rol: 'operador' })
-  for (const { nombre, ruta } of PANTALLAS.filter((p) => !p.publica)) {
+for (const { nombre, ruta } of PANTALLAS.filter((p) => !p.publica)) {
+  test(`técnico: ${nombre} no muestra importes`, async ({ page }) => {
+    await simularApi(page, 'normal', { rol: 'operador' })
     await page.goto(ruta)
     await page.locator('#contenido-principal > *').first().waitFor()
     await page.waitForLoadState('networkidle')
-    expect.soft(await page.locator('body').innerText(), nombre).not.toMatch(IMPORTE)
-  }
-})
+    expect(await page.locator('body').innerText()).not.toMatch(IMPORTE)
+  })
+}
 
-test('técnico: escribir la URL de Facturas o del Asistente lo devuelve a su inicio', async ({
-  page,
-}) => {
+test('técnico: escribir la URL de Facturas lo devuelve a su inicio', async ({ page }) => {
   const pedidos: string[] = []
   page.on('request', (r) => pedidos.push(r.url()))
   await simularApi(page, 'normal', { rol: 'operador' })
-  for (const ruta of [`${PLANTA}/facturas`, '/asistente']) {
-    await page.goto(ruta)
-    await expect(page).toHaveURL(new RegExp(`${PLANTA}/dispositivos/`))
-  }
+  await page.goto(`${PLANTA}/facturas`)
+  await expect(page).toHaveURL(new RegExp(`${PLANTA}/dispositivos/`))
   expect(pedidos.filter((url) => /api.*(facturas-distribuidora|costo-estimado)/.test(url))).toEqual(
     [],
   )

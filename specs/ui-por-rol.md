@@ -14,11 +14,11 @@ La interfaz muestra todo con el mismo peso y repite datos. Medido sobre `develop
 | Primera medición en 360 × 780 | No    | Visible sin deslizar |
 | Tarjetas en Facturas          | 10    | —                    |
 
-| Rol (id)     | Nombre en pantalla       | Inicio                         | Menú                                        |
-| ------------ | ------------------------ | ------------------------------ | ------------------------------------------- |
-| `operador`   | Técnico de mantenimiento | Dashboard del equipo           | Dashboard, Unifilar, Máquinas, Dispositivos |
-| `admin`      | Gerente o dueño          | Resumen de planta              | Resumen, Facturas, Desglose                 |
-| `superadmin` | DataMaq                  | Lista de plantas con su estado | Todo                                        |
+| Rol (id)     | Nombre en pantalla       | Inicio                         | Menú                                                            |
+| ------------ | ------------------------ | ------------------------------ | --------------------------------------------------------------- |
+| `operador`   | Técnico de mantenimiento | Dashboard del equipo           | Dashboard, Unifilar, Máquinas, Dispositivos, Asistencia técnica |
+| `admin`      | Gerente o dueño          | Resumen de planta              | Resumen, Facturas, Desglose, Asistencia técnica                 |
+| `superadmin` | DataMaq                  | Lista de plantas con su estado | Todo                                                            |
 
 ## 2. Reglas
 
@@ -26,7 +26,7 @@ La interfaz muestra todo con el mismo peso y repite datos. Medido sobre `develop
 2. Los mismos componentes para todos los roles: cambian el orden, el menú y qué viene abierto.
 3. Lo que cada uno abre o cierra se recuerda en el navegador (`localStorage`), y si no se puede guardar, la pantalla funciona igual.
 4. Un dato que sale de una pantalla queda accesible en otra, salvo los importes para el técnico.
-5. El técnico no ve importes ni entra a Facturas por URL. Tampoco al Asistente, que responde sobre costos, hasta que el backend los filtre. Es solo interfaz: el bloqueo real lo hace el backend.
+5. El técnico no ve importes ni entra a Facturas por URL. A «Asistencia técnica» sí entra: no muestra importes (`specs/asistencia-tecnica-clientes.md`). Es solo interfaz: el bloqueo real lo hace el backend.
 6. El naranja se usa para marca y selección. Los valores usan color neutro o de dato, y las alertas su propio color.
 
 7. Con el enlace activo, el estado depende de la edad de la última lectura: hasta 30 s «En vivo»; hasta 15 min «Actualizado», en tono neutro y con la edad; después «Sin datos nuevos», en tono de aviso. Los medidores informan cada 5 min y el backend los da por fuera de línea a los 15. El gráfico usa el mismo límite más el tramo que abarca cada punto.

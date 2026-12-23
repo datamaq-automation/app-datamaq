@@ -18,7 +18,7 @@ import AppMenuCuenta from '@/app/components/AppMenuCuenta.vue'
 import { construirEnlacesNav, esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
 import { vistaDeRol } from '@/app/vistasPorRol'
 import { useThemeStore } from '@/app/stores/theme'
-import { SITIO_URL } from '@/shared/config/constants'
+import { SITIO_URL, URL_WHATSAPP_SOPORTE } from '@/shared/config/constants'
 import { MARCA } from '@/shared/config/marca'
 import ToastAviso from '@/shared/ui/ToastAviso.vue'
 import VersionBadge from '@/shared/ui/VersionBadge.vue'
@@ -121,8 +121,6 @@ const mostrarCabecera = computed(() => {
   if (!auth.estaAutenticado) return false
   return route.name !== 'login'
 })
-
-const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 </script>
 
 <template>
@@ -226,7 +224,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 
         <!-- Soporte Técnico WhatsApp Desktop -->
         <a
-          href="https://wa.me/541156297160"
+          :href="URL_WHATSAPP_SOPORTE"
           target="_blank"
           rel="noopener noreferrer"
           data-test="link-whatsapp-sidebar"
@@ -262,7 +260,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
     </aside>
 
     <AppHeaderMovil
-      v-if="mostrarCabecera && !esRutaInmersiva"
+      v-if="mostrarCabecera"
       :alarmas="alertas.abiertas.length"
       :nombre-rol="vistaRol?.nombre"
       :abierto="menuMovilAbierto"
@@ -281,15 +279,10 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 
     <!-- Área Principal de Contenido -->
     <div class="flex flex-1 flex-col overflow-hidden min-w-0">
-      <main
-        id="contenido-principal"
-        class="flex-1"
-        :class="esRutaInmersiva ? 'flex flex-col overflow-hidden p-0' : 'overflow-y-auto'"
-      >
+      <main id="contenido-principal" class="flex-1 overflow-y-auto">
         <RouterView />
       </main>
       <footer
-        v-if="!esRutaInmersiva"
         class="app-footer border-t border-dm-text-0/10 bg-dm-bg-0/95 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-3"
       >
         <div class="mx-auto max-w-7xl px-4 text-center">

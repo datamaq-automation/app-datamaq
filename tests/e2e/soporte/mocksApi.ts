@@ -20,7 +20,8 @@ export const PANTALLAS: { nombre: string; ruta: string; publica?: boolean }[] = 
   { nombre: 'facturas', ruta: `${BASE}/facturas` },
   { nombre: 'dispositivos', ruta: '/dispositivos' },
   { nombre: 'perfil', ruta: '/perfil' },
-  { nombre: 'asistente', ruta: '/asistente' },
+  { nombre: 'asistencia', ruta: '/asistencia' },
+  { nombre: 'asistencia-caso', ruta: '/asistencia/casos/caso-1' },
 ]
 
 const creado = { creado_en: '2026-08-17T12:00:00Z', actualizado_en: '2026-08-17T12:00:00Z' }
@@ -229,11 +230,47 @@ const alerta = {
   resuelta_en: null,
 }
 
+const diagnostico = {
+  hallazgos: [
+    {
+      codigo: 'equipo_sin_senal',
+      nivel: 'problema',
+      texto: 'Sin señal: hace más de 15 minutos que no llegan datos.',
+      dispositivo_id: DISPOSITIVO_ID,
+      dispositivo_nombre: dispositivo.nombre,
+      medido_en: '2026-08-17T22:15:00-03:00',
+    },
+  ],
+  sugerencia: 'Revisá que el equipo tenga tensión y que el router esté encendido.',
+  evaluado_en: '2026-08-17T23:00:00-03:00',
+}
+
+const casoResumen = {
+  id: 'caso-1',
+  planta_id: PLANTA_ID,
+  planta_nombre: planta.nombre,
+  dispositivo_id: DISPOSITIVO_ID,
+  dispositivo_nombre: dispositivo.nombre,
+  motivo: 'sin_datos',
+  estado: 'abierto',
+  creado_por_mi: true,
+  ...creado,
+}
+export const caso = {
+  ...casoResumen,
+  descripcion: 'Desde anoche no veo el consumo del tablero.',
+  diagnostico,
+  creado_por: null as string | null,
+}
+
 function responder(ruta: string, escenario: Escenario): unknown {
   const vacio = escenario === 'vacio'
   const fin = Date.now() - (escenario === 'obsoleto' ? 180 * MINUTO : MINUTO)
   const lista = (items: unknown[]) => (vacio ? [] : items)
   if (/\/plantas$/.test(ruta)) return [planta]
+  if (/\/asistencia\/diagnosticos$/.test(ruta)) return diagnostico
+  if (/\/asistencia\/casos$/.test(ruta)) return lista([casoResumen])
+  if (/\/asistencia\/casos\/[^/]+$/.test(ruta)) return caso
   if (/\/areas$/.test(ruta)) return { planta_id: PLANTA_ID, superficie_total_m2: null, areas: [] }
   if (/\/unifilar$/.test(ruta))
     return { planta_id: PLANTA_ID, nombre_planta: planta.nombre, nodos: lista(nodos) }
@@ -296,6 +333,8 @@ export async function simularApi(
     if (escenario === 'carga' && !/\/plantas$/.test(ruta)) return
     if (escenario === 'error' && !/\/plantas$/.test(ruta))
       return json(route, 500, { detail: 'error_interno' })
+    if (route.request().method() === 'POST' && /\/asistencia\/casos$/.test(ruta))
+      return json(route, 201, caso)
     return json(route, 200, responder(ruta, escenario))
   })
 }
