@@ -25,3 +25,12 @@ export const DispositivoSchema = z.object({
   creado_en: z.string(),
   actualizado_en: z.string(),
 })
+
+/** `PATCH /dispositivos/{id}/calibracion`: acá el orden viene como texto («R-T-S») y no como lista. */
+export const CalibracionMedidorSchema = z.object({
+  invertido: z.boolean(),
+  orden_fases: z
+    .string()
+    .nullable()
+    .transform((orden) => (orden ? orden.split('-') : null)),
+})

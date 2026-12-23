@@ -42,6 +42,15 @@ export const TEXTOS_BACKEND_HUMANOS: ReadonlySet<string> = new Set([
 const PATRON_CODIGO = /^[a-z0-9_]+$/
 const PATRON_NOMBRE_EXISTENTE = /^El nombre de usuario '[^']*' ya existe\.$/
 
+// `Gestionado por YAML: categoria_tarifaria, fases_con_ti. Estos datos…`: un dato que no se edita por API.
+const PATRON_GESTIONADO = /^Gestionado por YAML: ([a-z_]+(?:, [a-z_]+)*)\./
+const NOMBRES_CAMPO: Readonly<Record<string, string>> = {
+  categoria_tarifaria: 'la categoría tarifaria',
+  fases_con_ti: 'las fases con TI',
+  tipo_instalacion: 'el uso',
+  ubicacion_tag: 'la ubicación',
+}
+
 export const MENSAJE_TIMEOUT =
   'No pudimos cargar los datos a tiempo. Verificá tu conexión e intentá de nuevo.'
 export const MENSAJE_SIN_CONEXION =
@@ -75,6 +84,15 @@ export function traducirErrorBackend(texto: string, status: number | undefined):
   }
   if (TEXTOS_BACKEND_HUMANOS.has(texto) || PATRON_NOMBRE_EXISTENTE.test(texto)) {
     return { mensaje: texto, codigo: undefined }
+  }
+  const gestionados = PATRON_GESTIONADO.exec(texto)?.[1]
+  if (gestionados) {
+    const campos = gestionados.split(', ').map((campo) => NOMBRES_CAMPO[campo] ?? 'otro dato')
+    const lista = [...new Set(campos)].join(', ')
+    return {
+      mensaje: `Hay datos que no se editan desde acá porque los administra DataMaq: ${lista}.`,
+      codigo: undefined,
+    }
   }
   return { mensaje: mensajeGenericoPorStatus(status), codigo: undefined }
 }
