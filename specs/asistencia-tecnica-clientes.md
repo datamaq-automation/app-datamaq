@@ -16,7 +16,7 @@
 
 Una sola columna, en `/asistencia`:
 
-1. **Entrada.** Menú → «Asistencia técnica», con la planta abierta. «Pedir asistencia» en una alarma (Dashboard o Notificaciones), en un equipo «Sin conexión» de Dispositivos, o junto a «Sin datos nuevos» en el Dashboard: llegan con motivo y equipo elegidos, y la planta sale del equipo. En los equipos inactivos no se ofrece, porque no se espera que informen.
+1. **Entrada.** Menú → «Asistencia técnica», con la planta abierta. «Pedir asistencia» en una alarma (en Notificaciones y, en el teléfono, que no tiene ese panel, en el Dashboard), en un equipo «Sin conexión» de Dispositivos, o junto a «Sin datos nuevos» en el Dashboard: llegan con motivo y equipo elegidos, y la planta sale del equipo. En los equipos inactivos no se ofrece, porque no se espera que informen.
 2. **Elegir.** Planta (solo si tiene más de una), «¿Qué te pasa?» con cinco opciones y equipo («Toda la planta» por defecto). Botón «Revisar», o «Continuar» si el motivo no revisa datos.
 3. **Resultado.** El foco pasa a «Qué encontramos»: nivel en palabras, texto, equipo, hora del dato y sugerencia. Si algo de lo elegido cambia, el resultado se descarta.
 4. **Pedir.** «¿No alcanza? Contanos qué pasa» y «Pedir asistencia». Se puede pedir aunque la revisión falle.

@@ -108,8 +108,8 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
 
       <dl class="mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         <dt class="text-dm-text-muted">Estado</dt>
-        <dd role="status" data-test="estado-caso" class="font-semibold">
-          {{ etiquetaEstado(caso.estado) }}
+        <dd class="font-semibold">
+          <span role="status" data-test="estado-caso">{{ etiquetaEstado(caso.estado) }}</span>
         </dd>
         <dt class="text-dm-text-muted">Pedido</dt>
         <dd>{{ formatearMomento(caso.creado_en) }}</dd>
