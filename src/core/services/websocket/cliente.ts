@@ -4,6 +4,7 @@ import {
   RECONNECT_BASE_MS,
   RECONNECT_MAX_MS,
   WS_CLOSE_TOKEN_INVALIDO,
+  WS_ENLACE_ESTABLE_MS,
   WS_URL,
 } from '@/shared/config/constants'
 import { logDebug, logError, logWarn } from '@/shared/utils/logger'
@@ -46,6 +47,7 @@ export class WebSocketClient {
   private reintentos = 0
   private cerradoManualmente = false
   private temporizadorReconexion: ReturnType<typeof setTimeout> | null = null
+  private temporizadorEstable: ReturnType<typeof setTimeout> | null = null
   private readonly url: string
   private escuchadorMensaje: EscuchadorMensaje | null = null
   private escuchadorEstado: EscuchadorEstado | null = null
@@ -63,7 +65,9 @@ export class WebSocketClient {
   }
 
   private abrir(): void {
-    this.escuchadorEstado?.('conectando')
+    // Los reintentos automáticos no se anuncian: con el servidor cortando cada intento, el aviso
+    // alternaría entre estados sin que el operador pueda hacer nada.
+    if (this.reintentos === 0) this.escuchadorEstado?.('conectando')
     logDebug('ws:conectando', { url: this.url })
     try {
       this.socket = new WebSocket(this.url)
@@ -74,9 +78,10 @@ export class WebSocketClient {
       return
     }
     this.socket.onopen = () => {
-      this.reintentos = 0
       logDebug('ws:conectado', { url: this.url })
-      this.escuchadorEstado?.('conectado')
+      if (this.reintentos === 0) this.escuchadorEstado?.('conectado')
+      // Abrir no prueba que el enlace sirva: el servidor puede aceptar y cortar (p. ej. 1008).
+      this.temporizadorEstable = setTimeout(() => this.confirmarEnlace(), WS_ENLACE_ESTABLE_MS)
     }
     this.socket.onerror = (evento: Event) => {
       logError('ws:error', { url: this.url, error: evento })
@@ -91,6 +96,7 @@ export class WebSocketClient {
         reason: evento.reason,
         wasClean: evento.wasClean,
       })
+      this.cancelarConfirmacion()
       this.escuchadorEstado?.('desconectado')
       this.socket = null
       if (evento.code === WS_CLOSE_TOKEN_INVALIDO) {
@@ -115,6 +121,7 @@ export class WebSocketClient {
 
       const resultado = MensajeWSSchema.safeParse(crudo)
       if (resultado.success) {
+        this.confirmarEnlace()
         this.escuchadorMensaje?.(resultado.data)
       } else {
         logWarn('ws:mensaje_schema_invalido', {
@@ -125,6 +132,20 @@ export class WebSocketClient {
     } catch (err) {
       logError('ws:procesar_excepcion', { error: err })
     }
+  }
+
+  /** El enlace se sostuvo o trajo datos: recién ahí se reinicia la espera entre reintentos. */
+  private confirmarEnlace(): void {
+    this.cancelarConfirmacion()
+    if (this.reintentos === 0) return
+    this.reintentos = 0
+    this.escuchadorEstado?.('conectado')
+  }
+
+  private cancelarConfirmacion(): void {
+    if (this.temporizadorEstable === null) return
+    clearTimeout(this.temporizadorEstable)
+    this.temporizadorEstable = null
   }
 
   private programarReconexion(): void {
@@ -139,6 +160,7 @@ export class WebSocketClient {
   }
 
   reconectar(): void {
+    this.cancelarConfirmacion()
     if (this.temporizadorReconexion !== null) {
       clearTimeout(this.temporizadorReconexion)
       this.temporizadorReconexion = null
@@ -156,6 +178,7 @@ export class WebSocketClient {
   desconectar(): void {
     socketsActivos.delete(this)
     this.cerradoManualmente = true
+    this.cancelarConfirmacion()
     if (this.temporizadorReconexion !== null) {
       clearTimeout(this.temporizadorReconexion)
       this.temporizadorReconexion = null

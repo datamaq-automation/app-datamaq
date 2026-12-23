@@ -60,6 +60,8 @@ export const LIMIT_ALERTAS_DEFAULT = 100
 /** Backoff exponencial de reconexión WebSocket. */
 export const RECONNECT_BASE_MS = 1_000
 export const RECONNECT_MAX_MS = 30_000
+/** Tiempo abierto a partir del cual una reconexión se considera estable (el servidor puede aceptar y cortar). */
+export const WS_ENLACE_ESTABLE_MS = 3_000
 
 /** Código de cierre con el que el backend rechaza un token inválido/expirado en /ws/live. */
 export const WS_CLOSE_TOKEN_INVALIDO = 4401
