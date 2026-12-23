@@ -35,7 +35,9 @@ test('de una alarma al caso, en 360 px y con un doble toque', async ({ page }, i
 
   await page.getByRole('button', { name: 'Pedir asistencia' }).dblclick()
   await expect(page).toHaveURL(/\/asistencia\/casos\/caso-1$/)
-  await expect(page.getByText('Registramos tu pedido')).toBeVisible()
+  await expect(
+    page.getByText('Recibimos tu pedido. Te respondemos dentro de un día hábil.'),
+  ).toBeVisible()
   expect(pedidos).toHaveLength(1)
   expect(await medirDesborde(page)).toBe(0)
   await page.screenshot({ path: info.outputPath('3-caso.png') })
@@ -84,5 +86,5 @@ test('el enlace del correo pasa por el login y vuelve al caso', async ({ page })
   await page.locator('button[type="submit"]').click()
   await expect(page).toHaveURL((url) => url.pathname === '/asistencia/casos/caso-1')
   await expect(page.getByText(caso.descripcion)).toBeVisible()
-  await expect(page.getByText('Registramos tu pedido')).toBeHidden()
+  await expect(page.getByText('Recibimos tu pedido')).toBeHidden()
 })

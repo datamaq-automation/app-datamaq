@@ -204,6 +204,9 @@ describe('conversación: enviar', () => {
     expect(mensajes(w)).toHaveLength(2)
     expect(w.get('[data-test="estado-caso"]').text()).toBe('Abierto')
     expect(w.text()).not.toContain('Este caso está resuelto')
+    expect(w.text()).toContain('Te respondemos dentro de un día hábil.')
+    await enviar(w, 'Otra cosa')
+    expect(w.text()).not.toContain('día hábil')
   })
 
   it('si falla conserva el texto y reintenta con la misma clave; el siguiente usa otra', async () => {

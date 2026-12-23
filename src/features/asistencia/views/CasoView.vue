@@ -11,6 +11,7 @@ import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import {
   ESTADOS_CASO,
+  PLAZO_RESPUESTA,
   etiquetaEstado,
   tituloMotivo,
 } from '@/features/asistencia/dominio/asistencia'
@@ -138,7 +139,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
 
     <template v-else-if="caso">
       <p v-if="recienCreado" role="status" class="mb-3 font-semibold text-dm-success">
-        Registramos tu pedido. Acá podés ver su estado.
+        Recibimos tu pedido. {{ PLAZO_RESPUESTA }} Acá podés ver su estado.
       </p>
       <h1 class="text-lg font-semibold sm:text-xl">{{ tituloMotivo(caso.motivo) }}</h1>
       <p class="mb-4 text-dm-text-muted">

@@ -4,7 +4,11 @@ import { computed, ref } from 'vue'
 import { ApiError } from '@/core/http/client'
 import type { ContenidoMensaje, MensajeCaso, Opcion, PedidoMensaje } from '@/core/types/asistencia'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
-import { LARGO_MAXIMO_MENSAJE, textoEspera } from '@/features/asistencia/dominio/asistencia'
+import {
+  LARGO_MAXIMO_MENSAJE,
+  PLAZO_RESPUESTA,
+  textoEspera,
+} from '@/features/asistencia/dominio/asistencia'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
 const props = defineProps<{
@@ -49,6 +53,7 @@ function explicar(e: unknown): string {
 async function enviar(contenido: ContenidoMensaje): Promise<void> {
   if (enviando.value) return
   const porOpcion = 'valor' in contenido
+  const reabre = props.resuelto
   const nueva = porOpcion ? contenido.valor : null
   // Cambiar de respuesta después de una falla es otro mensaje.
   if (nueva !== elegida.value) claveEnvio = crypto.randomUUID()
@@ -64,6 +69,7 @@ async function enviar(contenido: ContenidoMensaje): Promise<void> {
     contesto.value = mensajes.at(-1)?.autor === 'asistente'
     // Una opción elegida cuando ya atendía una persona no agrega ningún mensaje.
     if (contesto.value) aviso.value = 'El asistente respondió.'
+    else if (reabre) aviso.value = `Mensaje guardado. El caso se volvió a abrir. ${PLAZO_RESPUESTA}`
     else if (!porOpcion) aviso.value = 'Mensaje guardado.'
     emit('enviado', mensajes, porOpcion)
   } catch (e) {

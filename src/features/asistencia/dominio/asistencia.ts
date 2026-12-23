@@ -36,6 +36,8 @@ export const ESTADOS_CASO: readonly { id: EstadoCaso; etiqueta: string }[] = [
 
 export const LARGO_MAXIMO_DESCRIPCION = 2000
 export const LARGO_MAXIMO_MENSAJE = 2000
+/** Plazo aprobado por el dueño el 2026-12-23. */
+export const PLAZO_RESPUESTA = 'Te respondemos dentro de un día hábil.'
 
 /** Quién escribió, en palabras. DataMaq (superadmin) ve al resto como «Cliente». */
 export function nombreAutor(autor: string, esSuperadmin: boolean): string {
