@@ -43,24 +43,19 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div
-    data-test="contenedor-nodo-resumen"
-    class="order-2 lg:order-2 lg:col-span-2 lg:min-h-[520px] flex min-h-0 flex-col"
-  >
-    <div class="flex-1 min-h-0 overflow-hidden">
-      <LatestReadingCard
-        modo="nodo"
-        :nombre-nodo="nombreNodo"
-        :resumen-nodo="resumenNodo"
-        :cargando-nodo="cargandoNodo"
-        :error-nodo="errorNodo"
-        :instantanea="instantanea"
-        :energia="energia"
-        :fases-con-ti="fasesConTi"
-      />
-    </div>
+  <div data-test="contenedor-nodo-resumen">
+    <LatestReadingCard
+      modo="nodo"
+      :nombre-nodo="nombreNodo"
+      :resumen-nodo="resumenNodo"
+      :cargando-nodo="cargandoNodo"
+      :error-nodo="errorNodo"
+      :instantanea="instantanea"
+      :energia="energia"
+      :fases-con-ti="fasesConTi"
+    />
   </div>
-  <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
+  <div data-test="contenedor-power-chart">
     <BaseCard :titulo="tituloPotencia">
       <PowerChart
         :lecturas="lecturasNodo"
@@ -81,11 +76,7 @@ const emit = defineEmits<{
   </div>
 
   <!-- 4. Control de Demanda Mensual Cuarto-Horaria (Punta vs. Fuera de Punta) -->
-  <div
-    v-if="tieneDemandaMensual"
-    data-test="contenedor-demanda-mensual"
-    class="order-4 lg:order-4 lg:col-span-3"
-  >
+  <div v-if="tieneDemandaMensual" data-test="contenedor-demanda-mensual">
     <DemandaMensualCard
       :potencia-contratada-punta-kw="resumenNodo?.potencia_contratada_punta_kw"
       :potencia-contratada-fuera-punta-kw="resumenNodo?.potencia_contratada_fuera_punta_kw"
@@ -102,11 +93,7 @@ const emit = defineEmits<{
   </div>
 
   <!-- 5. Notificador Tuya de Potencia, detrás de VITE_FEATURE_TUYA_NOTIFICADOR (apagado por defecto, #97) -->
-  <div
-    v-if="tuyaHabilitado && estadoTuya"
-    data-test="contenedor-tuya-notificador"
-    class="order-5 lg:order-5"
-  >
+  <div v-if="tuyaHabilitado && estadoTuya" data-test="contenedor-tuya-notificador">
     <TuyaNotificadorCard
       :estado="estadoTuya"
       :cargando="cargandoTuya"

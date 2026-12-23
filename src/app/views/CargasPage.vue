@@ -4,7 +4,7 @@ import { onMounted, watch } from 'vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useCargasStore } from '@/features/analisis-cargas/stores/cargas'
 import CargasView from '@/features/analisis-cargas/views/CargasView.vue'
-import SelectorJerarquicoDispositivo from '@/features/telemetria/components/SelectorJerarquicoDispositivo.vue'
+import SelectorTopologiaCompacto from '@/features/telemetria/components/SelectorTopologiaCompacto.vue'
 import { useSeleccionTelemetria } from '@/features/telemetria/composables/useSeleccionTelemetria'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
@@ -92,20 +92,18 @@ function recargarJerarquia(): void {
   <div class="cargas-page flex-1 overflow-y-auto">
     <CargasView :device-id="dispositivos.seleccionadoId" :puede-escribir="auth.puedeEscribir">
       <template #selector>
-        <div class="max-w-md">
-          <!-- Sin `permite-nodo-agregado`: esta vista no atiende `seleccionar-nodo`, así que el
+        <!-- Sin `permite-nodo-agregado`: esta vista no atiende `seleccionar-nodo`, así que el
                chip de total agregado no debe renderizarse (H-9). -->
-          <SelectorJerarquicoDispositivo
-            :dispositivos="dispositivos.catalogo"
-            :seleccionado-id="dispositivos.seleccionadoId"
-            :nodos="jerarquia.nodos"
-            :cargando="jerarquia.cargando"
-            :error="jerarquia.error"
-            :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
-            @seleccionar="seleccionarDispositivo"
-            @reintentar="recargarJerarquia"
-          />
-        </div>
+        <SelectorTopologiaCompacto
+          :dispositivos="dispositivos.catalogo"
+          :seleccionado-id="dispositivos.seleccionadoId"
+          :nodos="jerarquia.nodos"
+          :cargando="jerarquia.cargando"
+          :error="jerarquia.error"
+          :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
+          @seleccionar="seleccionarDispositivo"
+          @reintentar="recargarJerarquia"
+        />
       </template>
     </CargasView>
   </div>

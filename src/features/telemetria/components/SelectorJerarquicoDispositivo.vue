@@ -54,57 +54,19 @@ const emit = defineEmits<{
 const { modo, alternarModo } = useSeleccionVisualizacion()
 
 const arbol = computed(() => construirArbolUnifilar(props.nodos, props.dispositivos))
-
-const contextoActivo = computed(() => {
-  if (props.nodoSeleccionadoId) {
-    const nodo = props.nodos.find((n) => n.id === props.nodoSeleccionadoId)
-    return nodo
-      ? `Nodo: ${nodo.nombre} · Total agregado`
-      : `Nodo: ${props.nodoSeleccionadoId} · Total agregado`
-  }
-  if (props.seleccionadoId) {
-    const dev = props.dispositivos.find((d) => d.id === props.seleccionadoId)
-    if (dev) {
-      const nodo = dev.nodo_unifilar_id
-        ? props.nodos.find((n) => n.id === dev.nodo_unifilar_id)
-        : null
-      return nodo ? `${nodo.nombre} › ${dev.nombre}` : `Equipo: ${dev.nombre}`
-    }
-    return `Equipo: ${props.seleccionadoId}`
-  }
-  return null
-})
 </script>
 
 <template>
   <div class="flex min-h-0 flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-dm-text-muted">Qué estás viendo</h2>
-        <button
-          type="button"
-          data-test="btn-alternar-visualizacion"
-          title="Alternar entre vista de árbol y topología"
-          class="touch-manipulation rounded px-1.5 py-0.5 text-[10px] font-semibold transition"
-          :class="
-            modo === 'texto'
-              ? 'bg-dm-surface-2 text-dm-text-0 hover:bg-dm-surface-1'
-              : 'bg-dm-surface-1 text-dm-text-muted hover:bg-dm-surface-2'
-          "
-          @click="alternarModo"
-        >
-          {{ modo === 'texto' ? '📋 Árbol' : '🔌 Topo' }}
-        </button>
-      </div>
-      <div
-        v-if="contextoActivo"
-        data-test="contexto-seleccion-activa"
-        class="flex items-center gap-1.5 text-xs text-dm-text-0 rounded-lg bg-dm-surface-1/60 px-2.5 py-1.5 border border-dm-border"
-      >
-        <span class="text-dm-text-muted shrink-0 font-medium">Estás en:</span>
-        <span class="truncate font-semibold text-dm-primary">{{ contextoActivo }}</span>
-      </div>
-    </div>
+    <button
+      v-if="dispositivos.length > 0 && !error && !cargando && !sinPlantasConfiguradas"
+      type="button"
+      data-test="btn-alternar-visualizacion"
+      class="min-h-[32px] cursor-pointer touch-manipulation self-end rounded px-2 py-1 text-xs font-semibold text-dm-text-muted transition hover:bg-dm-surface-1 hover:text-dm-text-0"
+      @click="alternarModo"
+    >
+      {{ modo === 'texto' ? 'Ver como diagrama' : 'Ver como lista' }}
+    </button>
 
     <!-- Estado vacío asistido: la organización aún no tiene plantas dadas de alta -->
     <div

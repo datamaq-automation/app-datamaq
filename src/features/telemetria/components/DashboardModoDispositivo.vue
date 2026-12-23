@@ -32,17 +32,12 @@ const emit = defineEmits<{
 
 <template>
   <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
-  <div
-    data-test="contenedor-latest-reading"
-    class="order-2 lg:order-2 lg:col-span-2 lg:min-h-[520px] flex min-h-0 flex-col"
-  >
-    <div class="flex-1 min-h-0 overflow-hidden">
-      <LatestReadingCard :instantanea="instantanea" :energia="energia" :fases-con-ti="fasesConTi" />
-    </div>
+  <div data-test="contenedor-latest-reading">
+    <LatestReadingCard :instantanea="instantanea" :energia="energia" :fases-con-ti="fasesConTi" />
   </div>
 
   <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->
-  <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
+  <div data-test="contenedor-power-chart">
     <BaseCard :titulo="tituloPotencia">
       <PowerChart
         :lecturas="lecturas"
