@@ -46,6 +46,17 @@ describe('features/telemetria/components/PowerChart — estados de error y de da
       expect(aviso.text()).toContain('hace')
     })
 
+    it('no repite el aviso si la pantalla ya lo informa', () => {
+      const wrapper = mount(PowerChart, {
+        props: {
+          lecturas: [lecturaHace(EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS + 60_000)],
+          hasta: null,
+          avisarSinDatos: false,
+        },
+      })
+      expect(wrapper.find(SELECTOR_AVISO).exists()).toBe(false)
+    })
+
     it('no avisa cuando la última lectura es reciente', () => {
       const wrapper = mount(PowerChart, {
         props: { lecturas: [lecturaHace(60_000)], hasta: null },

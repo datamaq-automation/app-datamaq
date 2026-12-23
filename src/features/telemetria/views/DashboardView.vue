@@ -4,8 +4,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import SelectorTopologiaCompacto from '@/features/telemetria/components/SelectorTopologiaCompacto.vue'
 import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
-import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
 import DashboardAnalisisAvanzado from '@/features/telemetria/components/DashboardAnalisisAvanzado.vue'
+import EstadoDatos from '@/features/telemetria/components/EstadoDatos.vue'
 import DashboardCabeceraEstado from '@/features/telemetria/components/DashboardCabeceraEstado.vue'
 import DashboardModoDispositivo from '@/features/telemetria/components/DashboardModoDispositivo.vue'
 import DashboardModoNodo from '@/features/telemetria/components/DashboardModoNodo.vue'
@@ -23,6 +23,7 @@ import {
 } from '@/features/telemetria/dominio/dashboardNiveles'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
+import { useEdadLectura } from '@/shared/composables/useEdadLectura'
 
 // Planta y selección viven en la ruta (`/plantas/:plantaId/dispositivos/:dispositivoId` o
 // `/plantas/:plantaId/nodos/:nodoId`), no en un ref local — así cualquier componente puede disparar
@@ -165,6 +166,14 @@ const estadoConexion = computed(() => {
 
 const mostrarNormativas = ref(false)
 const mostrarSgeDocs = ref(false)
+// Un nodo con un solo medidor muestra la lectura de ese medidor (ver LatestReadingCard).
+const registradoEn = computed(() => {
+  const resumen = nodoSeleccionadoId.value ? resumenNodo.value : null
+  if (resumen && resumen.dispositivos_ids.length !== 1) return resumen.registrado_en ?? null
+  return telemetria.ultima?.instantanea?.registrado_en ?? null
+})
+/** Con el estado general ya en «Sin datos nuevos», el gráfico no lo repite. */
+const { obsoleto: sinDatosNuevos } = useEdadLectura(registradoEn)
 const analisisAvanzadoAbierto = ref(false)
 
 function abrirSgeDocs(): void {
@@ -185,14 +194,12 @@ const esMonofasico = computed(() =>
 <template>
   <div class="p-3 sm:p-4">
     <h1 class="mb-3 text-lg font-semibold text-dm-text-0 sm:text-xl">Dashboard</h1>
-    <!-- Monitor de Enlace Accesible No Intrusivo (ISO 9241-210 & 220) -->
-    <BannerEstadoEnlace
+    <EstadoDatos
       v-if="telemetria.desconectado || telemetria.conectando"
       class="mb-3"
       :estado="estadoConexion"
-      :mostrar-boton-reconectar="false"
+      :registrado-en="registradoEn"
     />
-
     <DashboardCabeceraEstado
       :conectado="telemetria.conectado"
       :desconectado="telemetria.desconectado"
@@ -247,6 +254,7 @@ const esMonofasico = computed(() =>
         :estado-tuya="estadoTuya"
         :cargando-tuya="cargandoTuya"
         :error-tuya="errorTuya"
+        :avisar-sin-datos="!sinDatosNuevos && estadoConexion === 'conectado'"
         @cambiar-rango="alCambiarRangoPotencia"
         @desplazar-ventana="alDesplazarVentana"
         @volver-ahora="alVolverAhora"
@@ -267,7 +275,7 @@ const esMonofasico = computed(() =>
         :error-instantaneas="telemetria.errorInstantaneas"
         :potencia-referencia-instantaneas="telemetria.potenciaReferenciaInstantaneas"
         :identificador="dispositivos.seleccionado?.id ?? dispositivos.seleccionado?.nombre ?? null"
-        :estado-conexion="estadoConexion"
+        :avisar-sin-datos="!sinDatosNuevos && estadoConexion === 'conectado'"
         @cambiar-rango="alCambiarRangoPotencia"
         @desplazar-ventana="alDesplazarVentana"
         @volver-ahora="alVolverAhora"

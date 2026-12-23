@@ -215,7 +215,7 @@ const ESTADO_TUYA = {
 }
 
 import { obtenerEstadoNotificador } from '@/core/services/tuya.service'
-import BannerEstadoEnlace from '@/features/telemetria/components/BannerEstadoEnlace.vue'
+import EstadoDatos from '@/features/telemetria/components/EstadoDatos.vue'
 import DashboardView from '@/features/telemetria/views/DashboardView.vue'
 import EnergyChart from '@/features/telemetria/components/EnergyChart.vue'
 import LatestReadingCard from '@/features/telemetria/components/LatestReadingCard.vue'
@@ -269,7 +269,7 @@ describe('features/telemetria/views/DashboardView', () => {
 
   it('muestra estado Desconectado y botón de reconexión por defecto', () => {
     const wrapper = shallowMount(DashboardView)
-    expect(wrapper.findComponent(BannerEstadoEnlace).props('estado')).toBe('desconectado')
+    expect(wrapper.findComponent(EstadoDatos).props('estado')).toBe('desconectado')
     expect(wrapper.find('[data-test="estado-conexion"]').exists()).toBe(false)
     const boton = wrapper.find('[data-test="boton-reconectar"]')
     expect(boton.exists()).toBe(true)
@@ -287,7 +287,7 @@ describe('features/telemetria/views/DashboardView', () => {
     estado.telemetria.conectando = true
     estado.telemetria.desconectado = false
     const wrapper = shallowMount(DashboardView)
-    expect(wrapper.findComponent(BannerEstadoEnlace).props('estado')).toBe('conectando')
+    expect(wrapper.findComponent(EstadoDatos).props('estado')).toBe('conectando')
     expect(wrapper.find('[data-test="boton-reconectar"]').exists()).toBe(false)
   })
 

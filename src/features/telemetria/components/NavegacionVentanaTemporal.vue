@@ -11,17 +11,12 @@ import {
  * Controles de posición de la ventana del gráfico de potencia (◀ ▶ "Ahora") e indicador de modo.
  * Separados del selector de ancho: el ancho elige *cuánto* se mira, esto elige *cuándo*.
  */
-const props = withDefaults(
-  defineProps<{
-    hasta: Date | null
-    rangoHoras: number
-    /** Corte de retención informado por el backend (`X-Datos-Desde`); `null` = sin corte. */
-    datosDesde: Date | null
-    /** `false` cuando la ventana llega al presente pero no entran datos nuevos o el enlace cayó. */
-    enVivoReal?: boolean
-  }>(),
-  { enVivoReal: true },
-)
+const props = defineProps<{
+  hasta: Date | null
+  rangoHoras: number
+  /** Corte de retención informado por el backend (`X-Datos-Desde`); `null` = sin corte. */
+  datosDesde: Date | null
+}>()
 
 const emit = defineEmits<{
   (e: 'desplazar', direccion: DireccionDesplazamiento): void
@@ -29,12 +24,6 @@ const emit = defineEmits<{
 }>()
 
 const enVivo = computed(() => props.hasta === null)
-const indicador = computed(() => {
-  if (!enVivo.value) return { icono: '⏸', texto: 'Histórico' }
-  return props.enVivoReal
-    ? { icono: '●', texto: 'En vivo' }
-    : { icono: '⚠', texto: 'Sin datos en vivo' }
-})
 const retrocederHabilitado = computed(() =>
   puedeRetroceder(props.hasta, props.rangoHoras, props.datosDesde, Date.now()),
 )
@@ -51,19 +40,14 @@ const claseFlecha =
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
+    <!-- El estado en vivo lo informa EstadoDatos; acá solo se avisa que se mira el pasado. -->
     <span
+      v-if="!enVivo"
       data-test="indicador-modo"
       role="status"
-      class="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase tracking-wide"
-      :class="
-        enVivo && enVivoReal
-          ? 'border-dm-success/40 bg-dm-success/15 text-dm-success'
-          : 'border-dm-warning/40 bg-dm-warning/15 text-dm-warning'
-      "
+      class="text-xs font-semibold text-dm-warning"
+      >Histórico</span
     >
-      <span aria-hidden="true">{{ indicador.icono }}</span>
-      {{ indicador.texto }}
-    </span>
 
     <div
       class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"

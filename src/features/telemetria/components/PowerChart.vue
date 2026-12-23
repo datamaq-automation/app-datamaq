@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRefs, watch } from 'vue'
+import { ref, toRefs, watch } from 'vue'
 
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import { usePowerChartEscalas } from '@/features/telemetria/composables/usePowerChartEscalas'
@@ -26,8 +26,8 @@ const props = withDefaults(
     lecturas: LecturaConOrigen[]
     rangoHoras?: number
     cargando?: boolean
-    estadoConexion?: 'conectado' | 'conectando' | 'desconectado'
-    obsoleto?: boolean
+    /** `false` si la pantalla ya informa que no entran datos nuevos. */
+    avisarSinDatos?: boolean
     /** Error de la última petición de instantáneas: se muestra en lugar de "Sin datos" (#175). */
     error?: string | null
     fasesConTi?: string | null
@@ -55,8 +55,7 @@ const props = withDefaults(
   {
     rangoHoras: 24,
     cargando: false,
-    estadoConexion: 'conectado',
-    obsoleto: false,
+    avisarSinDatos: true,
     error: null,
     fasesConTi: 'R,S,T',
     sinFases: false,
@@ -222,11 +221,6 @@ const {
   verFaseT,
 })
 
-/** Solo se afirma «En vivo» con el enlace activo y lecturas recientes. */
-const enVivoReal = computed(
-  () => props.estadoConexion === 'conectado' && !avisoSinDatosNuevos.value,
-)
-
 const formatearTooltipFecha = formatearTooltipFechaPotencia
 
 function alExportarCsv(): void {
@@ -246,7 +240,6 @@ function alExportarCsv(): void {
       v-model:ver-fase-r="verFaseR"
       v-model:ver-fase-s="verFaseS"
       v-model:ver-fase-t="verFaseT"
-      :hay-tramo-vivo="hayTramoVivo && enVivoReal"
       :hay-umbrales="hayUmbrales"
       :es-monofasico="esMonofasico"
       :tiene-fase-r="tieneFaseR"
@@ -256,7 +249,7 @@ function alExportarCsv(): void {
 
     <!-- Aviso: modo en vivo sin lecturas nuevas desde hace más de EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS -->
     <p
-      v-if="avisoSinDatosNuevos"
+      v-if="avisarSinDatos && avisoSinDatosNuevos"
       data-test="aviso-sin-datos-nuevos"
       role="status"
       class="rounded-lg border border-dm-warning/40 bg-dm-warning/10 px-2 py-1 text-xs text-dm-warning"
@@ -394,7 +387,6 @@ function alExportarCsv(): void {
       :datos-desde="props.datosDesde"
       :tiene-datos="tieneDatos"
       :cargando="props.cargando"
-      :en-vivo-real="enVivoReal"
       @desplazar-ventana="(direccion) => emit('desplazarVentana', direccion)"
       @volver-ahora="emit('volverAhora')"
       @exportar-csv="alExportarCsv"

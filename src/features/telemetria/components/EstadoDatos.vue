@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import type { EstadoConexion } from '@/core/types/websocket'
+import { useEdadLectura } from '@/shared/composables/useEdadLectura'
+
+/**
+ * Único indicador de estado del Dashboard: junta el enlace y la edad de la última lectura.
+ * «En vivo» exige las dos cosas: enlace activo y lectura reciente.
+ */
+const props = defineProps<{
+  estado: EstadoConexion
+  registradoEn: string | null
+}>()
+
+const { edadTexto, obsoleto, fechaLectura } = useEdadLectura(() => props.registradoEn)
+
+const TONOS = {
+  vivo: { texto: 'text-dm-success', punto: 'bg-dm-success' },
+  aviso: { texto: 'text-dm-warning', punto: 'bg-dm-warning' },
+  caido: { texto: 'text-dm-danger', punto: 'bg-dm-danger' },
+} as const
+
+const actual = computed((): { etiqueta: string; tono: keyof typeof TONOS } => {
+  if (props.estado === 'desconectado') return { etiqueta: 'Fuera de línea', tono: 'caido' }
+  if (props.estado === 'conectando') return { etiqueta: 'Reconectando', tono: 'aviso' }
+  if (!props.registradoEn) return { etiqueta: 'Sin lecturas', tono: 'aviso' }
+  if (obsoleto.value) return { etiqueta: 'Sin datos nuevos', tono: 'aviso' }
+  return { etiqueta: 'En vivo', tono: 'vivo' }
+})
+</script>
+
+<template>
+  <p class="flex items-center gap-2 text-sm text-dm-text-muted">
+    <span class="h-2 w-2 shrink-0 rounded-full" :class="TONOS[actual.tono].punto" />
+    <!-- Solo la etiqueta se anuncia: la edad cambia cada segundo. -->
+    <span
+      role="status"
+      data-test="estado-datos"
+      class="font-semibold"
+      :class="TONOS[actual.tono].texto"
+      >{{ actual.etiqueta }}</span
+    >
+    <span
+      v-if="registradoEn"
+      data-test="edad-lectura"
+      :title="`Última lectura: ${fechaLectura}`"
+      class="tabular-nums"
+      >{{ edadTexto }}</span
+    >
+  </p>
+</template>

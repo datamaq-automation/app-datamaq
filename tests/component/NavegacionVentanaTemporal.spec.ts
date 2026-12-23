@@ -16,13 +16,11 @@ describe('features/telemetria/components/NavegacionVentanaTemporal', () => {
     vi.useRealTimers()
   })
 
-  it('en vivo: indicador "En vivo", ▶ deshabilitado y sin botón "Ahora"', () => {
+  it('en vivo: sin indicador propio, ▶ deshabilitado y sin botón "Ahora"', () => {
     const wrapper = mount(NavegacionVentanaTemporal, {
       props: { hasta: null, rangoHoras: 8, datosDesde: null },
     })
-    const indicador = wrapper.find('[data-test="indicador-modo"]')
-    expect(indicador.text()).toContain('En vivo')
-    expect(indicador.attributes('role')).toBe('status')
+    expect(wrapper.find('[data-test="indicador-modo"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="btn-periodo-siguiente"]').attributes('disabled')).toBeDefined()
     expect(
       wrapper.find('[data-test="btn-periodo-anterior"]').attributes('disabled'),
