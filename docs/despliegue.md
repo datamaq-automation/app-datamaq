@@ -1,7 +1,15 @@
 # Despliegue desde GitHub
 
 El CI guarda el build de cada commit que llega a `develop` o `main`. Desplegar es publicar ese archivo,
-sin recompilar. Siempre a mano y con aprobación del dueño; un merge no despliega.
+sin recompilar. Siempre a mano y con aprobación del dueño; un merge no despliega. Decisión del 2026-12-23:
+`decisions/2026-12-23_app-despliegue-desde-botones-de-github.md` (repo padre).
+
+**Estado: sin activar.** Hasta que se carguen las claves y se pruebe en staging, publica DevOps a mano.
+
+- `CD Deploy Staging` no se usa hasta el próximo release: `app-dev` sigue en `main` hasta entonces.
+- `DEPLOY_REMOTE_DIR_CYBERSYN` no se carga todavía: Cybersyn quedó en una versión anterior y falta decidir
+  si se actualiza junto con DataMaq.
+- `production` ya pide revisor, pero falta limitarlo a la rama `main`. Es parte de la activación.
 
 | Entorno    | Workflow            | Rama      | Sitio                                                              |
 | ---------- | ------------------- | --------- | ------------------------------------------------------------------ |
