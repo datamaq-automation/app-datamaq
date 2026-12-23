@@ -90,22 +90,23 @@ function recargarJerarquia(): void {
 
 <template>
   <div class="cargas-page flex-1 overflow-y-auto">
-    <div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
-      <div class="max-w-md">
-        <!-- Sin `permite-nodo-agregado`: esta vista no atiende `seleccionar-nodo`, así que el chip
-             de total agregado no debe renderizarse (H-9). -->
-        <SelectorJerarquicoDispositivo
-          :dispositivos="dispositivos.catalogo"
-          :seleccionado-id="dispositivos.seleccionadoId"
-          :nodos="jerarquia.nodos"
-          :cargando="jerarquia.cargando"
-          :error="jerarquia.error"
-          :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
-          @seleccionar="seleccionarDispositivo"
-          @reintentar="recargarJerarquia"
-        />
-      </div>
-    </div>
-    <CargasView :device-id="dispositivos.seleccionadoId" :puede-escribir="auth.puedeEscribir" />
+    <CargasView :device-id="dispositivos.seleccionadoId" :puede-escribir="auth.puedeEscribir">
+      <template #selector>
+        <div class="max-w-md">
+          <!-- Sin `permite-nodo-agregado`: esta vista no atiende `seleccionar-nodo`, así que el
+               chip de total agregado no debe renderizarse (H-9). -->
+          <SelectorJerarquicoDispositivo
+            :dispositivos="dispositivos.catalogo"
+            :seleccionado-id="dispositivos.seleccionadoId"
+            :nodos="jerarquia.nodos"
+            :cargando="jerarquia.cargando"
+            :error="jerarquia.error"
+            :sin-plantas-configuradas="jerarquia.sinPlantasConfiguradas"
+            @seleccionar="seleccionarDispositivo"
+            @reintentar="recargarJerarquia"
+          />
+        </div>
+      </template>
+    </CargasView>
   </div>
 </template>
