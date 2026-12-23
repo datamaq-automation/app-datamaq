@@ -103,6 +103,13 @@ export async function marcarLeido(id: string, hastaMensajeId: string): Promise<v
   })
 }
 
+/** Igual que en el caso: una persona puede contestar antes de que haya uno. */
+export async function marcarConversacionLeida(id: string, hastaMensajeId: string): Promise<void> {
+  await httpClient.post(`${BASE}/conversaciones/${encodeURIComponent(id)}/leido`, {
+    hasta_mensaje_id: hastaMensajeId,
+  })
+}
+
 /** Solo superadmin. */
 export async function cambiarEstadoCaso(id: string, estado: EstadoCaso): Promise<Caso> {
   const { data } = await httpClient.patch<unknown>(`${BASE}/casos/${encodeURIComponent(id)}`, {

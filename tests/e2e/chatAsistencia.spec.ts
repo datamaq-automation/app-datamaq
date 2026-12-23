@@ -137,7 +137,7 @@ test('teléfono: sin panel; el asistente se abre desde «Asistencia técnica»',
   expect(await medirDesborde(page)).toBe(0)
   expect(await violacionesGraves(page)).toEqual([])
   await page.getByRole('link', { name: 'Volver a Asistencia técnica' }).click()
-  await expect(page.getByRole('link', { name: 'Seguir con el asistente' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Seguir la conversación' })).toBeVisible()
 })
 
 test('sin asistente (404) no hay botón ni pedidos repetidos y queda WhatsApp', async ({

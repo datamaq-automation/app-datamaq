@@ -8,6 +8,7 @@ vi.mock('@/core/services/asistencia', async (importOriginal) => ({
   enviarMensaje: vi.fn(),
   iniciarConversacion: vi.fn(),
   listarCasos: vi.fn(),
+  marcarConversacionLeida: vi.fn(),
   marcarLeido: vi.fn(),
   obtenerCaso: vi.fn(),
   obtenerConversacion: vi.fn(),
@@ -318,6 +319,72 @@ describe('panel: respuesta de una persona', () => {
     await flushPromises()
     expect(api.obtenerConversacion).not.toHaveBeenCalled()
     expect(api.obtenerCaso).not.toHaveBeenCalled()
+  })
+})
+
+describe('una persona atiende antes de que haya caso', () => {
+  const conPersona = (extra: Partial<Conversacion> = {}) =>
+    conversacion({
+      atiende: 'persona',
+      mensajes: [...conversacion().mensajes, mensaje('m3', 'datamaq')],
+      ...extra,
+    })
+
+  it('sin opciones, consulta cada 30 s y marca leída la respuesta en la conversación', async () => {
+    let cruzar = (_: unknown[]) => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(f: (e: unknown[]) => void) {
+          cruzar = f
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: conPersona() })
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(conPersona())
+    const w = await abierto()
+    vi.unstubAllGlobals()
+    expect(opciones(w)).toEqual([])
+    cruzar([{ isIntersecting: true, target: w.get('[data-mensaje="m3"]').element }])
+    await flushPromises()
+    expect(api.marcarConversacionLeida).toHaveBeenCalledWith('v1', 'm3')
+    expect(api.marcarLeido).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(INTERVALO_CONSULTA_MS)
+    expect(api.obtenerConversacion).toHaveBeenCalledTimes(2)
+  })
+
+  it('si elige una opción tarde, ve lo que contestó la persona y no «Mensaje guardado»', async () => {
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: conversacion() })
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(conversacion())
+    vi.mocked(api.responderConversacion).mockResolvedValue(conPersona())
+    const w = await abierto()
+    await tocar(w, 'opcion')
+    expect(mensajes(w)).toHaveLength(3)
+    expect((document.activeElement as HTMLElement).dataset['mensaje']).toBe('m3')
+    expect(opciones(w)).toEqual([])
+    expect(w.text()).not.toContain('Mensaje guardado.')
+  })
+
+  it('409 conversacion_cerrada: conserva el hilo y el texto, y ofrece empezar otra', async () => {
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: conPersona() })
+    vi.mocked(api.obtenerConversacion).mockResolvedValueOnce(conPersona())
+    const w = await abierto()
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(conPersona({ puede_escribir: false }))
+    vi.mocked(api.responderConversacion).mockRejectedValue(
+      new ApiError('x', 409, undefined, undefined, 'conversacion_cerrada'),
+    )
+    campo(w).focus()
+    await escribir(w, 'Sigue igual')
+    expect(mensajes(w)).toHaveLength(3)
+    expect(w.get('[data-test="conversacion-cerrada"]').text()).toContain('no se perdió')
+    expect(document.activeElement?.textContent).toContain('Esta conversación se cerró.')
+    await tocar(w, 'empezar-otra')
+    expect(mensajes(w)).toEqual([expect.stringContaining('¿qué te pasa?')])
+    expect(campo(w).value).toBe('Sigue igual')
+    expect(document.activeElement).toBe(campo(w))
   })
 })
 

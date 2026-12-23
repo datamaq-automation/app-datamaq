@@ -51,6 +51,9 @@ export const useAsistenciaStore = defineStore('asistencia', {
     turno: ++turnos,
   }),
   getters: {
+    /** Hay alguien de quien esperar respuesta; el asistente contesta en el mismo envío. */
+    atiendePersona: (state): boolean =>
+      state.caso !== null || state.conversacion?.atiende === 'persona',
     casoId: (state): string | null => state.caso?.id ?? state.conversacion?.caso_id ?? null,
   },
   actions: {
@@ -114,12 +117,12 @@ export const useAsistenciaStore = defineStore('asistencia', {
         if (turno === this.turno) this.cargando = false
       }
     },
-    /** Suelta el caso que se está viendo; una conversación sin terminar se retoma. */
+    /** Suelta el caso o la conversación cerrada; una sin terminar se retoma. */
     empezarOtra(): void {
       this.turno = ++turnos
       this.cargando = false
       this.caso = null
-      if (this.conversacion?.caso_id) this.conversacion = null
+      if (this.conversacion?.caso_id || !this.conversacion?.puede_escribir) this.conversacion = null
     },
     async enviar(pedido: PedidoMensaje, contexto: ContextoConversacion): Promise<MensajeCaso[]> {
       const turno = this.turno

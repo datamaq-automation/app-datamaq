@@ -8,6 +8,7 @@ export const CODIGOS_ERROR: Readonly<Record<string, string>> = {
   asistente_no_disponible: 'El asistente no está disponible en este momento.',
   canal_apagado: 'Ahora no se puede escribir desde acá.',
   caso_no_encontrado: 'No se encontró el caso.',
+  conversacion_cerrada: 'La conversación ya se cerró.',
   conversacion_no_encontrada: 'La conversación ya se cerró.',
   clave_envio_reutilizada: 'Ese pedido ya estaba registrado con otros datos.',
   codigo_2fa_invalido: 'El código de verificación es incorrecto.',

@@ -44,7 +44,9 @@ function abrirCaso(id: string): void {
       data-test="abrir-asistente"
       :to="{ name: 'asistencia-conversacion', query: { ...contexto } }"
       class="mb-3 flex min-h-[48px] items-center justify-center rounded-xl bg-dm-primary px-4 font-semibold text-dm-on-primary no-underline hover:bg-dm-primary-hover"
-      >{{ store.conversacion ? 'Seguir con el asistente' : 'Hablar con el asistente' }}</RouterLink
+      >{{
+        store.conversacion?.puede_escribir ? 'Seguir la conversación' : 'Hablar con el asistente'
+      }}</RouterLink
     >
     <!-- Sin asistente, el formulario es la pantalla, como siempre. -->
     <details :open="!hayAsistente || formularioEmpezado">

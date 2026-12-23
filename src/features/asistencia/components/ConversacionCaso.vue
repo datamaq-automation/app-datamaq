@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
-import { marcarLeido } from '@/core/services/asistencia'
+import { marcarConversacionLeida, marcarLeido } from '@/core/services/asistencia'
 import type {
   Caso,
   Conversacion,
@@ -12,6 +12,7 @@ import type {
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResponderCaso from '@/features/asistencia/components/ResponderCaso.vue'
 import { nombreAutor } from '@/features/asistencia/dominio/asistencia'
+import BaseButton from '@/shared/ui/BaseButton.vue'
 import { formatearMomento } from '@/shared/utils/format'
 
 const props = defineProps<{
@@ -24,7 +25,7 @@ const props = defineProps<{
   enviarMensaje: (pedido: PedidoMensaje) => Promise<MensajeCaso[]>
 }>()
 const borrador = defineModel<string>('borrador', { required: true })
-const emit = defineEmits<{ recargar: [] }>()
+const emit = defineEmits<{ recargar: []; empezarOtra: [] }>()
 const hilo = computed(() => props.caso ?? props.conversacion ?? null)
 
 // Un mensaje ajeno que llega con la pantalla abierta espera a que la persona lo pida: insertarlo solo
@@ -61,14 +62,34 @@ watch(
   },
 )
 
+// Una conversación sin caso se puede cerrar; un caso, al escribir, se reabre.
+const cerrada = computed(() => {
+  const { conversacion } = props
+  return !props.caso && conversacion?.caso_id === null && !conversacion.puede_escribir
+})
+const seccion = ref<HTMLElement | null>(null)
+const avisoCierre = ref<HTMLElement | null>(null)
+watch(
+  cerrada,
+  async (ahora) => {
+    // El campo desaparece: si el foco estaba ahí, pasa a lo que explica por qué.
+    const tenia = seccion.value?.querySelector('form')?.contains(document.activeElement)
+    await nextTick()
+    if (ahora && tenia) avisoCierre.value?.focus()
+  },
+  { flush: 'pre' },
+)
+
 const opciones = computed(() => {
-  // En un caso atiende una persona: no hay nada para elegir.
-  if (props.caso || props.conversacion?.caso_id) return []
+  // Las opciones son del asistente: si atiende una persona no hay nada para elegir.
+  if (props.caso || props.conversacion?.atiende === 'persona') return []
   if (!props.conversacion) return props.inicio?.opciones ?? []
   const ultimo = mensajes.value.at(-1)
   return ultimo?.autor === 'asistente' ? ultimo.opciones : []
 })
 async function alEnviar(recibidos: MensajeCaso[], porOpcion: boolean): Promise<void> {
+  // Eligió una opción y ya había contestado una persona: es lo que está esperando ver.
+  if (porOpcion) mostrados.value = new Set(recibidos.map((m) => m.id))
   await nextTick()
   const ultimo = recibidos.at(-1)
   const elemento = ultimo && elementos.get(ultimo.id)
@@ -80,7 +101,8 @@ async function alEnviar(recibidos: MensajeCaso[], porOpcion: boolean): Promise<v
 // Una respuesta queda leída cuando entra en pantalla, no al cargar la página.
 const sinLeer = computed(() => {
   const respuestas = mensajes.value.filter((m) => m.autor === 'datamaq')
-  const cantidad = props.caso?.respuestas_sin_leer ?? 0
+  // Sin caso no se sabe cuántas faltan: se marcan todas, y repetirlo no cambia nada.
+  const cantidad = props.caso?.respuestas_sin_leer ?? respuestas.length
   return cantidad > 0 ? respuestas.slice(-cantidad).map((m) => m.id) : []
 })
 let leidoHasta = -1
@@ -92,11 +114,11 @@ async function alEntrarEnPantalla(entradas: IntersectionObserverEntry[]): Promis
   const posicion = (id: string) => mensajes.value.findIndex((m) => m.id === id)
   const ultima = Math.max(-1, ...vistas.map(posicion))
   const mensaje = mensajes.value[ultima]
-  if (!props.caso || !mensaje || ultima <= leidoHasta) return
+  if (!hilo.value || !mensaje || ultima <= leidoHasta) return
   const anterior = leidoHasta
   leidoHasta = ultima
   try {
-    await marcarLeido(props.caso.id, mensaje.id)
+    await (props.caso ? marcarLeido : marcarConversacionLeida)(hilo.value.id, mensaje.id)
   } catch {
     // Sigue como no leída: se vuelve a intentar la próxima vez que entre en pantalla.
     leidoHasta = anterior
@@ -126,7 +148,12 @@ const claseMensaje = (autor: string) => CLASES[autor] ?? 'border-l border-dm-bor
 </script>
 
 <template>
-  <section aria-labelledby="titulo-conversacion" data-test="conversacion" class="mb-6">
+  <section
+    ref="seccion"
+    aria-labelledby="titulo-conversacion"
+    data-test="conversacion"
+    class="mb-6"
+  >
     <!-- Sin alto propio y fijo arriba: no empuja ni tapa el campo, solo cubre mensajes anteriores.
          La región existe desde el principio: si aparece junto con el texto, algunos lectores no la leen. -->
     <div class="sticky top-0 z-10 h-0">
@@ -200,6 +227,15 @@ const claseMensaje = (autor: string) => CLASES[autor] ?? 'border-l border-dm-bor
     </ol>
 
     <p v-if="esSuperadmin" class="mt-4 text-dm-text-muted">Se contesta desde Chatwoot.</p>
+    <div v-else-if="cerrada" data-test="conversacion-cerrada" class="mt-4">
+      <p ref="avisoCierre" tabindex="-1" class="mb-2 outline-none">
+        Esta conversación se cerró.
+        {{ borrador.trim() ? 'Lo que escribiste no se perdió: lo podés mandar en otra.' : '' }}
+      </p>
+      <BaseButton data-test="empezar-otra" @click="emit('empezarOtra')"
+        >Empezar otra conversación</BaseButton
+      >
+    </div>
     <ResponderCaso
       v-else-if="conCampo"
       v-model="borrador"

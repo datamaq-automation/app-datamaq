@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 
 import type { ContextoConversacion, MensajeCaso, PedidoMensaje } from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
@@ -18,13 +18,19 @@ const store = useAsistenciaStore()
 const { fallasSeguidas, invalidar, refrescar } = useHiloEnVivo({
   pedir: () => store.pedir(),
   aplicar: (hilo) => store.aplicar(hilo),
-  // El asistente contesta en el mismo envío: solo hay algo que esperar de una persona.
-  activo: () => store.casoId !== null,
+  activo: () => store.atiendePersona,
 })
 async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
   const mensajes = await store.enviar(pedido, props.contexto)
   invalidar()
   return mensajes
+}
+const raiz = ref<HTMLElement | null>(null)
+async function empezarOtra(): Promise<void> {
+  invalidar()
+  store.empezarOtra()
+  await nextTick()
+  raiz.value?.querySelector('textarea')?.focus()
 }
 onMounted(async () => {
   if (store.casoId !== null) await refrescar(true)
@@ -35,7 +41,7 @@ onMounted(async () => {
 
 <template>
   <p v-if="store.cargando" role="status" class="text-dm-text-muted">Cargando…</p>
-  <div v-else>
+  <div v-else ref="raiz">
     <!-- La clave no cambia al crearse el caso: el foco y el hilo siguen donde estaban. -->
     <ConversacionCaso
       :key="store.turno"
@@ -46,6 +52,7 @@ onMounted(async () => {
       :es-superadmin="false"
       :enviar-mensaje="enviar"
       @recargar="refrescar(true)"
+      @empezar-otra="empezarOtra"
     />
     <p v-if="fallasSeguidas > 1" role="status" class="mb-3">
       No pudimos buscar respuestas nuevas. Lo que ves puede estar desactualizado.

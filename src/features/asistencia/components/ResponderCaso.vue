@@ -37,7 +37,7 @@ function explicar(e: unknown): string {
   const { status, codigo, retryAfterSegundos } = e instanceof ApiError ? e : new ApiError('')
   if (codigo === 'canal_apagado')
     return 'Ahora no se puede escribir desde acá. Tu mensaje sigue en el campo: podés copiarlo y mandarlo por WhatsApp.'
-  if (codigo === 'conversacion_no_encontrada')
+  if (codigo === 'conversacion_no_encontrada' || codigo === 'conversacion_cerrada')
     return 'Esta conversación se había cerrado. Podés empezar otra desde acá.'
   if (status === 409)
     return 'Tu mensaje anterior ya había quedado registrado: está en la conversación. Si este es otro, volvé a enviarlo.'
@@ -62,7 +62,9 @@ async function enviar(contenido: ContenidoMensaje): Promise<void> {
     elegida.value = null
     if (!porOpcion) texto.value = ''
     contesto.value = mensajes.at(-1)?.autor === 'asistente'
-    aviso.value = contesto.value ? 'El asistente respondió.' : 'Mensaje guardado.'
+    // Una opción elegida cuando ya atendía una persona no agrega ningún mensaje.
+    if (contesto.value) aviso.value = 'El asistente respondió.'
+    else if (!porOpcion) aviso.value = 'Mensaje guardado.'
     emit('enviado', mensajes, porOpcion)
   } catch (e) {
     error.value = explicar(e)

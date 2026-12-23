@@ -18,7 +18,7 @@ useAsistenciaStore().empezarOtra()
       class="inline-flex min-h-[48px] items-center font-semibold text-dm-text-0 underline underline-offset-4"
       >Volver a Asistencia técnica</RouterLink
     >
-    <h1 class="mb-3 text-lg font-semibold sm:text-xl">Asistente automático</h1>
+    <h1 class="mb-3 text-lg font-semibold sm:text-xl">Conversación</h1>
     <ChatAsistencia :contexto="contexto" :con-casos="false" />
     <EnlaceWhatsapp />
   </div>

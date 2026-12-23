@@ -9,6 +9,7 @@ import {
   enviarMensaje,
   iniciarConversacion,
   listarCasos,
+  marcarConversacionLeida,
   marcarLeido,
   obtenerCaso,
   obtenerConversacion,
@@ -123,6 +124,10 @@ describe('asistencia: conversación con el asistente', () => {
       '/api/v1/asistencia/conversaciones/v%2F1/mensajes',
       pedido,
     )
+    await marcarConversacionLeida('v/1', 'm1')
+    expect(post).toHaveBeenLastCalledWith('/api/v1/asistencia/conversaciones/v%2F1/leido', {
+      hasta_mensaje_id: 'm1',
+    })
     await obtenerConversacion('v/1')
     expect(get).toHaveBeenLastCalledWith('/api/v1/asistencia/conversaciones/v%2F1')
   })

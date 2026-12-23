@@ -17,4 +17,6 @@ La app muestra mensajes y opciones, y manda lo elegido o lo escrito. No decide q
 - Al abrir el panel: un caso con respuesta sin leer, la conversación sin terminar o el último caso propio sin resolver, en ese orden.
 - En «Asistencia técnica», con asistente, el botón va primero y el formulario queda plegado. Desde una alarma o un equipo se ve abierto.
 - Cambiar de opción después de una falla usa otra clave; reintentar la misma, no.
+- Una persona puede contestar antes de que haya caso: sin opciones, con consulta cada 30 s y `POST /conversaciones/{id}/leido`.
+- Con `409 conversacion_cerrada` o `puede_escribir=false` se ve el hilo, se conserva el texto y se ofrece empezar otra.
 - Un `404 conversacion_no_encontrada` conserva el texto y permite empezar otra.
