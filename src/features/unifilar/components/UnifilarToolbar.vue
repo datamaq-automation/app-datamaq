@@ -32,61 +32,65 @@ const {
     >
       <button
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 min-h-[48px] text-xs font-semibold transition"
         :class="
           modo === 'potencia'
-            ? 'bg-dm-primary text-white shadow-sm'
+            ? 'bg-dm-primary text-dm-on-primary shadow-sm'
             : 'text-dm-text-muted hover:text-dm-text-0'
         "
+        :aria-pressed="modo === 'potencia'"
         data-test="btn-modo-potencia"
         @click="emit('update:modo', 'potencia')"
       >
-        <span>⚡</span>
+        <span aria-hidden="true">⚡</span>
         <span>Flujo de Potencia</span>
       </button>
 
       <button
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 min-h-[48px] text-xs font-semibold transition"
         :class="
           modo === 'calidad'
-            ? 'bg-dm-primary text-white shadow-sm'
+            ? 'bg-dm-primary text-dm-on-primary shadow-sm'
             : 'text-dm-text-muted hover:text-dm-text-0'
         "
+        :aria-pressed="modo === 'calidad'"
         data-test="btn-modo-calidad"
         @click="emit('update:modo', 'calidad')"
       >
-        <span>📊</span>
+        <span aria-hidden="true">📊</span>
         <span>Calidad & Armónicos</span>
       </button>
 
       <button
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 min-h-[48px] text-xs font-semibold transition"
         :class="
           modo === 'esquematico'
-            ? 'bg-dm-primary text-white shadow-sm'
+            ? 'bg-dm-primary text-dm-on-primary shadow-sm'
             : 'text-dm-text-muted hover:text-dm-text-0'
         "
+        :aria-pressed="modo === 'esquematico'"
         data-test="btn-modo-esquematico"
         @click="emit('update:modo', 'esquematico')"
       >
-        <span>📐</span>
+        <span aria-hidden="true">📐</span>
         <span>Esquemático Puro</span>
       </button>
 
       <button
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 min-h-[48px] text-xs font-semibold transition"
         :class="
           modo === 'layout'
-            ? 'bg-dm-primary text-white shadow-sm'
+            ? 'bg-dm-primary text-dm-on-primary shadow-sm'
             : 'text-dm-text-muted hover:text-dm-text-0'
         "
+        :aria-pressed="modo === 'layout'"
         data-test="btn-modo-layout"
         @click="emit('update:modo', 'layout')"
       >
-        <span>🗺️</span>
+        <span aria-hidden="true">🗺️</span>
         <span>Layout Espacial</span>
       </button>
     </div>
@@ -99,7 +103,7 @@ const {
         aria-label="Norma IEC"
         aria-haspopup="dialog"
         :aria-expanded="leyendaAbierta"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 text-sm font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
+        class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 text-sm font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
         data-test="btn-leyenda-iec"
         @click="alternarLeyenda"
       >
@@ -135,7 +139,8 @@ const {
       <button
         type="button"
         title="Acercar (+)"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
+        aria-label="Acercar"
+        class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
         data-test="btn-zoom-in"
         @click="emit('zoom-in')"
       >
@@ -144,7 +149,8 @@ const {
       <button
         type="button"
         title="Alejar (-)"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
+        aria-label="Alejar"
+        class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
         data-test="btn-zoom-out"
         @click="emit('zoom-out')"
       >
@@ -153,7 +159,7 @@ const {
       <button
         type="button"
         title="Centrar plano"
-        class="inline-flex h-8 px-2.5 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 text-xs font-semibold text-dm-text-0 transition hover:bg-dm-surface-1/80"
+        class="inline-flex h-12 px-3 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 text-xs font-semibold text-dm-text-0 transition hover:bg-dm-surface-1/80"
         data-test="btn-reset-view"
         @click="emit('reset-view')"
       >

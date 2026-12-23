@@ -87,7 +87,13 @@ const emit = defineEmits<{
     </div>
 
     <!-- Lista de cargas del medidor -->
-    <div v-else class="overflow-x-auto rounded-xl border border-dm-border-0 bg-dm-surface-0/60">
+    <div
+      v-else
+      tabindex="0"
+      role="region"
+      aria-label="Catálogo de cargas"
+      class="overflow-x-auto rounded-xl border border-dm-border-0 bg-dm-surface-0/60"
+    >
       <table
         class="w-full text-left text-xs text-dm-text-0"
         aria-label="Tabla de cargas y electrodomésticos"

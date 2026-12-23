@@ -75,7 +75,7 @@ const formatearFecha = formatearFechaToken
         type="text"
         data-test="input-nombre-token"
         placeholder="Nombre (ej. Claude Desktop Oficina)"
-        class="flex-1 rounded-xl border border-dm-text-0/15 bg-dm-surface-0 px-3 py-1.5 text-xs text-dm-text-0 placeholder:text-dm-text-muted/60 outline-none focus:border-dm-primary focus:ring-1 focus:ring-dm-primary"
+        class="flex-1 rounded-xl border border-dm-text-0/15 bg-dm-surface-0 px-3 py-1.5 text-xs text-dm-text-0 placeholder:text-dm-text-muted outline-none focus:border-dm-primary focus:ring-1 focus:ring-dm-primary"
         @input="emit('update:nombreNuevoToken', ($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="emit('crearToken')"
       />

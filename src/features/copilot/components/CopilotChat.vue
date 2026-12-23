@@ -137,12 +137,12 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
               🤖
             </div>
             <div class="flex flex-col">
-              <h2 class="text-sm font-bold text-dm-text-0 leading-tight">
+              <h1 class="text-sm font-bold text-dm-text-0 leading-tight">
                 {{ MARCA.nombreCorto }} Co-Pilot
-              </h2>
+              </h1>
               <div class="flex items-center gap-1.5 mt-0.5">
-                <span class="inline-block h-2 w-2 rounded-full bg-dm-success" />
-                <span class="text-[11px] font-medium text-dm-text-muted">En línea</span>
+                <span class="inline-block h-2 w-2 rounded-full bg-dm-warning" />
+                <span class="text-[11px] font-medium text-dm-text-muted">En desarrollo</span>
               </div>
             </div>
           </div>
@@ -159,7 +159,7 @@ const puedeEnviar = computed(() => Boolean(consultaTexto.value.trim()) && !envia
             <span>Conectar con Claude.ai</span>
             <span
               data-test="badge-web-1clic"
-              class="rounded-md bg-dm-primary text-[10px] font-bold text-dm-surface-0 px-1.5 py-0.5 leading-none shadow-xs"
+              class="rounded-md bg-dm-primary text-[10px] font-bold text-dm-on-primary px-1.5 py-0.5 leading-none shadow-xs"
             >
               Web 1-Clic
             </span>
