@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DOCUMENTOS, type IdDocumento } from '@/app/documentos'
 import { esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
 import type { Planta } from '@/core/types/planta'
 import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
@@ -23,8 +24,7 @@ const emit = defineEmits<{
   alternar: []
   cerrar: []
   salir: []
-  abrirGuias: []
-  abrirNormativas: []
+  abrirDocumento: [id: IdDocumento]
   seleccionarPlanta: [plantaId: string]
 }>()
 </script>
@@ -210,20 +210,14 @@ const emit = defineEmits<{
             Mi cuenta
           </RouterLink>
           <button
+            v-for="documento in DOCUMENTOS"
+            :key="documento.id"
             type="button"
-            data-test="btn-guias-movil"
+            :data-test="`btn-${documento.id}-movil`"
             class="flex min-h-[48px] cursor-pointer items-center rounded-lg px-3 py-2.5 text-left text-base font-semibold text-dm-text-muted transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
-            @click="emit('abrirGuias')"
+            @click="emit('abrirDocumento', documento.id)"
           >
-            Guías de gestión de energía
-          </button>
-          <button
-            type="button"
-            data-test="btn-normativas-movil"
-            class="flex min-h-[48px] cursor-pointer items-center rounded-lg px-3 py-2.5 text-left text-base font-semibold text-dm-text-muted transition-colors hover:bg-dm-surface-1 hover:text-dm-text-0"
-            @click="emit('abrirNormativas')"
-          >
-            Criterios de medición
+            {{ documento.titulo }}
           </button>
           <BaseButton
             data-test="boton-salir-movil"
