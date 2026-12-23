@@ -16,8 +16,18 @@ for (const ancho of [360, 1440]) {
   test(`conversación con DataMaq a ${ancho} px, con teclado`, async ({ page }, info) => {
     test.skip(info.project.name !== 'chromium', 'El ancho lo fija el propio test')
     await page.setViewportSize({ width: ancho, height: 780 })
-    await page.clock.install()
     await simularApi(page)
+    let avisar = () => {}
+    await page.routeWebSocket('**/ws/live', (ws) => {
+      avisar = () =>
+        ws.send(
+          JSON.stringify({
+            topic: 'asistencia/conversacion',
+            data: { conversacion_id: 'v1', caso_id: 'caso-1' },
+            received_at: '2026-08-17T23:10:00-03:00',
+          }),
+        )
+    })
     const mensajes = [mensaje('m1', 'datamaq', 'Hola, ya lo estamos viendo.')]
     const leidos: unknown[] = []
     let envios = 0
@@ -57,7 +67,7 @@ for (const ancho of [360, 1440]) {
     await page.keyboard.type('Otra cosa')
     const antes = await campo.boundingBox()
     mensajes.push(mensaje('m3', 'datamaq', LARGA))
-    await page.clock.runFor(31_000)
+    avisar()
     await expect(page.getByText('DataMaq respondió.')).toBeVisible()
     await expect(campo).toBeFocused()
     const despues = await campo.boundingBox()

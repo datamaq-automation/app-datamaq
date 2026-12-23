@@ -8,10 +8,24 @@ vi.mock('@/core/services/asistencia', async (importOriginal) => ({
   marcarLeido: vi.fn(),
 }))
 
+const enlace = vi.hoisted(() => ({
+  avisar: (_: unknown) => {},
+  estado: (_: string) => {},
+}))
+vi.mock('@/core/services/websocket/enlace', () => ({
+  ParticipanteEnlace: class {
+    conectar(alMensaje: (m: unknown) => void, alEstado: (e: string) => void) {
+      enlace.avisar = alMensaje
+      enlace.estado = alEstado
+    }
+    desconectar() {}
+  },
+}))
+
 import { ApiError } from '@/core/http/client'
 import * as api from '@/core/services/asistencia'
 import type { Caso, MensajeCaso } from '@/core/types/asistencia'
-import { INTERVALO_CONSULTA_MS } from '@/features/asistencia/composables/useConsultaPeriodica'
+import { AGRUPAR_AVISOS_MS } from '@/features/asistencia/composables/useAvisosAsistencia'
 import CasoView from '@/features/asistencia/views/CasoView.vue'
 
 const MOMENTO = '2025-12-14T18:00:00Z'
@@ -47,7 +61,7 @@ let avisarEnPantalla: (id: string) => void
 const montados: { unmount: () => void }[] = []
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -89,8 +103,12 @@ async function enviar(w: Pantalla, texto = 'Hola') {
   await w.get('[data-test="form-mensaje"]').trigger('submit')
   await flushPromises()
 }
-async function pasanSegundos30() {
-  vi.advanceTimersByTime(INTERVALO_CONSULTA_MS)
+const aviso = (caso_id = 'c1', topic = 'asistencia/conversacion') =>
+  enlace.avisar({ topic, data: { conversacion_id: 'v1', caso_id }, received_at: MOMENTO })
+/** El servidor avisa, ya lejos del aviso anterior. */
+async function llegaAviso() {
+  vi.advanceTimersByTime(AGRUPAR_AVISOS_MS)
+  aviso()
   await flushPromises()
 }
 const claves = () => vi.mocked(api.enviarMensaje).mock.calls.map(([, p]) => p.clave_envio)
@@ -138,7 +156,7 @@ describe('conversación: canal apagado', () => {
     const w = await abrir(caso({ puede_escribir: false }))
     expect(w.find('[data-test="conversacion"]').exists()).toBe(false)
     expect(w.text()).toContain('Qué pasa')
-    await pasanSegundos30()
+    await llegaAviso()
     expect(api.obtenerCaso).toHaveBeenCalledOnce()
   })
 
@@ -153,7 +171,7 @@ describe('conversación: canal apagado', () => {
     const w = await abrir(caso())
     await w.get('#caso-mensaje').setValue('A medio escribir')
     vi.mocked(api.obtenerCaso).mockResolvedValue(caso({ puede_escribir: false }))
-    await pasanSegundos30()
+    await llegaAviso()
     vi.mocked(api.enviarMensaje).mockRejectedValue(
       new ApiError('x', 409, undefined, undefined, 'canal_apagado'),
     )
@@ -224,7 +242,7 @@ describe('conversación: enviar', () => {
     const w = await abrir(caso())
     let responder = (_: Caso) => {}
     vi.mocked(api.obtenerCaso).mockReturnValue(new Promise((ok) => (responder = ok)))
-    vi.advanceTimersByTime(INTERVALO_CONSULTA_MS)
+    aviso()
     vi.mocked(api.enviarMensaje).mockResolvedValue(caso({ mensajes: [mensaje('m1', 'yo')] }))
     await enviar(w)
     responder(caso())
@@ -243,7 +261,7 @@ describe('conversación: respuesta nueva', () => {
     const region = w.get('[data-test="aviso-respuesta"]')
     expect(region.attributes('role')).toBe('status')
     vi.mocked(api.obtenerCaso).mockResolvedValue(conRespuesta)
-    await pasanSegundos30()
+    await llegaAviso()
     expect(region.text()).toBe('DataMaq respondió.')
     expect(mensajes(w)).toHaveLength(1)
     expect(document.activeElement).toBe(campo(w))
@@ -256,24 +274,73 @@ describe('conversación: respuesta nueva', () => {
     expect(region.text()).toBe('')
   })
 
-  it('con la pestaña oculta no consulta; al volver, sí', async () => {
+  it('no consulta por reloj, ni por avisos de otro caso o de otra cosa', async () => {
+    await abrir(caso())
+    vi.advanceTimersByTime(10 * 60_000)
+    aviso('c2')
+    aviso('c1', 'm/wifi/AABB/inst')
+    await flushPromises()
+    expect(api.obtenerCaso).toHaveBeenCalledOnce()
+  })
+
+  it('varios avisos seguidos hacen un pedido al principio y otro al final', async () => {
+    await abrir(caso())
+    for (let i = 0; i < 10; i++) aviso()
+    await flushPromises()
+    expect(api.obtenerCaso).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(AGRUPAR_AVISOS_MS * 5)
+    await flushPromises()
+    expect(api.obtenerCaso).toHaveBeenCalledTimes(3)
+  })
+
+  it('un aviso con un pedido lento en camino no se pierde', async () => {
+    const w = await abrir(caso())
+    let responder = (_: Caso) => {}
+    vi.mocked(api.obtenerCaso).mockReturnValueOnce(new Promise((ok) => (responder = ok)))
+    await llegaAviso()
+    vi.mocked(api.obtenerCaso).mockResolvedValue(conRespuesta)
+    await llegaAviso()
+    responder(caso())
+    await flushPromises()
+    expect(w.get('[data-test="aviso-respuesta"]').text()).toBe('DataMaq respondió.')
+  })
+
+  it('busca una vez al recuperar el enlace, y no al abrirlo por primera vez', async () => {
+    await abrir(caso())
+    enlace.estado('conectando')
+    enlace.estado('conectado')
+    expect(api.obtenerCaso).toHaveBeenCalledOnce()
+    enlace.estado('desconectado')
+    enlace.estado('conectado')
+    expect(api.obtenerCaso).toHaveBeenCalledTimes(2)
+  })
+
+  it('con la pestaña oculta no busca; al volver, sí', async () => {
     await abrir(caso())
     const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
-    await pasanSegundos30()
+    await llegaAviso()
     expect(api.obtenerCaso).toHaveBeenCalledOnce()
     visible.mockReturnValue('visible')
     document.dispatchEvent(new Event('visibilitychange'))
     expect(api.obtenerCaso).toHaveBeenCalledTimes(2)
   })
 
-  it('avisa recién a la segunda falla seguida, y conserva lo que se ve', async () => {
+  it('un mensaje que DataMaq eliminó desaparece, y no se anuncia como respuesta', async () => {
     const w = await abrir(conRespuesta)
-    vi.mocked(api.obtenerCaso).mockRejectedValue(new ApiError('x', 500))
-    await pasanSegundos30()
-    expect(w.find('[data-test="sin-novedades"]').exists()).toBe(false)
-    await pasanSegundos30()
-    expect(w.find('[data-test="sin-novedades"]').exists()).toBe(true)
+    vi.mocked(api.obtenerCaso).mockResolvedValue(caso())
+    await llegaAviso()
+    expect(mensajes(w)).toHaveLength(1)
+    expect(w.get('[data-test="aviso-respuesta"]').text()).toBe('')
+  })
+
+  it('si no puede traer lo nuevo, lo dice, conserva lo que se ve y deja reintentar', async () => {
+    const w = await abrir(conRespuesta)
+    vi.mocked(api.obtenerCaso).mockRejectedValueOnce(new ApiError('x', 500))
+    await llegaAviso()
     expect(mensajes(w)).toHaveLength(2)
+    await w.get('[data-test="sin-novedades"] button').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="sin-novedades"]').exists()).toBe(false)
   })
 
   it('se marca leída al entrar en pantalla, una sola vez; si falla, se reintenta', async () => {

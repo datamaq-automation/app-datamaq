@@ -7,7 +7,8 @@ import type { Caso, EstadoCaso } from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResultadoDiagnostico from '@/features/asistencia/components/ResultadoDiagnostico.vue'
-import { useConsultaPeriodica } from '@/features/asistencia/composables/useConsultaPeriodica'
+import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
+import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import {
   ESTADOS_CASO,
   etiquetaEstado,
@@ -30,46 +31,30 @@ const recienCreado = Boolean(
 const conConversacion = ref(false)
 /** Con respuestas, la conversación importa más que la revisión inicial. Se decide al abrir. */
 const revisionPlegada = ref(false)
-let version = 0
+const { huboFalla, invalidar, refrescar } = useHiloEnVivo({
+  pedir: () => obtenerCaso(props.id),
+  aplicar: actualizar,
+  activo: () => conConversacion.value,
+  esDeEsta: (aviso) => aviso.caso_id === props.id,
+})
 function actualizar(recibido: Caso): void {
-  version += 1
   caso.value = recibido
   if (recibido.puede_escribir || recibido.mensajes.length > 0) conConversacion.value = true
 }
-
-const fallasSeguidas = ref(0)
-let consultando = false
-/** Busca novedades sin tocar lo que se ve si falla. */
-async function refrescar(forzar = false): Promise<void> {
-  if (!caso.value || (consultando && !forzar)) return
-  // Forzado: lo que ya venía en camino puede ser anterior a lo que se busca.
-  if (forzar) version += 1
-  consultando = true
-  const alPedir = version
-  try {
-    const recibido = await obtenerCaso(props.id)
-    // Si mientras tanto se envió un mensaje o cambió el estado, esta respuesta ya es vieja.
-    if (alPedir === version) actualizar(recibido)
-    fallasSeguidas.value = 0
-  } catch {
-    if (alPedir === version) fallasSeguidas.value += 1
-  } finally {
-    consultando = false
-  }
+/** Lo que devuelve un envío o un cambio de estado es más nuevo que cualquier pedido en camino. */
+function guardar(recibido: Caso): void {
+  invalidar()
+  actualizar(recibido)
 }
-useConsultaPeriodica(() => {
-  if (conConversacion.value) void refrescar()
-})
 
 async function cargar(): Promise<void> {
   const id = props.id
   cargando.value = true
   error.value = null
   noExiste.value = false
-  version += 1
+  invalidar()
   caso.value = null
   conConversacion.value = false
-  fallasSeguidas.value = 0
   try {
     const recibido = await obtenerCaso(id)
     if (id !== props.id) return
@@ -105,7 +90,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
   guardando.value = true
   errorEstado.value = null
   try {
-    actualizar(await cambiarEstadoCaso(props.id, estado))
+    guardar(await cambiarEstadoCaso(props.id, estado))
   } catch (e) {
     errorEstado.value = e instanceof Error ? e.message : 'No se pudo cambiar el estado.'
   } finally {
@@ -186,12 +171,10 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
           :key="caso.id"
           :caso="caso"
           :es-superadmin="esSuperadmin"
-          @actualizado="actualizar"
+          @actualizado="guardar"
           @recargar="refrescar(true)"
         />
-        <p v-if="fallasSeguidas > 1" role="status" data-test="sin-novedades" class="mb-6">
-          No pudimos buscar respuestas nuevas. Lo que ves puede estar desactualizado.
-        </p>
+        <SinNovedades v-if="huboFalla" @reintentar="refrescar(true)" />
       </template>
       <template v-else>
         <h2 class="mb-1 text-base font-semibold">Qué pasa</h2>

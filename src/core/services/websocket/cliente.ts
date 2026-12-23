@@ -56,6 +56,11 @@ export class WebSocketClient {
     this.url = resolverUrlWebSocket(url)
   }
 
+  /** Conectado o reintentando. */
+  get activo(): boolean {
+    return socketsActivos.has(this)
+  }
+
   conectar(onMensaje: EscuchadorMensaje, onEstado?: EscuchadorEstado): void {
     socketsActivos.add(this)
     this.escuchadorMensaje = onMensaje
@@ -100,6 +105,7 @@ export class WebSocketClient {
       this.escuchadorEstado?.('desconectado')
       this.socket = null
       if (evento.code === WS_CLOSE_TOKEN_INVALIDO) {
+        socketsActivos.delete(this)
         window.dispatchEvent(new CustomEvent('auth:unauthorized'))
         return
       }

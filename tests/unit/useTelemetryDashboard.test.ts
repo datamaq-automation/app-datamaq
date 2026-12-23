@@ -44,12 +44,14 @@ import {
   parsearMensajeInst,
 } from '@/core/services/websocket'
 
-vi.mock('@/core/services/websocket', () => ({
-  WebSocketClient: class {
+vi.mock('@/core/services/websocket/enlace', () => ({
+  ParticipanteEnlace: class {
     conectar = conectarMock
     desconectar = desconectarMock
     reconectar = reconectarMock
   },
+}))
+vi.mock('@/core/services/websocket', () => ({
   extraerDeviceIdDeTopic: vi.fn(),
   extraerSubtopico: vi.fn(),
   parsearMensajeInst: vi.fn(),

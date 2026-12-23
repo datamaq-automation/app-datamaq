@@ -52,3 +52,9 @@ export const CasoSchema = CasoResumenSchema.extend({
   mensajes: z.array(MensajeCasoSchema).default([]),
   puede_escribir: z.boolean().default(false),
 })
+
+/** Aviso por `/ws/live` de que una conversación cambió. No trae el texto: se busca por REST. */
+export const AvisoConversacionSchema = z.object({
+  conversacion_id: z.string(),
+  caso_id: z.string().nullable(),
+})
