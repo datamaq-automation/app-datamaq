@@ -16,6 +16,8 @@ const props = withDefaults(
     resumenNodo?: NodoResumen | null
     cargandoNodo?: boolean
     errorNodo?: string | null
+    /** `null`: el detalle arranca abierto en un equipo y cerrado en la planta. */
+    detalleAbierto?: boolean | null
   }>(),
   {
     modo: 'dispositivo',
@@ -26,8 +28,11 @@ const props = withDefaults(
     resumenNodo: null,
     cargandoNodo: false,
     errorNodo: null,
+    detalleAbierto: null,
   },
 )
+
+const abrirDetalle = computed(() => props.detalleAbierto ?? props.modo === 'dispositivo')
 
 // Un nodo que tiene solo 1 dispositivo debería renderizar como dispositivo completo
 const debeRenderizarComoDispositivo = computed(
@@ -43,7 +48,7 @@ const debeRenderizarComoDispositivo = computed(
     :fases-con-ti="fasesConTi"
     :resumen-nodo="resumenNodo"
     :clave-detalle="modo === 'nodo' ? 'fases-planta' : 'fases-equipo'"
-    :detalle-abierto="modo === 'dispositivo'"
+    :detalle-abierto="abrirDetalle"
   />
   <NodoTelemetriaAgregada
     v-else
@@ -51,5 +56,6 @@ const debeRenderizarComoDispositivo = computed(
     :resumen-nodo="resumenNodo"
     :cargando-nodo="cargandoNodo"
     :error-nodo="errorNodo"
+    :detalle-abierto="abrirDetalle"
   />
 </template>

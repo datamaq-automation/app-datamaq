@@ -7,6 +7,8 @@ const props = defineProps<{
   clave: string
   /** Estado inicial mientras la persona no la abra o cierre. */
   abiertoPorDefecto: boolean
+  /** Sin botón y siempre abierta. */
+  fija?: boolean
 }>()
 
 const abierto = usePlegadoRecordado(
@@ -18,6 +20,7 @@ const abierto = usePlegadoRecordado(
 <template>
   <div>
     <button
+      v-if="!fija"
       type="button"
       :data-test="`btn-plegar-${clave}`"
       class="flex min-h-[48px] w-full cursor-pointer touch-manipulation items-center gap-2 text-left text-sm font-semibold text-dm-text-muted transition-colors hover:text-dm-text-0"
@@ -37,6 +40,6 @@ const abierto = usePlegadoRecordado(
       </svg>
       {{ titulo }}
     </button>
-    <slot v-if="abierto" />
+    <slot v-if="abierto || fija" />
   </div>
 </template>

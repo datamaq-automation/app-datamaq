@@ -8,6 +8,7 @@ import PowerChart from '@/features/telemetria/components/PowerChart.vue'
 import TuyaNotificadorCard from '@/features/telemetria/components/TuyaNotificadorCard.vue'
 import type { DireccionDesplazamiento } from '@/features/telemetria/dominio/navegacionTemporal'
 import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
+import SeccionPlegable from '@/shared/ui/SeccionPlegable.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 
 defineProps<{
@@ -35,6 +36,9 @@ defineProps<{
   errorTuya: string | null
   /** El gráfico avisa que no entran datos solo si la cabecera no lo está diciendo ya. */
   avisarSinDatos: boolean
+  detalleAbierto: boolean | null
+  /** Resumen de planta: demanda primero y gráfico plegado. */
+  resumen: boolean
 }>()
 
 const emit = defineEmits<{
@@ -55,31 +59,43 @@ const emit = defineEmits<{
       :instantanea="instantanea"
       :energia="energia"
       :fases-con-ti="fasesConTi"
+      :detalle-abierto="detalleAbierto"
     />
   </div>
   <div data-test="contenedor-power-chart">
-    <BaseCard :titulo="tituloPotencia">
-      <PowerChart
-        :lecturas="lecturasNodo"
-        :rango-horas="rangoPotencia"
-        :hasta="hastaPotencia"
-        :datos-desde="datosDesdeNodo"
-        :potencia-referencia-w="potenciaReferenciaNodo"
-        :umbral-punta-w="umbralPuntaNodo"
-        :umbral-fuera-punta-w="umbralFueraPuntaNodo"
-        :incluir-umbrales-en-escala="esAcometidaMT"
-        :identificador="`nodo_${nodoSeleccionadoId}`"
-        :avisar-sin-datos="avisarSinDatos"
-        sin-fases
-        @cambiar-rango="emit('cambiarRango', $event)"
-        @desplazar-ventana="emit('desplazarVentana', $event)"
-        @volver-ahora="emit('volverAhora')"
-      />
-    </BaseCard>
+    <SeccionPlegable
+      titulo="Gráfico de potencia"
+      clave="grafico-planta"
+      :abierto-por-defecto="!resumen"
+      :fija="!resumen"
+    >
+      <BaseCard :titulo="tituloPotencia">
+        <PowerChart
+          :lecturas="lecturasNodo"
+          :rango-horas="rangoPotencia"
+          :hasta="hastaPotencia"
+          :datos-desde="datosDesdeNodo"
+          :potencia-referencia-w="potenciaReferenciaNodo"
+          :umbral-punta-w="umbralPuntaNodo"
+          :umbral-fuera-punta-w="umbralFueraPuntaNodo"
+          :incluir-umbrales-en-escala="esAcometidaMT"
+          :identificador="`nodo_${nodoSeleccionadoId}`"
+          :avisar-sin-datos="avisarSinDatos"
+          sin-fases
+          @cambiar-rango="emit('cambiarRango', $event)"
+          @desplazar-ventana="emit('desplazarVentana', $event)"
+          @volver-ahora="emit('volverAhora')"
+        />
+      </BaseCard>
+    </SeccionPlegable>
   </div>
 
   <!-- 4. Control de Demanda Mensual Cuarto-Horaria (Punta vs. Fuera de Punta) -->
-  <div v-if="tieneDemandaMensual" data-test="contenedor-demanda-mensual">
+  <div
+    v-if="tieneDemandaMensual"
+    data-test="contenedor-demanda-mensual"
+    :class="{ 'order-first': resumen }"
+  >
     <DemandaMensualCard
       :potencia-contratada-punta-kw="resumenNodo?.potencia_contratada_punta_kw"
       :potencia-contratada-fuera-punta-kw="resumenNodo?.potencia_contratada_fuera_punta_kw"
