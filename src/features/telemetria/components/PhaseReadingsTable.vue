@@ -394,25 +394,46 @@ async function copiarTablaMarkdown(): Promise<void> {
       </button>
     </div>
 
-    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Mediciones por fase">
-      <table class="w-full min-w-105 text-center text-xs sm:text-sm">
-        <thead>
-          <tr class="text-xs uppercase text-dm-text-muted">
-            <th v-if="!esMonofasico" scope="col" class="px-2 py-1 whitespace-nowrap">Fase</th>
-            <th scope="col" class="px-2 py-1 whitespace-nowrap">Tensión</th>
-            <th scope="col" class="px-2 py-1 whitespace-nowrap">Amperaje</th>
-            <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Activa</th>
-            <th scope="col" class="px-2 py-1 whitespace-nowrap">Pot. Reactiva</th>
-            <th scope="col" class="px-2 py-1 whitespace-nowrap">FP</th>
+    <div
+      class="marco-tabla overflow-x-auto"
+      tabindex="0"
+      role="region"
+      aria-label="Mediciones por fase"
+    >
+      <table role="table" class="w-full min-w-105 text-center text-xs sm:text-sm">
+        <thead role="rowgroup">
+          <tr role="row" class="text-xs uppercase text-dm-text-muted">
+            <th
+              v-if="!esMonofasico"
+              scope="col"
+              role="columnheader"
+              class="px-2 py-1 whitespace-nowrap"
+            >
+              Fase
+            </th>
+            <th scope="col" role="columnheader" class="px-2 py-1 whitespace-nowrap">Tensión</th>
+            <th scope="col" role="columnheader" class="px-2 py-1 whitespace-nowrap">Amperaje</th>
+            <th scope="col" role="columnheader" class="px-2 py-1 whitespace-nowrap">Pot. Activa</th>
+            <th scope="col" role="columnheader" class="px-2 py-1 whitespace-nowrap">
+              Pot. Reactiva
+            </th>
+            <th scope="col" role="columnheader" class="px-2 py-1 whitespace-nowrap">FP</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="fila in filasVisibles" :key="fila.nombre" class="border-t border-dm-text-0/10">
+        <tbody role="rowgroup">
+          <tr
+            v-for="fila in filasVisibles"
+            :key="fila.nombre"
+            role="row"
+            class="border-t border-dm-text-0/10"
+          >
             <td
               v-if="!esMonofasico"
+              role="cell"
+              data-rotulo="Fase"
               class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0"
             >
-              <div class="flex items-center justify-center gap-1.5">
+              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
                 <span
                   :data-test="`badge-fase-${fila.nombre}`"
                   class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold"
@@ -430,13 +451,19 @@ async function copiarTablaMarkdown(): Promise<void> {
               </div>
             </td>
             <td
+              role="cell"
+              data-rotulo="Tensión"
               :data-test="`tension-${fila.nombre}`"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ fila.tension }}
             </td>
-            <td class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums">
-              <div class="flex items-center justify-center gap-1.5">
+            <td
+              role="cell"
+              data-rotulo="Amperaje"
+              class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
+            >
+              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
                 <span :data-test="`corriente-${fila.nombre}`">{{ fila.corriente }}</span>
                 <span
                   v-if="fila.sinTi"
@@ -465,22 +492,28 @@ async function copiarTablaMarkdown(): Promise<void> {
               </div>
             </td>
             <td
+              role="cell"
+              data-rotulo="Pot. Activa"
               :data-test="`potencia-activa-${fila.nombre}`"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ fila.potenciaActiva }}
             </td>
             <td
+              role="cell"
+              data-rotulo="Pot. Reactiva"
               :data-test="`potencia-reactiva-${fila.nombre}`"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ fila.potenciaReactiva }}
             </td>
             <td
+              role="cell"
+              data-rotulo="FP"
               :data-test="`factor-potencia-${fila.nombre}`"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
-              <div class="flex items-center justify-center gap-1.5">
+              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
                 <span>{{ fila.factorPotencia }}</span>
                 <IndicadorRangoCosPhi
                   v-if="fila.valorFp !== null"
@@ -514,9 +547,13 @@ async function copiarTablaMarkdown(): Promise<void> {
             </td>
           </tr>
         </tbody>
-        <tfoot v-if="!esMonofasico && !esLinea">
-          <tr class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
-            <td class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0">
+        <tfoot v-if="!esMonofasico && !esLinea" role="rowgroup">
+          <tr role="row" class="border-t-2 border-dm-text-0/20 bg-dm-surface-1/40 font-bold">
+            <td
+              role="cell"
+              data-rotulo="Fase"
+              class="px-2 py-2 whitespace-nowrap font-semibold text-dm-text-0"
+            >
               <div class="flex items-center justify-center">
                 <span
                   data-test="badge-fase-total"
@@ -528,22 +565,28 @@ async function copiarTablaMarkdown(): Promise<void> {
               </div>
             </td>
             <td
+              role="cell"
+              data-rotulo="Tensión"
               data-test="tension-total"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ formatearTension(tensionPromedio) }}
             </td>
             <td
+              role="cell"
+              data-rotulo="Amperaje"
               data-test="corriente-total"
               class="px-2 py-2 whitespace-nowrap font-normal text-dm-text-muted font-mono tabular-nums"
             >
               —
             </td>
             <td
+              role="cell"
+              data-rotulo="Pot. Activa"
               data-test="potencia-activa-total"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-primary font-mono tabular-nums text-base"
             >
-              <div class="flex items-center justify-center gap-1.5">
+              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
                 <span>{{ potenciaActivaTotal }}</span>
                 <SparklineTendencia
                   v-if="historialPotencia.length > 0"
@@ -554,16 +597,20 @@ async function copiarTablaMarkdown(): Promise<void> {
               </div>
             </td>
             <td
+              role="cell"
+              data-rotulo="Pot. Reactiva"
               data-test="potencia-reactiva-total"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
               {{ potenciaReactivaTotal }}
             </td>
             <td
+              role="cell"
+              data-rotulo="FP"
               data-test="factor-potencia-total"
               class="px-2 py-2 whitespace-nowrap font-bold text-dm-text-0 font-mono tabular-nums"
             >
-              <div class="flex items-center justify-center gap-1.5">
+              <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
                 <span>{{ factorPotenciaTotal }}</span>
                 <IndicadorRangoCosPhi
                   v-if="
@@ -602,3 +649,60 @@ async function copiarTablaMarkdown(): Promise<void> {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* La tabla necesita unos 700 px. Si su tarjeta es más angosta, cada fase pasa a dos renglones:
+   arriba fase, potencia activa y FP; abajo tensión, corriente y reactiva. Depende del ancho de la
+   tarjeta, no del de la pantalla: en tablet y notebook también es angosta. */
+.marco-tabla {
+  container-type: inline-size;
+}
+
+@container (width < 44rem) {
+  table {
+    display: block;
+    min-width: 0;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tbody,
+  tfoot {
+    display: block;
+  }
+
+  tbody tr,
+  tfoot tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem 0.25rem;
+    padding-block: 0.5rem;
+  }
+
+  td {
+    order: 1;
+    padding: 0;
+  }
+
+  td[data-rotulo='Fase'],
+  td[data-rotulo='Pot. Activa'],
+  td[data-rotulo='FP'] {
+    order: 0;
+  }
+
+  td::before {
+    display: block;
+    content: attr(data-rotulo);
+    font-family: var(--font-sans, sans-serif);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--text-color-dm-text-muted, var(--color-dm-text-muted));
+  }
+}
+</style>

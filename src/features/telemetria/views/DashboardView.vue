@@ -234,7 +234,7 @@ const esMonofasico = computed(() =>
       <div
         v-show="esVisibleEnNivel([1, 2, 3, 4])"
         data-test="contenedor-device-selector"
-        class="order-1 lg:order-1 lg:h-[520px] flex min-h-0 flex-col"
+        class="order-1 lg:order-1 lg:min-h-[520px] flex min-h-0 flex-col"
       >
         <div class="flex-1 min-h-0 overflow-hidden">
           <BaseCard>

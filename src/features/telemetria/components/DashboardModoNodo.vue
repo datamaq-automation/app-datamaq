@@ -48,7 +48,7 @@ const emit = defineEmits<{
   <div
     v-show="mostrarResumenYChart"
     data-test="contenedor-nodo-resumen"
-    class="order-2 lg:order-2 lg:col-span-2 lg:h-[520px] flex min-h-0 flex-col"
+    class="order-2 lg:order-2 lg:col-span-2 lg:min-h-[520px] flex min-h-0 flex-col"
   >
     <div class="flex-1 min-h-0 overflow-hidden">
       <LatestReadingCard
