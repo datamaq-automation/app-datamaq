@@ -66,6 +66,19 @@ for (const { ancho, alto } of [
     await page.setViewportSize({ width: ancho, height: alto })
     await simularApi(page)
     const pedidos = await simularAsistente(page)
+    let enlaces = 0
+    let avisar = () => {}
+    await page.routeWebSocket('**/ws/live', (ws) => {
+      enlaces += 1
+      avisar = () =>
+        ws.send(
+          JSON.stringify({
+            topic: 'asistencia/conversacion',
+            data: { conversacion_id: 'v1', caso_id: 'c1' },
+            received_at: '2026-08-17T23:10:00-03:00',
+          }),
+        )
+    })
     await page.goto(DASHBOARD)
     await expect(botonAsistencia(page)).toBeVisible()
     await expect(page.locator('[data-test="link-whatsapp-sidebar"]')).toHaveCount(0)
@@ -111,6 +124,12 @@ for (const { ancho, alto } of [
     await page.keyboard.press('Escape')
     await expect(panel(page)).toHaveCount(0)
     await expect(botonAsistencia(page)).toBeFocused()
+
+    // Dashboard, panel y Unifilar comparten un solo enlace, y el aviso llega con el panel cerrado.
+    await page.route('**/api/v1/asistencia/sin-leer', (r) => r.fulfill({ json: { casos: 1 } }))
+    avisar()
+    await expect(botonAsistencia(page)).toHaveText('Asistencia · Respuesta nueva')
+    expect(enlaces).toBe(1)
     expect(await medirDesborde(page)).toBe(0)
   })
 }

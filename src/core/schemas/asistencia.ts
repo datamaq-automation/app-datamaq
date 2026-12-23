@@ -78,3 +78,9 @@ export const InicioAsistenciaSchema = z.object({
   /** La que esta persona dejó sin terminar. */
   conversacion: ConversacionSchema.nullable().default(null),
 })
+
+/** Aviso por `/ws/live` de que una conversación cambió. No trae el texto: se busca por REST. */
+export const AvisoConversacionSchema = z.object({
+  conversacion_id: z.string(),
+  caso_id: z.string().nullable(),
+})

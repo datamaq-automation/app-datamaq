@@ -20,7 +20,7 @@ contrato definitivo va ahí. Los campos nuevos son opcionales: sin ellos, la pan
 - La descripción es el primer mensaje. Cada mensaje empieza con el autor en palabras.
 - Una respuesta que llega con el caso abierto **no se inserta sola**: se avisa y espera a «Ver respuesta».
   Insertarla movería el campo mientras la persona escribe.
-- Se consulta cada 30 s con la pestaña visible, solo si el caso tiene conversación. Lo que salió antes de un
+- Sin consultas por reloj: se busca al llegar el aviso de `/ws/live`, al recuperar el enlace y al volver a la pestaña. Lo que salió antes de un
   envío se descarta.
 - La respuesta se marca leída cuando entra en pantalla.
 - El texto no se pierde si falla el envío ni si el canal se apaga con la pantalla abierta.

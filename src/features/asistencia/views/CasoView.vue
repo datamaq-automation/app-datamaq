@@ -7,6 +7,7 @@ import type { Caso, EstadoCaso, MensajeCaso, PedidoMensaje } from '@/core/types/
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResultadoDiagnostico from '@/features/asistencia/components/ResultadoDiagnostico.vue'
+import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import {
   ESTADOS_CASO,
@@ -30,14 +31,20 @@ const recienCreado = Boolean(
 const conConversacion = ref(false)
 /** Con respuestas, la conversación importa más que la revisión inicial. Se decide al abrir. */
 const revisionPlegada = ref(false)
-const { fallasSeguidas, invalidar, refrescar } = useHiloEnVivo({
+const { huboFalla, invalidar, refrescar } = useHiloEnVivo({
   pedir: () => obtenerCaso(props.id),
   aplicar: actualizar,
   activo: () => conConversacion.value,
+  esDeEsta: (aviso) => aviso.caso_id === props.id,
 })
 function actualizar(recibido: Caso): void {
   caso.value = recibido
   if (recibido.puede_escribir || recibido.mensajes.length > 0) conConversacion.value = true
+}
+/** Lo que devuelve un envío o un cambio de estado es más nuevo que cualquier pedido en camino. */
+function guardar(recibido: Caso): void {
+  invalidar()
+  actualizar(recibido)
 }
 const borrador = ref('')
 async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
@@ -45,10 +52,7 @@ async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
   if (!('texto' in pedido)) throw new Error('Un caso solo recibe texto.')
   const id = props.id
   const recibido = await enviarMensaje(id, pedido)
-  if (id === props.id) {
-    invalidar()
-    actualizar(recibido)
-  }
+  if (id === props.id) guardar(recibido)
   return recibido.mensajes
 }
 
@@ -98,9 +102,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
   guardando.value = true
   errorEstado.value = null
   try {
-    const recibido = await cambiarEstadoCaso(props.id, estado)
-    invalidar()
-    actualizar(recibido)
+    guardar(await cambiarEstadoCaso(props.id, estado))
   } catch (e) {
     errorEstado.value = e instanceof Error ? e.message : 'No se pudo cambiar el estado.'
   } finally {
@@ -185,9 +187,7 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
           :enviar-mensaje="enviar"
           @recargar="refrescar(true)"
         />
-        <p v-if="fallasSeguidas > 1" role="status" data-test="sin-novedades" class="mb-6">
-          No pudimos buscar respuestas nuevas. Lo que ves puede estar desactualizado.
-        </p>
+        <SinNovedades v-if="huboFalla" @reintentar="refrescar(true)" />
       </template>
       <template v-else>
         <h2 class="mb-1 text-base font-semibold">Qué pasa</h2>

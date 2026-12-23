@@ -51,9 +51,6 @@ export const useAsistenciaStore = defineStore('asistencia', {
     turno: ++turnos,
   }),
   getters: {
-    /** Hay alguien de quien esperar respuesta; el asistente contesta en el mismo envío. */
-    atiendePersona: (state): boolean =>
-      state.caso !== null || state.conversacion?.atiende === 'persona',
     casoId: (state): string | null => state.caso?.id ?? state.conversacion?.caso_id ?? null,
   },
   actions: {
@@ -77,7 +74,7 @@ export const useAsistenciaStore = defineStore('asistencia', {
         const casos = await contarSinLeer()
         if (turno === this.turno && !this.abierto) this.hayRespuestaNueva = casos > 0
       } catch {
-        // Se vuelve a intentar en la próxima consulta.
+        // Se vuelve a intentar con el próximo aviso.
       }
     },
     /** La versión del servidor de lo que se está viendo. `null`: no hay nada empezado. */

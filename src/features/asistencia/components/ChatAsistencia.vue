@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref } from 'vue'
 
 import type { ContextoConversacion, MensajeCaso, PedidoMensaje } from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
+import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
 
@@ -15,10 +16,13 @@ const props = defineProps<{
 const emit = defineEmits<{ listo: [] }>()
 
 const store = useAsistenciaStore()
-const { fallasSeguidas, invalidar, refrescar } = useHiloEnVivo({
+const { huboFalla, invalidar, refrescar } = useHiloEnVivo({
   pedir: () => store.pedir(),
   aplicar: (hilo) => store.aplicar(hilo),
-  activo: () => store.atiendePersona,
+  // También con el asistente: el aviso puede ser que la tomó una persona.
+  activo: () => store.conversacion !== null || store.caso !== null,
+  esDeEsta: ({ conversacion_id, caso_id }) =>
+    conversacion_id === store.conversacion?.id || (caso_id !== null && caso_id === store.casoId),
 })
 async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
   const mensajes = await store.enviar(pedido, props.contexto)
@@ -54,8 +58,6 @@ onMounted(async () => {
       @recargar="refrescar(true)"
       @empezar-otra="empezarOtra"
     />
-    <p v-if="fallasSeguidas > 1" role="status" class="mb-3">
-      No pudimos buscar respuestas nuevas. Lo que ves puede estar desactualizado.
-    </p>
+    <SinNovedades v-if="huboFalla" @reintentar="refrescar(true)" />
   </div>
 </template>

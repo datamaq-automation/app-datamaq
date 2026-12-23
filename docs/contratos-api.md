@@ -337,6 +337,14 @@ El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.s
 > **solo como fallback** (`normalizarLecturaInstantanea`) para backends anteriores u otros
 > productores crudos durante el rollout.
 
+### 6.2 Aviso de asistencia
+
+`{"topic": "asistencia/conversacion", "data": {"conversacion_id": "…", "caso_id": "…"}, "received_at": "…"}`
+
+Avisa que una conversación cambió, sin el texto: la app la busca por REST. Con caso llega a quien ve la
+planta; sin caso, solo a su autor. La app no consulta por reloj: busca al recibir el aviso, al recuperar
+el enlace y al volver a la pestaña. Toda la app comparte un solo enlace (`websocket/enlace.ts`).
+
 ---
 
 ## 7. Deuda de contrato abierta

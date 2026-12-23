@@ -16,12 +16,26 @@ vi.mock('@/core/services/asistencia', async (importOriginal) => ({
   responderConversacion: vi.fn(),
 }))
 
+const enlace = vi.hoisted(() => ({ oyentes: new Set<(m: unknown) => void>() }))
+vi.mock('@/core/services/websocket/enlace', () => ({
+  ParticipanteEnlace: class {
+    oyente = (_: unknown) => {}
+    conectar(alMensaje: (m: unknown) => void) {
+      this.oyente = alMensaje
+      enlace.oyentes.add(alMensaje)
+    }
+    desconectar() {
+      enlace.oyentes.delete(this.oyente)
+    }
+  },
+}))
+
 import { ApiError } from '@/core/http/client'
 import * as api from '@/core/services/asistencia'
 import { purgarSesion } from '@/core/services/purgaSesion'
 import type { Caso, Conversacion, MensajeCaso } from '@/core/types/asistencia'
 import PanelAsistencia from '@/features/asistencia/components/PanelAsistencia.vue'
-import { INTERVALO_CONSULTA_MS } from '@/features/asistencia/composables/useConsultaPeriodica'
+import { AGRUPAR_AVISOS_MS } from '@/features/asistencia/composables/useAvisosAsistencia'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
 import ConversacionView from '@/features/asistencia/views/ConversacionView.vue'
 
@@ -78,7 +92,7 @@ const montados: { unmount: () => void }[] = []
 beforeEach(() => {
   vi.resetAllMocks()
   Element.prototype.scrollIntoView = vi.fn()
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   setActivePinia(createPinia())
   vi.mocked(api.obtenerInicio).mockResolvedValue(inicio)
   vi.mocked(api.contarSinLeer).mockResolvedValue(0)
@@ -101,6 +115,14 @@ async function montar(
   montados.push(w)
   await flushPromises()
   return w
+}
+async function llegaAviso(conversacion_id = 'v1', caso_id: string | null = null) {
+  vi.advanceTimersByTime(AGRUPAR_AVISOS_MS)
+  const data = { conversacion_id, caso_id }
+  enlace.oyentes.forEach((oyente) =>
+    oyente({ topic: 'asistencia/conversacion', data, received_at: MOMENTO }),
+  )
+  await flushPromises()
 }
 type Pantalla = Awaited<ReturnType<typeof montar>>
 async function tocar(w: Pantalla, prueba: string) {
@@ -288,9 +310,10 @@ describe('panel: respuesta de una persona', () => {
   it('cerrado, el botón avisa; al abrir muestra ese caso con la respuesta a la vista', async () => {
     const respondido = caso({ mensajes: [mensaje('m9', 'datamaq')], respuestas_sin_leer: 1 })
     const w = await montar()
+    await llegaAviso('v1', 'c1')
+    expect(w.get('[data-test="btn-asistencia"]').text()).toBe('Asistencia')
     vi.mocked(api.contarSinLeer).mockResolvedValue(1)
-    vi.advanceTimersByTime(INTERVALO_CONSULTA_MS)
-    await flushPromises()
+    await llegaAviso('v1', 'c1')
     expect(w.get('[data-test="btn-asistencia"]').text()).toBe('Asistencia · Respuesta nueva')
     expect(w.find('[data-test="panel-asistencia"]').exists()).toBe(false)
     vi.mocked(api.listarCasos).mockResolvedValue([caso({ id: 'c0' }), respondido])
@@ -311,14 +334,22 @@ describe('panel: respuesta de una persona', () => {
     expect(document.activeElement).toBe(campo(w))
   })
 
-  it('con el asistente no se consulta cada 30 s', async () => {
+  it('no consulta por reloj; si una persona toma la charla, el aviso alcanza para verlo', async () => {
     vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
     const w = await abierto()
     await tocar(w, 'opcion')
-    vi.advanceTimersByTime(INTERVALO_CONSULTA_MS * 3)
-    await flushPromises()
+    vi.advanceTimersByTime(10 * 60_000)
+    await llegaAviso('v2', 'c2')
     expect(api.obtenerConversacion).not.toHaveBeenCalled()
-    expect(api.obtenerCaso).not.toHaveBeenCalled()
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(
+      conversacion({
+        atiende: 'persona',
+        mensajes: [...conversacion().mensajes, mensaje('m3', 'datamaq')],
+      }),
+    )
+    await llegaAviso()
+    expect(w.get('[data-test="aviso-respuesta"]').text()).toBe('DataMaq respondió.')
+    expect(opciones(w)).toEqual([])
   })
 })
 
@@ -330,7 +361,7 @@ describe('una persona atiende antes de que haya caso', () => {
       ...extra,
     })
 
-  it('sin opciones, consulta cada 30 s y marca leída la respuesta en la conversación', async () => {
+  it('sin opciones, se actualiza con el aviso y marca leída la respuesta en la conversación', async () => {
     let cruzar = (_: unknown[]) => {}
     vi.stubGlobal(
       'IntersectionObserver',
@@ -352,7 +383,7 @@ describe('una persona atiende antes de que haya caso', () => {
     await flushPromises()
     expect(api.marcarConversacionLeida).toHaveBeenCalledWith('v1', 'm3')
     expect(api.marcarLeido).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(INTERVALO_CONSULTA_MS)
+    await llegaAviso()
     expect(api.obtenerConversacion).toHaveBeenCalledTimes(2)
   })
 

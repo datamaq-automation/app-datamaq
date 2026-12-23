@@ -24,6 +24,9 @@ import type {
 
 const BASE = '/api/v1/asistencia'
 
+/** `topic` de `/ws/live` que avisa que una conversación cambió. */
+export const TOPICO_CONVERSACION = 'asistencia/conversacion'
+
 /** Cuántos casos trae el listado, del más nuevo al más viejo. */
 export const LIMITE_CASOS = 50
 

@@ -7,7 +7,8 @@ La app muestra mensajes y opciones, y manda lo elegido o lo escrito. No decide q
 
 - `stores/asistencia.ts`: saludo, conversación, caso, borrador y panel abierto. Solo en memoria; lo vacía la purga de sesión.
 - `ChatAsistencia.vue`: el chat. Lo usan `PanelAsistencia.vue` (escritorio) y `ConversacionView.vue` (teléfono).
-- `useHiloEnVivo.ts`: consulta cada 30 s, compartida con la pantalla del caso. Con el asistente no se consulta: contesta en el envío.
+- `useHiloEnVivo.ts`: trae lo nuevo al llegar el aviso de `/ws/live`, compartido con la pantalla del caso. Sin consultas por reloj.
+- Con el panel cerrado, el aviso pide `GET /sin-leer`: puede ser por algo propio, y recién la cuenta dice si hay respuesta.
 
 ## Reglas
 
@@ -17,6 +18,6 @@ La app muestra mensajes y opciones, y manda lo elegido o lo escrito. No decide q
 - Al abrir el panel: un caso con respuesta sin leer, la conversación sin terminar o el último caso propio sin resolver, en ese orden.
 - En «Asistencia técnica», con asistente, el botón va primero y el formulario queda plegado. Desde una alarma o un equipo se ve abierto.
 - Cambiar de opción después de una falla usa otra clave; reintentar la misma, no.
-- Una persona puede contestar antes de que haya caso: sin opciones, con consulta cada 30 s y `POST /conversaciones/{id}/leido`.
+- Una persona puede contestar antes de que haya caso: sin opciones y con `POST /conversaciones/{id}/leido`.
 - Con `409 conversacion_cerrada` o `puede_escribir=false` se ve el hilo, se conserva el texto y se ofrece empezar otra.
 - Un `404 conversacion_no_encontrada` conserva el texto y permite empezar otra.

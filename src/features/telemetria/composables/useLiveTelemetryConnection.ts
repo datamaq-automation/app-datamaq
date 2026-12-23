@@ -1,4 +1,4 @@
-import { WebSocketClient } from '@/core/services/websocket'
+import { ParticipanteEnlace } from '@/core/services/websocket/enlace'
 import type { Alerta } from '@/core/types/alerta'
 import type { LecturaInstantanea } from '@/core/types/telemetria'
 import type { EstadoConexion } from '@/core/types/websocket'
@@ -20,7 +20,10 @@ export interface HandlersLiveTelemetry {
  */
 export function useLiveTelemetryConnection(
   handlers: HandlersLiveTelemetry,
-  clienteWs: WebSocketClient = new WebSocketClient(),
+  clienteWs: Pick<
+    ParticipanteEnlace,
+    'conectar' | 'reconectar' | 'desconectar'
+  > = new ParticipanteEnlace(),
 ) {
   // Dedupe del log de "dispositivo inactivo": sin esto, cada mensaje WS de cada dispositivo no
   // seleccionado (varios por segundo, todos menos el activo) generaba una línea, ahogando la consola.

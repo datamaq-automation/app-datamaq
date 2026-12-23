@@ -4,15 +4,19 @@ import { nextTick, onMounted, ref } from 'vue'
 import type { ContextoConversacion } from '@/core/types/asistencia'
 import ChatAsistencia from '@/features/asistencia/components/ChatAsistencia.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
-import { useConsultaPeriodica } from '@/features/asistencia/composables/useConsultaPeriodica'
+import { useAvisosAsistencia } from '@/features/asistencia/composables/useAvisosAsistencia'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
 
 /** Chat flotante de escritorio. No modal: el resto de la pantalla se puede seguir usando. */
 defineProps<{ contexto: ContextoConversacion }>()
 
 const store = useAsistenciaStore()
-useConsultaPeriodica(() => {
-  if (!store.abierto) void store.consultarSinLeer()
+// Un aviso puede ser por algo propio: recién la cuenta dice si hay una respuesta sin leer.
+useAvisosAsistencia({
+  interesa: () => !store.abierto,
+  buscar: () => {
+    if (!store.abierto) void store.consultarSinLeer()
+  },
 })
 onMounted(() => {
   if (!store.abierto) void store.consultarSinLeer()
@@ -38,6 +42,8 @@ async function cerrar(): Promise<void> {
   store.abierto = false
   await nextTick()
   boton.value?.focus()
+  // Mientras estaba abierto pudo llegar algo de otro caso.
+  await store.consultarSinLeer()
 }
 async function otraConsulta(): Promise<void> {
   store.empezarOtra()

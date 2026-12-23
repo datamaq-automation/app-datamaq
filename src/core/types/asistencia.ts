@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 
 import type {
+  AvisoConversacionSchema,
   CasoResumenSchema,
   CasoSchema,
   ConversacionSchema,
@@ -19,6 +20,7 @@ export type Caso = z.infer<typeof CasoSchema>
 export type Opcion = z.infer<typeof OpcionSchema>
 export type Conversacion = z.infer<typeof ConversacionSchema>
 export type InicioAsistencia = z.infer<typeof InicioAsistenciaSchema>
+export type AvisoConversacion = z.infer<typeof AvisoConversacionSchema>
 export type MensajeCaso = z.infer<typeof MensajeCasoSchema>
 
 export type MotivoAsistencia = 'sin_datos' | 'medicion_dudosa' | 'alarma' | 'uso_de_la_app' | 'otro'

@@ -1,26 +1,34 @@
 import { onBeforeUnmount, ref } from 'vue'
 
-import { useConsultaPeriodica } from '@/features/asistencia/composables/useConsultaPeriodica'
+import type { AvisoConversacion } from '@/core/types/asistencia'
+import { useAvisosAsistencia } from '@/features/asistencia/composables/useAvisosAsistencia'
 
-/** Mantiene al día una conversación abierta, sin que una consulta vieja pise un envío reciente. */
+/** Mantiene al día una conversación abierta, sin que una respuesta vieja pise un envío reciente. */
 export function useHiloEnVivo<T>(opciones: {
   pedir: () => Promise<T>
   aplicar: (recibido: T) => void
-  /** Si no, no se consulta cada 30 s. */
+  /** Hay una conversación a la vista en la que puede escribir otra persona. */
   activo: () => boolean
+  esDeEsta: (aviso: AvisoConversacion) => boolean
 }) {
-  const fallasSeguidas = ref(0)
+  /** Se supo que podía haber algo nuevo y no se pudo traer. */
+  const huboFalla = ref(false)
   let version = 0
   let consultando = false
+  let repetir = false
 
   /** Lo que venía en camino pasa a ser viejo. */
   function invalidar(): void {
     version += 1
-    fallasSeguidas.value = 0
+    huboFalla.value = false
   }
   /** `forzar`: lo que ya venía en camino puede ser anterior a lo que se busca. */
   async function refrescar(forzar = false): Promise<void> {
-    if (consultando && !forzar) return
+    if (consultando && !forzar) {
+      // El aviso llegó con un pedido en camino, que pudo salir antes del cambio.
+      repetir = true
+      return
+    }
     if (forzar) version += 1
     consultando = true
     const alPedir = version
@@ -30,14 +38,24 @@ export function useHiloEnVivo<T>(opciones: {
       invalidar()
       opciones.aplicar(recibido)
     } catch {
-      if (alPedir === version) fallasSeguidas.value += 1
+      if (alPedir === version) huboFalla.value = true
     } finally {
       consultando = false
+      if (repetir) {
+        repetir = false
+        if (opciones.activo()) void refrescar()
+      }
     }
   }
-  useConsultaPeriodica(() => {
-    if (opciones.activo()) void refrescar()
+  useAvisosAsistencia({
+    interesa: opciones.esDeEsta,
+    buscar: () => {
+      if (opciones.activo()) void refrescar()
+    },
   })
-  onBeforeUnmount(invalidar)
-  return { fallasSeguidas, invalidar, refrescar }
+  onBeforeUnmount(() => {
+    invalidar()
+    repetir = false
+  })
+  return { huboFalla, invalidar, refrescar }
 }
