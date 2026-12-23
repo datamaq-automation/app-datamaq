@@ -152,13 +152,16 @@ describe('features/telemetria/stores/dispositivos', () => {
     expect(store.catalogo[0]?.nombre).toBe('Nombre Editado')
   })
 
-  it('actualizarConfiguracion aplica fallback local si el servicio falla', async () => {
+  it('actualizarConfiguracion avisa si el servicio falla y no simula el cambio', async () => {
     const store = useDispositivosStore()
     store.catalogo = [dispositivoValido]
     actualizarMock.mockRejectedValue(new Error('Network error'))
 
-    await store.actualizarConfiguracion('dev-1', { nombre: 'Nombre Fallback' })
-    expect(store.catalogo[0]?.nombre).toBe('Nombre Fallback')
+    await expect(store.actualizarConfiguracion('dev-1', { nombre: 'Otro' })).rejects.toThrow(
+      'Network error',
+    )
+    expect(store.catalogo[0]?.nombre).toBe(dispositivoValido.nombre)
+    expect(store.cargando).toBe(false)
   })
 
   describe('esUuid (slugs-legibles-en-url T3)', () => {

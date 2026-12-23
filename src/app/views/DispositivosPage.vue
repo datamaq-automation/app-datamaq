@@ -6,5 +6,5 @@ const auth = useAuthStore()
 </script>
 
 <template>
-  <DispositivosView :puede-escribir="auth.puedeEscribir" />
+  <DispositivosView :puede-escribir="auth.puedeEscribir" :puede-calibrar="auth.esSuperAdmin" />
 </template>

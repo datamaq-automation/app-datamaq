@@ -2,17 +2,18 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { ApiError } from '@/core/http/client'
 import type { Dispositivo } from '@/core/types/dispositivo'
 import DeviceSettingsModal from '@/features/telemetria/components/DeviceSettingsModal.vue'
 import TablaDispositivos from '@/features/telemetria/components/TablaDispositivos.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
-import { logWarn } from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{
     puedeEscribir?: boolean
+    puedeCalibrar?: boolean
   }>(),
-  { puedeEscribir: true },
+  { puedeEscribir: true, puedeCalibrar: false },
 )
 
 const dispositivos = useDispositivosStore()
@@ -22,6 +23,7 @@ const dispositivoAEditar = ref<Dispositivo | null>(null)
 const modalAbierto = ref(false)
 const guardando = ref(false)
 const mensajeExito = ref<string | null>(null)
+const errorGuardado = ref<string | null>(null)
 
 function alCambiarPlanta(evento: Event): void {
   const objetivo = evento.target as HTMLSelectElement
@@ -57,6 +59,7 @@ function abrirConfiguracion(dispositivo: Dispositivo): void {
   dispositivoAEditar.value = dispositivo
   modalAbierto.value = true
   mensajeExito.value = null
+  errorGuardado.value = null
 }
 
 function cerrarConfiguracion(): void {
@@ -64,25 +67,25 @@ function cerrarConfiguracion(): void {
   dispositivoAEditar.value = null
 }
 
-async function alGuardarConfiguracion(cambios: {
-  nombre: string
-  ubicacion_tag: string | null
-  numero_serie: string | null
-  tipo_instalacion: string
-  fases_con_ti: string
-}): Promise<void> {
+function motivoDelError(err: unknown): string {
+  if (err instanceof ApiError && err.status === 403) {
+    return 'No tenés permiso para hacer este cambio. No se guardó nada; lo que escribiste sigue en el formulario.'
+  }
+  return `No se pudo guardar. ${err instanceof Error ? err.message : 'Probá de nuevo.'}`
+}
+
+async function alGuardarConfiguracion(
+  cambios: Partial<Dispositivo> & { nombre: string },
+): Promise<void> {
   if (!dispositivoAEditar.value || !props.puedeEscribir) return
   guardando.value = true
+  errorGuardado.value = null
   try {
     await dispositivos.actualizarConfiguracion(dispositivoAEditar.value.id, cambios)
     mensajeExito.value = `Configuración de "${cambios.nombre}" guardada correctamente.`
     cerrarConfiguracion()
   } catch (err) {
-    // El error se maneja en el store
-    logWarn('dispositivos:vista:error_guardar_configuracion', {
-      dispositivoId: dispositivoAEditar.value?.id,
-      error: err instanceof Error ? err.message : String(err),
-    })
+    errorGuardado.value = motivoDelError(err)
   } finally {
     guardando.value = false
   }
@@ -144,6 +147,8 @@ onMounted(() => {
       :abierto="modalAbierto"
       :dispositivo="dispositivoAEditar"
       :guardando="guardando"
+      :puede-calibrar="puedeCalibrar"
+      :error-guardado="errorGuardado"
       @cerrar="cerrarConfiguracion"
       @guardar="alGuardarConfiguracion"
     />
