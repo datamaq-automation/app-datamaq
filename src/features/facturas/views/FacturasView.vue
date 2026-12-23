@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 
 import CostoEstimadoFacturaCard from '@/features/facturas/components/CostoEstimadoFacturaCard.vue'
 import DetalleFacturaPeriodo from '@/features/facturas/components/DetalleFacturaPeriodo.vue'
@@ -13,6 +13,7 @@ import { useFacturaSeleccionadaUrl } from '@/features/facturas/composables/useFa
 import { vecinosPeriodo } from '@/features/facturas/dominio/navegacionFactura'
 import { useFacturasStore } from '@/features/facturas/stores/facturasStore'
 import BaseCard from '@/shared/ui/BaseCard.vue'
+import SeccionPlegable from '@/shared/ui/SeccionPlegable.vue'
 
 const props = defineProps<{
   plantaId: string
@@ -20,6 +21,15 @@ const props = defineProps<{
 
 const facturas = useFacturasStore()
 const { seleccionado, presenteEnUrl, seleccionar, mover, cerrar } = useFacturaSeleccionadaUrl()
+
+const FRANJAS = [
+  { id: 'punta', nombre: 'Punta' },
+  { id: 'fueraPunta', nombre: 'Fuera de punta' },
+] as const
+const franja = ref<(typeof FRANJAS)[number]['id']>('punta')
+
+/** El backend todavía no recibe archivos: el formulario queda oculto salvo que se lo habilite. */
+const subirFacturaHabilitado = import.meta.env.VITE_FEATURE_SUBIR_FACTURA === 'true'
 
 const facturaSeleccionada = computed(
   () => facturas.facturasOrdenadas.find((f) => f.periodo === seleccionado.value) ?? null,
@@ -58,18 +68,28 @@ watchEffect(() => {
       @mover="mover"
       @cerrar="cerrar"
     />
-    <BaseCard titulo="Potencia — Punta">
+    <BaseCard titulo="Potencia">
+      <div role="group" aria-label="Franja horaria" class="mb-2 flex gap-1 text-sm">
+        <button
+          v-for="opcion in FRANJAS"
+          :key="opcion.id"
+          type="button"
+          :data-test="`btn-franja-${opcion.id}`"
+          :aria-pressed="franja === opcion.id"
+          class="min-h-[48px] cursor-pointer touch-manipulation rounded-lg px-3 font-semibold transition-colors"
+          :class="
+            franja === opcion.id
+              ? 'bg-dm-primary/20 text-dm-primary'
+              : 'text-dm-text-muted hover:text-dm-text-0'
+          "
+          @click="franja = opcion.id"
+        >
+          {{ opcion.nombre }}
+        </button>
+      </div>
       <GraficoPotenciaFactura
         :facturas="facturas.facturasOrdenadas"
-        franja="punta"
-        :seleccionado="seleccionado"
-        @seleccionar="seleccionar"
-      />
-    </BaseCard>
-    <BaseCard titulo="Potencia — Fuera de Punta">
-      <GraficoPotenciaFactura
-        :facturas="facturas.facturasOrdenadas"
-        franja="fueraPunta"
+        :franja="franja"
         :seleccionado="seleccionado"
         @seleccionar="seleccionar"
       />
@@ -89,10 +109,16 @@ watchEffect(() => {
       />
     </BaseCard>
     <RecomendadorCscCard />
-    <BaseCard titulo="Carga manual de factura con balance contable">
-      <FormularioCargaFactura />
-    </BaseCard>
-    <BaseCard titulo="Subir factura en PDF">
+    <SeccionPlegable
+      titulo="Cargar una factura a mano"
+      clave="factura-manual"
+      :abierto-por-defecto="false"
+    >
+      <BaseCard titulo="Carga manual de factura con balance contable">
+        <FormularioCargaFactura />
+      </BaseCard>
+    </SeccionPlegable>
+    <BaseCard v-if="subirFacturaHabilitado" titulo="Subir factura en PDF">
       <FormularioSubidaFactura />
     </BaseCard>
   </div>
