@@ -57,6 +57,8 @@ describe('core/services/websocket — normalizadores', () => {
   it('extrae subtópico del topic', () => {
     expect(extraerSubtopico('datamaq/planta/aa:bb:cc:dd:ee:ff/energyio')).toBe('energyio')
     expect(extraerSubtopico('a/b/c')).toBeNull()
+    expect(extraerSubtopico('telemetria/alertas/AABBCCDD0001')).toBe('alertas')
+    expect(extraerDeviceIdDeTopic('telemetria/alertas/AABBCCDD0001')).toBe('AABBCCDD0001')
   })
 
   it('normaliza lectura instantánea desde arreglo de fases', () => {

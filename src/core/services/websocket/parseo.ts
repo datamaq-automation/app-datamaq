@@ -73,10 +73,14 @@ export function extraerDeviceIdDeTopic(topic: string): string | null {
   return partes.length >= 3 ? (partes[2] ?? null) : null
 }
 
-/** Extrae el subtópico MQTT (`inst`, `acc`, `energyio`, `status`, `event`). */
+/**
+ * Extrae el subtópico MQTT (`inst`, `acc`, `energyio`, `status`, `event`).
+ * El corte de comunicación y su vuelta llegan por `telemetria/alertas/{uid}`, con el equipo al final.
+ */
 export function extraerSubtopico(topic: string): string | null {
   if (!topic || typeof topic !== 'string') return null
   const partes = topic.split('/').filter(Boolean)
+  if (partes[0] === 'telemetria' && partes[1] === 'alertas') return 'alertas'
   const ultimo = partes[partes.length - 1]?.toLowerCase()
   if (ultimo && SUBTOPICOS_CONOCIDOS.includes(ultimo)) {
     return ultimo
