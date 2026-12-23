@@ -33,6 +33,11 @@ export const useDispositivosStore = defineStore('dispositivos', {
   getters: {
     seleccionado: (state): Dispositivo | null =>
       state.catalogo.find((d) => d.id === state.seleccionadoId) ?? null,
+    /** Dado de baja según el catálogo cargado. Si el equipo no está ahí, no se afirma nada. */
+    esInactivo:
+      (state) =>
+      (id: string): boolean =>
+        state.catalogo.find((d) => d.id === id)?.esta_activo === false,
     /**
      * Resuelve `:plantaId` de la ruta (slug o UUID, `specs/slugs-legibles-en-url.md`) a la planta
      * real usando el catálogo ya cargado. El slug es único por organización, no global: si el

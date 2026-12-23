@@ -4,11 +4,11 @@ import {
   esAdvertencia,
   esCritica,
   formatearDuracion,
-  formatearHoraAlerta,
   formatearTipoAlerta,
   obtenerAccionRecomendada,
   obtenerFase,
 } from '@/features/telemetria/dominio/alerta'
+import MomentoAlerta from '@/features/telemetria/components/MomentoAlerta.vue'
 
 defineProps<{
   alerta: Alerta
@@ -120,9 +120,7 @@ function resolver(id: number): void {
         </span>
 
         <!-- Timestamp de Disparo -->
-        <span class="text-[11px] text-dm-text-muted">
-          {{ formatearHoraAlerta(alerta.disparada_en) }}
-        </span>
+        <MomentoAlerta class="text-[11px]" :iso="alerta.disparada_en" />
       </div>
 
       <!-- Mensaje descriptivo -->

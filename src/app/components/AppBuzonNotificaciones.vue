@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
+import MomentoAlerta from '@/features/telemetria/components/MomentoAlerta.vue'
 import { useAlertasStore } from '@/features/telemetria/stores/alertas'
+import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
 const alertasStore = useAlertasStore()
+const dispositivos = useDispositivosStore()
 const filtroBuzon = ref<'sin_leer' | 'historial'>('sin_leer')
 
 const {
@@ -93,7 +96,7 @@ const {
         <template v-if="filtroBuzon === 'sin_leer'">
           <template v-if="alertasStore.abiertas.length > 0">
             <div
-              v-for="alerta in alertasStore.abiertas.slice(0, 6)"
+              v-for="alerta in alertasStore.abiertas"
               :key="alerta.id"
               class="flex items-start justify-between p-3 text-xs transition-colors hover:bg-dm-surface-1/50 gap-2"
             >
@@ -105,31 +108,20 @@ const {
                   }}</span>
                 </div>
                 <div class="mt-1 text-[11px] text-dm-text-muted">
-                  {{
-                    new Date(alerta.disparada_en).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: false,
-                    })
-                  }}
+                  <MomentoAlerta
+                    :iso="alerta.disparada_en"
+                    :equipo-inactivo="dispositivos.esInactivo(alerta.dispositivo_id)"
+                  />
                 </div>
               </div>
               <button
-                data-test="boton-marcar-leida"
+                data-test="boton-resolver"
                 type="button"
-                class="rounded-lg p-1 text-dm-accent transition hover:bg-dm-accent/10 active:scale-95 cursor-pointer shrink-0"
-                title="Marcar como leída"
+                class="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-semibold text-dm-accent transition hover:bg-dm-accent/10 active:scale-95"
+                title="Resolver"
                 @click.stop="alertasStore.resolver(alerta.id)"
               >
-                <svg
-                  class="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
+                Resolver
               </button>
             </div>
           </template>
@@ -151,15 +143,8 @@ const {
                 <span class="ml-2 text-[10px] text-dm-success font-medium shrink-0">Resuelta</span>
               </div>
               <div class="mt-1 text-[11px] text-dm-text-muted">
-                {{
-                  alerta.resuelta_en
-                    ? new Date(alerta.resuelta_en).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                      })
-                    : 'Resuelta'
-                }}
+                <MomentoAlerta v-if="alerta.resuelta_en" :iso="alerta.resuelta_en" />
+                <template v-else>Resuelta</template>
               </div>
             </div>
           </template>
