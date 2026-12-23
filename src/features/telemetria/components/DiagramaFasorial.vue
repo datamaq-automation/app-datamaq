@@ -9,7 +9,7 @@ import {
   presentarSecuencia,
   type Tono,
 } from '@/features/telemetria/dominio/diagnosticoFasorial'
-import { AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
+import { AVISAR_SI_SE_REPITE, AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
 
 const props = defineProps<{
   diagnostico: DiagnosticoFasorial
@@ -119,7 +119,7 @@ const detallesFallasTIs = computed(() => {
       .filter((canal) => fases[canal].estado_ti?.includes('DUPLICADO'))
       .map(
         (canal) =>
-          `Canal ${canal}: mide el conductor de otra fase. El factor de potencia y la potencia de la fase ${canal} no son representativos. Avisanos.`,
+          `Canal ${canal}: mide el conductor de otra fase. El factor de potencia y la potencia de la fase ${canal} no son representativos. ${AVISAR_SI_SE_REPITE}`,
       ),
     ...canales
       .filter((canal) => fases[canal].estado_ti === 'DESCONECTADO')

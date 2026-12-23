@@ -10,7 +10,7 @@ import {
   obtenerTooltipFactorPotencia,
 } from '@/features/telemetria/dominio/calidadEnergia'
 import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configuracionFases'
-import { AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
+import { AVISAR_SI_SE_REPITE, AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
 import { caracterReactivo } from '@/shared/electrotecnia/potencia'
 import { formatearFactorPotencia, formatearPotencia } from '@/shared/utils/format'
 import SeccionPlegable from '@/shared/ui/SeccionPlegable.vue'
@@ -160,7 +160,7 @@ const etiquetaEstadoFp = computed(() => {
         <template v-if="diagnostico.fases_comprometidas.length > 0">
           Fases con medición dudosa: {{ diagnostico.fases_comprometidas.join(', ') }}.
         </template>
-        Avisanos y lo revisamos. {{ AVISO_TABLERO }}
+        {{ AVISAR_SI_SE_REPITE }} {{ AVISO_TABLERO }}
       </p>
     </div>
 

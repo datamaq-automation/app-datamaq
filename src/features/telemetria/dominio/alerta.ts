@@ -1,5 +1,5 @@
 import type { Alerta, FaseAlerta } from '@/core/types/alerta'
-import { AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
+import { AVISAR_SI_SE_REPITE, AVISO_TABLERO } from '@/features/telemetria/dominio/seguridad'
 
 export function esCritica(severidad: string): boolean {
   const s = severidad.toLowerCase()
@@ -46,30 +46,65 @@ export function obtenerFase(alerta: Alerta): FaseAlerta | null {
   return null
 }
 
-export function obtenerAccionRecomendada(alerta: Alerta): string | null {
+/** Problemas en la instalación del medidor: la solución está adentro del tablero. */
+export function esDeInstalacion(alerta: Alerta): boolean {
+  const tipo = alerta.tipo_alerta.toUpperCase()
+  return (
+    /(^|_)TIS?(_|$)/.test(tipo) ||
+    tipo.includes('POTENCIA_NEGATIVA') ||
+    tipo.includes('SECUENCIA_FASES_INVERSA')
+  )
+}
+
+function frasesRecomendadas(alerta: Alerta): string[] {
   const tipo = alerta.tipo_alerta.toUpperCase()
   if (tipo.includes('COMMUNICATION_LOST')) {
-    return `El medidor no se comunica. Fijate si hay luz en el sector y si anda el Wi-Fi de la planta. Si sigue así, avisanos. ${AVISO_TABLERO}`
+    return [
+      'El medidor no se comunica. Fijate si hay luz en el sector y si anda el Wi-Fi de la planta.',
+      AVISAR_SI_SE_REPITE,
+      AVISO_TABLERO,
+    ]
   }
   if (tipo.includes('LINK_DEGRADED')) {
-    return 'La señal Wi-Fi del medidor es débil o inestable. Fijate si anda bien el Wi-Fi de la planta. Si sigue así, avisanos.'
-  }
-  if (tipo.includes('CRUCE_TI_FASE')) {
-    return `La medición de la fase señalada no es coherente y puede no ser confiable. Avisanos y lo revisamos. ${AVISO_TABLERO}`
+    return [
+      'La señal Wi-Fi del medidor es débil o inestable. Fijate si anda bien el Wi-Fi de la planta.',
+      AVISAR_SI_SE_REPITE,
+    ]
   }
   if (tipo === 'DESBALANCE_CORRIENTE_CRITICAL') {
-    return `Desbalance crítico (>40%): riesgo de disparo o sobrecalentamiento del neutro. Avisanos y lo revisamos. ${AVISO_TABLERO}`
+    return [
+      'Desbalance crítico (>40%): riesgo de disparo o sobrecalentamiento del neutro.',
+      AVISAR_SI_SE_REPITE,
+    ]
   }
   if (tipo === 'DESBALANCE_CORRIENTE') {
-    return `Desbalance moderado (>25%): el consumo está mal repartido entre las fases. Avisanos y lo revisamos. ${AVISO_TABLERO}`
+    return [
+      'Desbalance moderado (>25%): el consumo está mal repartido entre las fases.',
+      AVISAR_SI_SE_REPITE,
+    ]
   }
   if (tipo.includes('SECUENCIA_FASES_INVERSA')) {
-    return `Secuencia angular inversa (CBA): los motores trifásicos pueden girar al revés. Avisanos y lo revisamos. ${AVISO_TABLERO}`
+    return [
+      'Secuencia angular inversa (CBA): los motores trifásicos pueden girar al revés.',
+      AVISAR_SI_SE_REPITE,
+      AVISO_TABLERO,
+    ]
   }
   if (tipo.includes('SOBRECOMPENSACION_REACTIVA')) {
-    return `Banco de capacitores sobredimensionado o con pasos encendidos en vacío. Avisanos y lo revisamos. ${AVISO_TABLERO}`
+    return [
+      'Banco de capacitores sobredimensionado o con pasos encendidos en vacío.',
+      AVISAR_SI_SE_REPITE,
+    ]
   }
-  return null
+  // El mensaje ya dice qué se detectó.
+  if (esDeInstalacion(alerta)) return [AVISAR_SI_SE_REPITE, AVISO_TABLERO]
+  return []
+}
+
+/** Sin las frases que el mensaje del backend ya dice: van en la misma tarjeta. */
+export function obtenerAccionRecomendada(alerta: Alerta): string | null {
+  const nuevas = frasesRecomendadas(alerta).filter((frase) => !alerta.mensaje.includes(frase))
+  return nuevas.join(' ') || null
 }
 
 export function formatearTipoAlerta(tipo: string): string {

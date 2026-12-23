@@ -76,8 +76,8 @@ describe('features/telemetria/dominio/alerta', () => {
 
   describe('obtenerAccionRecomendada', () => {
     it('recomienda acciones para alertas de diagnóstico eléctrico crítico o advertencia', () => {
-      expect(obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'CRUCE_TI_FASE' })).toContain(
-        'La medición de la fase señalada no es coherente',
+      expect(obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'CRUCE_TI_FASE' })).toBe(
+        'Si se repite, avisanos. No abras el tablero: eso lo hace solo personal electricista habilitado.',
       )
 
       expect(
@@ -95,6 +95,26 @@ describe('features/telemetria/dominio/alerta', () => {
       expect(
         obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'SOBRECOMPENSACION_REACTIVA' }),
       ).toContain('Banco de capacitores sobredimensionado o con pasos encendidos en vacío.')
+    })
+
+    it.each(['TI_DESCONECTADO', 'TI_INVERTIDO', 'TIS_EN_MISMA_FASE', 'POTENCIA_NEGATIVA'])(
+      '%s avisa que no se abra el tablero',
+      (tipo_alerta) => {
+        expect(obtenerAccionRecomendada({ ...alertaValida, tipo_alerta })).toContain(
+          'No abras el tablero',
+        )
+      },
+    )
+
+    it('no repite lo que el mensaje ya dice', () => {
+      const mensaje =
+        'Posible TI desconectado. Si se repite, avisanos. No abras el tablero: eso lo hace solo personal electricista habilitado.'
+      expect(
+        obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'TI_DESCONECTADO', mensaje }),
+      ).toBeNull()
+      expect(
+        obtenerAccionRecomendada({ ...alertaValida, tipo_alerta: 'DESBALANCE_CORRIENTE', mensaje }),
+      ).toBe('Desbalance moderado (>25%): el consumo está mal repartido entre las fases.')
     })
 
     it('devuelve null si el tipo de alerta no tiene acción recomendada predefinida', () => {

@@ -46,6 +46,17 @@ describe('features/telemetria/components/AlertaItem.vue', () => {
     expect(wrapper.find('[data-test="badge-fase-R"]').exists()).toBe(true)
   })
 
+  it.each([
+    ['TI_DESCONECTADO', false],
+    ['BAJA_TENSION', true],
+  ])('resuelta, en %s muestra las notas: %s', (tipo_alerta, visible) => {
+    const observaciones = 'Nota del servidor'
+    const wrapper = mount(AlertaItem, {
+      props: { alerta: { ...baseAlerta, tipo_alerta, esta_resuelta: true, observaciones } },
+    })
+    expect(wrapper.text().includes(observaciones)).toBe(visible)
+  })
+
   it('muestra la acción recomendada para desbalance de corriente crítico', () => {
     const alertaDesbalance: Alerta = {
       ...baseAlerta,
