@@ -20,7 +20,7 @@ export const useAuthStore = defineStore('auth', {
     puedeEscribir: (state): boolean =>
       state.sesion !== null &&
       state.sesion.rol !== null &&
-      ['superadmin', 'operador'].includes(state.sesion.rol),
+      ['superadmin', 'admin', 'operador'].includes(state.sesion.rol),
     esAdmin: (state): boolean => state.sesion?.rol === 'superadmin',
     esSuperAdmin: (state): boolean => state.sesion?.rol === 'superadmin',
     totpHabilitado: (state): boolean => Boolean(state.sesion?.totpHabilitado),

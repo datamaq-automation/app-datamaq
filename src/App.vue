@@ -14,6 +14,7 @@ import AppBuzonNotificaciones from '@/app/components/AppBuzonNotificaciones.vue'
 import AppHeaderMovil from '@/app/components/AppHeaderMovil.vue'
 import AppMenuCuenta from '@/app/components/AppMenuCuenta.vue'
 import { construirEnlacesNav, esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
+import { vistaDeRol } from '@/app/vistasPorRol'
 import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
 import { MARCA } from '@/shared/config/marca'
@@ -53,8 +54,9 @@ function abrirDocumento(documento: 'guias' | 'normativas'): void {
   documentoAbierto.value = documento
 }
 
+const vistaRol = computed(() => vistaDeRol(auth.rol))
 const enlacesNav = computed<EnlaceNav[]>(() =>
-  construirEnlacesNav(plantaRuta.value, plantaActiva.value?.slug ?? null),
+  construirEnlacesNav(plantaRuta.value, plantaActiva.value?.slug ?? null, vistaRol.value),
 )
 function esEnlaceActivo(enlace: EnlaceNav): boolean {
   return esEnlaceNavActivo(route.name, enlace)
@@ -241,6 +243,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
         <PlanEstadoBadge class="mb-2" />
 
         <AppMenuCuenta
+          :nombre-rol="vistaRol?.nombre"
           @salir="cerrarSesion"
           @abrir-guias="abrirDocumento('guias')"
           @abrir-normativas="abrirDocumento('normativas')"
@@ -250,6 +253,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 
     <AppHeaderMovil
       v-if="mostrarCabecera && !esRutaInmersiva"
+      :nombre-rol="vistaRol?.nombre"
       :abierto="menuMovilAbierto"
       :contexto-organizacion="auth.contextoOrganizacion"
       :mostrar-selector-planta="mostrarSelectorPlanta"

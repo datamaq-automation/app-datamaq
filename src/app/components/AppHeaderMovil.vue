@@ -7,6 +7,8 @@ import { MARCA } from '@/shared/config/marca'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
 defineProps<{
+  /** Rol en pantalla; solo con las vistas por rol encendidas. */
+  nombreRol?: string
   abierto: boolean
   contextoOrganizacion: string | null | undefined
   mostrarSelectorPlanta: boolean
@@ -198,6 +200,7 @@ const emit = defineEmits<{
             <span>Soporte Técnico WhatsApp</span>
           </a>
 
+          <p v-if="nombreRol" class="px-3 text-xs text-dm-text-muted">{{ nombreRol }}</p>
           <RouterLink
             to="/perfil"
             data-test="link-movil-perfil"

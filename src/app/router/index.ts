@@ -4,6 +4,7 @@ import type { RolUsuario } from '@/core/types/auth'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { esUuid, useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import { CLAVE_REINTENTO_CHUNK, manejarErrorModuloDinamico } from '@/app/router/errorModulos'
+import { vistaDeRol } from '@/app/vistasPorRol'
 import ResolverRutaLegadaPage from '@/app/views/ResolverRutaLegadaPage.vue'
 import { MARCA } from '@/shared/config/marca'
 
@@ -148,7 +149,7 @@ const router = createRouter({
 })
 
 function esRol(valor: unknown): valor is RolUsuario {
-  return valor === 'superadmin' || valor === 'operador'
+  return valor === 'superadmin' || valor === 'admin' || valor === 'operador'
 }
 
 function tieneRolRequerido(requerido: unknown, rol: RolUsuario | null): boolean {
@@ -179,6 +180,8 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: { bloqueo: 'no_cooperativa' } }
   }
   if (requiereAuth && !tieneRolRequerido(to.meta.requiereRol, auth.rol))
+    return { name: 'dashboard' }
+  if (requiereAuth && vistaDeRol(auth.rol)?.rutasVedadas.includes(String(to.name)))
     return { name: 'dashboard' }
   // El backend solo acepta UUID de planta: con un slug en la URL y el catálogo sin cargar (entrada
   // en frío), se espera a cargarlo para que la vista resuelva el slug antes de su primer pedido
