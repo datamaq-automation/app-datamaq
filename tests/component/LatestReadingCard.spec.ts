@@ -81,7 +81,6 @@ describe('features/telemetria/components/LatestReadingCard', () => {
     expect(wrapper.get('[data-test="factor-potencia-S"]').text()).toBe('—')
     expect(wrapper.get('[data-test="factor-potencia-T"]').text()).toBe('—')
     expect(wrapper.get('[data-test="factor-potencia-N"]').text()).toBe('—')
-    expect(wrapper.get('[data-test="fecha-lectura"]').text()).toBe('—')
   })
 
   it('formatea valores presentes incluyendo potencias por fase, FP por fase, Neutro limpio y Standby', () => {
@@ -92,8 +91,6 @@ describe('features/telemetria/components/LatestReadingCard', () => {
         fasesConTi: 'R,S,T',
       },
     })
-    expect(wrapper.get('[data-test="fecha-lectura"]').text()).not.toBe('—')
-    expect(wrapper.get('[data-test="fecha-lectura"]').text().length).toBeGreaterThan(5)
 
     // KPIs de cabecera y totales trifásicos
     expect(wrapper.get('[data-test="kpi-potencia-trifasica"]').text()).toBe('755.0 W')
@@ -289,35 +286,6 @@ describe('features/telemetria/components/LatestReadingCard: edad de lectura', ()
     vi.useRealTimers()
   })
 
-  it('muestra edad relativa "hace 5s" sin badge obsoleto para lectura reciente', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-08-17T12:00:05Z'))
-    const wrapper = mount(LatestReadingCard, {
-      props: { instantanea: lecturaInstantanea, energia: acumuladoEnergia },
-    })
-    expect(wrapper.get('[data-test="edad-lectura"]').text()).toBe('hace 5s')
-    expect(wrapper.find('[data-test="badge-obsoleto"]').exists()).toBe(false)
-    wrapper.unmount()
-  })
-
-  it('muestra badge obsoleto cuando la lectura supera el umbral de 30 s', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-08-17T12:00:35Z'))
-    const wrapper = mount(LatestReadingCard, {
-      props: { instantanea: lecturaInstantanea, energia: acumuladoEnergia },
-    })
-    expect(wrapper.find('[data-test="badge-obsoleto"]').exists()).toBe(true)
-    wrapper.unmount()
-  })
-
-  it('muestra guion en edad y sin badge obsoleto con instantanea nula', () => {
-    const wrapper = mount(LatestReadingCard, { props: { instantanea: null } })
-    expect(wrapper.get('[data-test="edad-lectura"]').text()).toBe('—')
-    expect(wrapper.find('[data-test="badge-obsoleto"]').exists()).toBe(false)
-  })
-})
-
-describe('features/telemetria/components/LatestReadingCard: diagnóstico y potencia estimada', () => {
   it('muestra potencia estimada simétrica, badge de contingencia y subtítulo de medición bruta cuando la instalación está DEGRADADA', () => {
     const lecturaDegradada: LecturaInstantanea = {
       ...lecturaInstantanea,

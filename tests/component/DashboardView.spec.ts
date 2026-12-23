@@ -267,13 +267,10 @@ describe('features/telemetria/views/DashboardView', () => {
     nodoTelemetriaEstado.resumen = null
   })
 
-  it('muestra estado Desconectado y botón de reconexión por defecto', () => {
+  it('sin enlace informa «desconectado» y ofrece reconectar', () => {
     const wrapper = shallowMount(DashboardView)
     expect(wrapper.findComponent(EstadoDatos).props('estado')).toBe('desconectado')
-    expect(wrapper.find('[data-test="estado-conexion"]').exists()).toBe(false)
-    const boton = wrapper.find('[data-test="boton-reconectar"]')
-    expect(boton.exists()).toBe(true)
-    expect(boton.text()).toContain('Reconectar')
+    expect(wrapper.get('[data-test="boton-reconectar"]').text()).toContain('Reconectar')
   })
 
   it('ejecuta reconectar al hacer clic en el botón de reconexión', async () => {
@@ -291,11 +288,11 @@ describe('features/telemetria/views/DashboardView', () => {
     expect(wrapper.find('[data-test="boton-reconectar"]').exists()).toBe(false)
   })
 
-  it('muestra En vivo cuando el websocket está conectado y oculta botón', () => {
+  it('con el websocket conectado lo informa y oculta el botón', () => {
     estado.telemetria.conectado = true
     estado.telemetria.desconectado = false
     const wrapper = shallowMount(DashboardView)
-    expect(wrapper.text()).toContain('En vivo')
+    expect(wrapper.findComponent(EstadoDatos).props('estado')).toBe('conectado')
     expect(wrapper.find('[data-test="boton-reconectar"]').exists()).toBe(false)
   })
 
@@ -325,33 +322,6 @@ describe('features/telemetria/views/DashboardView', () => {
 
     expect(slot.classes()).toContain('grid-rows-[1fr]')
     expect(toggle.attributes('aria-expanded')).toBe('true')
-  })
-
-  it('el menú Documentación arranca cerrado y abre los modales de Guías SGE y Normativas', async () => {
-    const wrapper = shallowMount(DashboardView)
-
-    expect(wrapper.find('[data-test="menu-docs-panel"]').exists()).toBe(false)
-
-    await wrapper.find('[data-test="btn-abrir-menu-docs"]').trigger('click')
-    expect(wrapper.find('[data-test="menu-docs-panel"]').exists()).toBe(true)
-
-    const btnSgeDocs = wrapper.find('[data-test="btn-abrir-sge-docs"]')
-    expect(btnSgeDocs.exists()).toBe(true)
-    await btnSgeDocs.trigger('click')
-    expect(wrapper.findComponent({ name: 'SgeDocumentationModal' }).props('abierto')).toBe(true)
-    // El menú se cierra al elegir una opción
-    expect(wrapper.find('[data-test="menu-docs-panel"]').exists()).toBe(false)
-  })
-
-  it('abre y cierra el modal de criterios normativos al hacer clic en btn-abrir-normativas', async () => {
-    const wrapper = shallowMount(DashboardView)
-    await wrapper.find('[data-test="btn-abrir-menu-docs"]').trigger('click')
-    const btn = wrapper.find('[data-test="btn-abrir-normativas"]')
-    expect(btn.exists()).toBe(true)
-
-    // Al hacer click se abre el modal
-    await btn.trigger('click')
-    expect(wrapper.findComponent({ name: 'NormativeCriteriaModal' }).props('abierto')).toBe(true)
   })
 
   it('muestra banner de error de telemetría con botón de reintento y llama a recargarTelemetria', async () => {

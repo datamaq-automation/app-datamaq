@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { DOCUMENTOS, type IdDocumento } from '@/app/documentos'
 import { useThemeStore } from '@/app/stores/theme'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
 const emit = defineEmits<{
   salir: []
+  abrirDocumento: [id: IdDocumento]
 }>()
 
 const theme = useThemeStore()
@@ -13,6 +15,11 @@ const {
   alternar: alternarMenuCuenta,
   cerrar: cerrarMenuCuenta,
 } = useMenuDesplegable()
+
+function abrirDocumento(id: IdDocumento): void {
+  cerrarMenuCuenta()
+  emit('abrirDocumento', id)
+}
 
 function manejarSalir(): void {
   cerrarMenuCuenta()
@@ -64,6 +71,17 @@ function manejarSalir(): void {
       >
         Mi cuenta
       </RouterLink>
+      <button
+        v-for="documento in DOCUMENTOS"
+        :key="documento.id"
+        :data-test="`btn-abrir-${documento.id}`"
+        type="button"
+        role="menuitem"
+        class="flex w-full cursor-pointer items-center px-3 py-2.5 text-left text-xs font-semibold text-dm-text-0 transition-colors hover:bg-dm-surface-2"
+        @click="abrirDocumento(documento.id)"
+      >
+        {{ documento.titulo }}
+      </button>
       <button
         data-test="boton-tema"
         type="button"

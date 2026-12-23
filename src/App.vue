@@ -6,9 +6,12 @@ import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import ModalInactividad from '@/features/auth/components/ModalInactividad.vue'
 import PlanEstadoBadge from '@/features/auth/components/PlanEstadoBadge.vue'
+import NormativeCriteriaModal from '@/features/telemetria/components/NormativeCriteriaModal.vue'
 import SelectorPlanta from '@/features/telemetria/components/SelectorPlanta.vue'
+import SgeDocumentationModal from '@/features/telemetria/components/SgeDocumentationModal.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import AppBuzonNotificaciones from '@/app/components/AppBuzonNotificaciones.vue'
+import type { IdDocumento } from '@/app/documentos'
 import AppHeaderMovil from '@/app/components/AppHeaderMovil.vue'
 import AppMenuCuenta from '@/app/components/AppMenuCuenta.vue'
 import { construirEnlacesNav, esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
@@ -44,6 +47,12 @@ const mostrarSelectorPlanta = computed(
 )
 
 const menuMovilAbierto = ref(false)
+const documentoAbierto = ref<IdDocumento | null>(null)
+
+function abrirDocumento(documento: IdDocumento): void {
+  cerrarMenuMovil()
+  documentoAbierto.value = documento
+}
 
 const enlacesNav = computed<EnlaceNav[]>(() =>
   construirEnlacesNav(plantaRuta.value, plantaActiva.value?.slug ?? null),
@@ -232,7 +241,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 
         <PlanEstadoBadge class="mb-2" />
 
-        <AppMenuCuenta @salir="cerrarSesion" />
+        <AppMenuCuenta @salir="cerrarSesion" @abrir-documento="abrirDocumento" />
       </div>
     </aside>
 
@@ -248,6 +257,7 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
       @alternar="alternarMenuMovil"
       @cerrar="cerrarMenuMovil"
       @salir="salirDesdeMenuMovil"
+      @abrir-documento="abrirDocumento"
       @seleccionar-planta="seleccionarPlanta"
     />
 
@@ -282,6 +292,16 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
     </div>
     <VersionBadge />
     <ToastAviso />
+    <template v-if="auth.estaAutenticado">
+      <SgeDocumentationModal
+        :abierto="documentoAbierto === 'guias'"
+        @cerrar="documentoAbierto = null"
+      />
+      <NormativeCriteriaModal
+        :abierto="documentoAbierto === 'normativas'"
+        @cerrar="documentoAbierto = null"
+      />
+    </template>
     <ModalInactividad v-if="auth.estaAutenticado" />
   </div>
 </template>

@@ -42,6 +42,8 @@ const stubs = {
   }),
 }
 
+const stubsDocumentos = { ...stubs, SgeDocumentationModal: true, NormativeCriteriaModal: true }
+
 describe('App', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -134,6 +136,29 @@ describe('App', () => {
     await wrapper.find('[data-test="boton-menu-cuenta"]').trigger('click')
     await wrapper.find('[data-test="boton-salir"]').trigger('click')
     expect(cerrarSesionMock).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['btn-abrir-guias', 'SgeDocumentationModal'],
+    ['btn-abrir-normativas', 'NormativeCriteriaModal'],
+  ])('el menú de la cuenta abre la documentación: %s', async (dataTest, componente) => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs: stubsDocumentos } })
+    const modal = () => wrapper.getComponent({ name: componente })
+    expect(modal().props('abierto')).toBe(false)
+
+    await wrapper.get('[data-test="boton-menu-cuenta"]').trigger('click')
+    await wrapper.get(`[data-test="${dataTest}"]`).trigger('click')
+    expect(modal().props('abierto')).toBe(true)
+    expect(wrapper.find('[data-test="menu-cuenta-panel"]').exists()).toBe(false)
+  })
+
+  it('la documentación también está en el menú móvil', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    const wrapper = mount(App, { global: { stubs: stubsDocumentos } })
+    await wrapper.get('[data-test="boton-menu-movil"]').trigger('click')
+    await wrapper.get('[data-test="btn-guias-movil"]').trigger('click')
+    expect(wrapper.getComponent({ name: 'SgeDocumentationModal' }).props('abierto')).toBe(true)
   })
 
   it('alterna tema entre dark y light al pulsar el boton de tema', async () => {
