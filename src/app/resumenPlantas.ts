@@ -11,6 +11,8 @@ export interface ResumenPlanta {
   medidores: number
   enLinea: number
   alarmas: number
+  /** De esas alarmas, las de equipos dados de baja. */
+  alarmasInactivos: number
   criticas: number
 }
 
@@ -22,9 +24,10 @@ export function resumirPlantas(
 ): ResumenPlanta[] {
   return plantas
     .map((planta) => {
-      const propios = dispositivos.filter((d) => d.planta_id === planta.id && d.esta_activo)
-      const ids = new Set(propios.map((d) => d.id))
-      const alarmas = alertasAbiertas.filter((a) => ids.has(a.dispositivo_id))
+      const deLaPlanta = dispositivos.filter((d) => d.planta_id === planta.id)
+      const propios = deLaPlanta.filter((d) => d.esta_activo)
+      const activoPorId = new Map(deLaPlanta.map((d) => [d.id, d.esta_activo]))
+      const alarmas = alertasAbiertas.filter((a) => activoPorId.has(a.dispositivo_id))
       return {
         id: planta.id,
         nombre: planta.nombre,
@@ -32,6 +35,7 @@ export function resumirPlantas(
         medidores: propios.length,
         enLinea: propios.filter((d) => d.estado.toLowerCase() === 'online').length,
         alarmas: alarmas.length,
+        alarmasInactivos: alarmas.filter((a) => !activoPorId.get(a.dispositivo_id)).length,
         criticas: alarmas.filter((a) => esCritica(a.severidad)).length,
       }
     })

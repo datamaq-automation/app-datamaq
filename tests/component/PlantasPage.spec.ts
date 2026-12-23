@@ -11,7 +11,7 @@ vi.mock('@/core/services/telemetry', async (importOriginal) => ({
 
 import PlantasPage from '@/app/views/PlantasPage.vue'
 import { listarAlertas, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
-import { dispositivoValido, plantaValida } from '../fixtures'
+import { alertaValida, dispositivoValido, plantaValida } from '../fixtures'
 
 const medidor = (id: string, planta_id: string, estado: string) => ({
   ...dispositivoValido,
@@ -66,6 +66,17 @@ describe('PlantasPage', () => {
     ])
     expect((await montar()).findAll('[data-test="fila-planta"]')[0]?.text()).toMatch(
       /Alfa.*1 alarma/,
+    )
+  })
+
+  it('cuenta la alarma de un equipo inactivo y lo aclara, sin sumarlo a los medidores', async () => {
+    vi.mocked(listarDispositivos).mockResolvedValue([
+      medidor('d1', 'a', 'online'),
+      { ...medidor('d9', 'a', 'offline'), esta_activo: false },
+    ])
+    vi.mocked(listarAlertas).mockResolvedValue([{ ...alertaValida, dispositivo_id: 'd9' }])
+    expect((await montar()).findAll('[data-test="fila-planta"]')[0]?.text()).toMatch(
+      /Alfa.*1 de 1 medidores en línea.*1 alarma\s*· 1 de equipo inactivo/,
     )
   })
 

@@ -59,7 +59,9 @@ const cargando = computed(() => dispositivos.cargando || alertas.cargando)
               fila.alarmas === 0
                 ? 'Sin alarmas'
                 : `${fila.alarmas} ${fila.alarmas === 1 ? 'alarma' : 'alarmas'}`
-            }}
+            }}<template v-if="fila.alarmasInactivos > 0">
+              · {{ fila.alarmasInactivos }} de equipo inactivo</template
+            >
           </span>
         </RouterLink>
       </li>
