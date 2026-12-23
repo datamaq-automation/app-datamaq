@@ -486,4 +486,4 @@ Fuente: `specs/asistencia-tecnica-clientes.md` de `datamaq-telemetry`. La app us
 | `GET /api/v1/asistencia/casos/{id}`    | Detalle. 404 también si la planta es ajena                                                                                                   |
 | `PATCH /api/v1/asistencia/casos/{id}`  | Cambio de estado, solo `superadmin`                                                                                                          |
 
-`motivo`, `estado` y `nivel` se validan como texto: un valor nuevo se muestra con una etiqueta genérica en vez de voltear la pantalla.
+`motivo`, `estado` y `nivel` se validan como texto: un valor nuevo se muestra con una etiqueta genérica en vez de voltear la pantalla. `nivel: informativo` y los niveles desconocidos se muestran neutros, sin decir si el valor está bien o mal.

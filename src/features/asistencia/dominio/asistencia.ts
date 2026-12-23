@@ -48,7 +48,10 @@ export function etiquetaEstado(id: string): string {
   return ESTADOS_CASO.find((estado) => estado.id === id)?.etiqueta ?? id
 }
 
-/** El nivel se lee con palabras; el color solo acompaña. */
+/**
+ * El nivel se lee con palabras; el color solo acompaña. `informativo` (un valor medido, sin juzgarlo)
+ * y cualquier nivel que la app no conozca se muestran neutros.
+ */
 export function describirNivel(nivel: string): { etiqueta: string; clase: string } {
   if (nivel === 'ok') return { etiqueta: 'Bien', clase: 'text-dm-success' }
   if (nivel === 'atencion') return { etiqueta: 'Atención', clase: 'text-dm-warning' }

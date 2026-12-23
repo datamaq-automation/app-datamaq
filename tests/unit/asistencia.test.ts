@@ -68,8 +68,11 @@ describe('core/services/asistencia', () => {
 describe('asistencia/dominio', () => {
   it('cada nivel se lee sin depender del color, y uno desconocido no rompe', () => {
     expect(
-      ['ok', 'atencion', 'problema', 'sin_dato', 'nuevo'].map((n) => describirNivel(n).etiqueta),
-    ).toEqual(['Bien', 'Atención', 'Problema', 'Sin dato', 'Dato'])
+      ['ok', 'atencion', 'problema', 'sin_dato', 'informativo', 'nuevo'].map(
+        (n) => describirNivel(n).etiqueta,
+      ),
+    ).toEqual(['Bien', 'Atención', 'Problema', 'Sin dato', 'Dato', 'Dato'])
+    expect(describirNivel('informativo').clase).toBe('text-dm-text-muted')
     expect(tituloMotivo('motivo_nuevo')).toBe('Otro')
     expect(etiquetaEstado('en_curso')).toBe('En curso')
     expect(etiquetaEstado('estado_nuevo')).toBe('estado_nuevo')
