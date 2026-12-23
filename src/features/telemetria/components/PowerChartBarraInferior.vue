@@ -33,8 +33,8 @@ const emit = defineEmits<{
         type="button"
         data-test="btn-exportar-csv"
         :disabled="!tieneDatos || cargando"
-        aria-label="Exportar telemetría a archivo CSV"
-        title="Exportar datos visibles a CSV"
+        aria-label="Exportar CSV de los datos visibles"
+        title="Exportar CSV de los datos visibles"
         class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-semibold text-dm-text-muted transition-all duration-150 ease-out active:scale-95 touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed hover:text-dm-text-0 hover:bg-dm-surface-1"
         @click="emit('exportarCsv')"
       >
