@@ -1,221 +1,43 @@
 name: CD Deploy
 
-# Despliegue del build estático al VPS (rsync de dist/ + nginx).
-# Trigger: solo manual (workflow_dispatch). Decisión: decisions/2026-11-21_deploys-manuales-por-devops.md
-# (repo padre): los despliegues a producción los hace DevOps en datamaq-vps con confirmación del dueño.
-# Sin trigger `push`: el deploy al merge a main quedó quitado. Para reactivarlo, volver a poner
-# `push: { branches: [main] }` bajo `on:` (decisión aparte).
-# Guard de rama: el job `gate` falla si el workflow_dispatch no corre sobre refs/heads/main. El deploy
-# construye github.sha del ref elegido, así que una rama distinta desplegaría código no revisado.
-# Sin consulta de detección de cambios: este workflow no lee el artefacto `ci-deteccion` que publica
-# ci.yml y no usa `workflow_run`. El gate no decide por CI: disparado a mano, despliega el commit de main.
-# (Un gate por detección no existe hoy; crearlo sería una decisión aparte.)
-# CI en la nube solo corre en PR a main (decisions/2026-10-27_ci-solo-en-pr-a-main.md).
-# Requiere secrets DEPLOY_SSH_* y vars DEPLOY_REMOTE_DIR / VITE_API_URL configurados.
-# Decisión original del gate (en lo automático, superada): decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md
+# Producción, a mano: Actions → «CD Deploy» → Run workflow sobre main → aprobación en `production`.
+# Un merge a main no despliega. El trabajo está en desplegar-paquete.yml; guía en docs/despliegue.md.
+
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: 'SHA completo a publicar (vacío = último de main). Para volver atrás, el anterior.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   gate:
-    name: Verificar gate de despliegue
+    name: Verificar la rama
     runs-on: ubuntu-latest
-    # Solo manual: el trigger push a main se quitó (decisions/2026-11-21_deploys-manuales-por-devops.md).
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
-    permissions:
-      contents: read
-    outputs:
-      desplegar: ${{ steps.decision.outputs.desplegar }}
+    timeout-minutes: 2
     steps:
-      # Guardia (igual que www-datamaq/deploy.yml): el deploy a producción solo puede salir desde main.
-      # Un workflow_dispatch lanzado desde otra rama falla acá, antes de build y deploy (needs: gate).
       - name: Verificar que el deploy sea desde main
-        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main'
         env:
           REF: ${{ github.ref }}
         run: |
-          echo "::error::El deploy a producción solo se dispara desde main (ref actual: $REF)."
+          echo "::error::Este despliegue solo se dispara desde main (ref actual: $REF)."
           exit 1
 
-      - name: Decidir si se despliega
-        id: decision
-        env:
-          EVENTO: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENTO" = "workflow_dispatch" ]; then
-            echo "desplegar=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Despliegue manual (workflow_dispatch): excepción explícita, despliega sin consultar la detección de cambios."
-            exit 0
-          fi
-          # Rama de push (inalcanzable mientras el workflow no tenga trigger push; se conserva por si
-          # se reactiva). El gate de calidad sería de proceso: el padre verifica gh pr checks antes del merge.
-          echo "desplegar=true" >> "$GITHUB_OUTPUT"
-          echo "Push a ${{ github.ref }}: se construye y despliega (gate de proceso previo al merge)."
-
-  build:
-    name: Build de producción
-    runs-on: ubuntu-latest
+  desplegar:
     needs: gate
-    # Solo construye si el gate decidió desplegar (CI en success + cambios relevantes, o manual).
-    if: ${{ needs.gate.outputs.desplegar == 'true' }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ github.sha }}
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Instalar dependencias
-        run: npm ci
-
-      - name: Build DataMaq
-        env:
-          # Por defecto la SPA usa URLs relativas (mismo origen). Ajustar por
-          # variables de entorno del repo si se despliega en otro dominio.
-          VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
-          VITE_WS_URL: ${{ vars.VITE_WS_URL || '/ws/live' }}
-          VITE_MCP_URL: https://api.datamaq.com.ar/mcp/
-          VITE_MARCA: comercial
-        run: npm run build
-
-      - name: Build Cybersyn
-        env:
-          VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
-          VITE_WS_URL: ${{ vars.VITE_WS_URL || '/ws/live' }}
-          VITE_MCP_URL: https://api.datamaq.com.ar/mcp/
-          VITE_MARCA: cybersyn
-        run: npm run build:cybersyn
-
-      - name: Publicar artefacto dist-datamaq
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: dist-datamaq
-          path: dist/
-          retention-days: 1
-
-      - name: Publicar artefacto dist-cybersyn
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: dist-cybersyn
-          path: dist-cybersyn/
-          retention-days: 1
-
-  deploy:
-    name: Desplegar al VPS
-    runs-on: ubuntu-latest
-    needs: [gate, build]
-    if: ${{ needs.gate.outputs.desplegar == 'true' }}
-    environment: production
-    concurrency:
-      group: deploy-app
-      cancel-in-progress: false
-    steps:
-      - name: Descargar artefacto dist-datamaq
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: dist-datamaq
-          path: dist-datamaq/
-
-      - name: Descargar artefacto dist-cybersyn
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: dist-cybersyn
-          path: dist-cybersyn/
-
-      - name: Setup SSH
-        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
-          log-public-key: false
-
-      - name: Agregar known hosts
-        env:
-          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
-        run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan -p "$DEPLOY_SSH_PORT" -H "$DEPLOY_SSH_HOST" >> ~/.ssh/known_hosts
-
-      - name: Sincronizar DataMaq al VPS
-        env:
-          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
-          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq/dist' }}
-        run: |
-          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-            "mkdir -p '$DEPLOY_REMOTE_DIR'"
-          rsync -az \
-            -e "ssh -p $DEPLOY_SSH_PORT" \
-            dist-datamaq/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR/"
-          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-            "find '$DEPLOY_REMOTE_DIR/assets' -type f -mtime +30 -delete 2>/dev/null || true"
-
-      - name: Sincronizar Cybersyn al VPS
-        env:
-          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
-          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          DEPLOY_REMOTE_DIR_CYBERSYN: ${{ vars.DEPLOY_REMOTE_DIR_CYBERSYN || '/var/www/app-cybersyn/dist' }}
-        run: |
-          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-            "mkdir -p '$DEPLOY_REMOTE_DIR_CYBERSYN'"
-          rsync -az \
-            -e "ssh -p $DEPLOY_SSH_PORT" \
-            dist-cybersyn/ "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_REMOTE_DIR_CYBERSYN/"
-          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-            "find '$DEPLOY_REMOTE_DIR_CYBERSYN/assets' -type f -mtime +30 -delete 2>/dev/null || true"
-
-      - name: Verificar despliegue
-        # Chequeos post-despliegue. Si alguno falla, el job falla y se reporta.
-        # No hay rollback automático: decisión aparte (decisions/2026-10-11_ci-frontend-y-gate-de-despliegue.md).
-        env:
-          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
-          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR || '/var/www/app-datamaq/dist' }}
-          DEPLOY_REMOTE_DIR_CYBERSYN: ${{ vars.DEPLOY_REMOTE_DIR_CYBERSYN || '/var/www/app-cybersyn/dist' }}
-          DEPLOY_PUBLIC_URL: ${{ vars.DEPLOY_PUBLIC_URL || 'https://app.datamaq.com.ar' }}
-        run: |
-          # 1. Archivos presentes en el VPS (chequeo previo, se mantiene).
-          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-            "test -f '$DEPLOY_REMOTE_DIR/index.html' && echo 'Deploy OK: DataMaq index.html presente'"
-          ssh -p "$DEPLOY_SSH_PORT" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-            "test -f '$DEPLOY_REMOTE_DIR_CYBERSYN/index.html' && echo 'Deploy OK: Cybersyn index.html presente'"
-
-          # 2. El bundle que se sirve al público es el del artefacto de este run.
-          #    Comparamos el index.html publicado con el del build (el que apunta a los
-          #    hashes de JS/CSS): si difieren, nginx sirve otra versión que la subida.
-          ESPERADO=$(sha256sum dist-datamaq/index.html | cut -d' ' -f1)
-          SERVIDO=$(curl -fsS --retry 3 --retry-delay 5 "$DEPLOY_PUBLIC_URL/index.html" | sha256sum | cut -d' ' -f1)
-          echo "index.html artefacto: $ESPERADO"
-          echo "index.html servido:   $SERVIDO"
-          if [ "$ESPERADO" != "$SERVIDO" ]; then
-            echo "✗ ERROR: el bundle servido no coincide con el artefacto de este deploy"
-            exit 1
-          fi
-          echo "Deploy OK: bundle servido = artefacto"
-
-          # 3. El endpoint de consentimiento OAuth responde (GET, sin efectos sobre el estado).
-          #    Debe responder JSON con status 2xx-4xx. Un 5xx, o un HTML 200 (fallback de la SPA
-          #    si /api no llega al backend), es fallo.
-          CABECERAS="$RUNNER_TEMP/consent-headers.txt"
-          CUERPO="$RUNNER_TEMP/consent-body.txt"
-          CODIGO=$(curl -s -D "$CABECERAS" -o "$CUERPO" -w '%{http_code}' \
-            "$DEPLOY_PUBLIC_URL/api/v1/oauth/consent-info?client_id=datamaq-healthcheck&scope=read:telemetria" || true)
-          CONTENT_TYPE=$(grep -i '^content-type:' "$CABECERAS" | tr -d '\r' | head -1 || true)
-          echo "consent-info: HTTP $CODIGO · $CONTENT_TYPE"
-          if [ "$CODIGO" -lt 200 ] || [ "$CODIGO" -ge 500 ] || ! echo "$CONTENT_TYPE" | grep -qi 'application/json'; then
-            echo "✗ ERROR: el endpoint de consentimiento OAuth no responde como API"
-            exit 1
-          fi
-          echo "Deploy OK: endpoint de consentimiento responde"
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/desplegar-paquete.yml
+    secrets: inherit
+    with:
+      entorno: production
+      rama: main
+      commit: ${{ inputs.commit }}
+      url: https://app.datamaq.com.ar
+      url-cybersyn: https://app.cybersyn.com.ar

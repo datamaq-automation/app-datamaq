@@ -1,0 +1,42 @@
+name: CD Deploy Staging
+
+# Staging (app-dev), a mano: Actions → «CD Deploy Staging» → Run workflow sobre develop → aprobación
+# en `staging`. El trabajo está en desplegar-paquete.yml; guía en docs/despliegue.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'SHA completo a publicar (vacío = último de develop). Para volver atrás, el anterior.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Verificar la rama
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verificar que el deploy sea desde develop
+        if: github.ref != 'refs/heads/develop'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Este despliegue solo se dispara desde develop (ref actual: $REF)."
+          exit 1
+
+  desplegar:
+    needs: gate
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/desplegar-paquete.yml
+    secrets: inherit
+    with:
+      entorno: staging
+      rama: develop
+      commit: ${{ inputs.commit }}
+      url: https://app-dev.datamaq.com.ar

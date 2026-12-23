@@ -1,0 +1,163 @@
+name: Desplegar paquete (reutilizable)
+
+# Lo llaman deploy.yml (producción) y desplegar-staging.yml. No se dispara solo.
+# Publica el build que guardó el CI para ese commit: no recompila, así que se despliega lo que se probó.
+# Las claves y los directorios viven en el environment de GitHub, que pide la aprobación del dueño.
+# Secrets: DEPLOY_SSH_KEY, DEPLOY_SSH_HOST, DEPLOY_SSH_PORT, DEPLOY_SSH_USER, DEPLOY_SSH_KNOWN_HOSTS.
+# Variables: DEPLOY_REMOTE_DIR y, si el entorno publica Cybersyn, DEPLOY_REMOTE_DIR_CYBERSYN.
+
+on:
+  workflow_call:
+    inputs:
+      entorno:
+        type: string
+        required: true
+      rama:
+        description: Rama que tiene que contener el commit.
+        type: string
+        required: true
+      commit:
+        description: SHA completo a publicar. Vacío, el último de la rama.
+        type: string
+        default: ''
+      url:
+        type: string
+        required: true
+      url-cybersyn:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  paquete:
+    name: Verificar commit, CI y paquete
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.buscar.outputs.sha }}
+      run: ${{ steps.buscar.outputs.run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Buscar el paquete de una corrida verde del CI
+        id: buscar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          RAMA: ${{ inputs.rama }}
+        run: |
+          set -euo pipefail
+          sha="${COMMIT:-$GITHUB_SHA}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::El commit tiene que ser el SHA completo (40 caracteres)."; exit 1; }
+          git merge-base --is-ancestor "$sha" "origin/$RAMA" || { echo "::error::$sha no está en $RAMA."; exit 1; }
+          # Solo corridas de push o manuales de ci.yml: un PR también puede subir un archivo con ese nombre.
+          run=""
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&status=success" \
+            --jq '.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch") | .id'); do
+            hay="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=app-paquete-$sha" \
+              --jq '[.artifacts[] | select(.expired | not)] | length')"
+            if [ "$hay" -gt 0 ]; then run="$id"; break; fi
+          done
+          [ -n "$run" ] || { echo "::error::$sha no tiene CI en verde con paquete vigente. Actions → CI → Run workflow lo rehace para el último commit."; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Se publica **$sha** (paquete de la corrida $run)." >> "$GITHUB_STEP_SUMMARY"
+
+  desplegar:
+    name: Publicar en ${{ inputs.entorno }}
+    needs: paquete
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.entorno }}
+    concurrency:
+      group: deploy-app-${{ inputs.entorno }}
+      cancel-in-progress: false
+    env:
+      SHA: ${{ needs.paquete.outputs.sha }}
+      URL: ${{ inputs.url }}
+      URL_CYBERSYN: ${{ inputs.url-cybersyn }}
+      DIR: ${{ vars.DEPLOY_REMOTE_DIR }}
+      DIR_CYBERSYN: ${{ vars.DEPLOY_REMOTE_DIR_CYBERSYN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Descargar el paquete
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: app-paquete-${{ needs.paquete.outputs.sha }}
+          path: paquete
+          run-id: ${{ needs.paquete.outputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: Preparar la conexión
+        env:
+          CLAVE: ${{ secrets.DEPLOY_SSH_KEY }}
+          CONOCIDOS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          SERVIDOR: ${{ secrets.DEPLOY_SSH_HOST }}
+          PUERTO: ${{ secrets.DEPLOY_SSH_PORT }}
+          USUARIO: ${{ secrets.DEPLOY_SSH_USER }}
+        run: |
+          set -euo pipefail
+          for v in CLAVE CONOCIDOS SERVIDOR PUERTO USUARIO DIR; do
+            [ -n "${!v}" ] || { echo "::error::Falta $v en el environment de GitHub (ver docs/despliegue.md)."; exit 1; }
+          done
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          (umask 077; printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/ssh/clave"; printf '%s\n' "$CONOCIDOS" > "$RUNNER_TEMP/ssh/conocidos")
+          echo "SSH_OPCIONES=-p $PUERTO -i $RUNNER_TEMP/ssh/clave -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/conocidos" >> "$GITHUB_ENV"
+          echo "REMOTO=$USUARIO@$SERVIDOR" >> "$GITHUB_ENV"
+
+      # Si el directorio configurado no es el que sirve la URL, se corta antes de escribir nada.
+      - name: Comprobar que el directorio es el del sitio
+        run: |
+          set -euo pipefail
+          principal() { grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' | head -n 1 || true; }
+          comprobar() {
+            # shellcheck disable=SC2086
+            en_disco="$(ssh $SSH_OPCIONES "$REMOTO" "cat '$2/index.html'" | principal)"
+            servido="$(curl -fsS --retry 3 --max-time 15 "$1/index.html" | principal)"
+            echo "$1: en disco '$en_disco', servido '$servido'"
+            [ -n "$en_disco" ] && [ "$en_disco" = "$servido" ]
+          }
+          comprobar "$URL" "$DIR"
+          if [ -n "$URL_CYBERSYN" ] && [ -n "$DIR_CYBERSYN" ]; then comprobar "$URL_CYBERSYN" "$DIR_CYBERSYN"; fi
+
+      - name: Publicar
+        run: |
+          set -euo pipefail
+          scripts/publicar_paquete.sh paquete/dist "$REMOTO:$DIR"
+          if [ -n "$URL_CYBERSYN" ] && [ -n "$DIR_CYBERSYN" ]; then
+            scripts/publicar_paquete.sh paquete/dist-cybersyn "$REMOTO:$DIR_CYBERSYN"
+          elif [ -n "$URL_CYBERSYN" ]; then
+            echo "::warning::Cybersyn no se publicó: falta DEPLOY_REMOTE_DIR_CYBERSYN."
+          fi
+
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
+
+      - name: Verificar desde afuera
+        run: |
+          set -euo pipefail
+          scripts/verificar_publicado.sh "$URL" paquete/dist "$SHA"
+          if [ -n "$URL_CYBERSYN" ] && [ -n "$DIR_CYBERSYN" ]; then
+            scripts/verificar_publicado.sh "$URL_CYBERSYN" paquete/dist-cybersyn "$SHA"
+          fi
+          # La API tiene que responder JSON. Un HTML 200 sería la SPA: /api no llega al backend.
+          tipo="$(curl -s --max-time 15 -o /dev/null -w '%{http_code} %{content_type}' \
+            "$URL/api/v1/oauth/consent-info?client_id=datamaq-healthcheck&scope=read:telemetria")"
+          echo "API: $tipo"
+          [[ "$tipo" =~ ^[234][0-9][0-9]\ application/json ]]
+
+      - name: Cómo volver atrás
+        if: failure()
+        run: echo "::error::Revisá el sitio. Para volver atrás, ejecutá este mismo workflow con el SHA de la versión anterior (docs/despliegue.md)."
