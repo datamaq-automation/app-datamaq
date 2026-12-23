@@ -429,4 +429,29 @@ describe('PhaseReadingsTable — nodo LINEA (tensiones compuestas)', () => {
     expect(wrapper.find('[data-test="tension-N"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="badge-fase-total"]').exists()).toBe(false)
   })
+
+  // En pantalla angosta cada fase ocupa dos renglones y el encabezado no se ve: cada celda debe
+  // llevar su rótulo, y los roles explícitos conservan la tabla al cambiar `display`.
+  it.each([
+    ['R,S,T', 6, 5],
+    ['R', 5, 1],
+  ])(
+    'con TI en %s rotula cada medición y conserva la semántica de tabla',
+    (ti, columnas, filas) => {
+      const wrapper = mount(PhaseReadingsTable, {
+        props: { instantanea: lecturaInstantanea, fasesConTi: ti },
+      })
+
+      const encabezados = wrapper.findAll('[role="columnheader"]').map((th) => th.text())
+      expect(encabezados).toHaveLength(columnas)
+      expect(wrapper.get('table').attributes('role')).toBe('table')
+
+      const filasDatos = wrapper.findAll('tbody [role="row"], tfoot [role="row"]')
+      expect(filasDatos).toHaveLength(filas)
+      for (const fila of filasDatos) {
+        const rotulos = fila.findAll('[role="cell"]').map((td) => td.attributes('data-rotulo'))
+        expect(rotulos).toEqual(encabezados)
+      }
+    },
+  )
 })

@@ -91,7 +91,7 @@ function fase(v: number, i: number, p: number, q: number) {
   }
 }
 
-function lectura(momento: number, factor = 1) {
+export function lectura(momento: number, factor = 1) {
   const r = fase(223.4, 61.2 * factor, 12_800 * factor, 4_900 * factor)
   const s = fase(222.1, 58.7 * factor, 12_100 * factor, 4_700 * factor)
   const t = fase(223.9, 63.0 * factor, 13_200 * factor, 5_000 * factor)

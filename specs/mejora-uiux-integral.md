@@ -52,20 +52,22 @@ Bloques: **A** contraste y semántica · **B** estado en vivo · **C** unifilar 
 | 25  | Media | Todas, sin planta en la ruta | «Facturas» lleva al inicio                                                                                                               | N4                              | Usa la planta activa                                                                             | G          |
 | 26  | Baja  | Varias                       | Emojis como íconos                                                                                                                       | N4                              | Ocultos al lector de pantalla donde se tocó; el reemplazo queda pendiente                        | —          |
 | 27  | Baja  | Dashboard                    | Recuadro del selector de topología con mucho vacío                                                                                       | N8                              | Pendiente                                                                                        | —          |
+| 28  | Media | Dashboard                    | Tabla de fases más ancha que su tarjeta: en 360 px potencia y FP quedan hasta 386 px afuera                                              | N1, N6                          | Dos renglones por fase según el ancho de la tarjeta, con rótulo en cada valor                    | #11        |
 
 ## 3. Matriz de tests
 
-| Hallazgos           | Test                                                |
-| ------------------- | --------------------------------------------------- |
-| 1                   | `tests/unit/websocket.test.ts`                      |
-| 2, 3, 5             | `tests/unit/tokensContraste.test.ts`                |
-| 4, 6, 22 y desborde | `tests/e2e/accesibilidad.spec.ts`                   |
-| 7, 8, 13, 14        | `tests/component/uiux/estadoEnVivo.spec.ts`         |
-| 9, 10, 11, 15       | `tests/component/uiux/unifilarAccesible.spec.ts`    |
-| 12, 16              | `tests/component/uiux/desgloseConsumo.spec.ts`      |
-| 17, 21, 23, 24, 25  | `tests/component/uiux/pantallasYNavegacion.spec.ts` |
-| 18                  | `tests/component/CostoEstimadoFacturaCard.spec.ts`  |
-| 19, 20              | `tests/unit/charts/layoutAdaptable.test.ts`         |
+| Hallazgos           | Test                                                                         |
+| ------------------- | ---------------------------------------------------------------------------- |
+| 1                   | `tests/unit/websocket.test.ts`                                               |
+| 2, 3, 5             | `tests/unit/tokensContraste.test.ts`                                         |
+| 4, 6, 22 y desborde | `tests/e2e/accesibilidad.spec.ts`                                            |
+| 7, 8, 13, 14        | `tests/component/uiux/estadoEnVivo.spec.ts`                                  |
+| 9, 10, 11, 15       | `tests/component/uiux/unifilarAccesible.spec.ts`                             |
+| 12, 16              | `tests/component/uiux/desgloseConsumo.spec.ts`                               |
+| 17, 21, 23, 24, 25  | `tests/component/uiux/pantallasYNavegacion.spec.ts`                          |
+| 18                  | `tests/component/CostoEstimadoFacturaCard.spec.ts`                           |
+| 19, 20              | `tests/unit/charts/layoutAdaptable.test.ts`                                  |
+| 28                  | `tests/e2e/tablaFases.spec.ts`, `tests/component/PhaseReadingsTable.spec.ts` |
 
 ## 4. Criterios de aceptación
 
