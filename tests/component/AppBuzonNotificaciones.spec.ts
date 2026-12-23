@@ -36,6 +36,19 @@ describe('AppBuzonNotificaciones', () => {
     vi.mocked(resolverAlerta).mockReset()
   })
 
+  it('en una alarma de TI pide no abrir el tablero, una sola vez', async () => {
+    const base = { ...alertaValida, tipo_alerta: 'TI_INVERTIDO', esta_resuelta: false }
+    const aviso =
+      'Si se repite, avisanos. No abras el tablero: eso lo hace solo personal electricista habilitado.'
+    for (const mensaje of ['Posible inversión.', `Posible inversión. ${aviso}`]) {
+      useAlertasStore().items = [{ ...base, mensaje }]
+      const w = await abrir()
+      expect(w.text().split(aviso)).toHaveLength(2)
+      // Se lee entero: cortado, el aviso no llega.
+      expect(w.find('.truncate').exists()).toBe(false)
+    }
+  })
+
   it('lista todas las abiertas, con su fecha', async () => {
     useAlertasStore().items = ids.map((id) => alarma(id))
     const w = await abrir()
