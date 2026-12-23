@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue'
+
+const props = defineProps<{
   hayUmbrales: boolean
   esMonofasico: boolean
   tieneFaseR: boolean
@@ -11,6 +13,37 @@ const verTotal = defineModel<boolean>('verTotal', { required: true })
 const verFaseR = defineModel<boolean>('verFaseR', { required: true })
 const verFaseS = defineModel<boolean>('verFaseS', { required: true })
 const verFaseT = defineModel<boolean>('verFaseT', { required: true })
+
+const series = computed(() => [
+  {
+    nombre: 'Total',
+    conductor: 'Potencia de las tres fases',
+    punto: 'bg-dm-dato',
+    visible: true,
+    modelo: verTotal,
+  },
+  {
+    nombre: 'Fase R',
+    conductor: 'Conductor L1, marrón',
+    punto: 'bg-dm-fase-r',
+    visible: props.tieneFaseR,
+    modelo: verFaseR,
+  },
+  {
+    nombre: 'Fase S',
+    conductor: 'Conductor L2, negro',
+    punto: 'bg-dm-fase-s',
+    visible: props.tieneFaseS,
+    modelo: verFaseS,
+  },
+  {
+    nombre: 'Fase T',
+    conductor: 'Conductor L3, rojo',
+    punto: 'bg-dm-fase-t',
+    visible: props.tieneFaseT,
+    modelo: verFaseT,
+  },
+])
 </script>
 
 <template>
@@ -19,17 +52,17 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
     <div
       v-if="hayUmbrales"
       data-test="tooltip-demanda-pedagogica"
-      class="group relative mr-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-warning/40 bg-dm-warning/10 px-2 py-1 text-[11px] text-dm-warning cursor-help"
+      class="group relative mr-auto inline-flex min-h-[32px] cursor-help items-center gap-1.5 text-dm-text-muted"
       tabindex="0"
       role="note"
       aria-label="Información sobre penalización por potencia contratada"
     >
-      <span>⚡ Límite contratado</span>
-      <span class="text-xs font-semibold text-dm-warning" aria-hidden="true">ⓘ</span>
+      <span>Límite contratado</span>
+      <span aria-hidden="true">ⓘ</span>
       <div
         class="absolute left-0 sm:left-1/2 bottom-full mb-1.5 hidden sm:-translate-x-1/2 w-64 rounded-lg border border-dm-surface-2 bg-dm-surface-0 p-2.5 text-[11px] leading-relaxed text-dm-text-0 shadow-xl group-hover:block group-focus:block z-30 pointer-events-none"
       >
-        <p class="font-semibold text-dm-warning mb-1">Control de Demanda Cuarto-Horaria</p>
+        <p class="font-semibold mb-1">Control de Demanda Cuarto-Horaria</p>
         <p class="text-dm-text-muted">
           La penalización comercial por exceso aplica sobre la potencia media integrada en bloques
           de 15 minutos (cuarto de hora), no sobre picos instantáneos breves de muestreo.
@@ -37,85 +70,27 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
       </div>
     </div>
 
-    <button
-      type="button"
-      class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
-      :class="
-        verTotal
-          ? 'border-dm-primary/40 bg-dm-primary/15 text-dm-primary shadow-sm font-semibold'
-          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
-      "
-      :aria-pressed="verTotal"
-      @click="verTotal = !verTotal"
-    >
-      <span class="h-2.5 w-2.5 rounded-full bg-dm-primary"></span>
-      <span class="sm:hidden font-mono font-bold">[3Φ]</span>
-      <span class="hidden sm:inline">{{
-        esMonofasico ? 'Potencia Total' : 'Total Trifásico [3Φ]'
-      }}</span>
-    </button>
-
-    <!-- Fase R: Marrón [R / L1] (oculta en monofásico: coincide con "Potencia Total") -->
-    <button
-      v-if="tieneFaseR && !esMonofasico"
-      type="button"
-      class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
-      :class="
-        verFaseR
-          ? 'border-dm-fase-r/50 bg-dm-fase-r/25 text-[#d97706] shadow-sm font-semibold'
-          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
-      "
-      :aria-pressed="verFaseR"
-      @click="verFaseR = !verFaseR"
-    >
-      <span
-        class="h-2.5 w-2.5 rounded-full"
-        :class="verFaseR ? 'bg-dm-fase-r' : 'bg-dm-text-muted/40'"
-      ></span>
-      <span class="sm:hidden font-mono font-bold">[R / L1]</span>
-      <span class="hidden sm:inline">Fase R (Marrón) [R / L1]</span>
-    </button>
-
-    <!-- Fase S: Negro [S / L2] -->
-    <button
-      v-if="tieneFaseS"
-      type="button"
-      class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
-      :class="
-        verFaseS
-          ? 'border-neutral-500 bg-neutral-800 text-neutral-100 shadow-sm font-semibold'
-          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
-      "
-      :aria-pressed="verFaseS"
-      @click="verFaseS = !verFaseS"
-    >
-      <span
-        class="h-2.5 w-2.5 rounded-full border border-neutral-400"
-        :class="verFaseS ? 'bg-neutral-900' : 'bg-dm-text-muted/40'"
-      ></span>
-      <span class="sm:hidden font-mono font-bold">[S / L2]</span>
-      <span class="hidden sm:inline">Fase S (Negro) [S / L2]</span>
-    </button>
-
-    <!-- Fase T: Rojo [T / L3] -->
-    <button
-      v-if="tieneFaseT"
-      type="button"
-      class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 min-h-[48px] min-w-[48px] font-medium transition-all duration-150 ease-out active:scale-95 cursor-pointer touch-manipulation"
-      :class="
-        verFaseT
-          ? 'border-red-500/50 bg-red-500/20 text-red-400 shadow-sm font-semibold'
-          : 'border-dm-text-0/10 border-dashed text-dm-text-muted line-through hover:text-dm-text-0'
-      "
-      :aria-pressed="verFaseT"
-      @click="verFaseT = !verFaseT"
-    >
-      <span
-        class="h-2.5 w-2.5 rounded-full"
-        :class="verFaseT ? 'bg-red-500' : 'bg-dm-text-muted/40'"
-      ></span>
-      <span class="sm:hidden font-mono font-bold">[T / L3]</span>
-      <span class="hidden sm:inline">Fase T (Rojo) [T / L3]</span>
-    </button>
+    <!-- Con una sola serie no hay nada que elegir. -->
+    <template v-if="!esMonofasico">
+      <template v-for="serie in series" :key="serie.nombre">
+        <button
+          v-if="serie.visible"
+          type="button"
+          class="inline-flex min-h-[48px] min-w-[48px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-lg px-2 font-medium transition-colors hover:bg-dm-surface-1"
+          :class="
+            serie.modelo.value ? 'font-semibold text-dm-text-0' : 'text-dm-text-muted line-through'
+          "
+          :aria-pressed="serie.modelo.value"
+          :title="serie.conductor"
+          @click="serie.modelo.value = !serie.modelo.value"
+        >
+          <span
+            class="h-2.5 w-2.5 rounded-full"
+            :class="serie.modelo.value ? serie.punto : 'bg-dm-text-muted/40'"
+          ></span>
+          {{ serie.nombre }}
+        </button>
+      </template>
+    </template>
   </div>
 </template>

@@ -47,208 +47,104 @@ function formatearKw(valor: number | null | undefined): string {
   if (valor == null || !Number.isFinite(valor)) return '—'
   return `${valor.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 2 })} kW`
 }
+
+const franjas = computed(() => [
+  {
+    clave: 'punta',
+    nombre: 'Punta (18 a 23 h)',
+    contratada: props.potenciaContratadaPuntaKw,
+    adquirida: props.potenciaAdquiridaPuntaEnCursoKw,
+    ultima: props.ultimaPotenciaAdquiridaPuntaKw,
+    evaluacion: evaluacionPunta.value,
+  },
+  {
+    clave: 'fuera-punta',
+    nombre: 'Fuera de punta',
+    contratada: props.potenciaContratadaFueraPuntaKw,
+    adquirida: props.potenciaAdquiridaFueraPuntaEnCursoKw,
+    ultima: props.ultimaPotenciaAdquiridaFueraPuntaKw,
+    evaluacion: evaluacionFueraPunta.value,
+  },
+])
+
+const TONOS = {
+  exceso: { texto: 'text-dm-danger', barra: 'bg-dm-danger' },
+  advertencia: { texto: 'text-dm-warning', barra: 'bg-dm-warning' },
+  normal: { texto: 'text-dm-text-muted', barra: 'bg-dm-success' },
+} as const
+const tono = (estado: string) => TONOS[estado as keyof typeof TONOS] ?? TONOS.normal
 </script>
 
 <template>
-  <div
+  <section
     data-test="tarjeta-demanda-mensual"
-    class="rounded-xl border border-dm-text-0/10 bg-dm-surface-0/60 p-3 sm:p-4 transition-all"
+    class="rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/80 p-4 sm:p-5"
     :class="{ 'opacity-50 pointer-events-none': cargando }"
   >
-    <!-- Encabezado de la tarjeta -->
-    <div
-      class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dm-text-0/5 pb-2.5"
+    <h2 class="text-lg font-semibold text-dm-text-0">Demanda frente a la contratada</h2>
+    <p
+      class="mb-3 text-xs text-dm-text-muted"
+      title="La facturación comercial se liquida sobre promedios cuarto-horarios según normas de distribución eléctrica"
     >
-      <div class="flex items-center gap-2">
-        <span class="text-base" aria-hidden="true">⏱️</span>
-        <div>
-          <h3 class="text-xs sm:text-sm font-semibold text-dm-text-0">
-            Control de Demanda Cuarto-Horaria
-          </h3>
-          <p class="text-[11px] text-dm-text-muted">
-            Máximos en bloques de 15 min acumulados en el período de facturación en curso
-          </p>
-        </div>
-      </div>
-      <span
-        class="inline-flex items-center gap-1 rounded-md bg-dm-surface-1 px-2 py-0.5 text-[10px] font-medium text-dm-text-muted"
-        title="La facturación comercial se liquida sobre promedios cuarto-horarios según normas de distribución eléctrica"
-      >
-        <span class="text-xs" aria-hidden="true">ℹ️</span>
-        <span>Base 15 min</span>
-      </span>
-    </div>
+      Máximo de 15 minutos en el período de facturación en curso
+    </p>
 
-    <!-- Estado sin configuración de potencia contratada -->
-    <div
-      v-if="!tieneConfiguracionDemanda"
-      data-test="estado-sin-contratada"
-      class="flex flex-col items-center justify-center rounded-lg border border-dashed border-dm-text-0/15 py-6 px-4 text-center"
-    >
-      <span class="text-2xl mb-1.5" aria-hidden="true">📋</span>
-      <p class="text-xs font-semibold text-dm-text-0">Sin potencia contratada declarada</p>
-      <p class="mt-1 text-[11px] text-dm-text-muted max-w-sm">
+    <div v-if="!tieneConfiguracionDemanda" data-test="estado-sin-contratada" class="text-sm">
+      <p class="font-semibold text-dm-text-0">Sin potencia contratada declarada</p>
+      <p class="mt-1 text-xs text-dm-text-muted">
         No se registran límites convenidos en el contrato de suministro para este nodo ni facturas
         con potencias declaradas.
       </p>
     </div>
 
-    <!-- Desglose por franjas Punta y Fuera de Punta -->
-    <div v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <!-- 1. Franja Horas Punta -->
-      <div
-        data-test="franja-punta"
-        class="flex flex-col justify-between rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 p-3"
-      >
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-bold text-dm-warning flex items-center gap-1">
-              <span>⚡</span> Horas Punta (18 a 23h)
-            </span>
-            <!-- Alerta de exceso / estado -->
-            <span
-              v-if="evaluacionPunta.estado === 'exceso'"
-              data-test="alerta-exceso-punta"
-              class="inline-flex items-center gap-1 rounded border border-red-500/30 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-400"
+    <div v-else class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
+      <div v-for="franja in franjas" :key="franja.clave" :data-test="`franja-${franja.clave}`">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 class="text-sm text-dm-text-muted">{{ franja.nombre }}</h3>
+          <span
+            v-if="franja.evaluacion.porcentajeUso !== null"
+            :data-test="
+              franja.evaluacion.estado === 'exceso' ? `alerta-exceso-${franja.clave}` : undefined
+            "
+            class="text-xs font-semibold"
+            :class="tono(franja.evaluacion.estado).texto"
+          >
+            <template v-if="franja.evaluacion.estado === 'exceso'"
+              >Exceso (+{{ franja.evaluacion.excesoKw }} kW)</template
             >
-              ⚠️ Exceso (+{{ evaluacionPunta.excesoKw }} kW)
-            </span>
-            <span
-              v-else-if="evaluacionPunta.estado === 'advertencia'"
-              class="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400"
+            <template v-else
+              >{{ franja.evaluacion.porcentajeUso.toLocaleString('es-AR') }} % del límite</template
             >
-              ⚡ {{ evaluacionPunta.porcentajeUso }}% del límite
-            </span>
-            <span
-              v-else-if="evaluacionPunta.estado === 'normal'"
-              class="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400"
-            >
-              ✓ {{ evaluacionPunta.porcentajeUso }}%
-            </span>
-          </div>
-
-          <!-- Tríada de métricas -->
-          <div class="grid grid-cols-3 gap-2 py-1 text-center">
-            <div class="rounded bg-dm-surface-0/60 p-2">
-              <span class="block text-[10px] font-medium text-dm-text-muted">Contratada</span>
-              <span data-test="contratada-punta" class="text-xs font-bold text-dm-text-0">
-                {{ formatearKw(potenciaContratadaPuntaKw) }}
-              </span>
-            </div>
-            <div class="rounded bg-dm-surface-0/60 p-2">
-              <span class="block text-[10px] font-medium text-dm-text-muted">En Curso (15m)</span>
-              <span
-                data-test="adquirida-punta"
-                class="text-xs font-extrabold"
-                :class="evaluacionPunta.estado === 'exceso' ? 'text-red-400' : 'text-dm-text-0'"
-              >
-                {{ formatearKw(potenciaAdquiridaPuntaEnCursoKw) }}
-              </span>
-            </div>
-            <div class="rounded bg-dm-surface-0/60 p-2">
-              <span class="block text-[10px] font-medium text-dm-text-muted">Últ. Facturada</span>
-              <span data-test="ultima-adquirida-punta" class="text-xs font-bold text-dm-text-muted">
-                {{ formatearKw(ultimaPotenciaAdquiridaPuntaKw) }}
-              </span>
-            </div>
-          </div>
+          </span>
         </div>
-
-        <!-- Barra de progreso -->
-        <div v-if="evaluacionPunta.porcentajeUso !== null" class="mt-2.5">
-          <div class="h-1.5 w-full overflow-hidden rounded-full bg-dm-surface-0">
-            <div
-              class="h-full transition-all duration-300"
-              :class="{
-                'bg-red-500': evaluacionPunta.estado === 'exceso',
-                'bg-amber-500': evaluacionPunta.estado === 'advertencia',
-                'bg-emerald-500': evaluacionPunta.estado === 'normal',
-              }"
-              :style="{ width: `${Math.min(evaluacionPunta.porcentajeUso, 100)}%` }"
-            ></div>
-          </div>
+        <p class="text-sm text-dm-text-muted">
+          <span
+            :data-test="`adquirida-${franja.clave}`"
+            class="text-xl font-bold tabular-nums text-dm-text-0"
+            >{{ formatearKw(franja.adquirida) }}</span
+          >
+          de
+          <span :data-test="`contratada-${franja.clave}`" class="tabular-nums">{{
+            formatearKw(franja.contratada)
+          }}</span>
+        </p>
+        <div
+          v-if="franja.evaluacion.porcentajeUso !== null"
+          class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-dm-surface-2"
+        >
+          <div
+            class="h-full transition-all duration-300"
+            :class="tono(franja.evaluacion.estado).barra"
+            :style="{ width: `${Math.min(franja.evaluacion.porcentajeUso, 100)}%` }"
+          ></div>
         </div>
-      </div>
-
-      <!-- 2. Franja Fuera de Punta -->
-      <div
-        data-test="franja-fuera-punta"
-        class="flex flex-col justify-between rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 p-3"
-      >
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-bold text-dm-text-muted flex items-center gap-1">
-              <span>🌙</span> Fuera de Punta (Resto)
-            </span>
-            <!-- Alerta de exceso / estado -->
-            <span
-              v-if="evaluacionFueraPunta.estado === 'exceso'"
-              data-test="alerta-exceso-fuera-punta"
-              class="inline-flex items-center gap-1 rounded border border-red-500/30 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-400"
-            >
-              ⚠️ Exceso (+{{ evaluacionFueraPunta.excesoKw }} kW)
-            </span>
-            <span
-              v-else-if="evaluacionFueraPunta.estado === 'advertencia'"
-              class="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400"
-            >
-              ⚡ {{ evaluacionFueraPunta.porcentajeUso }}% del límite
-            </span>
-            <span
-              v-else-if="evaluacionFueraPunta.estado === 'normal'"
-              class="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400"
-            >
-              ✓ {{ evaluacionFueraPunta.porcentajeUso }}%
-            </span>
-          </div>
-
-          <!-- Tríada de métricas -->
-          <div class="grid grid-cols-3 gap-2 py-1 text-center">
-            <div class="rounded bg-dm-surface-0/60 p-2">
-              <span class="block text-[10px] font-medium text-dm-text-muted">Contratada</span>
-              <span data-test="contratada-fuera-punta" class="text-xs font-bold text-dm-text-0">
-                {{ formatearKw(potenciaContratadaFueraPuntaKw) }}
-              </span>
-            </div>
-            <div class="rounded bg-dm-surface-0/60 p-2">
-              <span class="block text-[10px] font-medium text-dm-text-muted">En Curso (15m)</span>
-              <span
-                data-test="adquirida-fuera-punta"
-                class="text-xs font-extrabold"
-                :class="
-                  evaluacionFueraPunta.estado === 'exceso' ? 'text-red-400' : 'text-dm-text-0'
-                "
-              >
-                {{ formatearKw(potenciaAdquiridaFueraPuntaEnCursoKw) }}
-              </span>
-            </div>
-            <div class="rounded bg-dm-surface-0/60 p-2">
-              <span class="block text-[10px] font-medium text-dm-text-muted">Últ. Facturada</span>
-              <span
-                data-test="ultima-adquirida-fuera-punta"
-                class="text-xs font-bold text-dm-text-muted"
-              >
-                {{ formatearKw(ultimaPotenciaAdquiridaFueraPuntaKw) }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Barra de progreso -->
-        <div v-if="evaluacionFueraPunta.porcentajeUso !== null" class="mt-2.5">
-          <div class="h-1.5 w-full overflow-hidden rounded-full bg-dm-surface-0">
-            <div
-              class="h-full transition-all duration-300"
-              :class="{
-                'bg-red-500': evaluacionFueraPunta.estado === 'exceso',
-                'bg-amber-500': evaluacionFueraPunta.estado === 'advertencia',
-                'bg-emerald-500': evaluacionFueraPunta.estado === 'normal',
-              }"
-              :style="{ width: `${Math.min(evaluacionFueraPunta.porcentajeUso, 100)}%` }"
-            ></div>
-          </div>
-        </div>
+        <p v-if="franja.ultima != null" class="mt-1 text-xs text-dm-text-muted">
+          Última facturada:
+          <span :data-test="`ultima-adquirida-${franja.clave}`">{{
+            formatearKw(franja.ultima)
+          }}</span>
+        </p>
       </div>
     </div>
-  </div>
+  </section>
 </template>

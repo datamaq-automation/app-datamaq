@@ -19,9 +19,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div
-    class="flex flex-wrap items-center justify-between gap-2 border-t border-dm-text-0/5 pt-2.5 px-1 text-xs"
-  >
+  <div class="flex flex-wrap items-center justify-between gap-2 pt-1 px-1 text-xs">
     <div class="flex flex-wrap items-center gap-2">
       <NavegacionVentanaTemporal
         :hasta="hasta"
@@ -37,7 +35,7 @@ const emit = defineEmits<{
         :disabled="!tieneDatos || cargando"
         aria-label="Exportar telemetría a archivo CSV"
         title="Exportar datos visibles a CSV"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-semibold text-dm-text-muted transition-all duration-150 ease-out active:scale-95 touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed hover:text-dm-text-0 hover:border-dm-text-0/20"
+        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 min-h-[48px] min-w-[48px] text-xs font-semibold text-dm-text-muted transition-all duration-150 ease-out active:scale-95 touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed hover:text-dm-text-0 hover:bg-dm-surface-1"
         @click="emit('exportarCsv')"
       >
         <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -54,7 +52,7 @@ const emit = defineEmits<{
     <div
       role="group"
       aria-label="Ancho de la ventana temporal"
-      class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"
+      class="inline-flex items-center rounded-lg bg-dm-surface-1/60 p-0.5"
     >
       <button
         data-test="rango-1h"

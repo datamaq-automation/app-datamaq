@@ -49,9 +49,7 @@ const claseFlecha =
       >Histórico</span
     >
 
-    <div
-      class="inline-flex items-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/60 p-0.5"
-    >
+    <div class="inline-flex items-center rounded-lg bg-dm-surface-1/60 p-0.5">
       <button
         data-test="btn-periodo-anterior"
         type="button"

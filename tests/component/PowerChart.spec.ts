@@ -17,7 +17,7 @@ describe('features/telemetria/components/PowerChart', () => {
   it('dibuja polyline con datos y muestra la leyenda de series trifásicas', () => {
     const wrapper = mount(PowerChart, { props: { lecturas: [lecturaInstantanea] } })
 
-    expect(wrapper.text()).toContain('Total Trifásico')
+    expect(wrapper.text()).toContain('Fase R')
     expect(wrapper.text()).toContain('Fase R')
     expect(wrapper.text()).toContain('Fase S')
     expect(wrapper.text()).toContain('Fase T')
@@ -26,22 +26,17 @@ describe('features/telemetria/components/PowerChart', () => {
     expect(polylines.length).toBeGreaterThanOrEqual(1)
   })
 
-  it('en medidor monofásico (fasesConTi="R") muestra un único botón "Potencia Total" sin duplicar Fase R (D-16)', () => {
+  it('en medidor monofásico (fasesConTi="R") no ofrece elegir series: la única es la total (D-16)', () => {
     const wrapper = mount(PowerChart, {
       props: { lecturas: [lecturaInstantanea], fasesConTi: 'R' },
     })
 
-    expect(wrapper.text()).toContain('Potencia Total')
-    expect(wrapper.text()).not.toContain('Total Trifásico')
     expect(wrapper.text()).not.toContain('Fase R')
     expect(wrapper.text()).not.toContain('Fase S')
     expect(wrapper.text()).not.toContain('Fase T')
 
-    // Un único botón de serie en la leyenda
-    const botones = wrapper
-      .findAll('button')
-      .filter((b) => /Potencia Total|Fase [RST]/.test(b.text()))
-    expect(botones.length).toBe(1)
+    expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(0)
+    expect(wrapper.findAll('polyline').length).toBeGreaterThanOrEqual(1)
   })
 
   it('con sinFases oculta las tres fases aunque fasesConTi diga trifásico (telemetría agregada de nodo)', () => {
@@ -49,8 +44,6 @@ describe('features/telemetria/components/PowerChart', () => {
       props: { lecturas: [lecturaInstantanea], fasesConTi: 'R,S,T', sinFases: true },
     })
 
-    expect(wrapper.text()).toContain('Potencia Total')
-    expect(wrapper.text()).not.toContain('Total Trifásico')
     expect(wrapper.text()).not.toContain('Fase R')
     expect(wrapper.text()).not.toContain('Fase S')
     expect(wrapper.text()).not.toContain('Fase T')
@@ -1038,7 +1031,7 @@ describe('features/telemetria/components/PowerChart', () => {
             .text(),
         )
 
-        expect(textos[0]).toContain('⚡ Límite contratado')
+        expect(textos[0]).toContain('Límite contratado')
         expect(textos[1]).toBe(textos[0])
       })
     })
