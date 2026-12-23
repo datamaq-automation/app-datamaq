@@ -42,9 +42,33 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
     expect(wrapper.emitted('guardar')).toBeUndefined()
   })
 
-  it('emite guardar con los datos editados cuando el formulario es válido', async () => {
+  it('sin permiso para calibrar, la muestra en solo lectura y no la manda al guardar', async () => {
     const wrapper = mount(DeviceSettingsModal, {
-      props: { abierto: true, dispositivo: dispositivoValido },
+      props: {
+        abierto: true,
+        dispositivo: { ...dispositivoValido, tipo_instalacion: '3P3W', fases_con_ti: 'S,T' },
+      },
+    })
+    expect(wrapper.findAll('select, input[type="checkbox"]')).toHaveLength(0)
+    const lectura = wrapper.get('[data-test="calibracion-solo-lectura"]').text()
+    expect(lectura).toContain('3P3W')
+    expect(lectura).toContain('S,T')
+
+    await wrapper.find('[data-test="input-nombre-medidor"]').setValue('Otro nombre')
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.emitted('guardar')?.[0]).toEqual([
+      {
+        nombre: 'Otro nombre',
+        ubicacion_tag: dispositivoValido.ubicacion_tag,
+        numero_serie: dispositivoValido.numero_serie,
+        categoria_tarifaria: null,
+      },
+    ])
+  })
+
+  it('emite guardar con los datos editados, calibración incluida, si puede calibrar', async () => {
+    const wrapper = mount(DeviceSettingsModal, {
+      props: { abierto: true, dispositivo: dispositivoValido, puedeCalibrar: true },
     })
     await wrapper.find('[data-test="input-nombre-medidor"]').setValue('Medidor TGBT Actualizado')
     await wrapper.find('[data-test="input-ubicacion-tag"]').setValue('Nave 3 · Columna 4')

@@ -9,6 +9,10 @@ const props = defineProps<{
   abierto: boolean
   dispositivo: Dispositivo | null
   guardando?: boolean
+  /** La calibración cambia lo que se mide: la edita solo DataMaq (#328). */
+  puedeCalibrar?: boolean
+  /** Por qué no se guardó. Lo cargado queda en el formulario. */
+  errorGuardado?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -19,9 +23,9 @@ const emit = defineEmits<{
       nombre: string
       ubicacion_tag: string | null
       numero_serie: string | null
-      tipo_instalacion: string
-      fases_con_ti: string
       categoria_tarifaria?: string | null
+      tipo_instalacion?: string
+      fases_con_ti?: string
       invertido?: boolean
       orden_fases?: string[] | null
     },
@@ -109,17 +113,22 @@ function alGuardar(): void {
     nombre: nombre.value.trim(),
     ubicacion_tag: ubicacionTag.value.trim() || null,
     numero_serie: numeroSerie.value.trim() || null,
-    tipo_instalacion: tipoInstalacion.value,
-    fases_con_ti: fasesConTi.value,
     // Vacío = no tocar el campo en el backend (`None` no se escribe).
     categoria_tarifaria: categoriaTarifaria.value.trim() || null,
-    invertido: invertido.value,
-    orden_fases: ordenFases.value
-      ? ordenFases.value
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : null,
+    // Sin permiso no se mandan: un campo ausente no se escribe en el backend.
+    ...(props.puedeCalibrar
+      ? {
+          tipo_instalacion: tipoInstalacion.value,
+          fases_con_ti: fasesConTi.value,
+          invertido: invertido.value,
+          orden_fases: ordenFases.value
+            ? ordenFases.value
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : null,
+        }
+      : {}),
   })
 }
 </script>
@@ -231,90 +240,104 @@ function alGuardar(): void {
             <span>PARÁMETROS METROLÓGICOS DE CONEXIÓN</span>
           </div>
 
+          <div v-if="!puedeCalibrar" data-test="calibracion-solo-lectura" class="space-y-1">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-dm-text-0">
+              <dt class="text-dm-text-muted">Instalación</dt>
+              <dd>{{ dispositivo?.tipo_instalacion || 'Sin dato' }}</dd>
+              <dt class="text-dm-text-muted">Fases con TI</dt>
+              <dd>{{ dispositivo?.fases_con_ti || 'Sin dato' }}</dd>
+            </dl>
+            <p class="text-xs text-dm-text-muted">
+              Lo configura DataMaq. Si no coincide con tu instalación, avisanos.
+            </p>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label
-                for="select-tipo-instalacion"
-                class="block text-xs font-semibold text-dm-text-muted mb-1"
-              >
-                Topología de Red
-              </label>
-              <select
-                id="select-tipo-instalacion"
-                v-model="tipoInstalacion"
-                data-test="select-tipo-instalacion"
-                class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              >
-                <option value="3P4W">3P4W (Trifásico 4 Hilos + Neutro)</option>
-                <option value="3P3W">3P3W (Trifásico 3 Hilos / Delta)</option>
-                <option value="1P2W">1P2W (Monofásico 2 Hilos)</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                for="select-fases-con-ti"
-                class="block text-xs font-semibold text-dm-text-muted mb-1"
-              >
-                Fases con TI Instalados
-              </label>
-              <select
-                id="select-fases-con-ti"
-                v-model="fasesConTi"
-                data-test="select-fases-con-ti"
-                class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              >
-                <option value="R,S,T">R, S, T (Trifásico Completo 3-TI)</option>
-                <option value="R">R (Monofásico - Fase R)</option>
-                <option value="S">S (Monofásico - Fase S)</option>
-                <option value="T">T (Monofásico - Fase T)</option>
-                <option value="S,T">S, T (2-TI Método Aron)</option>
-                <option value="R,T">R, T (2-TI Reducción)</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                for="checkbox-invertido"
-                class="block text-xs font-semibold text-dm-text-muted mb-1"
-              >
-                Invertir TI (180°)
-              </label>
-              <div class="flex items-center gap-2">
-                <input id="checkbox-invertido" v-model="invertido" type="checkbox" />
-                <span class="text-sm text-dm-text-muted">Invertir signo de corriente (P/Q)</span>
+            <template v-if="puedeCalibrar">
+              <div>
+                <label
+                  for="select-tipo-instalacion"
+                  class="block text-xs font-semibold text-dm-text-muted mb-1"
+                >
+                  Topología de Red
+                </label>
+                <select
+                  id="select-tipo-instalacion"
+                  v-model="tipoInstalacion"
+                  data-test="select-tipo-instalacion"
+                  class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+                >
+                  <option value="3P4W">3P4W (Trifásico 4 Hilos + Neutro)</option>
+                  <option value="3P3W">3P3W (Trifásico 3 Hilos / Delta)</option>
+                  <option value="1P2W">1P2W (Monofásico 2 Hilos)</option>
+                </select>
               </div>
-            </div>
 
-            <div>
-              <label
-                for="select-orden-fases"
-                class="block text-xs font-semibold text-dm-text-muted mb-1"
-              >
-                Orden de fases (orden_fases)
-              </label>
-              <select
-                id="select-orden-fases"
-                v-model="ordenFases"
-                data-test="select-orden-fases"
-                class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-              >
-                <option :value="null">Usar orden por defecto</option>
-                <option value="R,S,T">R,S,T</option>
-                <option value="R,T,S">R,T,S</option>
-                <option value="S,R,T">S,R,T</option>
-                <option value="S,T,R">S,T,R</option>
-                <option value="T,R,S">T,R,S</option>
-                <option value="T,S,R">T,S,R</option>
-                <option value="R,S">R,S</option>
-                <option value="R,T">R,T</option>
-                <option value="S,T">S,T</option>
-              </select>
-            </div>
+              <div>
+                <label
+                  for="select-fases-con-ti"
+                  class="block text-xs font-semibold text-dm-text-muted mb-1"
+                >
+                  Fases con TI Instalados
+                </label>
+                <select
+                  id="select-fases-con-ti"
+                  v-model="fasesConTi"
+                  data-test="select-fases-con-ti"
+                  class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+                >
+                  <option value="R,S,T">R, S, T (Trifásico Completo 3-TI)</option>
+                  <option value="R">R (Monofásico - Fase R)</option>
+                  <option value="S">S (Monofásico - Fase S)</option>
+                  <option value="T">T (Monofásico - Fase T)</option>
+                  <option value="S,T">S, T (2-TI Método Aron)</option>
+                  <option value="R,T">R, T (2-TI Reducción)</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  for="checkbox-invertido"
+                  class="block text-xs font-semibold text-dm-text-muted mb-1"
+                >
+                  Invertir TI (180°)
+                </label>
+                <div class="flex items-center gap-2">
+                  <input id="checkbox-invertido" v-model="invertido" type="checkbox" />
+                  <span class="text-sm text-dm-text-muted">Invertir signo de corriente (P/Q)</span>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  for="select-orden-fases"
+                  class="block text-xs font-semibold text-dm-text-muted mb-1"
+                >
+                  Orden de fases (orden_fases)
+                </label>
+                <select
+                  id="select-orden-fases"
+                  v-model="ordenFases"
+                  data-test="select-orden-fases"
+                  class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-0 px-3 py-2 text-sm text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+                >
+                  <option :value="null">Usar orden por defecto</option>
+                  <option value="R,S,T">R,S,T</option>
+                  <option value="R,T,S">R,T,S</option>
+                  <option value="S,R,T">S,R,T</option>
+                  <option value="S,T,R">S,T,R</option>
+                  <option value="T,R,S">T,R,S</option>
+                  <option value="T,S,R">T,S,R</option>
+                  <option value="R,S">R,S</option>
+                  <option value="R,T">R,T</option>
+                  <option value="S,T">S,T</option>
+                </select>
+              </div>
+            </template>
 
             <div class="sm:col-span-2">
               <label
-                for="select-categoria-tarifaria"
+                for="input-categoria-tarifaria"
                 class="block text-xs font-semibold text-dm-text-muted mb-1"
               >
                 Categoría Tarifaria Contractual (Res. ENRE)
@@ -342,6 +365,15 @@ function alGuardar(): void {
             </div>
           </div>
         </div>
+
+        <p
+          v-if="errorGuardado"
+          role="alert"
+          data-test="error-guardar-configuracion"
+          class="rounded-xl border border-dm-danger/30 bg-dm-danger/10 p-3 text-dm-danger"
+        >
+          {{ errorGuardado }}
+        </p>
 
         <!-- Botones de Acción -->
         <div class="flex items-center justify-end gap-3 pt-3 border-t border-dm-text-0/10">
