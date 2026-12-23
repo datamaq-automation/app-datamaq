@@ -122,8 +122,8 @@ onMounted(() => {
 const ETIQUETAS_CAMPO: Readonly<Record<string, string>> = {
   client_id: 'el identificador de la aplicación (client_id) no es válido',
   redirect_uri: 'la dirección de retorno (redirect_uri) no es válida',
-  code_challenge: 'el código PKCE (code_challenge) falta o está incompleto',
-  code_challenge_method: 'el método PKCE debe ser S256',
+  code_challenge: 'el código de verificación (code_challenge) falta o está incompleto',
+  code_challenge_method: 'el método de verificación (code_challenge_method) debe ser S256',
   scope: 'los permisos (scope) superan el largo permitido',
   state: 'el state supera el largo permitido',
 }
@@ -234,7 +234,7 @@ async function cancelar(): Promise<void> {
         <h1 class="text-2xl font-bold tracking-tight text-dm-text-0 sm:text-3xl">
           {{ MARCA.nombreCorto }}
         </h1>
-        <p class="mt-1 text-xs text-dm-text-muted">Servidor de Autorización OAuth 2.0 / MCP</p>
+        <p class="mt-1 text-xs text-dm-text-muted">Autorización de acceso a tus datos</p>
       </div>
 
       <!-- Estado de carga inicial -->
@@ -271,7 +271,7 @@ async function cancelar(): Promise<void> {
             </div>
             <div>
               <h2 class="text-base font-semibold text-dm-text-0">Conexión de Aplicaciones</h2>
-              <p class="text-xs text-dm-text-muted">Autorización segura OAuth 2.0 PKCE</p>
+              <p class="text-xs text-dm-text-muted">Conexión segura</p>
             </div>
           </div>
 
@@ -433,8 +433,8 @@ async function cancelar(): Promise<void> {
               Conectar con {{ consentInfo?.client_name ?? 'Conector externo' }}
             </h2>
             <p class="text-xs text-dm-text-muted mt-1">
-              Esta aplicación solicita vincularse a tu cuenta mediante OAuth 2.0 PKCE para acceder a
-              la telemetría en tiempo real.
+              Esta aplicación solicita vincularse a tu cuenta para acceder a la telemetría en tiempo
+              real.
             </p>
           </div>
 

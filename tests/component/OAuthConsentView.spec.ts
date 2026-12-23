@@ -267,7 +267,7 @@ describe('OAuthConsentView', () => {
     await wrapper.vm.$nextTick()
 
     expect(procesarConsentimientoMock).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('código PKCE')
+    expect(wrapper.text()).toContain('código de verificación')
   })
 
   it('no envía el consentimiento si state supera 4096 caracteres y nombra el campo', async () => {

@@ -393,7 +393,7 @@ async function copiarTablaMarkdown(): Promise<void> {
                   class="rounded border border-dm-warning/30 bg-dm-warning/20 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-dm-warning"
                   :title="`Sensor toroidal del canal ${fila.nombre} está abrazando el conductor de Fase ${fila.duplicadoConFase}. El FP aparente no es confiable.`"
                 >
-                  ⚠️ TI en Fase {{ fila.duplicadoConFase }}
+                  TI en Fase {{ fila.duplicadoConFase }}
                 </span>
                 <span
                   v-else-if="fila.esStandby"

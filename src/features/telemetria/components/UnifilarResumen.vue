@@ -71,7 +71,6 @@ function xTrafo(indice: number): number {
       data-test="sin-plantas-configuradas"
       class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dm-border bg-dm-surface-1/40 px-4 py-6 text-center"
     >
-      <span class="text-2xl" aria-hidden="true">🏭</span>
       <p class="text-xs font-semibold text-dm-text-0">
         Tu organización aún no tiene plantas configuradas
       </p>
@@ -89,7 +88,6 @@ function xTrafo(indice: number): number {
       class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dm-danger/30 bg-dm-danger/10 px-3 py-2 text-xs text-dm-danger"
     >
       <span class="flex items-center gap-1.5">
-        <span aria-hidden="true">⚠️</span>
         <span>{{ error }}</span>
       </span>
       <button

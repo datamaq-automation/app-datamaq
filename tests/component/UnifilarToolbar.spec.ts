@@ -43,9 +43,9 @@ describe('features/telemetria/components/unifilar/UnifilarToolbar', () => {
     await wrapper.find('[data-test="btn-leyenda-iec"]').trigger('click')
     const popover = wrapper.find('[data-test="popover-leyenda-iec"]')
     expect(popover.exists()).toBe(true)
-    expect(popover.text()).toContain('Cerrado (En Servicio)')
+    expect(popover.text()).toContain('Cerrado (en servicio)')
     expect(popover.text()).toContain('Abierto (Seguro)')
-    expect(popover.text()).toContain('Falla / Trip')
+    expect(popover.text()).toContain('Disparado por falla')
 
     await wrapper.find('[data-test="btn-leyenda-iec"]').trigger('click')
     expect(wrapper.find('[data-test="popover-leyenda-iec"]').exists()).toBe(false)

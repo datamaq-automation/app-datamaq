@@ -189,11 +189,8 @@ async function confirmarMaquinaInferida(payload: {
         >
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
             <div class="flex items-center gap-2">
-              <span class="text-lg" aria-hidden="true">⚡</span>
               <div>
-                <h2 class="text-sm font-bold text-dm-text-0">
-                  Máquinas propuestas por Machine Learning (NILM)
-                </h2>
+                <h2 class="text-sm font-bold text-dm-text-0">Máquinas detectadas en el consumo</h2>
                 <p class="text-xs text-dm-text-muted">
                   Firmas detectadas por telemetría pendientes de homologación en planta
                 </p>

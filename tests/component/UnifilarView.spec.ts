@@ -52,8 +52,8 @@ describe('features/telemetria/views/UnifilarView', () => {
   it('renderiza la cabecera y toolbar de modos; sin topología configurada muestra el estado vacío', () => {
     const wrapper = mount(UnifilarView, { props: { plantaId: 'p1' }, global: { plugins: [pinia] } })
     expect(wrapper.find('[data-test="vista-unifilar"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Diagrama Unifilar Eléctrico')
-    expect(wrapper.text()).toContain('IEC 60617 / 61439')
+    expect(wrapper.text()).toContain('Unifilar')
+    expect(wrapper.text()).not.toMatch(/IEC|60617/)
     expect(wrapper.find('[data-test="unifilar-toolbar"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="svg-unifilar-canvas"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="unifilar-sin-topologia"]').exists()).toBe(true)

@@ -135,13 +135,13 @@ describe('PerfilView', () => {
     expect(linkLegal.attributes('rel')).toContain('noopener')
   })
 
-  it('renderiza sección de Aplicaciones Conectadas / Integraciones', () => {
+  it('renderiza sección de Aplicaciones conectadas', () => {
     useAuthStore().restaurarSesion({ usuario: 'agustin', rol: 'superadmin' })
     const wrapper = mount(PerfilView)
 
     const cardIntegraciones = wrapper.find('[data-test="card-integraciones"]')
     expect(cardIntegraciones.exists()).toBe(true)
-    expect(cardIntegraciones.text()).toContain('Aplicaciones Conectadas / Integraciones')
+    expect(cardIntegraciones.text()).toContain('Aplicaciones conectadas')
   })
 })
 

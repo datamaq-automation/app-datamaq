@@ -66,7 +66,6 @@ const {
       <div class="flex items-start justify-between gap-4 border-b border-dm-text-0/10 pb-4">
         <div>
           <div class="flex items-center gap-2">
-            <span class="text-xl" aria-hidden="true">⚡</span>
             <h2 id="modal-mcp-titulo" class="text-base font-bold text-dm-text-0">
               Conectar Asistente de IA (Claude.ai / Claude Desktop / Code)
             </h2>
@@ -173,7 +172,6 @@ const {
           data-test="banner-web-cero-friccion"
         >
           <div class="flex items-center gap-2">
-            <span class="text-lg" aria-hidden="true">🌐</span>
             <h3 class="text-sm font-bold text-dm-text-0">
               Conexión Directa en la Web (Sin Descargas ni Archivos)
             </h3>
@@ -183,7 +181,7 @@ const {
             descargar archivos.
           </p>
           <p class="text-[11px] text-dm-text-muted">
-            Autenticación segura mediante OAuth 2.0 PKCE. No requiere generar ni copiar tokens
+            Conexión segura con tu cuenta de DataMaq. No requiere generar ni copiar tokens
             personales (PAT).
           </p>
         </div>

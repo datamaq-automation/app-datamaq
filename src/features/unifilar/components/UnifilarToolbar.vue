@@ -42,7 +42,6 @@ const {
         data-test="btn-modo-potencia"
         @click="emit('update:modo', 'potencia')"
       >
-        <span aria-hidden="true">⚡</span>
         <span>Flujo de Potencia</span>
       </button>
 
@@ -58,7 +57,6 @@ const {
         data-test="btn-modo-calidad"
         @click="emit('update:modo', 'calidad')"
       >
-        <span aria-hidden="true">📊</span>
         <span>Calidad & Armónicos</span>
       </button>
 
@@ -74,7 +72,6 @@ const {
         data-test="btn-modo-esquematico"
         @click="emit('update:modo', 'esquematico')"
       >
-        <span aria-hidden="true">📐</span>
         <span>Esquemático Puro</span>
       </button>
 
@@ -90,7 +87,6 @@ const {
         data-test="btn-modo-layout"
         @click="emit('update:modo', 'layout')"
       >
-        <span aria-hidden="true">🗺️</span>
         <span>Layout Espacial</span>
       </button>
     </div>
@@ -99,8 +95,8 @@ const {
     <div v-if="modo !== 'layout'" ref="leyendaRef" class="relative" @keydown.escape="cerrarLeyenda">
       <button
         type="button"
-        title="Norma IEC"
-        aria-label="Norma IEC"
+        title="Qué significa cada color"
+        aria-label="Qué significa cada color"
         aria-haspopup="dialog"
         :aria-expanded="leyendaAbierta"
         class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-dm-text-0/10 bg-dm-surface-1/40 text-sm font-bold text-dm-text-0 transition hover:bg-dm-surface-1/80"
@@ -116,11 +112,13 @@ const {
         role="dialog"
         class="absolute left-0 z-20 mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-dm-text-0/10 bg-dm-surface-0 p-3 shadow-lg backdrop-blur"
       >
-        <span class="mb-2 block text-xs font-semibold text-dm-text-0">Norma IEC</span>
+        <span class="mb-2 block text-xs font-semibold text-dm-text-0"
+          >Qué significa cada color</span
+        >
         <div class="flex flex-col gap-2 text-xs text-dm-text-muted">
           <span class="inline-flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-red-500" />
-            <span>Cerrado (En Servicio)</span>
+            <span>Cerrado (en servicio)</span>
           </span>
           <span class="inline-flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-emerald-500" />
@@ -128,7 +126,7 @@ const {
           </span>
           <span class="inline-flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-dm-warning" />
-            <span>Falla / Trip</span>
+            <span>Disparado por falla</span>
           </span>
         </div>
       </div>

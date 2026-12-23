@@ -29,8 +29,8 @@ const pasos = [
     <div>
       <h3 class="text-sm font-semibold text-dm-text-0">Cómo conectar tu asistente de IA</h3>
       <p class="text-xs text-dm-text-muted">
-        Conectá Claude o ChatGPT a tus datos de DataMaq con el conector OAuth. No hace falta copiar
-        ningún token. El nombre de los menús puede variar según la versión del proveedor.
+        Conectá Claude o ChatGPT a tus datos de DataMaq. No hace falta copiar ningún token. El
+        nombre de los menús puede variar según la versión del proveedor.
       </p>
     </div>
 

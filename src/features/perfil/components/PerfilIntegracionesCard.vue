@@ -91,10 +91,7 @@ function permisosDe(scope: string): string {
 </script>
 
 <template>
-  <BaseCard
-    titulo="Aplicaciones Conectadas / Integraciones y Servidor MCP"
-    data-test="card-integraciones"
-  >
+  <BaseCard titulo="Aplicaciones conectadas" data-test="card-integraciones">
     <!-- Notificación / Toast flotante de feedback -->
     <Transition name="toast-fade">
       <div
@@ -111,8 +108,8 @@ function permisosDe(scope: string): string {
 
     <div class="space-y-6">
       <p class="text-xs text-dm-text-muted">
-        Gestiona los asistentes de inteligencia artificial autorizados a consultar tus datos
-        mediante el servidor MCP de DataMaq y OAuth 2.0 PKCE.
+        Gestiona los asistentes de inteligencia artificial autorizados a consultar tus datos de
+        DataMaq. Podés quitarles el acceso cuando quieras.
       </p>
 
       <!-- Mensaje de error con reintento -->
@@ -151,7 +148,6 @@ function permisosDe(scope: string): string {
         >
           <div class="space-y-1">
             <div class="flex items-center gap-2">
-              <span class="text-base" aria-hidden="true">⚡</span>
               <h3 class="text-sm font-semibold text-dm-text-0">Conectar con Claude.ai</h3>
               <BaseBadge
                 etiqueta="Web 1-Clic"
@@ -160,8 +156,7 @@ function permisosDe(scope: string): string {
               />
             </div>
             <p class="text-xs text-dm-text-muted">
-              Conexión directa por Server-Sent Events (SSE) y OAuth 2.0 PKCE. Sin instalar software
-              ni descargar archivos.
+              Conexión directa, sin instalar software ni descargar archivos.
             </p>
           </div>
           <BaseButton
@@ -195,8 +190,7 @@ function permisosDe(scope: string): string {
           >
             <p>No hay asistentes ni aplicaciones autorizados.</p>
             <p class="text-[11px] text-dm-text-muted mt-1">
-              Al conectar un asistente con el conector OAuth, aparecerá aquí y podrás revocar su
-              acceso.
+              Al conectar un asistente, aparecerá aquí y podrás revocar su acceso.
             </p>
           </div>
 
