@@ -299,10 +299,9 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
   })
 
   it('RolUsuarioSchema acepta roles válidos y rechaza inválidos', () => {
-    for (const rol of ['superadmin', 'operador']) {
+    for (const rol of ['superadmin', 'admin', 'operador']) {
       expect(RolUsuarioSchema.parse(rol)).toBe(rol)
     }
-    expect(RolUsuarioSchema.safeParse('admin').success).toBe(false)
     expect(RolUsuarioSchema.safeParse('solo_lectura').success).toBe(false)
     expect(RolUsuarioSchema.safeParse('root').success).toBe(false)
     // Los roles de invitado se eliminaron del sistema (decisión 2026-10-15, #39).
@@ -355,8 +354,8 @@ describe('schemas Zod — contratos con datamaq-telemetry', () => {
     expect(() => MeResponseSchema.parse({ usuario: 'operador' })).toThrow()
   })
 
-  it('MeResponseSchema marca roles retirados (admin, solo_lectura, auditor, invitado) con rolRetirado (#61)', () => {
-    for (const rol of ['admin', 'solo_lectura', 'invitado', 'invitado_global', 'root', 'auditor']) {
+  it('MeResponseSchema marca roles retirados (solo_lectura, auditor, invitado) con rolRetirado (#61)', () => {
+    for (const rol of ['solo_lectura', 'invitado', 'invitado_global', 'root', 'auditor']) {
       const me = MeResponseSchema.parse({ usuario: 'cuenta_vieja', rol })
       expect(me.rol).toBeNull()
       expect(me.rolRetirado).toBe(true)

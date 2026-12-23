@@ -3,6 +3,11 @@ import { DOCUMENTOS, type IdDocumento } from '@/app/documentos'
 import { useThemeStore } from '@/app/stores/theme'
 import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 
+defineProps<{
+  /** Rol en pantalla; solo con las vistas por rol encendidas. */
+  nombreRol?: string
+}>()
+
 const emit = defineEmits<{
   salir: []
   abrirDocumento: [id: IdDocumento]
@@ -63,6 +68,13 @@ function manejarSalir(): void {
       role="menu"
       class="absolute bottom-full left-0 z-50 mb-2 w-full overflow-hidden rounded-xl border border-dm-text-0/10 bg-dm-surface-0 shadow-xl backdrop-blur-xl"
     >
+      <p
+        v-if="nombreRol"
+        data-test="nombre-rol"
+        class="border-b border-dm-text-0/10 px-3 py-2 text-xs text-dm-text-muted"
+      >
+        {{ nombreRol }}
+      </p>
       <RouterLink
         to="/perfil"
         role="menuitem"

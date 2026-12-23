@@ -48,8 +48,8 @@ describe('features/auth/stores/authStore', () => {
     expect(store.avisoCierre).toBe('rol_retirado')
   })
 
-  it('un rol retirado (admin, solo_lectura, auditor, invitado) cierra la sesión con aviso (#61)', () => {
-    for (const rol of ['admin', 'solo_lectura', 'auditor', 'invitado'] as const) {
+  it('un rol retirado (solo_lectura, auditor, invitado) cierra la sesión con aviso (#61)', () => {
+    for (const rol of ['solo_lectura', 'auditor', 'invitado'] as const) {
       const store = useAuthStore()
       store.restaurarSesion(MeResponseSchema.parse({ usuario: 'u', rol }), null)
       expect(store.estaAutenticado).toBe(false)

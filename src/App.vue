@@ -15,6 +15,7 @@ import type { IdDocumento } from '@/app/documentos'
 import AppHeaderMovil from '@/app/components/AppHeaderMovil.vue'
 import AppMenuCuenta from '@/app/components/AppMenuCuenta.vue'
 import { construirEnlacesNav, esEnlaceNavActivo, type EnlaceNav } from '@/app/navegacionApp'
+import { vistaDeRol } from '@/app/vistasPorRol'
 import { useThemeStore } from '@/app/stores/theme'
 import { SITIO_URL } from '@/shared/config/constants'
 import { MARCA } from '@/shared/config/marca'
@@ -54,8 +55,9 @@ function abrirDocumento(documento: IdDocumento): void {
   documentoAbierto.value = documento
 }
 
+const vistaRol = computed(() => vistaDeRol(auth.rol))
 const enlacesNav = computed<EnlaceNav[]>(() =>
-  construirEnlacesNav(plantaRuta.value, plantaActiva.value?.slug ?? null),
+  construirEnlacesNav(plantaRuta.value, plantaActiva.value?.slug ?? null, vistaRol.value),
 )
 function esEnlaceActivo(enlace: EnlaceNav): boolean {
   return esEnlaceNavActivo(route.name, enlace)
@@ -241,12 +243,17 @@ const esRutaInmersiva = computed(() => Boolean(route.meta.layoutInmersivo))
 
         <PlanEstadoBadge class="mb-2" />
 
-        <AppMenuCuenta @salir="cerrarSesion" @abrir-documento="abrirDocumento" />
+        <AppMenuCuenta
+          :nombre-rol="vistaRol?.nombre"
+          @salir="cerrarSesion"
+          @abrir-documento="abrirDocumento"
+        />
       </div>
     </aside>
 
     <AppHeaderMovil
       v-if="mostrarCabecera && !esRutaInmersiva"
+      :nombre-rol="vistaRol?.nombre"
       :abierto="menuMovilAbierto"
       :contexto-organizacion="auth.contextoOrganizacion"
       :mostrar-selector-planta="mostrarSelectorPlanta"

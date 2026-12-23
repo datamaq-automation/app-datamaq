@@ -150,11 +150,11 @@ describe('core/services/auth', () => {
     })
   })
 
-  it('obtenerUsuarioActual marca como retirado el rol admin (#61)', async () => {
+  it('obtenerUsuarioActual acepta el rol admin (gerente o dueño, #318)', async () => {
     getMock.mockResolvedValue({ data: { usuario: 'x', rol: 'admin' } } as never)
     await expect(obtenerUsuarioActual()).resolves.toMatchObject({
-      rol: null,
-      rolRetirado: true,
+      rol: 'admin',
+      rolRetirado: false,
     })
   })
 
