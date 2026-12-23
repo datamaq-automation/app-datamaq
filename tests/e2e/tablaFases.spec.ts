@@ -36,7 +36,7 @@ async function simularFilasCargadas(page: Page): Promise<void> {
 async function celdasRecortadas(page: Page): Promise<string[]> {
   return page.getByRole('region', { name: 'Mediciones por fase' }).evaluate((region, medidas) => {
     const marco = region.getBoundingClientRect()
-    return ['R', 'S', 'T', 'N', 'total'].flatMap((fila) =>
+    return ['R', 'S', 'T', 'N'].flatMap((fila) =>
       medidas.flatMap((medida) => {
         const id = `${medida}-${fila}`
         const celda = region.querySelector(`[data-test="${id}"]`)?.closest('td')
@@ -65,6 +65,13 @@ test.describe('Tabla de fases (specs/mejora-uiux-integral.md)', () => {
       await expect(region.getByTestId('potencia-activa-R')).toContainText(/W$/)
 
       expect(await celdasRecortadas(page)).toEqual([])
+      // Potencia y FP totales encabezan la lectura; el resto de los totales va debajo de la tabla.
+      const totales = ['tension-total', 'potencia-reactiva-total']
+      if (filas === 'cargadas') totales.push('phi-total') // la lectura habitual no trae ángulo
+      for (const total of totales) {
+        const caja = await page.locator(`[data-test="${total}"]`).boundingBox()
+        expect(caja && caja.x >= 0 && caja.x + caja.width <= 360, total).toBe(true)
+      }
       expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
       const dir = process.env.CAPTURAS_DIR
       if (dir) await region.screenshot({ path: `${dir}/tabla-fases-${filas}-360.png` })
@@ -79,7 +86,7 @@ test.describe('Tabla de fases (specs/mejora-uiux-integral.md)', () => {
     await page.goto(RUTA)
     const tabla = page.getByRole('region', { name: 'Mediciones por fase' }).getByRole('table')
     await expect(tabla.getByRole('columnheader')).toHaveCount(6)
-    await expect(tabla.getByRole('row')).toHaveCount(6)
+    await expect(tabla.getByRole('row')).toHaveCount(5)
 
     const rotulo = await tabla
       .getByTestId('factor-potencia-S')

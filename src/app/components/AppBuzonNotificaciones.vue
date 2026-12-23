@@ -22,7 +22,6 @@ const {
       data-test="boton-notificaciones"
       type="button"
       class="flex w-full items-center justify-between rounded-xl border border-dm-text-0/15 bg-dm-surface-0/60 px-3 py-2 text-xs font-semibold text-dm-text-0 transition hover:bg-dm-surface-1 cursor-pointer"
-      aria-label="Buzón de notificaciones"
       aria-haspopup="menu"
       :aria-expanded="menuNotificacionesAbierto"
       @click="alternarMenuNotificaciones"

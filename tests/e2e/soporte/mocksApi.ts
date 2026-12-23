@@ -209,6 +209,15 @@ const facturas = ['2026-06', '2026-07'].map((periodo, i) => ({
   energiaRegistradaTotalKwh: 18_400,
 }))
 
+const costoEstimado = {
+  plantaId: PLANTA_ID,
+  periodoActual: '2026-08',
+  kwhConsumidoPeriodoActual: 9_800,
+  valorEnergiaArsKwhPromedio: 98.5,
+  costoEnergiaArs: 965_300,
+  costoPotenciaArs: 412_000,
+}
+
 const alerta = {
   id: 1,
   dispositivo_id: DISPOSITIVO_ID,
@@ -254,7 +263,8 @@ function responder(ruta: string, escenario: Escenario): unknown {
     return vacio ? { ...atribucion, energia_total_kwh: null, items: [] } : atribucion
   if (/\/cargas$/.test(ruta)) return lista([carga])
   if (/\/facturas-distribuidora$/.test(ruta)) return lista(facturas)
-  if (/\/costo-estimado$/.test(ruta)) return { plantaId: PLANTA_ID, periodoActual: '2026-08' }
+  if (/\/costo-estimado$/.test(ruta))
+    return vacio ? { plantaId: PLANTA_ID, periodoActual: '2026-08' } : costoEstimado
   return []
 }
 
@@ -266,9 +276,13 @@ function json(route: Route, status: number, cuerpo: unknown): Promise<void> {
 export async function simularApi(
   page: Page,
   escenario: Escenario = 'normal',
-  opciones: { autenticado?: boolean; enlaceVivo?: boolean } = {},
+  opciones: {
+    autenticado?: boolean
+    enlaceVivo?: boolean
+    rol?: 'superadmin' | 'admin' | 'operador'
+  } = {},
 ): Promise<void> {
-  const { autenticado = true, enlaceVivo = true } = opciones
+  const { autenticado = true, enlaceVivo = true, rol = 'operador' } = opciones
   await page.routeWebSocket('**/ws/live', (ws) => {
     if (!enlaceVivo) void ws.close({ code: 1008, reason: 'origin_no_permitido' })
   })
@@ -276,7 +290,7 @@ export async function simularApi(
     const ruta = new URL(route.request().url()).pathname
     if (/\/auth\/me$/.test(ruta)) {
       if (!autenticado) return json(route, 401, { detail: 'credenciales_invalidas' })
-      return json(route, 200, { usuario: 'operador', rol: 'operador', totp_enabled: false })
+      return json(route, 200, { usuario: rol, rol, totp_enabled: false })
     }
     // Sin respuesta: la pantalla queda en su estado de carga.
     if (escenario === 'carga' && !/\/plantas$/.test(ruta)) return
