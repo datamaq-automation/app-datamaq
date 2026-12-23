@@ -26,7 +26,7 @@ function formatoDispositivo(d: Dispositivo): string {
   <div class="flex flex-col gap-2">
     <label for="selector-dispositivo" class="text-sm font-semibold text-dm-text-muted">
       Dispositivo
-      <span v-if="dispositivos.length > 0" class="text-xs font-normal text-dm-text-muted/70">
+      <span v-if="dispositivos.length > 0" class="text-xs font-normal text-dm-text-muted">
         ({{ dispositivos.length }})
       </span>
     </label>

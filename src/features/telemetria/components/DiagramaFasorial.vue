@@ -401,7 +401,7 @@ const detallesFallasTIs = computed(() => {
 
       <!-- Métricas tabulares y alertas fasoriales -->
       <div class="space-y-4 lg:col-span-7">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Ángulos por fase">
           <table class="w-full text-left text-xs text-dm-text-0">
             <thead>
               <tr class="border-b border-dm-text-0/10 text-dm-text-muted">

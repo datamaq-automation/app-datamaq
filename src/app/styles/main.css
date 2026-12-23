@@ -19,6 +19,34 @@
   --color-dm-danger: #ef4444;
   --color-dm-info: #99a9d1;
 
+  /* Texto sobre el naranja de marca: el blanco da 2,87:1 y no llega a WCAG AA (1.4.3). */
+  --color-dm-on-primary: #0c092f;
+  --color-dm-primary-hover: #ff9a4d;
+  --color-dm-surface-2: #1b2f5c;
+  --color-dm-surface-3: #24396b;
+  --color-dm-text-1: #c5d0e6;
+
+  /* Alias de nombres que ya usan los componentes. */
+  --color-dm-text-2: var(--color-dm-text-muted);
+  --color-dm-bg: var(--color-dm-bg-0);
+  --color-dm-surface: var(--color-dm-surface-0);
+  --color-dm-background-secondary: var(--color-dm-surface-1);
+  --color-dm-border: var(--color-dm-border-0);
+  --color-dm-border-light: var(--color-dm-border-0);
+  --color-dm-border-hover: var(--color-dm-border-1);
+  --color-dm-error: var(--color-dm-danger);
+  --text-color-dm-error: var(--text-color-dm-danger);
+  --background-color-dm-error: var(--background-color-dm-danger);
+
+  /* Variantes solo para texto (`text-dm-*`): el tono de marca o de estado no llega a 4,5:1 sobre
+     su propio fondo tenue. Los fondos, bordes y trazos siguen usando el token base. */
+  --text-color-dm-primary: #ff8a33;
+  --text-color-dm-accent: #ff9a4d;
+  --text-color-dm-success: #25d366;
+  --text-color-dm-warning: #f59e0b;
+  --text-color-dm-danger: #f87171;
+  --background-color-dm-danger: #dc2626;
+
   /* Código de Colores Normativo IRAM 2183 / IEC 60446 */
   --color-dm-fase-r: #854d0e; /* Marrón chocolate / café oscuro (diferenciable del naranja) */
   --color-dm-fase-s: #94a3b8; /* Negro / Grafito visible en dark mode */
@@ -40,13 +68,24 @@
   --color-dm-border-0: #e2e8f0;
   --color-dm-border-1: #cbd5e1;
   --color-dm-text-0: #0f172a;
-  --color-dm-text-muted: #64748b;
+  --color-dm-text-muted: #56647a;
   --color-dm-primary: #ea580c;
   --color-dm-accent: #f97316;
   --color-dm-success: #16a34a;
   --color-dm-warning: #d97706;
   --color-dm-danger: #dc2626;
   --color-dm-info: #64748b;
+
+  --color-dm-on-primary: #0f172a;
+  --color-dm-primary-hover: #f97316;
+  --color-dm-surface-2: #e8edf3;
+  --color-dm-surface-3: #cbd5e1;
+  --color-dm-text-1: #334155;
+  --text-color-dm-primary: #9a3412;
+  --text-color-dm-accent: #9a3412;
+  --text-color-dm-success: #166534;
+  --text-color-dm-warning: #92400e;
+  --text-color-dm-danger: #991b1b;
 
   --color-dm-fase-r: #5c2810; /* Marrón café puro IRAM (no anaranjado) */
   --color-dm-fase-s: #0f172a; /* Negro puro IRAM */
@@ -83,18 +122,13 @@ body {
 .app-shell {
   background:
     radial-gradient(circle at top left, rgba(255, 106, 0, 0.16), transparent 30%),
-    linear-gradient(
-      180deg,
-      var(--color-dm-bg-0) 0%,
-      var(--color-dm-bg-1) 38%,
-      var(--color-dm-bg-2) 100%
-    );
+    linear-gradient(180deg, var(--color-dm-bg-0) 0%, var(--color-dm-bg-1) 100%);
 }
 
 [data-theme='light'] .app-shell {
   background:
     radial-gradient(circle at top left, rgba(234, 88, 12, 0.08), transparent 30%),
-    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 45%, #e2e8f0 100%);
+    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
 }
 
 .skip-link {
@@ -109,7 +143,7 @@ body {
   border: 0;
   z-index: 1050;
   background-color: var(--color-dm-primary);
-  color: var(--color-dm-bg-0);
+  color: var(--color-dm-on-primary);
   border-radius: 0.5rem;
 }
 

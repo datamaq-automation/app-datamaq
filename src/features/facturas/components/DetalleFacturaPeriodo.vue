@@ -203,7 +203,12 @@ watch(() => props.factura.periodo, enfocar)
             <h4 class="mb-1 text-xs font-semibold uppercase tracking-wider text-dm-text-muted">
               Potencia
             </h4>
-            <div class="overflow-x-auto">
+            <div
+              class="overflow-x-auto"
+              tabindex="0"
+              role="region"
+              aria-label="Detalle de potencia de la factura"
+            >
               <table class="w-full text-left text-sm">
                 <thead>
                   <tr class="border-b border-dm-text-0/10 text-xs font-semibold text-dm-text-muted">

@@ -24,8 +24,9 @@ const TABS: ReadonlyArray<{ nivel: NivelHmiIsa101; dataTest: string; etiqueta: s
 <template>
   <!-- Navegación Jerárquica de 4 Niveles Operativos (ANSI/ISA-101.01 §1) -->
   <div class="mb-3 sm:mb-4">
-    <nav
+    <div
       data-test="selector-nivel-isa-101"
+      role="tablist"
       aria-label="Nivel de visualización operativa ISA-101"
       class="flex flex-wrap items-center gap-1.5 sm:gap-2 p-1 rounded-xl bg-dm-surface-0/60 border border-dm-text-0/10 text-xs sm:text-sm"
     >
@@ -42,17 +43,17 @@ const TABS: ReadonlyArray<{ nivel: NivelHmiIsa101; dataTest: string; etiqueta: s
         :data-test="tab.dataTest"
         role="tab"
         :aria-selected="nivelJerarquico === tab.nivel"
-        class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[36px] flex items-center"
+        class="px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[48px] flex items-center"
         :class="
           nivelJerarquico === tab.nivel
-            ? 'bg-dm-brand text-white shadow-sm font-semibold'
+            ? 'bg-dm-primary text-dm-on-primary shadow-sm font-semibold'
             : 'text-dm-text-muted hover:text-dm-text-0 hover:bg-dm-surface-1'
         "
         @click="emit('seleccionar', tab.nivel)"
       >
         {{ tab.etiqueta }}
       </button>
-    </nav>
+    </div>
     <!-- Indicador de Nivel Activo y Propósito Operativo -->
     <div
       data-test="indicador-nivel-activo"
