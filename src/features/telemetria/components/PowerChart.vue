@@ -208,6 +208,7 @@ const {
   escalarX,
   layout,
   hasta: () => props.hasta,
+  rangoHoras: () => props.rangoHoras,
   error: () => props.error,
   sinFases: () => props.sinFases,
   fasesConTi: () => props.fasesConTi,
@@ -247,7 +248,7 @@ function alExportarCsv(): void {
       :tiene-fase-t="tieneFaseT"
     />
 
-    <!-- Aviso: modo en vivo sin lecturas nuevas desde hace más de EDAD_GRAFICO_SIN_DATOS_NUEVOS_MS -->
+    <!-- Aviso: modo en vivo sin lecturas nuevas desde hace más de EDAD_SIN_DATOS_NUEVOS_MS y un tramo -->
     <p
       v-if="avisarSinDatos && avisoSinDatosNuevos"
       data-test="aviso-sin-datos-nuevos"

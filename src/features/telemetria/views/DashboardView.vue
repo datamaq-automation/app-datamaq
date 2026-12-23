@@ -23,6 +23,7 @@ import { esInstalacionMonofasica } from '@/features/telemetria/dominio/configura
 import { useJerarquiaDispositivosStore } from '@/features/telemetria/stores/jerarquiaDispositivos'
 import { usePlegadoRecordado } from '@/shared/composables/usePlegadoRecordado'
 import { useEdadLectura } from '@/shared/composables/useEdadLectura'
+import { EDAD_SIN_DATOS_NUEVOS_MS } from '@/shared/config/constants'
 
 const props = withDefaults(
   defineProps<{
@@ -184,7 +185,7 @@ const registradoEn = computed(() => {
   return telemetria.ultima?.instantanea?.registrado_en ?? null
 })
 /** Con el estado general ya en «Sin datos nuevos», el gráfico no lo repite. */
-const { obsoleto: sinDatosNuevos } = useEdadLectura(registradoEn)
+const { obsoleto: sinDatosNuevos } = useEdadLectura(registradoEn, EDAD_SIN_DATOS_NUEVOS_MS)
 const analisisAvanzadoAbierto = usePlegadoRecordado('analisis-avanzado', false)
 
 // Medidor monofásico (domiciliario, D-16): la rotación de fases R-S-T y el desbalance

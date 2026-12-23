@@ -29,6 +29,8 @@ La interfaz muestra todo con el mismo peso y repite datos. Medido sobre `develop
 5. El técnico no ve importes ni entra a Facturas por URL. Tampoco al Asistente, que responde sobre costos, hasta que el backend los filtre. Es solo interfaz: el bloqueo real lo hace el backend.
 6. El naranja se usa para marca y selección. Los valores usan color neutro o de dato, y las alertas su propio color.
 
+7. Con el enlace activo, el estado depende de la edad de la última lectura: hasta 30 s «En vivo»; hasta 15 min «Actualizado», en tono neutro y con la edad; después «Sin datos nuevos», en tono de aviso. Los medidores informan cada 5 min y el backend los da por fuera de línea a los 15. El gráfico usa el mismo límite más el tramo que abarca cada punto.
+
 ## 3. Etapas
 
 **Etapa 1, para todos.** Sin pestañas ISA-101 ni textos de norma o protocolo; un solo indicador de estado; topología como selector de una línea; detalle por fase plegable; Facturas con un costo y un gráfico de potencia, carga manual detrás de un botón y sin «Subir factura».
@@ -37,13 +39,14 @@ La interfaz muestra todo con el mismo peso y repite datos. Medido sobre `develop
 
 ## 4. Matriz de tests
 
-| Regla                                         | Test                              |
-| --------------------------------------------- | --------------------------------- |
-| Alarmas visibles en toda la app               | `tests/e2e/uiPorRol.spec.ts`      |
-| Densidad, primera medición y etapa 1          | `tests/e2e/uiSimple.spec.ts`      |
-| Menú, inicio y permisos por rol               | `tests/unit/vistasPorRol.test.ts` |
-| El técnico no ve importes ni entra a Facturas | `tests/e2e/uiPorRol.spec.ts`      |
-| Accesibilidad y desborde con los tres roles   | `tests/e2e/uiPorRol.spec.ts`      |
+| Regla                                         | Test                                        |
+| --------------------------------------------- | ------------------------------------------- |
+| Alarmas visibles en toda la app               | `tests/e2e/uiPorRol.spec.ts`                |
+| Densidad, primera medición y etapa 1          | `tests/e2e/uiSimple.spec.ts`                |
+| Menú, inicio y permisos por rol               | `tests/unit/vistasPorRol.test.ts`           |
+| El técnico no ve importes ni entra a Facturas | `tests/e2e/uiPorRol.spec.ts`                |
+| Estado según la edad de la lectura            | `tests/component/uiux/estadoEnVivo.spec.ts` |
+| Accesibilidad y desborde con los tres roles   | `tests/e2e/uiPorRol.spec.ts`                |
 
 ## 5. Pendientes fuera de este repo
 

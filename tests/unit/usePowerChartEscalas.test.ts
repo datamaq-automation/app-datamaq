@@ -28,6 +28,7 @@ describe('features/telemetria/composables/usePowerChartEscalas', () => {
       escalarX: () => 250,
       layout,
       hasta: () => null,
+      rangoHoras: () => 24,
       sinFases: () => false,
       fasesConTi: () => 'R',
       potenciaReferenciaW: () => null,
