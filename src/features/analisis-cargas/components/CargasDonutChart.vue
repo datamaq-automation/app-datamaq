@@ -42,6 +42,13 @@ const hayDatos = computed(() => {
   return total > 0 || props.items.length > 0
 })
 
+// El backend informa lo no atribuido dos veces: como residual y como ítem sin `carga_id`. Con
+// residual, el ítem se omite para que el gráfico no pase del 100 %.
+const hayResidual = computed(() => props.residualKwh !== null && props.residualKwh > 0)
+const itemsVisibles = computed(() =>
+  hayResidual.value ? props.items.filter((item) => item.carga_id !== null) : props.items,
+)
+
 const segmentos = computed<SegmentoGrafico[]>(() => {
   if (!hayDatos.value) return []
 
@@ -49,7 +56,7 @@ const segmentos = computed<SegmentoGrafico[]>(() => {
   let acumuladoPorcentaje = 0
 
   // Segmentos de cargas identificadas
-  props.items.forEach((item, index) => {
+  itemsVisibles.value.forEach((item, index) => {
     const pct = Math.max(0, item.porcentaje)
     const longitud = (pct / 100) * CIRCUNFERENCIA
     const offset = (acumuladoPorcentaje / 100) * CIRCUNFERENCIA
@@ -59,7 +66,7 @@ const segmentos = computed<SegmentoGrafico[]>(() => {
       nombre: item.nombre,
       kwh: item.energia_kwh,
       porcentaje: pct,
-      color: PALETA[index % PALETA.length] ?? '#3b82f6',
+      color: item.carga_id === null ? COLOR_RESIDUAL : (PALETA[index % PALETA.length] ?? '#3b82f6'),
       dasharray: `${longitud.toFixed(2)} ${CIRCUNFERENCIA.toFixed(2)}`,
       dashoffset: -offset,
     })
@@ -145,7 +152,7 @@ const totalFormateado = computed(() => {
       </div>
 
       <!-- Leyenda interactiva -->
-      <div class="w-full max-w-sm space-y-2" aria-label="Detalle de cargas y residual">
+      <div class="w-full max-w-sm space-y-2" role="group" aria-label="Detalle de cargas y residual">
         <div
           v-for="seg in segmentos"
           :key="seg.id"
@@ -157,7 +164,7 @@ const totalFormateado = computed(() => {
               :style="{ backgroundColor: seg.color }"
               aria-hidden="true"
             />
-            <span class="truncate font-medium text-dm-text-0">{{ seg.nombre }}</span>
+            <span class="min-w-0 break-words font-medium text-dm-text-0">{{ seg.nombre }}</span>
           </div>
           <div class="flex items-center gap-3 shrink-0 text-right">
             <span class="font-mono text-dm-text-muted">{{ seg.kwh.toFixed(1) }} kWh</span>

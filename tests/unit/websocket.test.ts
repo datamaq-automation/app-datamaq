@@ -8,6 +8,7 @@ import {
   parsearMensajeInst,
   resolverUrlWebSocket,
 } from '@/core/services/websocket'
+import { WS_ENLACE_ESTABLE_MS } from '@/shared/config/constants'
 import { fechaIso, mensajeWS } from '../fixtures'
 
 class FakeWebSocket {
@@ -205,6 +206,62 @@ describe('core/services/websocket — WebSocketClient', () => {
     cliente.reconectar()
     expect(FakeWebSocket.instances.length).toBe(2)
     expect(onEstado).toHaveBeenCalledWith('conectando')
+  })
+
+  it('espacia los reintentos si el servidor acepta y corta enseguida (1008)', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    cliente.conectar(vi.fn())
+    const abrirYCortar = () => {
+      const socket = FakeWebSocket.instances.at(-1)
+      socket?.emitirOpen()
+      socket?.emitirClose(1008)
+    }
+
+    abrirYCortar()
+    vi.advanceTimersByTime(1_000)
+    expect(FakeWebSocket.instances.length).toBe(2)
+
+    abrirYCortar()
+    vi.advanceTimersByTime(1_000)
+    expect(FakeWebSocket.instances.length).toBe(2)
+    vi.advanceTimersByTime(1_000)
+    expect(FakeWebSocket.instances.length).toBe(3)
+  })
+
+  it('no alterna el estado mientras los reintentos automáticos siguen fallando', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    const onEstado = vi.fn()
+    cliente.conectar(vi.fn(), onEstado)
+    FakeWebSocket.instances[0]?.emitirOpen()
+    FakeWebSocket.instances[0]?.emitirClose(1008)
+    onEstado.mockClear()
+
+    vi.advanceTimersByTime(1_000)
+    FakeWebSocket.instances[1]?.emitirOpen()
+    FakeWebSocket.instances[1]?.emitirClose(1008)
+
+    const estados = onEstado.mock.calls.map(([estado]) => estado)
+    expect(estados.every((estado) => estado === 'desconectado')).toBe(true)
+  })
+
+  it('tras una caída informa conectado cuando el enlace se sostiene o llega un mensaje', () => {
+    const cliente = new WebSocketClient('ws://test/live')
+    const onEstado = vi.fn()
+    cliente.conectar(vi.fn(), onEstado)
+    FakeWebSocket.instances[0]?.emitirClose()
+    vi.advanceTimersByTime(1_000)
+    onEstado.mockClear()
+
+    FakeWebSocket.instances[1]?.emitirOpen()
+    expect(onEstado).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(WS_ENLACE_ESTABLE_MS)
+    expect(onEstado).toHaveBeenLastCalledWith('conectado')
+
+    FakeWebSocket.instances[1]?.emitirClose()
+    vi.advanceTimersByTime(1_000)
+    FakeWebSocket.instances[2]?.emitirOpen()
+    FakeWebSocket.instances[2]?.emitirMensaje(mensajeWS)
+    expect(onEstado).toHaveBeenLastCalledWith('conectado')
   })
 
   it('despacha auth:unauthorized y no reconecta ante cierre con código 4401', () => {
