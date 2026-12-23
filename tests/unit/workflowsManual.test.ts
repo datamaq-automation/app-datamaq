@@ -20,27 +20,54 @@ function leerWorkflow(ruta: string): unknown {
   return cargarYaml(readFileSync(ruta, 'utf-8'))
 }
 
-// Política: decisions/2026-11-21_deploys-manuales-por-devops.md (repo padre).
-describe('política de deploy manual (decisions/2026-11-21_deploys-manuales-por-devops.md)', () => {
-  it('deploy.yml solo se dispara con workflow_dispatch (sin push, workflow_run ni pull_request)', () => {
-    const workflow = leerWorkflow(RUTA_DEPLOY) as { on?: Record<string, unknown> }
-    expect(workflow.on, 'deploy.yml no tiene bloque `on:` parseable').toBeTypeOf('object')
+const RUTA_STAGING = resolve(process.cwd(), '.github/workflows/desplegar-staging.yml')
+const RUTA_PAQUETE = resolve(process.cwd(), '.github/workflows/desplegar-paquete.yml')
+
+interface Despliegue {
+  on?: Record<string, unknown>
+  permissions?: Record<string, string>
+  jobs?: Record<
+    string,
+    {
+      needs?: string
+      environment?: string
+      with?: Record<string, string>
+      steps?: Array<{ name?: string; if?: string; run?: string }>
+    }
+  >
+}
+
+// Un merge no despliega: siempre a mano y con aprobación del dueño en el environment.
+describe('política de deploy manual', () => {
+  it.each([
+    ['producción', RUTA_DEPLOY, 'main', 'production'],
+    ['staging', RUTA_STAGING, 'develop', 'staging'],
+  ])('%s sale solo a mano y desde su rama', (_nombre, ruta, rama, entorno) => {
+    const workflow = leerWorkflow(ruta) as Despliegue
     expect(Object.keys(workflow.on ?? {})).toEqual(['workflow_dispatch'])
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+
+    const guard = workflow.jobs?.gate?.steps?.[0]
+    expect(guard?.name).toBe(`Verificar que el deploy sea desde ${rama}`)
+    expect(guard?.if).toBe(`github.ref != 'refs/heads/${rama}'`)
+    expect(guard?.run).toContain('exit 1')
+
+    expect(workflow.jobs?.desplegar?.needs).toBe('gate')
+    expect(workflow.jobs?.desplegar?.with).toMatchObject({ rama, entorno })
   })
 
-  it('el job gate tiene el guard de main como primer paso, con la condición de rama', () => {
-    const workflow = leerWorkflow(RUTA_DEPLOY) as {
-      jobs?: { gate?: { steps?: Array<{ name?: string; if?: string; run?: string }> } }
-    }
-    const pasos = workflow.jobs?.gate?.steps ?? []
-    const guard = pasos.find((paso) => paso.name === 'Verificar que el deploy sea desde main')
+  it('el despliegue común no se dispara solo, usa el environment y no recompila', () => {
+    const workflow = leerWorkflow(RUTA_PAQUETE) as Despliegue
+    expect(Object.keys(workflow.on ?? {})).toEqual(['workflow_call'])
+    expect(workflow.jobs?.desplegar?.environment).toBe('${{ inputs.entorno }}')
 
-    expect(guard, 'falta el paso de guard de main en el job gate').toBeDefined()
-    expect(guard?.if).toContain("github.ref != 'refs/heads/main'")
-    expect(guard?.run).toContain('exit 1')
-    expect(pasos[0]?.name, 'el guard de main tiene que ser el primer paso de gate').toBe(
-      'Verificar que el deploy sea desde main',
+    const pasos = workflow.jobs?.desplegar?.steps ?? []
+    const nombres = pasos.map((paso) => paso.name)
+    expect(nombres.indexOf('Comprobar que el directorio es el del sitio')).toBeLessThan(
+      nombres.indexOf('Publicar'),
     )
+    expect(pasos.find((paso) => paso.name === 'Borrar la clave')?.if).toBe('always()')
+    expect(pasos.map((paso) => paso.run ?? '').join('\n')).not.toMatch(/npm |vite build/)
   })
 })
 
@@ -60,11 +87,6 @@ describe('política de CI conmutada por USAR_RUNNER_PUBLICO (#129)', () => {
       )
       expect(runsOn).toContain('vars.USAR_RUNNER_PUBLICO')
     }
-  })
-
-  it('deploy.yml declara permisos mínimos de lectura en el nivel superior', () => {
-    const workflow = leerWorkflow(RUTA_DEPLOY) as { permissions?: Record<string, string> }
-    expect(workflow.permissions).toEqual({ contents: 'read' })
   })
 })
 
