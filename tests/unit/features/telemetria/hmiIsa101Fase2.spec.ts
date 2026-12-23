@@ -242,89 +242,22 @@ describe('ANSI/ISA-101.01 HPHMI — Fase 2', () => {
     })
   })
 
-  describe('Navegación Jerárquica de 4 Niveles (ANSI/ISA-101.01 §1)', () => {
-    config.global.stubs.DashboardSelectorNivelIsa101 = false
+  // El dueño pidió sacar las pestañas de niveles (specs/ui-por-rol.md): todos los bloques quedan a
+  // la vista y el detalle se pliega en su lugar.
+  describe('Dashboard sin pestañas de niveles', () => {
     config.global.stubs.DashboardAnalisisAvanzado = false
     config.global.stubs.DashboardModoNodo = false
     config.global.stubs.DashboardModoDispositivo = false
-    it('renderiza selector de niveles con 4 pestañas operativas y vista integrada', () => {
+
+    it('muestra los bloques sin pestañas ni textos de la norma', () => {
       const wrapper = shallowMount(DashboardView)
 
-      const selectorNiveles = wrapper.find('[data-test="selector-nivel-isa-101"]')
-      expect(selectorNiveles.exists()).toBe(true)
-
-      expect(wrapper.find('[data-test="tab-nivel-todos"]').exists()).toBe(true)
-      expect(wrapper.find('[data-test="tab-nivel-1"]').exists()).toBe(true)
-      expect(wrapper.find('[data-test="tab-nivel-2"]').exists()).toBe(true)
-      expect(wrapper.find('[data-test="tab-nivel-3"]').exists()).toBe(true)
-      expect(wrapper.find('[data-test="tab-nivel-4"]').exists()).toBe(true)
-
-      // Vista inicial por defecto es 'todos'
-      expect(wrapper.find('[data-test="tab-nivel-todos"]').attributes('aria-selected')).toBe('true')
-      expect(wrapper.find('[data-test="indicador-nivel-activo"]').text()).toContain(
-        'Vista Integrada Completa',
-      )
-    })
-
-    it('conmuta entre niveles y actualiza la descripción operativa', async () => {
-      const wrapper = shallowMount(DashboardView)
-
-      // Cambiar a Nivel 1: Panorama
-      await wrapper.find('[data-test="tab-nivel-1"]').trigger('click')
-      expect(wrapper.find('[data-test="tab-nivel-1"]').attributes('aria-selected')).toBe('true')
-      expect(wrapper.find('[data-test="tab-nivel-todos"]').attributes('aria-selected')).toBe(
-        'false',
-      )
-      expect(wrapper.find('[data-test="indicador-nivel-activo"]').text()).toContain(
-        'Nivel 1: Panorama Global de Planta',
-      )
-
-      // Cambiar a Nivel 2: Supervisión
-      await wrapper.find('[data-test="tab-nivel-2"]').trigger('click')
-      expect(wrapper.find('[data-test="tab-nivel-2"]').attributes('aria-selected')).toBe('true')
-      expect(wrapper.find('[data-test="indicador-nivel-activo"]').text()).toContain(
-        'Nivel 2: Supervisión por Centro de Carga',
-      )
-
-      // Cambiar a Nivel 3: Detalle de Equipo
-      await wrapper.find('[data-test="tab-nivel-3"]').trigger('click')
-      expect(wrapper.find('[data-test="tab-nivel-3"]').attributes('aria-selected')).toBe('true')
-      expect(wrapper.find('[data-test="indicador-nivel-activo"]').text()).toContain(
-        'Nivel 3: Detalle de Equipo',
-      )
-
-      // Cambiar a Nivel 4: Diagnóstico Especializado abre análisis avanzado automáticamente
-      await wrapper.find('[data-test="tab-nivel-4"]').trigger('click')
-      expect(wrapper.find('[data-test="tab-nivel-4"]').attributes('aria-selected')).toBe('true')
-      expect(wrapper.find('[data-test="indicador-nivel-activo"]').text()).toContain(
-        'Nivel 4: Diagnóstico Especializado',
-      )
-      const btnAnalisis = wrapper.find('[data-test="btn-toggle-analisis-avanzado"]')
-      expect(btnAnalisis.attributes('aria-expanded')).toBe('true')
-    })
-
-    it('filtra la visibilidad de los bloques según el nivel operativo seleccionado', async () => {
-      const wrapper = shallowMount(DashboardView)
-      const estiloDisplay = (testId: string): string =>
-        (wrapper.find(`[data-test="${testId}"]`).element as HTMLElement).style.display
-
-      // En 'todos' los bloques primarios y avanzados están habilitados para visualización
-      expect(estiloDisplay('contenedor-device-selector')).not.toBe('none')
-      expect(estiloDisplay('contenedor-latest-reading')).not.toBe('none')
-      expect(estiloDisplay('contenedor-power-chart')).not.toBe('none')
-      expect(estiloDisplay('seccion-analisis-avanzado')).not.toBe('none')
-
-      // En Nivel 1: Panorama
-      await wrapper.find('[data-test="tab-nivel-1"]').trigger('click')
-      expect(estiloDisplay('contenedor-device-selector')).not.toBe('none')
-      expect(estiloDisplay('contenedor-latest-reading')).not.toBe('none')
-      expect(estiloDisplay('contenedor-power-chart')).not.toBe('none')
-      expect(estiloDisplay('seccion-analisis-avanzado')).toBe('none')
-
-      // En Nivel 4: Diagnóstico Especializado
-      await wrapper.find('[data-test="tab-nivel-4"]').trigger('click')
-      expect(estiloDisplay('seccion-analisis-avanzado')).not.toBe('none')
-      expect(estiloDisplay('contenedor-power-chart')).toBe('none')
+      expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+      expect(wrapper.html()).not.toMatch(/nivel-isa|ISA-101/)
+      for (const bloque of ['contenedor-latest-reading', 'contenedor-power-chart']) {
+        expect(wrapper.get(`[data-test="${bloque}"]`).attributes('style')).toBeUndefined()
+      }
+      expect(wrapper.find('[data-test="btn-toggle-analisis-avanzado"]').exists()).toBe(true)
     })
   })
 })

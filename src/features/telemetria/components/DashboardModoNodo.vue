@@ -11,8 +11,6 @@ import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 
 defineProps<{
-  mostrarResumenYChart: boolean
-  mostrarDemandaYTuya: boolean
   nodoSeleccionadoId: string
   nombreNodo: string
   resumenNodo: NodoResumen | null
@@ -46,7 +44,6 @@ const emit = defineEmits<{
 
 <template>
   <div
-    v-show="mostrarResumenYChart"
     data-test="contenedor-nodo-resumen"
     class="order-2 lg:order-2 lg:col-span-2 lg:min-h-[520px] flex min-h-0 flex-col"
   >
@@ -63,11 +60,7 @@ const emit = defineEmits<{
       />
     </div>
   </div>
-  <div
-    v-show="mostrarResumenYChart"
-    data-test="contenedor-power-chart"
-    class="order-3 lg:order-3 lg:col-span-3"
-  >
+  <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
     <BaseCard :titulo="tituloPotencia">
       <PowerChart
         :lecturas="lecturasNodo"
@@ -90,7 +83,6 @@ const emit = defineEmits<{
   <!-- 4. Control de Demanda Mensual Cuarto-Horaria (Punta vs. Fuera de Punta) -->
   <div
     v-if="tieneDemandaMensual"
-    v-show="mostrarDemandaYTuya"
     data-test="contenedor-demanda-mensual"
     class="order-4 lg:order-4 lg:col-span-3"
   >
@@ -112,7 +104,6 @@ const emit = defineEmits<{
   <!-- 5. Notificador Tuya de Potencia, detrás de VITE_FEATURE_TUYA_NOTIFICADOR (apagado por defecto, #97) -->
   <div
     v-if="tuyaHabilitado && estadoTuya"
-    v-show="mostrarDemandaYTuya"
     data-test="contenedor-tuya-notificador"
     class="order-5 lg:order-5"
   >

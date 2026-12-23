@@ -8,8 +8,6 @@ import type { LecturaConOrigen } from '@/features/telemetria/stores/telemetria'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 
 defineProps<{
-  mostrarReading: boolean
-  mostrarChart: boolean
   instantanea: LecturaInstantanea | null
   energia: AcumuladoEnergia | null
   fasesConTi: string | null
@@ -35,7 +33,6 @@ const emit = defineEmits<{
 <template>
   <!-- 2. Última lectura instantánea (Ocupa 2 columnas en Desktop para mejor visibilidad) -->
   <div
-    v-show="mostrarReading"
     data-test="contenedor-latest-reading"
     class="order-2 lg:order-2 lg:col-span-2 lg:min-h-[520px] flex min-h-0 flex-col"
   >
@@ -45,11 +42,7 @@ const emit = defineEmits<{
   </div>
 
   <!-- 3. Gráfico de potencia activa (Ocupa las 3 columnas) -->
-  <div
-    v-show="mostrarChart"
-    data-test="contenedor-power-chart"
-    class="order-3 lg:order-3 lg:col-span-3"
-  >
+  <div data-test="contenedor-power-chart" class="order-3 lg:order-3 lg:col-span-3">
     <BaseCard :titulo="tituloPotencia">
       <PowerChart
         :lecturas="lecturas"
