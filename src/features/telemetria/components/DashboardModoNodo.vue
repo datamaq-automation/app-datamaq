@@ -33,6 +33,8 @@ defineProps<{
   estadoTuya: NotificadorEstado | null
   cargandoTuya: boolean
   errorTuya: string | null
+  /** El gráfico avisa que no entran datos solo si la cabecera no lo está diciendo ya. */
+  avisarSinDatos: boolean
 }>()
 
 const emit = defineEmits<{
@@ -67,6 +69,7 @@ const emit = defineEmits<{
         :umbral-fuera-punta-w="umbralFueraPuntaNodo"
         :incluir-umbrales-en-escala="esAcometidaMT"
         :identificador="`nodo_${nodoSeleccionadoId}`"
+        :avisar-sin-datos="avisarSinDatos"
         sin-fases
         @cambiar-rango="emit('cambiarRango', $event)"
         @desplazar-ventana="emit('desplazarVentana', $event)"

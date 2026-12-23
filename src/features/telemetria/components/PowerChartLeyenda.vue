@@ -1,6 +1,5 @@
 <script setup lang="ts">
 defineProps<{
-  hayTramoVivo: boolean
   hayUmbrales: boolean
   esMonofasico: boolean
   tieneFaseR: boolean
@@ -16,27 +15,11 @@ const verFaseT = defineModel<boolean>('verFaseT', { required: true })
 
 <template>
   <div class="flex flex-wrap items-center justify-end gap-2 px-1 text-xs">
-    <!-- Badge "EN VIVO": visible mientras el tramo final del gráfico venga del WebSocket -->
-    <span
-      v-if="hayTramoVivo"
-      data-test="badge-en-vivo"
-      class="mr-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-success/40 bg-dm-success/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-dm-success"
-    >
-      <span class="relative flex h-2 w-2">
-        <span
-          class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75"
-        ></span>
-        <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-      </span>
-      En vivo
-    </span>
-
     <!-- Badge / Tooltip pedagógico de Potencia Contratada y Demanda Cuarto-Horaria -->
     <div
       v-if="hayUmbrales"
       data-test="tooltip-demanda-pedagogica"
-      class="group relative inline-flex items-center gap-1.5 rounded-lg border border-dm-warning/40 bg-dm-warning/10 px-2 py-1 text-[11px] text-dm-warning cursor-help"
-      :class="{ 'mr-auto': !hayTramoVivo }"
+      class="group relative mr-auto inline-flex items-center gap-1.5 rounded-lg border border-dm-warning/40 bg-dm-warning/10 px-2 py-1 text-[11px] text-dm-warning cursor-help"
       tabindex="0"
       role="note"
       aria-label="Información sobre penalización por potencia contratada"
