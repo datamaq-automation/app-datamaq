@@ -7,6 +7,7 @@ import { CLAVE_REINTENTO_CHUNK, manejarErrorModuloDinamico } from '@/app/router/
 import { vistaDeRol } from '@/app/vistasPorRol'
 import ResolverRutaLegadaPage from '@/app/views/ResolverRutaLegadaPage.vue'
 import { MARCA } from '@/shared/config/marca'
+import { rutaInterna } from '@/shared/utils/rutaInterna'
 
 // Las tres rutas del Dashboard comparten un único import (y la misma instancia al cambiar de
 // params: Vue Router reutiliza el componente, que observa `route.params`).
@@ -211,11 +212,7 @@ router.beforeEach(async (to) => {
       auth.cerrarSesion()
       return true
     }
-    const redirect = to.query.redirect
-    if (typeof redirect === 'string' && redirect.startsWith('/')) {
-      return redirect
-    }
-    return { name: 'dashboard' }
+    return rutaInterna(to.query.redirect) ?? { name: 'dashboard' }
   }
   return true
 })

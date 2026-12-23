@@ -210,6 +210,16 @@ describe('app/router — guarda de sesión', () => {
     expect(router.currentRoute.value.query.client_id).toBe('claude-ai')
   })
 
+  it.each(['//otro-sitio.test', '/\\otro-sitio.test', 'https://otro-sitio.test'])(
+    'con sesión, /login ignora un redirect a otro sitio: %s',
+    async (redirect) => {
+      useAuthStore().restaurarSesion({ usuario: 'u', rol: 'operador' })
+      await router.push('/dispositivos')
+      await router.push({ name: 'login', query: { redirect } })
+      expect(router.currentRoute.value.name).toBe('dashboard')
+    },
+  )
+
   it('redirige a redirect query al visitar /login con sesión ya iniciada', async () => {
     useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
     const destino = '/oauth/authorize?client_id=claude-ai'

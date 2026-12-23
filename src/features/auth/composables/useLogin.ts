@@ -18,6 +18,7 @@ import { useAuthStore } from '@/features/auth/stores/authStore'
 import { MARCA } from '@/shared/config/marca'
 import { MARCA_COMERCIAL } from '@/shared/config/marcas'
 import { logDebug, logError, logWarn } from '@/shared/utils/logger'
+import { rutaInterna } from '@/shared/utils/rutaInterna'
 
 function mensajeDeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -51,8 +52,7 @@ export function useLogin() {
   const error = ref<string | null>(null)
 
   function resolverDestinoRedireccion(): string {
-    const redirect = router.currentRoute?.value?.query?.redirect
-    return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/'
+    return rutaInterna(router.currentRoute?.value?.query?.redirect) ?? '/'
   }
 
   /**

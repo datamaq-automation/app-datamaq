@@ -14,6 +14,7 @@ const {
   solicitarRecuperacionMock,
   restablecerContrasenaMock,
   meMock,
+  rutaActual,
 } = vi.hoisted(() => ({
   loginMock: vi.fn(),
   logoutMock: vi.fn(),
@@ -22,10 +23,11 @@ const {
   solicitarRecuperacionMock: vi.fn(),
   restablecerContrasenaMock: vi.fn(),
   meMock: vi.fn(),
+  rutaActual: { value: { query: {} as Record<string, unknown> } },
 }))
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => ({ push: pushMock, currentRoute: rutaActual }),
 }))
 
 vi.mock('@/core/services/auth', () => ({
@@ -44,11 +46,24 @@ describe('features/auth/composables/useLogin', () => {
     loginMock.mockReset()
     logoutMock.mockReset()
     pushMock.mockReset()
+    rutaActual.value.query = {}
     verificar2FAMock.mockReset()
     solicitarRecuperacionMock.mockReset()
     restablecerContrasenaMock.mockReset()
     meMock.mockReset()
     meMock.mockRejectedValue(new ApiError('no autenticado', 401))
+  })
+
+  it.each([
+    ['/asistencia/casos/caso-1', '/asistencia/casos/caso-1'],
+    ['//otro-sitio.test', '/'],
+    ['/\\otro-sitio.test', '/'],
+    ['https://otro-sitio.test', '/'],
+  ])('tras el login, redirect %s lleva a %s', async (redirect, destino) => {
+    rutaActual.value.query = { redirect }
+    loginMock.mockResolvedValue({ token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    await useLogin().iniciarSesion({ usuario: 'u@ejemplo.test', contrasena: 'clave-de-prueba' })
+    expect(pushMock).toHaveBeenCalledWith(destino)
   })
 
   it('tras el login hidrata rol y organización desde /me, conservando la expiración', async () => {
