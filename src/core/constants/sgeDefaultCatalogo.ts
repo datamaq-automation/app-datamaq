@@ -52,8 +52,8 @@ export const SGE_DEFAULT_CATALOGO: SgeDocArticle[] = [
     resumen:
       'Rutina de compensación de reactiva y mantenimiento de tableros TGBT. La hace solo personal electricista habilitado.',
     puntosClave: [
-      'Verificación mensual de fusibles y contactores de capacitores de paso.',
-      'Medición de temperatura por termografía en conexiones principales del TGBT.',
+      'Verificación mensual de fusibles y contactores de capacitores de paso, a cargo de personal electricista habilitado.',
+      'Medición de temperatura por termografía en conexiones principales del TGBT, a cargo de personal electricista habilitado.',
       'Supervisión del desbalance de tensión (VUR <= 2.0%) en fases R, S, T.',
     ],
     accionesInmediatas: [

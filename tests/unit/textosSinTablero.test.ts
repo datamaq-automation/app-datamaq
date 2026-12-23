@@ -18,6 +18,10 @@ const PEDIDO = new RegExp(
   'giu',
 )
 
+// La misma tarea dicha con un sustantivo: vale solo si aclara quién la hace.
+const TAREA =
+  /(?<!electricista habilitado[^.'"`<]*)(?:verificación|inspección|revisión|medición|termografía|limpieza|reapriete|reemplazo|desconexión)(?![\p{L}_])[^.:;<>{}'"`=()]{1,60}?(?<![\p{L}_-])(?:borner(?:a|as|o|os)|tableros?|TGBT|fusibles?|contactor(?:es)?|capacitores|secundarios?)(?![\p{L}_-])(?![^.'"`<]*electricista habilitado)/giu
+
 /** Ajuste por software en la configuración del equipo: no se toca nada físico. */
 const PERMITIDOS = ['Invertir TI']
 
@@ -26,7 +30,7 @@ function pedidos(texto: string): string[] {
     .replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|\s)\/\/.*$/gm, '')
     .replace(/\s+/g, ' ')
-  return [...visible.matchAll(PEDIDO)]
+  return [...visible.matchAll(PEDIDO), ...visible.matchAll(TAREA)]
     .filter(({ index }) => !/\bno $/i.test(visible.slice(0, index)))
     .map(([frase]) => frase)
     .filter((frase) => !/electricista habilitado/i.test(frase) && !PERMITIDOS.includes(frase))
@@ -42,6 +46,8 @@ describe('textos sin acciones sobre el tablero (#327)', () => {
     'Revisá las borneras del medidor',
     'Abrí el tablero',
     'Inspeccionar capacitores si el cos phi cae',
+    'Verificación mensual de fusibles y contactores',
+    'Medición de temperatura por termografía en conexiones principales del TGBT.',
   ])('detecta «%s»', (texto) => {
     expect(pedidos(texto)).not.toEqual([])
   })
@@ -50,6 +56,7 @@ describe('textos sin acciones sobre el tablero (#327)', () => {
     'No abras el tablero: eso lo hace solo personal electricista habilitado.',
     'Canal R: sin corriente medida. Si la carga está encendida, avisanos.',
     'Verificá tu conexión e intentá de nuevo.',
+    'Verificación mensual de fusibles, a cargo de personal electricista habilitado.',
   ])('acepta «%s»', (texto) => {
     expect(pedidos(texto)).toEqual([])
   })
