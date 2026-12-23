@@ -254,10 +254,24 @@ Actualiza metadatos operativos y configuración de transformadores de corriente.
     "nombre": "Tablero General TGBT-01",
     "ubicacion_tag": "Nave A · Celdas BT",
     "numero_serie": "SN-2026-001",
-    "tipo_instalacion": "3P4W",
+    "tipo_instalacion": "CONSUMO",
     "fases_con_ti": "S,T"
   }
   ```
+- La app manda solo los campos que cambiaron. Un campo declarado en el YAML del backend responde 422.
+- `tipo_instalacion` es el uso: `CONSUMO` o `GENERACION_FV`. Con otro valor el backend no evalúa la alarma
+  de TI invertido.
+- `invertido` y `orden_fases` se aceptan pero **no se guardan** por esta ruta: van por la de calibración.
+
+### 4.2.1 `PATCH /api/v1/dispositivos/{id}/calibracion`
+
+Solo `superadmin`. Guarda y audita la inversión y el orden de fases. Un campo ausente no se escribe.
+
+- **Request Body:** `motivo` es obligatorio (5 caracteres o más).
+  ```json
+  { "motivo": "TI montado al revés", "invertido": true, "orden_fases": "R-T-S" }
+  ```
+- **Respuesta:** `orden_fases` viene como texto (`"R-T-S"`), no como lista.
 
 ### 4.3 `Dispositivo.area_id` / `Dispositivo.nodo_unifilar_id`
 

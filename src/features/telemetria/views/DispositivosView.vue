@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { ApiError } from '@/core/http/client'
-import type { Dispositivo } from '@/core/types/dispositivo'
+import type { CambioCalibracion, Dispositivo } from '@/core/types/dispositivo'
 import DeviceSettingsModal from '@/features/telemetria/components/DeviceSettingsModal.vue'
 import TablaDispositivos from '@/features/telemetria/components/TablaDispositivos.vue'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
@@ -24,6 +24,8 @@ const modalAbierto = ref(false)
 const guardando = ref(false)
 const mensajeExito = ref<string | null>(null)
 const errorGuardado = ref<string | null>(null)
+const errorCalibracion = ref<string | null>(null)
+const calibracionGuardada = ref(false)
 
 function alCambiarPlanta(evento: Event): void {
   const objetivo = evento.target as HTMLSelectElement
@@ -60,6 +62,12 @@ function abrirConfiguracion(dispositivo: Dispositivo): void {
   modalAbierto.value = true
   mensajeExito.value = null
   errorGuardado.value = null
+  limpiarAvisosCalibracion()
+}
+
+function limpiarAvisosCalibracion(): void {
+  errorCalibracion.value = null
+  calibracionGuardada.value = false
 }
 
 function cerrarConfiguracion(): void {
@@ -74,18 +82,34 @@ function motivoDelError(err: unknown): string {
   return `No se pudo guardar. ${err instanceof Error ? err.message : 'Probá de nuevo.'}`
 }
 
-async function alGuardarConfiguracion(
-  cambios: Partial<Dispositivo> & { nombre: string },
-): Promise<void> {
+async function alGuardarConfiguracion(cambios: Partial<Dispositivo>): Promise<void> {
   if (!dispositivoAEditar.value || !props.puedeEscribir) return
   guardando.value = true
   errorGuardado.value = null
   try {
     await dispositivos.actualizarConfiguracion(dispositivoAEditar.value.id, cambios)
-    mensajeExito.value = `Configuración de "${cambios.nombre}" guardada correctamente.`
+    mensajeExito.value = `Configuración de "${cambios.nombre ?? dispositivoAEditar.value.nombre}" guardada correctamente.`
     cerrarConfiguracion()
   } catch (err) {
     errorGuardado.value = motivoDelError(err)
+  } finally {
+    guardando.value = false
+  }
+}
+
+async function alCalibrar(cambio: CambioCalibracion): Promise<void> {
+  const dispositivo = dispositivoAEditar.value
+  if (!dispositivo || !props.puedeCalibrar || guardando.value) return
+  guardando.value = true
+  limpiarAvisosCalibracion()
+  try {
+    // El formulario sigue abierto: puede haber otros cambios sin guardar.
+    const calibracion = await dispositivos.calibrar(dispositivo.id, cambio)
+    if (dispositivoAEditar.value?.id !== dispositivo.id) return
+    dispositivoAEditar.value = { ...dispositivoAEditar.value, ...calibracion }
+    calibracionGuardada.value = true
+  } catch (err) {
+    errorCalibracion.value = motivoDelError(err)
   } finally {
     guardando.value = false
   }
@@ -149,8 +173,12 @@ onMounted(() => {
       :guardando="guardando"
       :puede-calibrar="puedeCalibrar"
       :error-guardado="errorGuardado"
+      :error-calibracion="errorCalibracion"
+      :calibracion-guardada="calibracionGuardada"
       @cerrar="cerrarConfiguracion"
       @guardar="alGuardarConfiguracion"
+      @calibrar="alCalibrar"
+      @editar-calibracion="limpiarAvisosCalibracion"
     />
   </div>
 </template>

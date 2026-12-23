@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   actualizarDispositivo,
+  calibrarDispositivo,
   listarAlertas,
   listarDispositivos,
   listarEnergiasAgregadas,
@@ -322,6 +323,17 @@ describe('core/services/telemetry', () => {
       nombre: 'Nuevo Nombre',
       ubicacion_tag: 'Nave 5',
     })
+  })
+
+  it('calibrarDispositivo usa su propia ruta y lee el orden, que viene como texto', async () => {
+    const respuesta = { id: 'dev-1', device_uid: 'x', invertido: true, orden_fases: 'R-T-S' }
+    patchMock.mockResolvedValue({ data: respuesta })
+    const cambio = { motivo: 'TI al revés', invertido: true }
+    await expect(calibrarDispositivo('dev-1', cambio)).resolves.toEqual({
+      invertido: true,
+      orden_fases: ['R', 'T', 'S'],
+    })
+    expect(patchMock).toHaveBeenCalledWith('/api/v1/dispositivos/dev-1/calibracion', cambio)
   })
 
   it('descarta los ítems inválidos de una lista y conserva los válidos', async () => {

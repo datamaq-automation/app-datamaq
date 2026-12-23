@@ -3,13 +3,19 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/core/http/client'
-import { actualizarDispositivo, listarDispositivos, listarPlantas } from '@/core/services/telemetry'
+import {
+  actualizarDispositivo,
+  calibrarDispositivo,
+  listarDispositivos,
+  listarPlantas,
+} from '@/core/services/telemetry'
 import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import DispositivosView from '@/features/telemetria/views/DispositivosView.vue'
 import { dispositivoValido, plantaValida } from '../fixtures'
 
 vi.mock('@/core/services/telemetry', () => ({
   actualizarDispositivo: vi.fn(),
+  calibrarDispositivo: vi.fn(),
   listarDispositivos: vi.fn(),
   listarPlantas: vi.fn(),
 }))
@@ -23,6 +29,7 @@ vi.mock('vue-router', () => ({
 const listarMock = vi.mocked(listarDispositivos)
 const plantasMock = vi.mocked(listarPlantas)
 const actualizarMock = vi.mocked(actualizarDispositivo)
+const calibrarMock = vi.mocked(calibrarDispositivo)
 
 describe('features/telemetria/views/DispositivosView', () => {
   beforeEach(() => {
@@ -30,6 +37,7 @@ describe('features/telemetria/views/DispositivosView', () => {
     listarMock.mockReset()
     plantasMock.mockReset()
     actualizarMock.mockReset()
+    calibrarMock.mockReset()
     pushMock.mockReset()
   })
 
@@ -133,6 +141,78 @@ describe('features/telemetria/views/DispositivosView', () => {
     const nombre = wrapper.get<HTMLInputElement>('[data-test="input-nombre-medidor"]')
     expect(nombre.element.value).toBe('Medidor Renombrado')
     expect(useDispositivosStore().catalogo[0]?.nombre).toBe(dispositivoValido.nombre)
+  })
+
+  async function abrirCalibracion() {
+    plantasMock.mockResolvedValue([plantaValida])
+    listarMock.mockResolvedValue([{ ...dispositivoValido, invertido: false, orden_fases: null }])
+    const wrapper = mount(DispositivosView, { props: { puedeCalibrar: true } })
+    await flushPromises()
+    await wrapper.get('[data-test="btn-configurar-dispositivo"]').trigger('click')
+    const seccion = wrapper.get('[data-test="calibracion-ti"]')
+    return { wrapper, seccion }
+  }
+
+  it('la calibración pide un cambio y un motivo, y confirma con el valor anterior y el nuevo', async () => {
+    calibrarMock.mockResolvedValue({ invertido: true, orden_fases: ['R', 'T', 'S'] })
+    const { wrapper, seccion } = await abrirCalibracion()
+    await wrapper.get('[data-test="input-nombre-medidor"]').setValue('Sin guardar todavía')
+
+    await seccion.get('form').trigger('submit')
+    expect(seccion.get('[role="alert"]').text()).toContain('No cambiaste')
+    await seccion.get('#checkbox-invertido').setValue(true)
+    await seccion.get('[data-test="select-orden-fases"]').setValue('R-T-S')
+    await seccion.get('[data-test="motivo-calibracion"]').setValue(' x ')
+    await seccion.get('form').trigger('submit')
+    expect(seccion.get('[role="alert"]').text()).toContain('Escribí el motivo')
+    await seccion.get('[data-test="motivo-calibracion"]').setValue(' TI al revés ')
+    await seccion.get('form').trigger('submit')
+
+    const confirmar = seccion.get('[data-test="confirmar-calibracion"]').text()
+    expect(confirmar).toContain('Antes: Sin invertir. Ahora: Invertido (180°).')
+    expect(confirmar).toContain('Antes: Sin definir. Ahora: R-T-S.')
+    expect(calibrarMock).not.toHaveBeenCalled()
+
+    await seccion.get('[data-test="btn-confirmar-calibracion"]').trigger('click')
+    await flushPromises()
+    expect(calibrarMock).toHaveBeenCalledTimes(1)
+    expect(calibrarMock).toHaveBeenCalledWith('dev-1', {
+      motivo: 'TI al revés',
+      invertido: true,
+      orden_fases: 'R-T-S',
+    })
+    expect(actualizarMock).not.toHaveBeenCalled()
+    expect(seccion.get('[role="status"]').text()).toBe('Calibración guardada.')
+    expect(useDispositivosStore().catalogo[0]).toMatchObject({
+      invertido: true,
+      orden_fases: ['R', 'T', 'S'],
+    })
+    // Lo que se estaba escribiendo en el otro formulario sigue ahí.
+    const nombre = wrapper.get<HTMLInputElement>('[data-test="input-nombre-medidor"]')
+    expect(nombre.element.value).toBe('Sin guardar todavía')
+  })
+
+  it.each([
+    [new ApiError('x', 403), 'No tenés permiso'],
+    [new ApiError('Datos de entrada inválidos', 422), 'Datos de entrada inválidos'],
+  ])('si la calibración se rechaza, dice por qué y conserva lo cargado (%#)', async (e, texto) => {
+    calibrarMock.mockRejectedValue(e)
+    const { wrapper, seccion } = await abrirCalibracion()
+    await seccion.get('#checkbox-invertido').setValue(true)
+    await seccion.get('[data-test="motivo-calibracion"]').setValue('TI al revés')
+    await seccion.get('form').trigger('submit')
+    await seccion.get('[data-test="btn-confirmar-calibracion"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    expect(seccion.get('[data-test="error-calibracion"]').text()).toContain(texto)
+    expect(seccion.find('[data-test="calibracion-guardada"]').exists()).toBe(false)
+    expect(useDispositivosStore().catalogo[0]?.invertido).toBe(false)
+
+    await seccion.get('[data-test="btn-volver-calibracion"]').trigger('click')
+    expect(seccion.get<HTMLInputElement>('#checkbox-invertido').element.checked).toBe(true)
+    const motivo = seccion.get<HTMLTextAreaElement>('[data-test="motivo-calibracion"]')
+    expect(motivo.element.value).toBe('TI al revés')
   })
 
   it('no muestra el botón Configurar cuando puedeEscribir es false (solo lectura)', async () => {

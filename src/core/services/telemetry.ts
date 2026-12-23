@@ -4,7 +4,7 @@ import {
   DiagnosticoFasorialSchema,
   type DiagnosticoFasorial,
 } from '@/core/schemas/diagnosticoFasorial'
-import { DispositivoSchema } from '@/core/schemas/dispositivo'
+import { CalibracionMedidorSchema, DispositivoSchema } from '@/core/schemas/dispositivo'
 import { parsearLista, parsearSeguro } from '@/core/schemas/parseo'
 import { PlantaSchema } from '@/core/schemas/planta'
 import { AreaPlantaSchema, PlantaAreasRespuestaSchema } from '@/core/schemas/plantaAreas'
@@ -19,7 +19,7 @@ import {
   TelemetriaLatestSchema,
 } from '@/core/schemas/telemetria'
 import type { Alerta } from '@/core/types/alerta'
-import type { Dispositivo } from '@/core/types/dispositivo'
+import type { CalibracionMedidor, CambioCalibracion, Dispositivo } from '@/core/types/dispositivo'
 import type { Planta } from '@/core/types/planta'
 import type { PlantaAreas } from '@/core/types/plantaAreas'
 import type {
@@ -270,6 +270,18 @@ export async function actualizarDispositivo(
 ): Promise<Dispositivo> {
   const { data } = await httpClient.patch<unknown>(`/api/v1/dispositivos/${deviceId}`, cambios)
   return parsearSeguro(DispositivoSchema, data, 'dispositivo/actualizar')
+}
+
+/** Solo `superadmin`. El `PATCH` general acepta estos campos pero no los guarda (#328). */
+export async function calibrarDispositivo(
+  deviceId: string,
+  cambio: CambioCalibracion,
+): Promise<CalibracionMedidor> {
+  const { data } = await httpClient.patch<unknown>(
+    `/api/v1/dispositivos/${deviceId}/calibracion`,
+    cambio,
+  )
+  return parsearSeguro(CalibracionMedidorSchema, data, 'dispositivo/calibracion')
 }
 
 export async function obtenerDiagnosticoFasorial(deviceId: string): Promise<DiagnosticoFasorial> {
