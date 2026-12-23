@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import { AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
+import { AVISO_CIERRE_SIN_CONFIRMAR, AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
 import { useLogin } from '@/features/auth/composables/useLogin'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { SITIO_URL } from '@/shared/config/constants'
@@ -33,6 +33,9 @@ if (route?.query?.bloqueo === 'no_cooperativa') {
 // Acceso retirado: es una negativa, no una confirmación, así que va por el canal de error (rojo).
 if (route?.query?.aviso === 'rol_retirado') {
   error.value = AVISO_ROL_RETIRADO
+}
+if (route?.query?.aviso === 'cierre_sin_confirmar') {
+  error.value = AVISO_CIERRE_SIN_CONFIRMAR
 }
 
 // Tras cambiar la contraseña, expirar por inactividad o finalizar la sesión, se muestra aviso explicativo (no es error).

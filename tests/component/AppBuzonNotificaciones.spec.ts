@@ -96,4 +96,16 @@ describe('AppBuzonNotificaciones', () => {
     expect(resolverAlerta).toHaveBeenCalledWith(1)
     expect(w.text()).toContain('No hay notificaciones pendientes')
   })
+
+  it('si no se pudo resolver, lo dice en esa alarma y la deja abierta', async () => {
+    useAlertasStore().items = [alarma(1), alarma(2)]
+    vi.mocked(resolverAlerta).mockRejectedValueOnce(new Error('Sin conexión.'))
+    const w = await abrir()
+    await w.findAll('[data-test="boton-resolver"]')[1]!.trigger('click')
+    await flushPromises()
+    const filas = w.findAll('[data-test="notificacion"]')
+    expect(filas).toHaveLength(2)
+    expect(filas[0]!.find('[role="alert"]').exists()).toBe(false)
+    expect(filas[1]!.get('[role="alert"]').text()).toBe('No se pudo resolver. Sin conexión.')
+  })
 })

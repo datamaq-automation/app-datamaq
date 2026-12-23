@@ -129,8 +129,36 @@ describe('app/views/MaquinasPage.vue', () => {
       .vm.$emit('crear', { nombre: 'X', dispositivo_id: 'dev-1' })
     await flushPromises()
 
-    expect(wrapper.findComponent({ name: 'ModalCrearMaquina' }).props('abierto')).toBe(true)
+    const modal = wrapper.findComponent({ name: 'ModalCrearMaquina' })
+    expect(modal.props('abierto')).toBe(true)
+    expect(modal.get('[role="alert"]').text()).toBe(
+      'No se pudo crear la máquina. dispositivo ya asociado',
+    )
     expect(wrapper.findComponent({ name: 'ModalCalibrarMaquina' }).props('abierto')).toBe(false)
+
+    // Al volver a abrirlo no queda el error anterior.
+    await modal.vm.$emit('cerrar')
+    await wrapper.find('[data-test="btn-crear-primera-maquina"]').trigger('click')
+    expect(modal.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('si falla la calibración, el modal sigue abierto y dice por qué', async () => {
+    useDispositivosStore().catalogo = [dispositivoValido]
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
+    const service = await import('@/core/services/maquinasService')
+    vi.mocked(service.obtenerHistograma).mockRejectedValue(new Error('sin datos'))
+    vi.mocked(service.actualizarMaquina).mockRejectedValueOnce(new Error('Sin conexión.'))
+
+    const wrapper = mount(MaquinasPage)
+    await flushPromises()
+    const [maquina] = await service.listarMaquinas()
+    await wrapper.findComponent({ name: 'SelectorMaquina' }).vm.$emit('calibrar', maquina)
+    const modal = wrapper.findComponent({ name: 'ModalCalibrarMaquina' })
+    await modal.vm.$emit('guardar', { umbral_marcha_w: 400 })
+    await flushPromises()
+
+    expect(modal.props('abierto')).toBe(true)
+    expect(modal.get('[role="alert"]').text()).toBe('No se guardó la calibración. Sin conexión.')
   })
 
   it('muestra el estado vacío con CTA de creación cuando no hay máquinas registradas', async () => {
