@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { resolverPuertos } from '../../scripts/puertos.mjs'
 import { ANCHOS, medirDesborde, violacionesGraves } from './soporte/auditoria'
 import { PANTALLAS, simularApi } from './soporte/mocksApi'
 
@@ -8,7 +9,9 @@ import { PANTALLAS, simularApi } from './soporte/mocksApi'
  * responde facturas y costos a los tres roles: prueba que la pantalla del técnico no los muestra
  * aunque lleguen. `CAPTURAS_DIR` guarda una captura del inicio de cada rol por ancho.
  */
-test.use({ baseURL: process.env.PLAYWRIGHT_BASE_URL_ROLES ?? 'http://localhost:5174' })
+test.use({
+  baseURL: process.env.PLAYWRIGHT_BASE_URL_ROLES ?? `http://localhost:${resolverPuertos().roles}`,
+})
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 1000, 'El ancho lo fija el propio test')
 
 const PLANTA = '/plantas/planta-alfa'
