@@ -7,15 +7,6 @@ import {
 } from '@/features/facturas/dominio/balanceContable'
 import { formatearMonedaARS } from '@/shared/utils/format'
 
-const emit = defineEmits<{
-  (
-    e: 'guardar',
-    datos: ConceptosFactura & {
-      periodo: string
-    },
-  ): void
-}>()
-
 const periodo = ref('')
 const totalFacturado = ref<number | null>(null)
 const cargosPotencia = ref<number | null>(null)
@@ -39,24 +30,6 @@ const hayDatosCargados = computed(
   () =>
     totalFacturado.value !== null || cargosPotencia.value !== null || cargosEnergia.value !== null,
 )
-
-const puedeGuardar = computed(() => {
-  return balance.value.esCuadrado && hayDatosCargados.value
-})
-
-function alGuardar(): void {
-  if (!puedeGuardar.value) return
-
-  emit('guardar', {
-    periodo: periodo.value,
-    totalFacturado: totalFacturado.value ?? 0,
-    cargosPotencia: cargosPotencia.value ?? 0,
-    cargosEnergia: cargosEnergia.value ?? 0,
-    recargoExceso: recargoExceso.value ?? 0,
-    penalizacionReactiva: penalizacionReactiva.value ?? 0,
-    otrosImpuestos: otrosImpuestos.value ?? 0,
-  })
-}
 </script>
 
 <template>
@@ -202,19 +175,6 @@ function alGuardar(): void {
         <span class="text-base">✓</span>
         <span>Balance Cuadrado (Tolerancia aceptada &le; $1,00 ARS)</span>
       </div>
-    </div>
-
-    <!-- Botón de acción -->
-    <div class="flex justify-end pt-2">
-      <button
-        type="button"
-        data-test="btn-guardar-factura"
-        :disabled="!puedeGuardar"
-        class="inline-flex items-center justify-center gap-2 rounded-xl bg-dm-primary px-4 py-2.5 text-sm font-semibold text-dm-on-primary shadow-sm transition-all duration-150 ease-out active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 hover:bg-dm-primary/90"
-        @click="alGuardar"
-      >
-        Guardar Factura
-      </button>
     </div>
   </div>
 </template>
