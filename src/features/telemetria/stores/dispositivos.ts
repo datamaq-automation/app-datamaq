@@ -28,7 +28,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
     plantas: [] as Planta[],
     /**
      * `cargarPlantas()` ya terminó (con o sin error). El guard del router espera al catálogo solo
-     * una vez para resolver un slug en la URL (`specs/slug-planta-entrada-en-frio.md`).
+     * una vez para resolver un slug en la URL (`specs/done/slug-planta-entrada-en-frio.md`).
      */
     plantasCargadas: false,
     seleccionadoId: null as string | null,
@@ -44,7 +44,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
       (id: string): boolean =>
         state.catalogo.find((d) => d.id === id)?.esta_activo === false,
     /**
-     * Resuelve `:plantaId` de la ruta (slug o UUID, `specs/slugs-legibles-en-url.md`) a la planta
+     * Resuelve `:plantaId` de la ruta (slug o UUID, `specs/done/slugs-legibles-en-url.md`) a la planta
      * real usando el catálogo ya cargado. El slug es único por organización, no global: si el
      * catálogo trae plantas de más de una organización (superadmin, `SelectorPlanta.vue`) y dos
      * comparten slug, se toma la primera y se loguea — caso extremo que no bloquea la resolución.

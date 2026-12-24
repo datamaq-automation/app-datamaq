@@ -114,7 +114,7 @@ el historial de git el 2026-09-24.
 
 ### Documentación
 
-- **`specs/selector-equipo-accesibilidad-y-estados.md`:** spec de la tanda (requisitos
+- **`specs/done/selector-equipo-accesibilidad-y-estados.md`:** spec de la tanda (requisitos
   FR-A1…FR-V2, matriz de trazabilidad y no-objetivos explícitos).
 - **`tmp/auditoria-ux-tarjeta-ubicacion.md`:** auditoría de origen (hallazgos, evidencia
   `archivo:línea`, contrastes medidos y los pendientes que requieren decisión de producto).

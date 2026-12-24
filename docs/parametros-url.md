@@ -11,7 +11,7 @@ están en [`contratos-api.md`](./contratos-api.md).
 
 Criterio: el **path** identifica el recurso (planta, y dentro de ella un medidor o un nodo); la
 **query** modifica cómo se ve (ventana temporal, modo del selector). Spec:
-[`specs/planta-y-seleccion-en-path.md`](../specs/planta-y-seleccion-en-path.md).
+[`specs/done/planta-y-seleccion-en-path.md`](../specs/done/planta-y-seleccion-en-path.md).
 
 ## Rutas
 
@@ -28,7 +28,7 @@ La selección la leen y escriben `features/telemetria/composables/useSeleccionTe
 (Dashboard y Cargas) y `UnifilarView.vue` (planta del unifilar).
 
 `:plantaId` acepta el **slug** de la planta (`planta-alfa-norte`) o su **UUID** (alias permanente que
-nunca deja de resolver) — ver `specs/slugs-legibles-en-url.md`. La SPA genera enlaces nuevos con
+nunca deja de resolver) — ver `specs/done/slugs-legibles-en-url.md`. La SPA genera enlaces nuevos con
 slug cuando ya resolvió la planta contra el catálogo (`useDispositivosStore.plantaPorSlugOId`);
 sin catálogo cargado, cae al UUID sin romper la navegación.
 

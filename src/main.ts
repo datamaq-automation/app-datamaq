@@ -44,7 +44,7 @@ async function arrancar(): Promise<void> {
   })
 
   // Tras cambiar la contraseña el backend revoca todas las sesiones: cierre local, sin llamar a
-  // /logout con el token anterior, y aviso en /login (specs/cambio-contrasena-cableado-backend.md §3.2).
+  // /logout con el token anterior, y aviso en /login (specs/done/cambio-contrasena-cableado-backend.md §3.2).
   window.addEventListener('auth:cambio-contrasena', () => {
     logInfo('auth:cambio_contrasena', {})
     useAuthStore(pinia).cerrarSesion()

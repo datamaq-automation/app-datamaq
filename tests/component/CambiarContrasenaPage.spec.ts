@@ -5,7 +5,7 @@ import CambiarContrasenaPage from '@/features/perfil/pages/CambiarContrasenaPage
 import OTPInput from '@/features/perfil/components/OTPInput.vue'
 import { ApiError, httpClient } from '@/core/http/client'
 
-// Contrato documentado en specs/cambio-contrasena-cableado-backend.md §3. El backend real responde
+// Contrato documentado en specs/done/cambio-contrasena-cableado-backend.md §3. El backend real responde
 // 503 hasta cargar OTP_HMAC_KEY en el VPS, así que la página se prueba contra `httpClient` mockeado.
 vi.mock('@/core/http/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/core/http/client')>()),
