@@ -1,0 +1,53 @@
+name: E2E
+
+# Playwright contra la API simulada de tests/e2e/soporte. Informativo: no forma parte del check
+# «Gauntlet» que exige develop. No usa secretos ni llama a ninguna API real: el proxy de Vite apunta a
+# localhost:8000, donde no hay nada, así que un pedido sin simular falla en vez de salir a internet.
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E informativo (parte ${{ matrix.parte }} de 2)
+    # Runner de GitHub siempre: nunca corre en la estación, tampoco un PR desde un fork.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node
+        uses: ./.github/actions/preparar-node
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        env:
+          VITE_BACKEND_TARGET: local
+        run: npx playwright test --shard=${{ matrix.parte }}/2 --reporter=list,html
+
+      # El repo es público: los datos de estas capturas y trazas son inventados.
+      - name: Guardar trazas de lo que falló
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-parte-${{ matrix.parte }}
+          path: playwright-report/
+          retention-days: 1
+          if-no-files-found: ignore
