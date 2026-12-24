@@ -10,6 +10,7 @@ import { configurarPWA } from './vite.pwa'
 import { resolverProxyConfig } from './vite.proxy'
 import { inyectarTituloDeMarca } from './vite.titulo'
 import { pluginEstadoDev } from './vite.estado-dev'
+import { resolverPuertos } from './scripts/puertos.mjs'
 
 function obtenerCommitGit(): string {
   try {
@@ -31,6 +32,7 @@ function obtenerRamaGit(): string {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const marca = resolverMarca(env.VITE_MARCA)
+  const puertos = resolverPuertos()
 
   return {
     plugins: [
@@ -52,7 +54,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: marca === MARCA_POLITICO ? 5174 : 5173,
+      port: marca === MARCA_POLITICO ? puertos.roles : puertos.app,
+      strictPort: puertos.esWorktree,
       allowedHosts: ['app-dev1.datamaq.com.ar'],
       proxy: resolverProxyConfig(mode, env),
     },
