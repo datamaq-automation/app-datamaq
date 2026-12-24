@@ -177,6 +177,7 @@ async function confirmarMaquinaInferida(payload: {
           :maquinas="maquinas.maquinas"
           :seleccionado-id="maquinaSeleccionadaId"
           :puede-escribir="auth.puedeEscribir"
+          :sin-datos="maquinas.errorListado !== null"
           @seleccionar="seleccionarMaquina"
           @crear="abrirModalCrear"
           @calibrar="abrirCalibracion"
@@ -261,9 +262,26 @@ async function confirmarMaquinaInferida(payload: {
           </div>
         </section>
 
+        <div
+          v-if="maquinas.errorListado"
+          role="alert"
+          data-test="error-listado-maquinas"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dm-error/40 bg-dm-error/5 p-3 text-xs font-medium text-dm-error"
+        >
+          <p>No se pudieron cargar las máquinas. {{ maquinas.errorListado }}</p>
+          <BaseButton
+            tipo="button"
+            variante="secundario"
+            class="py-1 text-xs"
+            @click="maquinas.listarMaquinas()"
+          >
+            Reintentar
+          </BaseButton>
+        </div>
+
         <!-- Estado vacío: sin máquinas registradas -->
         <div
-          v-if="!maquinas.cargando && !maquinas.tieneMaquinas"
+          v-if="!maquinas.cargando && !maquinas.errorListado && !maquinas.tieneMaquinas"
           data-test="estado-vacio-maquinas"
           class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/60 p-10 text-center"
         >

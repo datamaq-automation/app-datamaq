@@ -175,6 +175,27 @@ describe('app/views/MaquinasPage.vue', () => {
     expect(wrapper.find('[data-test="ficha-maquina"]').exists()).toBe(false)
   })
 
+  it('si no se pudo leer la lista, lo dice y ofrece reintentar en vez de afirmar que no hay máquinas', async () => {
+    useDispositivosStore().catalogo = [dispositivoValido]
+    useAuthStore().restaurarSesion({ usuario: 'superadmin', rol: 'superadmin' })
+    const service = await import('@/core/services/maquinasService')
+    vi.mocked(service.listarMaquinas).mockRejectedValueOnce(new Error('Sin conexión.'))
+
+    const wrapper = mount(MaquinasPage)
+    await flushPromises()
+
+    const aviso = wrapper.get('[data-test="error-listado-maquinas"]')
+    expect(aviso.attributes('role')).toBe('alert')
+    expect(aviso.text()).toContain('Sin conexión.')
+    expect(wrapper.find('[data-test="estado-vacio-maquinas"]').exists()).toBe(false)
+    expect(wrapper.get('#selector-maquina').text()).not.toContain('Sin máquinas')
+
+    await aviso.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="error-listado-maquinas"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="ficha-maquina"]').exists()).toBe(true)
+  })
+
   it('crea una máquina desde el modal y abre la calibración automáticamente', async () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [dispositivoValido]

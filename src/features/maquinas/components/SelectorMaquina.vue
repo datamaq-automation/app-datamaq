@@ -9,9 +9,12 @@ const props = withDefaults(
     maquinas: Maquina[]
     seleccionadoId: string | null
     puedeEscribir?: boolean
+    /** La lista no se pudo leer: no se sabe si hay máquinas. */
+    sinDatos?: boolean
   }>(),
   {
     puedeEscribir: false,
+    sinDatos: false,
   },
 )
 
@@ -59,7 +62,9 @@ const maquinaSeleccionada = computed<Maquina | null>(() => {
       class="w-full rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2.5 text-sm text-dm-text-0 outline-none transition-all duration-150 ease-out cursor-pointer hover:border-dm-border-1 focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50 touch-manipulation"
       @change="alCambiar"
     >
-      <option v-if="maquinas.length === 0" value="" disabled>Sin máquinas</option>
+      <option v-if="maquinas.length === 0" value="" disabled>
+        {{ sinDatos ? 'No disponible' : 'Sin máquinas' }}
+      </option>
       <option v-for="maquina in maquinas" :key="maquina.id" :value="maquina.id">
         {{ maquina.nombre }}
       </option>
