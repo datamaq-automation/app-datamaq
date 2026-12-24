@@ -35,7 +35,7 @@ fi
 
 (cd "$destino" && npm ci --prefer-offline --no-audit --no-fund) || fallar "npm ci falló en $destino"
 
-# Sin este archivo, git push no corre el gauntlet y no avisa.
+# Sin este archivo, git push no corre ningún control y no avisa.
 hook="$(git -C "$destino" rev-parse --path-format=absolute --git-path hooks/pre-push)"
 [ "$hook" = "$destino/.husky/_/pre-push" ] && [ -x "$hook" ] && [ -f "$destino/.husky/pre-push" ] ||
   fallar "el hook de push no quedó instalado en $destino (git usaría $hook). No subas nada desde ahí; probá con: npx husky"

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Guantelete pre-push — app-datamaq
+# Guantelete a mano, con cobertura — app-datamaq. El hook .husky/pre-push corre solo los controles
+# rápidos; la suite completa es la del CI.
 set -euo pipefail
 
 echo "==> 1/5 Lint (ESLint)"
@@ -17,14 +18,4 @@ node test_architecture.mjs
 echo "==> 5/5 Tests unit/component con cobertura >= 85%"
 npm run test:unit -- --coverage
 
-# Cache de verificación: le avisa al hook .husky/pre-push que este árbol de trabajo (HEAD)
-# ya pasó lint/tipos/formato/arquitectura/cobertura, para que git push no repita esos 5 pasos
-# desde cero — solo corre el build, que esta corrida manual no cubre. Se invalida sola si HEAD
-# cambia (nuevo commit) o si hay cambios sin commitear al momento del push.
-if [ -z "$(git status --porcelain)" ]; then
-  CACHE_FILE=$(git rev-parse --git-path gauntlet-cache)
-  git rev-parse HEAD > "$CACHE_FILE"
-  date +%s >> "$CACHE_FILE"
-fi
-
-echo "✅ Guantelete pre-push superado"
+echo "✅ Guantelete superado"

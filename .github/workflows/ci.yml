@@ -1,7 +1,7 @@
 name: CI
 
-# Gauntlet del frontend repartido en jobs paralelos. Es lo mismo que `npm run gauntlet` (el hook
-# pre-push local), más la búsqueda de secretos y el build de las dos marcas.
+# Gauntlet del frontend repartido en jobs paralelos. Es lo mismo que `npm run gauntlet`, que el hook
+# pre-push local ya no corre entero, más la búsqueda de secretos y el build de las dos marcas.
 #   PR a develop o main: política de PR, análisis estático, tests en dos partes, build y secretos.
 #   Push a develop o main (el merge): lo mismo, y guarda el paquete compilado de ese commit.
 #   A mano (workflow_dispatch): para rehacer el paquete de un commit cuando venció.
