@@ -1,7 +1,8 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import * as cargasService from '@/core/services/cargasService'
 import { useCargasStore } from '@/features/analisis-cargas/stores/cargas'
 import CargasView from '@/features/analisis-cargas/views/CargasView.vue'
 
@@ -100,5 +101,21 @@ describe('features/analisis-cargas/views/CargasView.vue', () => {
 
     const btnAnalizar = wrapper.find('[data-test="btn-analizar-periodo"]')
     expect(btnAnalizar.attributes('disabled')).toBeDefined()
+  })
+
+  it('si no se pudo dar de alta el aparato, lo dice dentro del modal, que sigue abierto', async () => {
+    vi.spyOn(cargasService, 'crearCarga').mockRejectedValueOnce(new Error('Sin conexión.'))
+    const wrapper = mount(CargasView, { props: { deviceId: 'dev-1' } })
+    await wrapper.get('#pestana-catalogo').trigger('click')
+    await wrapper.findComponent({ name: 'CatalogoCargas' }).vm.$emit('abrirModalCrear')
+    const modal = wrapper.findComponent({ name: 'ModalCrearCarga' })
+    await modal.get('#nombre-carga').setValue('Horno')
+    await modal.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(modal.props('abierto')).toBe(true)
+    expect(modal.get('[role="alert"]').text()).toBe('No se guardó el aparato. Sin conexión.')
+    // Un solo aviso: el de la pantalla quedaría tapado por el modal.
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
   })
 })

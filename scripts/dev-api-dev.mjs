@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Dev server de Vite contra api-dev (staging) en 127.0.0.1:5173, con el proxy de /api y /ws.
+// Dev server de Vite contra api-dev (staging) en 127.0.0.1 (5173, o el puerto del worktree), con el proxy de /api y /ws.
 // Uso: npm run dev:api-dev
 //
 // El navegador ve un solo origen (el dev server), así que no hacen falta CORS ni cookies
@@ -11,6 +11,8 @@
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { resolverPuertos } from './puertos.mjs'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DESTINO_POR_DEFECTO = 'https://api-dev.datamaq.com.ar'
@@ -45,7 +47,16 @@ if (HOSTS_PRODUCCION.includes(url.hostname) || url.port === PUERTO_PRODUCCION) {
 const viteBin = path.join(RAIZ, 'node_modules', 'vite', 'bin', 'vite.js')
 const hijo = spawn(
   process.execPath,
-  [viteBin, '--mode', 'dev', '--host', '127.0.0.1', '--port', '5173', '--strictPort'],
+  [
+    viteBin,
+    '--mode',
+    'dev',
+    '--host',
+    '127.0.0.1',
+    '--port',
+    String(resolverPuertos(RAIZ).app),
+    '--strictPort',
+  ],
   {
     cwd: RAIZ,
     stdio: 'inherit',

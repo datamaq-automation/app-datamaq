@@ -25,6 +25,8 @@ const maquinaSeleccionadaId = ref<string | null>(null)
 const mostrarModalCrear = ref(false)
 const mostrarModalCalibrar = ref(false)
 const maquinaEnCalibracion = ref<Maquina | null>(null)
+const errorCrear = ref<string | null>(null)
+const errorCalibrar = ref<string | null>(null)
 const mostrarModalConfirmarInferida = ref(false)
 const maquinaInferidaSeleccionada = ref<Carga | null>(null)
 const errorConfirmacionInferida = ref<string | null>(null)
@@ -68,19 +70,27 @@ function seleccionarMaquina(id: string): void {
   maquinaSeleccionadaId.value = id
 }
 
+function motivoDe(err: unknown): string {
+  return err instanceof Error ? err.message : 'Probá de nuevo.'
+}
+
 function abrirModalCrear(): void {
+  errorCrear.value = null
   mostrarModalCrear.value = true
 }
 
 async function crearMaquina(payload: { nombre: string; dispositivo_id: string }): Promise<void> {
+  errorCrear.value = null
   try {
     const nueva = await maquinas.crearMaquina(payload)
     mostrarModalCrear.value = false
     maquinaSeleccionadaId.value = nueva.id
     maquinaEnCalibracion.value = nueva
+    errorCalibrar.value = null
     mostrarModalCalibrar.value = true
   } catch (err) {
-    // El error queda reflejado en maquinas.error; el modal permanece abierto para reintentar.
+    // El modal sigue abierto, con el motivo y lo que se cargó.
+    errorCrear.value = `No se pudo crear la máquina. ${motivoDe(err)}`
     logWarn('maquinas:vista:crear_fallo', {
       error: err instanceof Error ? err.message : String(err),
     })
@@ -89,17 +99,20 @@ async function crearMaquina(payload: { nombre: string; dispositivo_id: string })
 
 function abrirCalibracion(maquina: Maquina): void {
   maquinaEnCalibracion.value = maquina
+  errorCalibrar.value = null
   mostrarModalCalibrar.value = true
 }
 
 async function guardarCalibracion(payload: { umbral_marcha_w?: number }): Promise<void> {
   if (!maquinaEnCalibracion.value) return
+  errorCalibrar.value = null
   try {
     await maquinas.actualizarMaquina(maquinaEnCalibracion.value.id, payload)
     mostrarModalCalibrar.value = false
     maquinaEnCalibracion.value = null
   } catch (err) {
-    // El error queda reflejado en maquinas.error; el modal permanece abierto para reintentar.
+    // El modal sigue abierto, con el motivo y lo que se cargó.
+    errorCalibrar.value = `No se guardó la calibración. ${motivoDe(err)}`
     logWarn('maquinas:vista:calibrar_fallo', {
       maquinaId: maquinaEnCalibracion.value?.id,
       error: err instanceof Error ? err.message : String(err),
@@ -164,6 +177,7 @@ async function confirmarMaquinaInferida(payload: {
           :maquinas="maquinas.maquinas"
           :seleccionado-id="maquinaSeleccionadaId"
           :puede-escribir="auth.puedeEscribir"
+          :sin-datos="maquinas.errorListado !== null"
           @seleccionar="seleccionarMaquina"
           @crear="abrirModalCrear"
           @calibrar="abrirCalibracion"
@@ -248,9 +262,26 @@ async function confirmarMaquinaInferida(payload: {
           </div>
         </section>
 
+        <div
+          v-if="maquinas.errorListado"
+          role="alert"
+          data-test="error-listado-maquinas"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dm-error/40 bg-dm-error/5 p-3 text-xs font-medium text-dm-error"
+        >
+          <p>No se pudieron cargar las máquinas. {{ maquinas.errorListado }}</p>
+          <BaseButton
+            tipo="button"
+            variante="secundario"
+            class="py-1 text-xs"
+            @click="maquinas.listarMaquinas()"
+          >
+            Reintentar
+          </BaseButton>
+        </div>
+
         <!-- Estado vacío: sin máquinas registradas -->
         <div
-          v-if="!maquinas.cargando && !maquinas.tieneMaquinas"
+          v-if="!maquinas.cargando && !maquinas.errorListado && !maquinas.tieneMaquinas"
           data-test="estado-vacio-maquinas"
           class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dm-text-0/10 bg-dm-surface-0/60 p-10 text-center"
         >
@@ -307,6 +338,7 @@ async function confirmarMaquinaInferida(payload: {
       :abierto="mostrarModalCrear"
       :dispositivos-disponibles="dispositivosDisponibles"
       :guardando="maquinas.guardando"
+      :error-servidor="errorCrear"
       @cerrar="mostrarModalCrear = false"
       @crear="crearMaquina"
     />
@@ -315,6 +347,7 @@ async function confirmarMaquinaInferida(payload: {
       :abierto="mostrarModalCalibrar"
       :maquina="maquinaEnCalibracion"
       :guardando="maquinas.guardando"
+      :error-servidor="errorCalibrar"
       @cerrar="mostrarModalCalibrar = false"
       @guardar="guardarCalibracion"
     />
