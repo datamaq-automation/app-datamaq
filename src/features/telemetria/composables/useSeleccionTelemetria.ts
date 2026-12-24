@@ -35,7 +35,7 @@ export function useSeleccionTelemetria() {
     return typeof valor === 'string' && valor !== '' ? valor : null
   }
 
-  /** `:plantaId` tal como viene en la URL: slug o UUID (`specs/slugs-legibles-en-url.md`). */
+  /** `:plantaId` tal como viene en la URL: slug o UUID (`specs/done/slugs-legibles-en-url.md`). */
   const plantaId = computed(() => param('plantaId'))
   /** Planta resuelta contra el catálogo cargado, o `null` si todavía no se pudo resolver. */
   const plantaActiva = computed(() =>

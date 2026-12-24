@@ -36,7 +36,7 @@ Conforme a la norma **ANSI/ISA-18.2**, el sistema de gestión de alarmas clasifi
 
 | Prioridad       | Severidad                     |  Glifo Geométrico   | Esquema Cromático                            | Criterio Operativo                                                                                                                     |
 | :-------------- | :---------------------------- | :-----------------: | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| **Prioridad 1** | **Crítica / Disparo**         | `[▲]` _(Triángulo)_ | Rojo tenue (`dm-danger`) con borde reforzado | Situación de disparo inminente, sobrecarga térmica severa o subtensión crítica (<198 V en BT) que exige acción inmediata del operador. |
+| **Prioridad 1** | **Crítica / Disparo**         | `[▲]` _(Triángulo)_ | Rojo tenue (`dm-danger`) con borde reforzado | Situación de disparo inminente, sobrecarga térmica severa o subtensión crítica (<190 V en BT) que exige acción inmediata del operador. |
 | **Prioridad 2** | **Advertencia / Riesgo ENRE** | `[◆]` _(Diamante)_  | Ámbar (`dm-warning`) con realce medio        | Desvío con impacto técnico o económico directo (ej. cos φ < 0.95 en zona de apercibimiento preventivo o desbalance VUR > 2%).          |
 | **Prioridad 3** | **Informativa / Evento**      | `[■]` _(Cuadrado)_  | Neutro / Cian (`cyan-400`)                   | Cambios de estado operativo, sincronizaciones de reloj o alertas resueltas sin riesgo inmediato.                                       |
 

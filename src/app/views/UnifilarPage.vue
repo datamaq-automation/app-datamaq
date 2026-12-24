@@ -6,7 +6,7 @@ import { useDispositivosStore } from '@/features/telemetria/stores/dispositivos'
 import UnifilarView from '@/features/unifilar/views/UnifilarView.vue'
 
 // `UnifilarView` (feature `unifilar`) no puede importar el store de `telemetria` (regla FSD): la
-// resolución de slug → UUID de planta (`specs/slugs-legibles-en-url.md`) se hace acá y se pasa
+// resolución de slug → UUID de planta (`specs/done/slugs-legibles-en-url.md`) se hace acá y se pasa
 // como prop.
 const route = useRoute()
 const dispositivos = useDispositivosStore()

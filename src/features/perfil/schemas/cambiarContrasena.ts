@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// El backend espera `password_actual` (sin ñ): ver `specs/cambio-contrasena-cableado-backend.md` §3.3.
+// El backend espera `password_actual` (sin ñ): ver `specs/done/cambio-contrasena-cableado-backend.md` §3.3.
 export const CambiarContraseñaRequestSchema = z.object({
   password_actual: z.string().min(1, 'Contraseña actual requerida'),
 })

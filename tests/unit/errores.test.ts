@@ -57,6 +57,14 @@ describe('core/http/errores — traducirErrorBackend', () => {
     })
   })
 
+  it('dice qué datos no se editan desde la app, sin nombrar el archivo', () => {
+    const texto =
+      'Gestionado por YAML: categoria_tarifaria, otro_campo. Estos datos se declaran en data/organizaciones.yml.'
+    expect(traducirErrorBackend(texto, 422).mensaje).toBe(
+      'Hay datos que no se editan desde acá porque los administra DataMaq: la categoría tarifaria, otro dato.',
+    )
+  })
+
   it('no resuelve nombres heredados del prototipo', () => {
     for (const texto of ['constructor', '__proto__']) {
       const resultado = traducirErrorBackend(texto, 500)

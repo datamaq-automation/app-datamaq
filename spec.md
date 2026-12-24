@@ -29,11 +29,11 @@
 
 ### 1.2. Pilares de Valor de la Solución
 
-| Pilar                                    | Enfoque                                                                                         | Implementación en este Sistema                                                                                                                                                                                                                        |
-| :--------------------------------------- | :---------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Experiencia & Interfaz de Usuario** | Navegación fluida, responsive y accesible (a11y) sobre la SPA; flujo bidireccional sitio ⇄ app. | Dashboard de telemetría con tarjetas de última lectura, gráficos de histórico y stream en vivo vía WebSocket; login y selector de dispositivo accesibles por teclado (WCAG AA).                                                                       |
-| **2. Estado & Lógica de Presentación**   | Consumo de APIs, normalización de datos, estado global (Pinia) y validación de DTOs (Zod).      | Cliente Axios tipado + validación Zod de los DTOs del backend antes de ingresar a stores Pinia (`session`, `dispositivos`, `telemetria`, `alertas`).                                                                                                  |
-| **3. Impacto Económico & ROI**           | Conversión, retención o eficiencia operativa del usuario final.                                 | Vitrina viva ("Máquinas + Datos + Dinero"): telemetría pública real (plan Gratuito) para prospectos y aislamiento privado por cliente (planes Privado y Predios) que habilita la escalera de monetización (instalación, análisis, integración Xubio). |
+| Pilar                                    | Enfoque                                                                                         | Implementación en este Sistema                                                                                                                                                                                     |
+| :--------------------------------------- | :---------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Experiencia & Interfaz de Usuario** | Navegación fluida, responsive y accesible (a11y) sobre la SPA; flujo bidireccional sitio ⇄ app. | Dashboard de telemetría con tarjetas de última lectura, gráficos de histórico y stream en vivo vía WebSocket; login y selector de dispositivo accesibles por teclado (WCAG AA).                                    |
+| **2. Estado & Lógica de Presentación**   | Consumo de APIs, normalización de datos, estado global (Pinia) y validación de DTOs (Zod).      | Cliente Axios tipado + validación Zod de los DTOs del backend antes de ingresar a stores Pinia (`session`, `dispositivos`, `telemetria`, `alertas`).                                                               |
+| **3. Impacto Económico & ROI**           | Conversión, retención o eficiencia operativa del usuario final.                                 | "Máquinas + Datos + Dinero": telemetría real con sesión iniciada y aislamiento privado por cliente (planes Privado y Predios) que habilita la escalera de monetización (instalación, análisis, integración Xubio). |
 
 ### 1.3. Coordinación Operativa, Roles & Seguridad
 
@@ -49,15 +49,15 @@
 
 | Bloque Canvas                       | Definición Estratégica                                                                             | Componentes Clave en el Software                                                                                                                             |
 | :---------------------------------- | :------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Socios Clave (KP)**            | Backend `datamaq-telemetry` (API REST + MQTT), fabricante Powermeter SAS, UNPAZ / IPAC / ISFT 199. | Cliente HTTP hacia `GET /api/*` y stream `WS /ws/live`.                                                                                                      |
+| **1. Socios Clave (KP)**            | Backend `datamaq-telemetry` (API REST + MQTT), fabricante Powermeter SAS, UNPAZ / IPAC / ISFT 199. | Cliente HTTP hacia `GET /api/v1/*` y stream `WS /ws/live`.                                                                                                   |
 | **2. Actividades Clave (KA)**       | Renderizado de telemetría, consumo de API, estado distribuido, soporte.                            | `features/telemetria` (dashboard, selector, gráficos, stream) y `features/auth` (login).                                                                     |
 | **3. Recursos Clave (KR)**          | Design system UI, tipos de dominio, schemas de validación.                                         | `shared/ui/` (componentes base), `core/types/`, `core/schemas/`.                                                                                             |
-| **4. Propuesta de Valor (VP)**      | Telemetría energética en tiempo real sin simuladores ("vitrina pública real").                     | Dashboard en vivo, históricos instantaneous/energy, alertas abiertas/resueltas.                                                                              |
+| **4. Propuesta de Valor (VP)**      | Telemetría energética en tiempo real sin simuladores.                                              | Dashboard en vivo, históricos instantaneous/energy, alertas abiertas/resueltas.                                                                              |
 | **5. Relación con Clientes (CR)**   | Autoservicio + alertas automáticas + soporte dedicado.                                             | Stream WebSocket con reconnect, toasts de alertas, estado de conexión.                                                                                       |
 | **6. Canales de Distribución (CH)** | Web responsive (cloud).                                                                            | Vue Router 4 con rutas protegidas (`/login` pública, `/` dashboard); logo → sitio institucional y retorno en `/login` vía `SITIO_URL` (flujo bidireccional). |
 | **7. Segmentos de Clientes (CS)**   | PyMEs industriales GBA Norte, predios subdivididos, sub-metering.                                  | Guardias de ruta por sesión; aislamiento de datos por dispositivo/planta (backend).                                                                          |
 | **8. Estructura de Costos (CS)**    | Opex ultraliviano (VPS DonWeb), control de SEM.                                                    | Code-splitting por ruta, bundle < 250 kB gzip, caché eficiente.                                                                                              |
-| **9. Fuentes de Ingresos (RS)**     | Instalación (5a), análisis (5b), integración Xubio (5c), financiamiento BAPRO.                     | La SPA habilita la escalera freemium (Gratuito público → Privado → Predios); sin pasarela de pago (cobro manual).                                            |
+| **9. Fuentes de Ingresos (RS)**     | Instalación (5a), análisis (5b), integración Xubio (5c), financiamiento BAPRO.                     | La SPA habilita la escalera freemium (Gratuito → Privado → Predios); sin pasarela de pago (cobro manual).                                                    |
 
 ### 2.2. Organigrama Operativo / Gobernanza de Agentes IA
 
@@ -69,7 +69,7 @@
 
 ### 2.3. Escalera de Valor / Modelo de Conversión
 
-- **Nivel de Entrada (_Lead Magnet_ / Tier Gratuito):** Dashboard público en vivo del medidor de prueba (telemetría real, sin simuladores) expuesto para prospectos.
+- **Nivel de Entrada (_Lead Magnet_ / Tier Gratuito):** plan Gratuito, con sesión iniciada. No hay dashboard público ni acceso de demostración: sin sesión solo se abren el inicio de sesión y el restablecimiento de contraseña.
 - **Servicio Core (_Core Offering_):** Dashboard privado por cliente con histórico, alertas y selectores de dispositivo (plan Privado).
 - **Nivel Avanzado (_Enterprise_ / Retención):** Multi-dispositivo y mayor retención (plan Predios & Prorrateo), integración con Xubio vía API REST.
 
@@ -80,20 +80,20 @@
 ### 3.1. Requisitos Funcionales (FR)
 
 - **FR-01 - Consumo de APIs Externas:** La SPA debe consumir el backend `datamaq-telemetry` (default dev `http://localhost:8000`) mediante un cliente HTTP tipado (`axios`) con interceptores y manejo centralizado de errores. Endpoints (contratos verificados contra el backend real):
-  - `GET /api/planes?solo_publicos=` (default `false`) → `PlanResponseDTO[]`
-  - `GET /api/dispositivos?planta_id=` → `DispositivoResponseDTO[]`
-  - `GET /api/dispositivos/{device_id}` → `DispositivoResponseDTO`
-  - `GET /api/telemetria/latest/{device_id}` → `TelemetriaLatestResponseDTO`
-  - `GET /api/telemetria/instantaneous/{device_id}?limit=&hours=` (`limit ≤ 1000`, default `100`) → `LecturaInstantaneaDTO[]`
-  - `GET /api/telemetria/energy/{device_id}?limit=&days=&granularity=&timezone=` (`granularity=raw|day|month`, default `raw`) → `AcumuladoEnergiaDTO[]` (modo `raw`) / `EnergiaAgregadaDTO[]` (modo `day|month`)
-  - `GET /api/alertas?device_id=&solo_abiertas=&limit=` (`limit ≤ 500`, default `100`) → `AlertaResponseDTO[]`
-  - `POST /api/alertas/{alerta_id}/resolver` → `AlertaResponseDTO`
-  - Fuera de alcance Fase 1 (existen en backend, sin vistas SPA): `GET/POST /api/organizaciones`, `GET/POST /api/plantas`, `POST /api/system/purge`, `GET /health`.
+  - `GET /api/v1/planes?solo_publicos=` (default `false`) → `PlanResponseDTO[]`
+  - `GET /api/v1/dispositivos?planta_id=` → `DispositivoResponseDTO[]`
+  - `GET /api/v1/dispositivos/{device_id}` → `DispositivoResponseDTO`
+  - `GET /api/v1/telemetria/latest/{device_id}` → `TelemetriaLatestResponseDTO`
+  - `GET /api/v1/telemetria/instantaneous/{device_id}?limit=&hours=` (`limit ≤ 1000`, default `100`) → `LecturaInstantaneaDTO[]`
+  - `GET /api/v1/telemetria/energy/{device_id}?limit=&days=&granularity=&timezone=` (`granularity=raw|day|month`, default `raw`) → `AcumuladoEnergiaDTO[]` (modo `raw`) / `EnergiaAgregadaDTO[]` (modo `day|month`)
+  - `GET /api/v1/alertas?device_id=&solo_abiertas=&limit=` (`limit ≤ 500`, default `100`) → `AlertaResponseDTO[]`
+  - `POST /api/v1/alertas/{alerta_id}/resolver` → `AlertaResponseDTO`
+  - Fuera de alcance Fase 1 (existen en backend, sin vistas SPA): `GET /api/v1/organizaciones` y `GET /health`.
 - **FR-02 - Validación de DTOs en Cliente:** Los datos recibidos del backend deben validarse estrictamente mediante `zod` antes de ingresar al estado global (Pinia). Schemas: `PlanSchema`, `DispositivoSchema`, `MedicionFaseSchema`, `LecturaInstantaneaSchema`, `AcumuladoEnergiaSchema`, `EnergiaAgregadaSchema`, `TelemetriaLatestSchema`, `AlertaSchema`, `MensajeWSSchema`.
 - **FR-03 - Gestión de Estado Global:** El sistema debe centralizar el estado compartido en stores Pinia: `session` (sesión/tema), `dispositivos` (catálogo y selección), `telemetria` (última lectura, histórico, stream), `alertas` (listado y resolución).
 - **FR-05 - Accesibilidad & Responsive:** La interfaz debe cumplir WCAG 2.1 AA y renderizarse correctamente en breakpoints móvil (≤ 640 px), tablet (≤ 1024 px) y desktop. En pantallas móviles (< 768 px), la cabecera (`App.vue`) colapsa la navegación en un menú hamburguesa accesible con atributos ARIA (`aria-expanded`, `aria-controls="menu-movil"`), botón de alternancia (`data-test="boton-menu-movil"`) y cierre automático al navegar o presionar `Escape`. En desktop (≥ 768 px) se mantiene la navegación horizontal en línea (`hidden md:flex`).
 - **FR-06 - Dashboard en Vivo (WebSocket):** El sistema debe suscribirse a `WS /ws/live`, parsear el mensaje `{"topic", "data", "received_at"}`, actualizar el estado de telemetría en tiempo real y reconectar con backoff exponencial ante desconexiones. `data` es el payload MQTT **crudo** (sin normalizar): la SPA debe normalizarlo a `LecturaInstantaneaDTO`/`AcumuladoEnergiaDTO` mediante un normalizador dedicado en `core/services/websocket.ts`. Subtópicos MQTT verificados: `inst` (instantánea), `acc`/`energyio` (energía), `status`, `event`. El topic tiene forma `datamaq/{...}/{mac}/{subtopico}`; el `device_id` se obtiene del topic (`partes[2]`) o del payload.
-- **FR-07 - Históricos de Potencia y Energía:** El sistema debe graficar `GET /api/telemetria/instantaneous/{device_id}` (ventana de horas) y `GET /api/telemetria/energy/{device_id}` (granularidad `day` para 30 días y `month` para 12 meses en zona local) para el dispositivo seleccionado. En `EnergyChart`, cada barra representa el consumo real neto (delta) omitiendo el primer período de referencia nula (`energia_activa_neta_kwh === null`).
+- **FR-07 - Históricos de Potencia y Energía:** El sistema debe graficar `GET /api/v1/telemetria/instantaneous/{device_id}` (ventana de horas) y `GET /api/v1/telemetria/energy/{device_id}` (granularidad `day` para 30 días y `month` para 12 meses en zona local) para el dispositivo seleccionado. En `EnergyChart`, cada barra representa el consumo real neto (delta) omitiendo el primer período de referencia nula (`energia_activa_neta_kwh === null`).
 - **FR-09 - Resiliencia y Aislamiento de Fallos en Telemetría (Fault Isolation & Retry):** La carga concurrente de telemetría histórica y alertas (`cargarHistorico(deviceId)`) debe aislar los fallos mediante `Promise.allSettled` para que un error en un endpoint (ej. 500 en histórico o latest) no impida que los demás datos disponibles se carguen. Ante un error registrado en `telemetria.error`, `DashboardView.vue` debe presentar un banner accesible (`role="alert"`) informando el fallo con un botón de reintento (`data-test="btn-reintentar-telemetria"`) que invoque `recargarTelemetria(deviceId)`.
 - **FR-10 - Analítica de Compensación Reactiva y Factor de Potencia (Backend SSOT):** La SPA consume el bloque analítico precalculado por el backend `AnaliticaCalidadEnergiaSchema` (`analitica` en `TelemetriaLatest` y `LecturaInstantanea`). Cuando `requiere_compensacion === true`, `LatestReadingCard` y `DashboardView` renderizan el badge de estado normativo (`OPTIMO` / `ADVERTENCIA` / `PENALIZADO`), la capacidad del banco de capacitores comercial sugerido (`banco_sugerido_kvar`) y el banner de auditoría financiera con la penalización estimada (`penalizacion_estimada_ars`). En caso de ausencia del bloque analítico, el frontend mantiene un fallback de degradación elegante.
 - **FR-11 - Navegación Unifilar y Layout de Planta:** La aplicación debe exponer rutas autenticadas `/unifilar` (`UnifilarView.vue`) y `/layout` (`LayoutView.vue`) accesibles desde la barra de navegación superior (desktop y menú móvil), permitiendo la visualización de la topología de potencia eléctrica y el mapa espacial de la planta.
@@ -338,7 +338,7 @@ Bajo este paradigma, el equipo de ingeniería y los agentes de IA operan dentro 
 
 ### 5.4. Matriz de Verificación Automatizada Previa a Despliegues
 
-Todos los cambios deben superar el 100% de la siguiente batería de comandos antes de integrarse a la rama principal o desplegarse a producción:
+Todos los cambios deben superar los pasos 1 a 5 antes de integrarse. El paso 6 (E2E) no forma parte del gauntlet ni bloquea la integración; el E2E entre repos es validación diferida:
 
 ```bash
 # 1. Linter
@@ -386,11 +386,11 @@ Los siguientes contratos de datos (fuente de verdad: `datamaq-telemetry/src/appl
 3. `services/websocket` — parsea `MensajeWS` válido y reconecta con backoff ante cierre inesperado.
 4. `stores/telemetria` — actualiza estado tras un mensaje WS y tras `get_latest`.
 5. `composables/useTelemetryDashboard` — selecciona dispositivo, dispara carga de histórico con aislamiento de fallos (`Promise.allSettled`) y expone `recargarTelemetria(deviceId)`.
-6. `services/auth` — `login()` hace `POST /api/auth/login` con `{usuario, contrasena}` (sin normalización cliente) y valida la respuesta con `LoginResponseSchema`; propaga `ApiError` en 401/403/422/429 y errores de red. `logout()` hace `POST /api/auth/logout` sin validar el cuerpo de respuesta.
+6. `services/auth` — `login()` hace `POST /api/v1/auth/login` con `{usuario, contrasena}` (sin normalización cliente) y valida la respuesta con `LoginResponseSchema`; propaga `ApiError` en 401/403/422/429 y errores de red. `logout()` hace `POST /api/v1/auth/logout` sin validar el cuerpo de respuesta.
 7. `stores/authStore` — `iniciarSesion(usuario, response)` guarda `{usuario, expiraEnMs}` en memoria (sin token); `restaurarSesion(usuario)` marca sesión sin expiración local (`expiraEnMs: null`); `estaAutenticado` es `false` cuando la sesión venció; `cerrarSesion` limpia memoria y `sessionStorage`.
 8. `http/client` — sin inyección de `Authorization` (la cookie viaja sola); interceptor response emite `auth:unauthorized` ante `401`; normaliza `detail` string y array (422) sin crash; expone `retryAfterSegundos` ante `429` (header `Retry-After`) y `requestId` ante `≥500` (header `X-Request-ID`) con mensaje genérico "Ocurrió un error en el servidor".
 9. `composables/useLogin` — delega en el servicio; éxito navega a `/`; 401/403/422/429 muestran mensaje amigable y no navegan; `cerrarSesion` llama `logout()` (tolerando fallo de red) y luego limpia y navega a `/login`; credenciales vacías se rechazan sin llamar al servicio.
-10. `services/restaurarSesion` — sondea `GET /api/auth/me` (D-01): con `200` restaura la sesión `{usuario, rol}`; con `401` (`ApiError`) deja la sesión anónima y loguea `auth:restauracion:anonimo`; con cualquier otro error (`404`, `≥500`, red) deja la sesión anónima y loguea `auth:restauracion:error` con `{status, detalle, request_id}`.
+10. `services/restaurarSesion` — sondea `GET /api/v1/auth/me` (D-01): con `200` restaura la sesión `{usuario, rol}`; con `401` (`ApiError`) deja la sesión anónima y loguea `auth:restauracion:anonimo`; con cualquier otro error (`404`, `≥500`, red) deja la sesión anónima y loguea `auth:restauracion:error` con `{status, detalle, request_id}`.
 11. `shared/config/constants` — `SITIO_URL` es exactamente `'https://datamaq.com.ar'` (constante pública de marca).
 
 **Casos de prueba de componente mínimos (Vitest + Vue Test Utils, `tests/component/`):**
@@ -448,4 +448,4 @@ El normalizador de la SPA debe: extraer `device_id` del topic (`partes[2]`) o de
 
 ### Coordinación bidireccional con `www-datamaq`
 
-El ciclo sitio ⇄ app (FR-08) se coordina con `www-datamaq` (FastAPI + Jinja2, `datamaq.com.ar`), que ya enlaza a la SPA en tres puntos: CTA "Ver demo en vivo" (`data/content/home_sections.yaml`, `live_demo_href`), navbar "Ir a la App" y redirect 301 `GET /monitoreo` → `APP_DATAMAQ_URL` (sin spec dedicada en este repo). El lado institucional NO se modifica en este repositorio; su posible anti-drift (`pricing.live_demo_href` hardcodeado) se delega al repo `www-datamaq` con su propio proceso SDD.
+El ciclo sitio ⇄ app (FR-08) se coordina con `www-datamaq` (FastAPI + Jinja2, `datamaq.com.ar`), que enlaza a la SPA en dos puntos: navbar "Ir a la App" y redirect 301 `GET /monitoreo` → `APP_DATAMAQ_URL` (sin spec dedicada en este repo). El lado institucional NO se modifica en este repositorio; su posible anti-drift (`pricing.live_demo_href` hardcodeado) se delega al repo `www-datamaq` con su propio proceso SDD.

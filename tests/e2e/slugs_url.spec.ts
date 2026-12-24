@@ -35,7 +35,7 @@ const dispositivoMock = {
   actualizado_en: '2026-08-17T12:00:00Z',
 }
 
-test.describe('Navegación y Resolución de Slugs en la URL (specs/slugs-legibles-en-url.md)', () => {
+test.describe('Navegación y Resolución de Slugs en la URL (specs/done/slugs-legibles-en-url.md)', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/**/auth/me', async (route) => {
       await route.fulfill({

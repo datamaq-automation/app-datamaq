@@ -1,6 +1,6 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 
-/** Página de entrada sin planta en el path (enlaces anteriores a `specs/planta-y-seleccion-en-path.md`). */
+/** Página de entrada sin planta en el path (enlaces anteriores a `specs/done/planta-y-seleccion-en-path.md`). */
 export type DestinoLegado = 'dashboard' | 'cargas' | 'analisis-cargas' | 'maquinas' | 'unifilar'
 
 export interface ContextoRutaLegada {
@@ -8,7 +8,7 @@ export interface ContextoRutaLegada {
   catalogo: ReadonlyArray<{ id: string; planta_id: string | null }>
   plantaActivaId: string | null
   /**
-   * `slug` de una planta por UUID, si el catálogo de plantas ya cargó (`specs/slugs-legibles-en-url.md`).
+   * `slug` de una planta por UUID, si el catálogo de plantas ya cargó (`specs/done/slugs-legibles-en-url.md`).
    * Sin resolver (catálogo no cargado todavía) el path cae al UUID — sigue siendo válido como alias.
    */
   slugDePlanta?: (plantaId: string) => string | null

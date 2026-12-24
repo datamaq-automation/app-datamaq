@@ -30,7 +30,7 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
     // Entradas sin planta en el path (y enlaces viejos con `?dispositivo=`/`?nodo=`): averiguan la
-    // planta y redirigen a `/plantas/:plantaId/…` (specs/planta-y-seleccion-en-path.md).
+    // planta y redirigen a `/plantas/:plantaId/…` (specs/done/planta-y-seleccion-en-path.md).
     {
       path: '/',
       name: 'dashboard',
@@ -207,7 +207,7 @@ router.beforeEach(async (to) => {
     return { name: 'dashboard' }
   // El backend solo acepta UUID de planta: con un slug en la URL y el catálogo sin cargar (entrada
   // en frío), se espera a cargarlo para que la vista resuelva el slug antes de su primer pedido
-  // (`specs/slug-planta-entrada-en-frio.md`).
+  // (`specs/done/slug-planta-entrada-en-frio.md`).
   const plantaIdRuta = to.params.plantaId
   if (requiereAuth && typeof plantaIdRuta === 'string' && plantaIdRuta && !esUuid(plantaIdRuta)) {
     const dispositivos = useDispositivosStore()

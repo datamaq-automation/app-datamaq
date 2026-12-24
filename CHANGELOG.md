@@ -79,7 +79,7 @@ el historial de git el 2026-09-24.
 
 > [!NOTE]
 > Fase 2 de la auditoría UI/UX de la tarjeta de selección de equipo del Dashboard
-> (`tmp/auditoria-ux-tarjeta-ubicacion.md`, antes rotulada "Ubicación"). Solo entran los
+> (auditoría no conservada, antes rotulada "Ubicación"). Solo entran los
 > hallazgos sin decisión de producto pendiente; H-1 (encabezado con la identidad del equipo),
 > H-2 (aplanar la jerarquía cuando todo cae en `SIN_ASIGNAR`), H-7, H-8 y H-10 quedan abiertos.
 
@@ -114,9 +114,9 @@ el historial de git el 2026-09-24.
 
 ### Documentación
 
-- **`specs/selector-equipo-accesibilidad-y-estados.md`:** spec de la tanda (requisitos
+- **`specs/done/selector-equipo-accesibilidad-y-estados.md`:** spec de la tanda (requisitos
   FR-A1…FR-V2, matriz de trazabilidad y no-objetivos explícitos).
-- **`tmp/auditoria-ux-tarjeta-ubicacion.md`:** auditoría de origen (hallazgos, evidencia
+- **Auditoría de la tarjeta de ubicación** (documento no conservado): auditoría de origen (hallazgos, evidencia
   `archivo:línea`, contrastes medidos y los pendientes que requieren decisión de producto).
 
 ---

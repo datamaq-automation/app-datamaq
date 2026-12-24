@@ -1,7 +1,9 @@
 # SPEC: Guía de conexión MCP con el conector OAuth y texto de aceptación (app-datamaq)
 
-> **Issue:** #52 (auditoría de origen: #50) · **Repo:** app-datamaq · **Estado:** aprobado por el padre (datamaq-d7) con los ajustes a), b) y c) incorporados. Rama `feat/issue-52-guia-mcp-oauth` desde `origin/dev`.
-> **Decisiones:** `decisions/2026-10-15_guia-mcp-conector-oauth.md`, `decisions/2026-10-18_base-legal-datos-de-terceros-mcp.md`, `decisions/2026-10-18_riesgo-aaip-aceptado-para-el-release.md`, `decisions/2026-10-15_alcance-mvp.md`, `decisions/2026-10-15_mcp-no-expone-direccion-ni-coordenadas.md`, `decisions/2026-10-15_canvas-del-cliente-como-contexto-del-mcp.md`.
+**Estado:** en curso · **Falta:** probar la conexión OAuth de punta a punta en desarrollo y encender `VITE_FEATURE_GUIA_MCP`. El código y las pruebas están hechos.
+
+> **Issue:** #52 (auditoría de origen: #50) · **Repo:** app-datamaq · **Estado al escribirla:** aprobado por el padre (datamaq-d7) con los ajustes a), b) y c) incorporados. Rama `feat/issue-52-guia-mcp-oauth` desde `origin/dev`.
+> **Decisiones:** `decisions/2026-10-15_guia-mcp-conector-oauth.md`, `decisions/2026-10-18_base-legal-datos-de-terceros-mcp.md`, `decisions/2026-10-18_riesgo-aaip-aceptado-para-el-release.md`, `decisions/2026-10-15_alcance-mvp.md`, `decisions/2026-10-15_mcp-no-expone-direccion-ni-coordenadas.md`, `decisions/2026-10-15_canvas-del-cliente-como-contexto-del-mcp.md` (repo padre).
 > **Flag:** `VITE_FEATURE_GUIA_MCP` (apagado por defecto). Este spec no lo enciende.
 
 ---
@@ -43,7 +45,7 @@ La rama de trabajo parte de `origin/dev`. Esos dos commits se traen con `cherry-
 - Sección «Aceptación de datos»: reemplaza el `[Pendiente]` por el texto del cliente. Si el usuario es `superadmin`, muestra el texto del superadmin (ver 3.4).
 - Presenta el canvas como «información de negocio que tú declaraste».
 
-### 3.3 Integraciones (`src/core/services/integracionesService.ts`, `src/features/perfil/services/integracionesService.ts`)
+### 3.3 Integraciones (`src/core/services/oauth.ts`)
 
 - Listado: `GET /api/v1/usuarios/integraciones`.
 - Desconexión: `DELETE /api/v1/usuarios/integraciones/{client_id}`.

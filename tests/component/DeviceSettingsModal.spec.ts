@@ -56,42 +56,69 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
 
     await wrapper.find('[data-test="input-nombre-medidor"]').setValue('Otro nombre')
     await wrapper.find('form').trigger('submit')
-    expect(wrapper.emitted('guardar')?.[0]).toEqual([
-      {
-        nombre: 'Otro nombre',
-        ubicacion_tag: dispositivoValido.ubicacion_tag,
-        numero_serie: dispositivoValido.numero_serie,
-        categoria_tarifaria: null,
-      },
-    ])
+    expect(wrapper.emitted('guardar')?.[0]).toEqual([{ nombre: 'Otro nombre' }])
   })
 
-  it('emite guardar con los datos editados, calibración incluida, si puede calibrar', async () => {
+  it('manda solo lo que cambió, sin la inversión ni el orden de fases', async () => {
     const wrapper = mount(DeviceSettingsModal, {
-      props: { abierto: true, dispositivo: dispositivoValido, puedeCalibrar: true },
+      props: {
+        abierto: true,
+        dispositivo: { ...dispositivoValido, ubicacion_tag: 'Nave 2' },
+        puedeCalibrar: true,
+      },
     })
     await wrapper.find('[data-test="input-nombre-medidor"]').setValue('Medidor TGBT Actualizado')
-    await wrapper.find('[data-test="input-ubicacion-tag"]').setValue('Nave 3 · Columna 4')
-    await wrapper.find('[data-test="select-tipo-instalacion"]').setValue('3P3W')
+    await wrapper.find('[data-test="input-ubicacion-tag"]').setValue('')
+    await wrapper.find('[data-test="select-tipo-instalacion"]').setValue('GENERACION_FV')
     await wrapper.find('[data-test="select-fases-con-ti"]').setValue('S,T')
+    await wrapper.find('#checkbox-invertido').setValue(true)
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('guardar')?.[0]).toEqual([
       {
         nombre: 'Medidor TGBT Actualizado',
-        ubicacion_tag: 'Nave 3 · Columna 4',
-        numero_serie: dispositivoValido.numero_serie,
-        tipo_instalacion: '3P3W',
+        // Vacío y no `null`: el backend ignora los `null`, y quedaría la ubicación anterior.
+        ubicacion_tag: '',
+        tipo_instalacion: 'GENERACION_FV',
         fases_con_ti: 'S,T',
-        categoria_tarifaria: null,
-        invertido: false,
-        orden_fases: null,
       },
     ])
   })
 
+  it('sin cambios, lo dice y no llama al servidor', async () => {
+    const wrapper = mount(DeviceSettingsModal, {
+      props: { abierto: true, dispositivo: dispositivoValido, puedeCalibrar: true },
+    })
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.emitted('guardar')).toBeUndefined()
+    expect(wrapper.get('[role="alert"]').text()).toBe('No hay cambios para guardar.')
+  })
+
+  it('el uso es Consumo o Generación solar; otro valor se muestra tal cual y no se cambia', async () => {
+    const montarCon = (tipo_instalacion: string | null) =>
+      mount(DeviceSettingsModal, {
+        props: {
+          abierto: true,
+          dispositivo: { ...dispositivoValido, tipo_instalacion },
+          puedeCalibrar: true,
+        },
+      })
+    const opciones = (w: ReturnType<typeof montarCon>) =>
+      w.findAll('[data-test="select-tipo-instalacion"] option').map((o) => o.text())
+    expect(opciones(montarCon('CONSUMO'))).toEqual(['Consumo', 'Generación solar'])
+    expect(opciones(montarCon(null))).toEqual(['Sin dato', 'Consumo', 'Generación solar'])
+
+    const otro = montarCon('3P4W')
+    expect(opciones(otro)).toEqual(['3P4W', 'Consumo', 'Generación solar'])
+    const select = otro.get<HTMLSelectElement>('[data-test="select-tipo-instalacion"]')
+    expect(select.element.value).toBe('3P4W')
+    await otro.find('[data-test="input-nombre-medidor"]').setValue('Otro nombre')
+    await otro.find('form').trigger('submit')
+    expect(otro.emitted('guardar')?.[0]).toEqual([{ nombre: 'Otro nombre' }])
+  })
+
   describe('categoría tarifaria (texto libre con sugerencias)', () => {
-    it('muestra la tarifa actual aunque no esté en las sugerencias (T3-MT) y guardar no la altera', async () => {
+    it('muestra la tarifa actual aunque no esté en las sugerencias (T3-MT) y guardar otra cosa no la manda', async () => {
       const wrapper = mount(DeviceSettingsModal, {
         props: {
           abierto: true,
@@ -101,9 +128,10 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
       const input = wrapper.find<HTMLInputElement>('[data-test="input-categoria-tarifaria"]')
       expect(input.element.value).toBe('T3-MT')
 
+      await wrapper.find('[data-test="input-nombre-medidor"]').setValue('Otro nombre')
       await wrapper.find('form').trigger('submit')
 
-      expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: 'T3-MT' })
+      expect(wrapper.emitted('guardar')?.[0]).toEqual([{ nombre: 'Otro nombre' }])
     })
 
     it('si el dispositivo no tiene tarifa, el campo queda vacío (no inventa T3)', () => {
@@ -117,28 +145,15 @@ describe('features/telemetria/components/DeviceSettingsModal', () => {
       expect(input.element.value).toBe('')
     })
 
-    it('guardar sin tarifa y sin tocar el campo envía null', async () => {
+    it('no deja borrar la tarifa: el servidor la reemplazaría por otra', async () => {
       const wrapper = mount(DeviceSettingsModal, {
-        props: {
-          abierto: true,
-          dispositivo: { ...dispositivoValido, categoria_tarifaria: null },
-        },
-      })
-
-      await wrapper.find('form').trigger('submit')
-
-      expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: null })
-    })
-
-    it('un campo vacío envía null (no escribe nada en el backend)', async () => {
-      const wrapper = mount(DeviceSettingsModal, {
-        props: { abierto: true, dispositivo: dispositivoValido },
+        props: { abierto: true, dispositivo: { ...dispositivoValido, categoria_tarifaria: 'T2' } },
       })
       await wrapper.find('[data-test="input-categoria-tarifaria"]').setValue('   ')
-
       await wrapper.find('form').trigger('submit')
 
-      expect(wrapper.emitted('guardar')?.[0]?.[0]).toMatchObject({ categoria_tarifaria: null })
+      expect(wrapper.emitted('guardar')).toBeUndefined()
+      expect(wrapper.get('[role="alert"]').text()).toContain('no se puede borrar')
     })
 
     it('recorta espacios al guardar una tarifa escrita a mano', async () => {

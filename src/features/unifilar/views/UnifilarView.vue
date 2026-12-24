@@ -16,7 +16,7 @@ const props = withDefaults(
     totalDispositivos?: number
     /**
      * UUID real de la planta, ya resuelto desde el slug o UUID de la ruta
-     * (`app/views/UnifilarPage.vue`, `specs/slugs-legibles-en-url.md`) — esta feature no puede
+     * (`app/views/UnifilarPage.vue`, `specs/done/slugs-legibles-en-url.md`) — esta feature no puede
      * importar el store de `telemetria` para resolverlo acá (regla FSD).
      */
     plantaId?: string | null
