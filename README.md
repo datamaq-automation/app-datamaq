@@ -56,9 +56,10 @@ npm run gauntlet   # lint, tipos, formato, arquitectura, licencias, cobertura (�
 npm run test:e2e   # Playwright; no forma parte del guantelete
 ```
 
-El hook `.husky/pre-push` (instalado por `npm ci` mediante el script `prepare`) corre el guantelete y
-bloquea el push si falla. El CI (`ci.yml`) lo ejecuta en jobs paralelos en los PR hacia `develop` y
-`main` y después de cada merge, y suma la búsqueda de secretos.
+El hook `.husky/pre-push` (instalado por `npm ci` mediante el script `prepare`) corre los controles
+rápidos: arquitectura, formato, lint, tipos y los tests relacionados con lo tocado. Bloquea el push si
+algo falla. La suite completa, la cobertura, las licencias y el build de las dos marcas corren en el CI
+(`ci.yml`), en los PR hacia `develop` y `main` y después de cada merge, junto con la búsqueda de secretos.
 
 ## Estructura
 
