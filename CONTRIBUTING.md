@@ -4,6 +4,7 @@ SPA Vue 3 + Vite + TypeScript de DataMaq (`app.datamaq.com.ar`). Consume la API 
 
 - **Gauntlet:** `npm run gauntlet` (lint, tipos, formato, arquitectura, cobertura y build). Corre en el hook `.husky/pre-push` antes de cada push. Atajo manual: `./scripts/pre-push.sh`.
 - **CI en GitHub (CI-2, decisión 2026-11-27):** `ci.yml` corre en cada Pull Request hacia `develop` y `main`, y otra vez al mergear. Reparte el gauntlet en jobs paralelos: análisis estático, tests en dos partes y build de las dos marcas, más la búsqueda de secretos (gitleaks). El check «Gauntlet» une la cobertura y falla si falló cualquier otro. Se mergea solo con `gh pr checks` en verde y por `gh pr merge`. El hook pre-push local sigue corriendo el gauntlet antes de cada push.
+- **Varios PR seguidos:** `scripts/tren-pr.sh 12 13` los mergea a `develop` de a uno: actualiza la rama, espera el CI y verifica `gh pr checks`. Frena ante un check en rojo o un conflicto, y rechaza `main`.
 - **Paquete del commit:** al mergear a `develop` o `main`, el CI guarda 90 días el build de ese commit (`app-paquete-<sha>`). Si venció, se rehace con Actions → «CI» → Run workflow.
 - **Despliegue:** a mano desde Actions, con aprobación del dueño: staging desde `develop` y producción desde `main`. Guía, vuelta atrás y configuración en `docs/despliegue.md`.
 - **Runner:** GitHub (`ubuntu-latest`) con la variable `USAR_RUNNER_PUBLICO=true`, que es el estado actual. Sin ella se usa el runner propio `datamaq-ci`, que no corre PR desde forks (decisión 2026-11-28).
