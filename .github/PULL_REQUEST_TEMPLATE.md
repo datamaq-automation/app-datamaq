@@ -13,19 +13,14 @@
 
 ---
 
-## Checklist de Calidad y Gauntlet Local
+## Checklist de Calidad
 
 > [!IMPORTANT]
-> El gauntlet corre en el hook `.husky/pre-push` y en `ci.yml` (solo PR a `main`). Antes de abrir o actualizar este PR, correlo en local.
+> El hook `.husky/pre-push` corre los controles rápidos; la suite completa la corre `ci.yml` en este PR, y tiene que quedar en verde para mergear.
 
-- [ ] **Gauntlet:** `npm run gauntlet` en verde (lint, tipos, formato, arquitectura, cobertura y build).
-- [ ] **Lint:** `npm run lint` sin errores ni warnings.
-- [ ] **Tipado:** `npm run type-check` sin supresiones nuevas (`@ts-ignore`, `any`).
-- [ ] **Formato:** `npm run format:check` en limpio.
-- [ ] **Arquitectura:** `npm run test:architecture` (capas FSD).
-- [ ] **Cobertura:** `npm run test:coverage` con umbral de 85 % cumplido.
-- [ ] **Build:** `npm run build` en verde.
-- [ ] **E2E (si toca flujos de UI):** `npm run test:e2e` (Playwright, fuera del gauntlet; ver `./scripts/ci.sh`).
+- [ ] **CI en verde:** lint, tipos, formato, arquitectura, licencias, cobertura (≥ 85 %), build y secretos.
+- [ ] **Tipado:** sin supresiones nuevas (`@ts-ignore`, `any`).
+- [ ] **E2E (si toca flujos de UI):** `npm run test:e2e` (Playwright, no corre en el CI).
 - [ ] **Commits Atómicos:** Conventional Commits, sin commits paraguas.
 - [ ] **Seguridad e Integridad:** cero credenciales, `.env` o secretos expuestos.
 
