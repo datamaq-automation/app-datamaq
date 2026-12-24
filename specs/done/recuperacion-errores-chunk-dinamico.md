@@ -1,5 +1,7 @@
 # Spec: Resiliencia ante Fallos de Módulos Dinámicos (Chunk Load Errors)
 
+**Estado:** terminada
+
 ## 1. Contexto y Problema
 
 Al desplegar una nueva versión de la aplicación en producción (VPS), Vite genera nuevos hashes de contenido para los chunks de JavaScript (ej. `ResolverRutaLegadaPage-nY_QfUyk.js`).

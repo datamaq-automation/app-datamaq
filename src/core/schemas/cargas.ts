@@ -138,7 +138,7 @@ export const CorregirIntervaloSchema = z.object({
 
 /**
  * Body opcional de POST /api/v1/cargas/{id}/firma/confirmar (contrato de datamaq-telemetry,
- * specs/nilm-fase3-integracion.md). Valores en kW, no en W. `strict()` replica
+ * specs/nilm-fase3-integracion.md) (repo `datamaq-telemetry`). Valores en kW, no en W. `strict()` replica
  * `additionalProperties: false` del backend. Sin campos (o null) confirma la firma tal como la inferió el motor.
  */
 export const ConfirmarFirmaRequestSchema = z

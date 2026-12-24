@@ -1,8 +1,10 @@
 # SPEC: Exportación de Telemetría a Formato CSV (`PowerChart` & `csvExporter`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/exportacion-telemetria-csv.md`  
-> **Estado:** `aprobado`  
-> **Decisión Asociada:** `decisions/2026-11-08_politica-acceso-datos-exportacion-web-sin-api-terceros.md`  
+> **Estado al escribirla:** `aprobado`  
+> **Decisión Asociada:** `decisions/2026-11-08_politica-acceso-datos-exportacion-web-sin-api-terceros.md` (repo padre)  
 > **Módulos:**
 >
 > - `src/shared/utils/csvExporter.ts`

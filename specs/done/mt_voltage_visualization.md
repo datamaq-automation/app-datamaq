@@ -1,7 +1,9 @@
 # Spec: Visualización dinámica de tensión (BT/MT) en gauges
 
-> **Estado:** aprobada · **Fecha:** 2026-09-22 · **Dueño:** Frontend (app-datamaq)  
-> **Decisiones aplicables:** `decisions/2026-09-22_mt_voltage_scaling.md`  
+**Estado:** terminada · reemplazada en parte (media tensión) por `specs/done/tensiones-compuestas-mt.md`.
+
+> **Estado al escribirla:** aprobada · **Fecha:** 2026-09-22 · **Dueño:** Frontend (app-datamaq)  
+> **Decisiones aplicables:** `decisions/2026-09-22_mt_voltage_scaling.md` (repo padre)  
 > **Repos afectados:** `datamaq-telemetry` (completado), `app-datamaq` (en curso)
 
 ---

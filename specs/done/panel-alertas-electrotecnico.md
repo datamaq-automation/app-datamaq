@@ -1,7 +1,9 @@
 # SPEC: Rediseño Electrotécnico del Panel de Alertas (`AlertsPanel.vue`)
 
+**Estado:** terminada · reemplazada por el buzón de notificaciones (`src/app/components/AppBuzonNotificaciones.vue`). `AlertsPanel.vue` quedó sin uso.
+
 > **Documento:** `specs/done/panel-alertas-electrotecnico.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/core/schemas/alerta.ts`

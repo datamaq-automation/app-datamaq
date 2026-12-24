@@ -1,5 +1,7 @@
 # Spec: Higienización y descomposición modular de componentes > 700 líneas
 
+**Estado:** terminada
+
 ## 1. Objetivo
 
 Reducir la complejidad estructural de los 4 componentes sobredimensionados detectados sobre `origin/develop` (`e160d1b`) mediante extracciones incrementales y cohesivas, manteniendo cada PR estrictamente por debajo de 500 líneas de diff (CI-8).

@@ -1,7 +1,9 @@
 # Spec: Desacoplamiento de Facturas Distribuidora (Red) y Liquidación MEM (CAMMESA) en UI/UX y Backend
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/desacoplamiento-facturas-distribuidora-mem.md`  
-> **Estado:** `cerrada` (2026-10-02; adoptado desde el repo padre `../specs/desacoplamiento-facturas-distribuidora-mem.md` y decisión `../decisions/2026-10-02_desacoplamiento-facturas-distribuidora-mem.md`)  
+> **Estado al escribirla:** `cerrada` (2026-10-02; adoptado desde el repo padre `../specs/done/desacoplamiento-facturas-distribuidora-mem.md` y decisión `../decisions/2026-10-02_desacoplamiento-facturas-distribuidora-mem.md`)  
 > **Fecha:** 2026-10-02  
 > **Módulos:**
 >

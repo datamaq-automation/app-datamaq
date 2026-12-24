@@ -1,8 +1,10 @@
 # SPEC — Aislamiento Multitenant de Sesión: Limpieza y Validación de Dispositivos
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/aislamiento-sesion-dispositivos.md`
 > **Versión:** `1.0.0`
-> **Estado:** `propuesto`
+> **Estado al escribirla:** `propuesto`
 > **Fecha:** `2026-09-16`
 > **Componentes:** `src/features/telemetria/stores/dispositivos.ts`, `src/features/auth/composables/useLogin.ts`, `src/features/telemetria/composables/useDeviceDataLoader.ts`
 > **Referencia:** Principio de Mínimo Privilegio, Aislamiento Multitenant en SPA, Heurística de Nielsen #5 (Prevención de errores)

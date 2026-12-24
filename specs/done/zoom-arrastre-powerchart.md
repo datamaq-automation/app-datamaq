@@ -1,7 +1,9 @@
 # SPEC: Zoom y Selección por Arrastre Táctil / Mouse en Gráfico de Potencia (`PowerChart.vue`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/zoom-arrastre-powerchart.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/PowerChart.vue`

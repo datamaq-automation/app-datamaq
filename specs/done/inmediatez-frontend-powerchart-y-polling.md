@@ -1,6 +1,8 @@
 # Fase 4 — Inmediatez en Frontend: PowerChart en Vivo y Fallback Polling
 
-> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+**Estado:** terminada
+
+> **Estado al escribirla:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 
 ## 1. Objetivo y Contexto
 

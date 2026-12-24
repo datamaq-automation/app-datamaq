@@ -1,6 +1,8 @@
 # Spec: asistencia técnica a clientes en la app
 
-> **Estado:** construida con la API simulada; falta integrarla · **Fecha:** 2026-12-23 · **Issue:** `datamaq-automation/0-datamaq-orquestador#321`
+**Estado:** en curso · **Falta:** probarla en staging con `datamaq-telemetry` y Chatwoot reales (#325). El código, las pruebas y la comparación del contrato están hechos.
+
+> **Estado al escribirla:** construida con la API simulada; falta integrarla · **Fecha:** 2026-12-23 · **Issue:** `datamaq-automation/0-datamaq-orquestador#321`
 > **Decisión:** `decisions/2026-12-23_asistencia-tecnica-a-clientes-en-la-app.md` (repo padre)
 > **Contrato:** `specs/asistencia-tecnica-clientes.md` de `datamaq-telemetry`
 
@@ -46,6 +48,5 @@ Una sola columna, en `/asistencia`:
 
 ## 5. Pendiente
 
-- Integrar contra `api-dev` cuando telemetry publique las rutas. El backend se publica antes que la app.
-- No mergear a `develop` hasta que la candidata de #318 esté en producción.
-- Dónde contesta DataMaq: lo decide el dueño.
+- Probarla en staging con telemetry y Chatwoot reales (#325).
+- Hecho: las rutas están publicadas en `api-dev`, la app está en `develop` y DataMaq contesta desde Chatwoot.

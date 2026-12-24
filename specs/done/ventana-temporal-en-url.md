@@ -1,7 +1,9 @@
 # SPEC: Ventana temporal del gráfico de potencia en la URL
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/ventana-temporal-en-url.md`
-> **Estado:** `aprobado` (2026-09-24, pedido del dueño: "armá la planificación y luego implementalo")
+> **Estado al escribirla:** `aprobado` (2026-09-24, pedido del dueño: "armá la planificación y luego implementalo")
 > **Fecha:** 2026-09-24
 > **Módulos:**
 >

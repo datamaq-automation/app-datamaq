@@ -1,7 +1,9 @@
 # SPEC: Facturación Integral CAMMESA (MEM) y Desglose Regulatorio
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/facturacion-integral-cammesa-mem.md`  
-> **Estado:** `aprobado` (2026-10-02; adoptado desde el repo padre `../specs/facturacion-integral-cammesa-mem.md` y decisión `../decisions/2026-10-01_facturacion-integral-cammesa-mem.md`)  
+> **Estado al escribirla:** `aprobado` (2026-10-02; adoptado desde el repo padre `../specs/done/facturacion-integral-cammesa-mem.md` y decisión `../decisions/2026-10-01_facturacion-integral-cammesa-mem.md`)  
 > **Fecha:** 2026-10-02  
 > **Módulos:**
 >

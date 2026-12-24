@@ -1,8 +1,10 @@
 # SPEC: Navegación temporal (◀ ▶ "Ahora") en el gráfico de potencia
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/navegacion-temporal-telemetria.md`
-> **Estado:** `aprobado` (bloque traspasado desde el padre `datamaq/specs/navegacion-temporal-telemetria.md`,
-> decisiones D1–D5 aprobadas el 2026-09-23 en `datamaq/decisions/2026-09-23_navegacion-temporal-telemetria.md`)
+> **Estado al escribirla:** `aprobado` (bloque traspasado desde el padre `datamaq/specs/done/navegacion-temporal-telemetria.md` (repo padre),
+> decisiones D1–D5 aprobadas el 2026-09-23 en `datamaq/decisions/2026-09-23_navegacion-temporal-telemetria.md`) (repo padre)
 > **Fecha:** 2026-09-24
 > **Módulos:**
 >

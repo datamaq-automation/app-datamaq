@@ -1,8 +1,10 @@
 # SPEC — Autenticación de Dos Factores (2FA / TOTP RFC 6238)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/2fa-totp-autenticacion.md`  
 > **Versión:** `1.0.0`  
-> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+> **Estado al escribirla:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Fecha:** `2026-09-06`  
 > **Autor:** DataMaq — Agustín Bustos (CEO) / Antigravity Architect  
 > **Referencia:** `specs/done/auth-sesion-rol.md`, `specs/done/perfil-cuenta.md`, `docs/contratos-api.md`, RFC 6238 (TOTP)

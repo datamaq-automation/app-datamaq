@@ -1,7 +1,9 @@
 # SPEC: Granularidad de PowerChart Alineada a Bloques de Facturación (`ventanaTelemetria.ts`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/granularidad-facturacion-powerchart.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Fecha:** 2026-09-24  
 > **Decisión aplicable:** `../decisions/2026-09-24_granularidad-alineada-facturacion.md` (repo padre)  
 > **Módulos:**

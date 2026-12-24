@@ -1,7 +1,9 @@
 # SPEC: Titular de "Energía activa" con el período real (X-Datos-Desde)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/energia-titular-periodo-real.md`
-> **Estado:** `aprobado` (2026-10-09, traspaso del padre `datamaq-2c`, tarea 1 de 4)
+> **Estado al escribirla:** `aprobado` (2026-10-09, traspaso del padre `datamaq-2c`, tarea 1 de 4)
 > **Módulos:**
 >
 > - `src/core/services/telemetry.ts` (`listarEnergiasAgregadasConCorte`)

@@ -1,7 +1,9 @@
 # SPEC: Gestión de Instalaciones y Usuarios sin SGEn Activo
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/sgen-estado-no-activo.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos involucrados:**
 >
 > - `src/core/types/sgeDocs.ts`

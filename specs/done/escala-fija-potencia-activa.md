@@ -1,9 +1,11 @@
 # SPEC: Escala vertical fija en el gráfico de potencia activa
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/escala-fija-potencia-activa.md`
-> **Estado:** `aprobado` (2026-09-24; bloque traspasado desde el padre
-> `datamaq/specs/escala-fija-potencia-activa.md`; D1–D5 aprobadas el 2026-09-24 en
-> `datamaq/decisions/2026-09-24_escala-fija-potencia-activa.md`)
+> **Estado al escribirla:** `aprobado` (2026-09-24; bloque traspasado desde el padre
+> `datamaq/specs/escala-fija-potencia-activa.md` (repo padre); D1–D5 aprobadas el 2026-09-24 en
+> `datamaq/decisions/2026-09-24_escala-fija-potencia-activa.md`) (repo padre)
 > **Fecha:** 2026-09-24
 > **Módulos:**
 >

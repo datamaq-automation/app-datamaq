@@ -1,13 +1,15 @@
 # SPEC: Fase 2 de Tarifas — UI de Balance Contable, Semáforo ENRE y Recomendador CSC (Frontend)
 
+**Estado:** en curso · **Falta:** que «Guardar Factura» guarde (el botón emite `guardar` y `FacturasView.vue` no lo escucha) y que el recomendador reciba datos (`RecomendadorCscCard` se usa sin `recomendacion`). La validación contable y el semáforo están hechos.
+
 > **Documento:** `specs/fase-2-tarifas-y-analitica-economica.md`  
 > **Iniciativa:** ↗ [Issue datamaq#171](https://github.com/datamaq-automation/datamaq/issues/171)  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Decisiones Asociadas:**
 >
-> - ↗ `decisions/2026-11-08_politica-ingesta-facturas-tres-canales.md`
-> - ↗ `decisions/2026-11-08_regimen-penalizacion-reactiva-enre-628.md`
-> - ↗ `decisions/2026-11-09_fuente-demanda-pico-historica-hibrida.md`  
+> - ↗ `decisions/2026-11-08_politica-ingesta-facturas-tres-canales.md` (repo padre)
+> - ↗ `decisions/2026-11-08_regimen-penalizacion-reactiva-enre-628.md` (repo padre)
+> - ↗ `decisions/2026-11-09_fuente-demanda-pico-historica-hibrida.md` (repo padre)  
 >   **Módulos:**
 > - `src/features/facturas/dominio/balanceContable.ts`
 > - `src/features/facturas/components/FormularioCargaFactura.vue`

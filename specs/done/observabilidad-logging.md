@@ -1,7 +1,9 @@
 # Spec: Observabilidad de logging en app-datamaq + contrato `dispositivos`
 
-> **Estado:** aprobada por el padre (datamaq-c7, 2026-10-09) · **Fecha:** 2026-09-19 · **Dueño:** agustin
-> **Decisiones aplicables:** `decisions/2026-09-19_observabilidad-frontend-app-datamaq.md`
+**Estado:** terminada
+
+> **Estado al escribirla:** aprobada por el padre (datamaq-c7, 2026-10-09) · **Fecha:** 2026-09-19 · **Dueño:** agustin
+> **Decisiones aplicables:** `decisions/2026-09-19_observabilidad-frontend-app-datamaq.md` (repo padre)
 > **Origen:** `specs/observabilidad-frontend-app-datamaq.md` (repo padre), bloque `app-datamaq`.
 > **Repos afectados:** `app-datamaq` (el backend no se toca).
 

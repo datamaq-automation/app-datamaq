@@ -1,7 +1,9 @@
 # SPEC: Tabla de Fases con Potencias Activa y Reactiva (`LatestReadingCard` & `PhaseReadingsTable`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/tabla-potencias-fases.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/shared/utils/format.ts`

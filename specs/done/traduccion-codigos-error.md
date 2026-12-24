@@ -1,5 +1,7 @@
 # Traducción de códigos de error del backend a español
 
+**Estado:** terminada
+
 **Traspasada a hija:** sí · **Bloque cerrado:** no (cierre local; push diferido)
 **Origen:** traspaso de datamaq-c7 (2026-10-09).
 

@@ -1,6 +1,8 @@
 # Mejora integral de UI/UX de app-datamaq
 
-**Issue:** `datamaq-automation/0-datamaq-orquestador#286` · **Fecha:** 2026-12-22 · **Estado:** aprobada por el dueño
+**Estado:** en curso · **Falta:** reemplazar los emojis usados como íconos (hallazgo 26). El 27 se resolvió con el selector de una línea de `specs/ui-por-rol.md`. Lo demás está hecho.
+
+**Issue:** `datamaq-automation/0-datamaq-orquestador#286` · **Fecha:** 2026-12-22 · **Estado al escribirla:** aprobada por el dueño
 (el `/goal` del 2026-12-22 aprueba la spec dentro de este alcance).
 
 ## 1. Objetivo y contexto

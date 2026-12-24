@@ -1,7 +1,9 @@
 # SPEC: Inmediatez de Telemetría en Vivo (WebSocket `inst`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/inmediatez-telemetria-en-vivo.md`
-> **Estado:** `aprobado`
+> **Estado al escribirla:** `aprobado`
 > **Módulos:**
 >
 > - `src/core/services/websocket.ts`

@@ -1,7 +1,9 @@
 # SPEC: Multi-Tenancy por Organización y Diagnóstico Fasorial Trifásico
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/multitenancy-y-diagnostico-fasorial.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/core/schemas/auth.ts`

@@ -1,5 +1,7 @@
 # UI más simple y adaptada a tres roles
 
+**Estado:** en curso · **Falta:** encender la etapa 2 (`VITE_FEATURE_VISTAS_POR_ROL`). Antes, el backend tiene que crear el rol `admin` y responder 403 al técnico en facturas y costos, y el dueño decidir la pantalla de usuarios (sección 5). La etapa 1 está hecha.
+
 **Aprobación:** el dueño pegó el `/goal` del 2026-12-23, que aprueba esta spec dentro de su alcance.
 **Repos afectados:** `app-datamaq`. El backend (`datamaq-telemetry`) tiene un pedido aparte (sección 5).
 

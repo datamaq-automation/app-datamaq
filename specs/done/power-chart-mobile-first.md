@@ -1,7 +1,9 @@
 # SPEC: Gráfico de Potencia Activa Mobile-First (`PowerChart` & `DashboardView`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/power-chart-mobile-first.md`  
-> **Estado:** `aprobado` — Superseded parcialmente: el título dejó de ser estático, ver
+> **Estado al escribirla:** `aprobado` — Superseded parcialmente: el título dejó de ser estático, ver
 > `specs/done/selector-rango-powerchart.md`.
 > **Módulos:**
 >

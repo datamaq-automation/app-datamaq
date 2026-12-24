@@ -1,6 +1,8 @@
 # Spec 2 — Acceso como invitado (sin credenciales)
 
-> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+**Estado:** terminada · retirada: el acceso de invitado ya no existe (`decisions/2026-10-15_eliminar-usuario-invitado.md`, repo padre).
+
+> **Estado al escribirla:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Dependencia backend:** D-04 `POST /api/v1/auth/guest` (contrato pendiente de implementación en backend). El frontend consume el contrato; los tests usan mocks. Previo a exponer en producción, debe implementarse D-04b (scoping por rol `invitado`).
 
 ## 1. Objetivo y Contexto

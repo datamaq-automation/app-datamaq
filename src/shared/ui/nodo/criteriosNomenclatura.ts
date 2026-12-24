@@ -2,7 +2,7 @@ import type { NodoUnifilar } from '@/core/types/plantaUnifilar'
 
 // Mapeo de los 5 criterios de nomenclatura (ISO 50001 / ISA-95) a los campos que ya trae el
 // catálogo unifilar. Si un campo no tiene dato va NO_ESPECIFICADO: no se inventa nada.
-// Contrato: specs/criterios-nomenclatura-ui.md (sección "Corrección del padre").
+// Contrato: specs/criterios-nomenclatura-ui.md (repo padre) (sección "Corrección del padre").
 
 export const NO_ESPECIFICADO = 'No especificado'
 

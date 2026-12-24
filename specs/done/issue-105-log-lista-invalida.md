@@ -1,8 +1,10 @@
 # SPEC — Diagnóstico de `contrato:lista_invalida`: el log debe decir qué llegó
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/issue-105-log-lista-invalida.md`
 > **Versión:** `1.0.1`
-> **Estado:** `aprobada` (por `app-datamaq-36`, orquestador por indicación del dueño, 2026-11-01)
+> **Estado al escribirla:** `aprobada` (por `app-datamaq-36`, orquestador por indicación del dueño, 2026-11-01)
 > **Historial:** `1.0.1` (2026-11-01) — ajuste de privacidad: `vistaPrevia` solo si el texto parece
 > HTML; para el resto de los textos se registran `largo` y `primerCaracter`, nunca contenido.
 > **Fecha:** `2026-11-01`
@@ -81,7 +83,7 @@ registran nombres de claves. El mensaje que ve el usuario no cambia. Ver
 - Cambiar el contrato, el proxy, `vite.proxy.ts` o `scripts/dev-api-dev.mjs`.
 - Tocar `datamaq-telemetry` ni la VPS.
 - Corregir `docs/entornos.md` del repo padre (indica `VITE_API_URL=https://api-dev…`, que quedó
-  desactualizado tras `decisions/2026-10-29_proxy-vite-api-dev.md`): se reporta al padre.
+  desactualizado tras `decisions/2026-10-29_proxy-vite-api-dev.md`) (repo padre): se reporta al padre.
 
 ## 5. Criterios del Gauntlet
 

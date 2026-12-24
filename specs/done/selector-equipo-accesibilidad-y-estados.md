@@ -1,11 +1,13 @@
 # SPEC — Tarjeta de selección de equipo: accesibilidad, estados y control muerto
 
+**Estado:** terminada · reemplazada en parte (árbol y selector) por `specs/ui-por-rol.md`.
+
 > **Documento:** `specs/done/selector-equipo-accesibilidad-y-estados.md`
 > **Versión:** `1.0.0`
-> **Estado:** `aprobado`
+> **Estado al escribirla:** `aprobado`
 > **Fecha:** `2026-09-13`
 > **Autor:** DataMaq — Agustín Bustos (CEO)
-> **Referencia:** `tmp/auditoria-ux-tarjeta-ubicacion.md` (auditoría de origen, hallazgos
+> **Referencia:** auditoría de la tarjeta de ubicación (documento no conservado) (auditoría de origen, hallazgos
 > H-3, H-4, H-5, H-6, H-9), `AGENTS.md` §Gate de bloqueo, WCAG 2.1 AA
 > **Componente:** `src/features/telemetria/components/SelectorJerarquicoDispositivo.vue`
 > **Montajes:** `src/features/telemetria/views/DashboardView.vue` (host completo),
@@ -17,7 +19,7 @@
 
 La tarjeta de selección de equipo del Dashboard (rotulada "Qué estás viendo" desde `054bfd0`)
 es el único punto de entrada para elegir sobre qué medidor se leen potencia, energía y calidad.
-La auditoría `tmp/auditoria-ux-tarjeta-ubicacion.md` encontró, con evidencia verificable en
+La auditoría auditoría de la tarjeta de ubicación (documento no conservado) encontró, con evidencia verificable en
 código, cinco defectos que **no dependen de ninguna decisión de producto pendiente**:
 
 1. **H-3 — fallo de carga silencioso:** el store `jerarquiaDispositivos` expone `cargando` y

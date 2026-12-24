@@ -1,8 +1,10 @@
 # Conversación dentro del caso de asistencia (#325)
 
-**Estado:** implementado con API simulada según el contrato aprobado; falta comparar con el OpenAPI de
+**Estado:** en curso · **Falta:** probarla en staging con `datamaq-telemetry` y Chatwoot reales (#325). El código, las pruebas y la comparación del contrato están hechos.
+
+**Estado al escribirla:** implementado con API simulada según el contrato aprobado; falta comparar con el OpenAPI de
 `datamaq-telemetry`.
-**Origen:** `specs/asistencia-responder-desde-chatwoot.md` y
+**Origen:** `specs/asistencia-responder-desde-chatwoot.md` (repo padre) y
 `decisions/2026-12-23_asistencia-responde-desde-chatwoot.md` (repo padre).
 
 ## 1. Objetivo y contexto
@@ -34,6 +36,5 @@ contrato definitivo va ahí. Los campos nuevos son opcionales: sin ellos, la pan
 
 ## 5. Pendiente
 
-- Comparar con el OpenAPI cuando las rutas estén en `develop` de telemetry.
-- Contador de respuestas en el menú (`GET /asistencia/sin-leer`): se agrega cuando la ruta exista. Antes,
-  fallaría en cada carga.
+- Probarla en staging con telemetry y Chatwoot reales (#325).
+- Hecho: la comparación con el contrato y el contador de respuestas (`GET /asistencia/sin-leer`).

@@ -1,7 +1,9 @@
 # SPEC: Planta y selección de nodo/dispositivo como parámetros de ruta
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/planta-y-seleccion-en-path.md`
-> **Estado:** `aprobado` (2026-09-24, el dueño confirmó D1–D3: "Confirmo y procede"). **Gate de
+> **Estado al escribirla:** `aprobado` (2026-09-24, el dueño confirmó D1–D3: "Confirmo y procede"). **Gate de
 > despliegue:** no se hace push a `main` hasta que el backend cierre el aislamiento por planta (ver §1).
 > **Fecha:** 2026-09-24
 > **Módulos:**
@@ -255,7 +257,7 @@ de §2.1–§2.2.
 
 ## 7. Propuesta pendiente de aprobación (2026-09-24): feedback antes del redirect de CU-6
 
-**Estado:** propuesta, no implementada. Requiere confirmación del dueño antes de tocar `src/`.
+**Resultado:** el aviso está implementado en `useSeleccionTelemetria.ts` y `UnifilarView.vue`.
 
 **Contexto:** al probar CU-6 en el navegador contra el backend real (`./run.sh prod`), el redirect
 de `plantaId`/`dispositivoId` ajeno o inexistente hacia `/plantas/<activa>` es instantáneo y

@@ -1,5 +1,7 @@
 # Spec: asistente en escritorio y en el teléfono (#325)
 
+**Estado:** en curso · **Falta:** probarlo en staging con el robot real (#325). El código y las pruebas están hechos.
+
 Contrato: `specs/asistencia-responder-desde-chatwoot.md` del repo padre, «Contrato del robot, aprobado».
 La app muestra mensajes y opciones, y manda lo elegido o lo escrito. No decide qué se contesta.
 
