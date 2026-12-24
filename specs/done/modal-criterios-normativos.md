@@ -1,7 +1,9 @@
 # SPEC: Modal de Criterios y Normativas Electrotécnicas
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/modal-criterios-normativos.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/NormativeCriteriaModal.vue`

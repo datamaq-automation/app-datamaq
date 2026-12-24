@@ -1,7 +1,9 @@
 # SPEC: Carácter inductivo o capacitivo del FP en "Última lectura"
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/fp-inductivo-capacitivo.md`
-> **Estado:** `aprobado` (2026-09-24, pedido directo del dueño)
+> **Estado al escribirla:** `aprobado` (2026-09-24, pedido directo del dueño)
 > **Fecha:** 2026-09-24
 > **Módulos:**
 >

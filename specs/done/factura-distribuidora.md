@@ -1,12 +1,14 @@
 # SPEC: Factura de la distribuidora — UI de carga e histórico (adelanto de frontend)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/factura-distribuidora.md`
-> **Estado:** `reconciliado` (2026-09-24 — el DTO provisorio se reemplazó por el contrato real de
+> **Estado al escribirla:** `reconciliado` (2026-09-24 — el DTO provisorio se reemplazó por el contrato real de
 > `datamaq-telemetry`, ver §2.2 y §2.5; ver también la respuesta de backend citada ahí)
 > **Origen:** copiado del bloque `## Repo: app-datamaq` de
-> `../../specs/factura-distribuidora.md` (repo padre), sección 1 sin modificar. Esta sesión
+> `../../specs/done/factura-distribuidora.md` (repo padre), sección 1 sin modificar. Esta sesión
 > completa 2–5.
-> **Decisión aplicable:** `../../decisions/2026-09-24_factura-distribuidora-yaml.md`
+> **Decisión aplicable:** `../../decisions/2026-09-24_factura-distribuidora-yaml.md` (repo padre)
 > **Contrato de API:** reconciliado contra `datamaq-telemetry` (commits `c80f083..5d2c3a0`).
 > Diferencias respecto a la hipótesis inicial documentadas en §2.5. Decisión pendiente del dueño:
 > el formulario de subida queda **deshabilitado con aviso** (ver §2.5) porque la carga real es un
@@ -109,7 +111,7 @@ provisorio, para no bloquear el frontend mientras `datamaq-telemetry` diseña el
   componente para no tocar un util compartido por una unidad que hoy no maneja).
 
 **Ya hecho por el padre (no repetir):** decisión de avanzar en paralelo y el DTO provisorio
-(ver `../../specs/factura-distribuidora.md`, bloque `## Repo: app-datamaq`).
+(ver `../../specs/done/factura-distribuidora.md` (repo padre), bloque `## Repo: app-datamaq`).
 
 ---
 
@@ -164,7 +166,7 @@ Respuesta de `datamaq-telemetry` (commits `c80f083..5d2c3a0`), diferencias contr
 
 1. **Path y verbo:** `GET /api/v1/sge/plantas/{plantaId}/facturas-distribuidora`, no
    `/api/v1/plantas/{plantaId}/facturas`. **No hay `POST`.** La carga de facturas es un flujo
-   GitOps ya decidido (`decisions/2026-09-24_factura-distribuidora-yaml.md` puntos 4-6, repo
+   GitOps ya decidido (`decisions/2026-09-24_factura-distribuidora-yaml.md` (repo padre) puntos 4-6, repo
    padre): un script CLI (`scripts/importar_factura_distribuidora.py`) parsea el PDF e imprime el
    YAML para revisión humana y commit — `RepositorioOrganizacionesPort` es de solo lectura por
    diseño. Se ajustó: `subirFactura` y `FacturaSubidaRequest` se eliminaron de

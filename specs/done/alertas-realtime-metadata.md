@@ -1,7 +1,9 @@
 # SPEC: Integración de Alertas en Tiempo Real (WebSocket) y Metadatos Físicos
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/alertas-realtime-metadata.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/core/schemas/alerta.ts`

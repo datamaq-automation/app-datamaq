@@ -1,7 +1,9 @@
 # Spec: Selector de plantas en Header para Superadministrador
 
-> **Estado:** en curso · **Fecha:** 2026-09-25 · **Dueño:** sesión hija en app-datamaq
-> **Decisiones aplicables:** `decisions/2026-09-25_selector-plantas-header-superadmin.md`
+**Estado:** terminada
+
+> **Estado al escribirla:** en curso · **Fecha:** 2026-09-25 · **Dueño:** sesión hija en app-datamaq
+> **Decisiones aplicables:** `decisions/2026-09-25_selector-plantas-header-superadmin.md` (repo padre)
 > **Repos afectados:** `app-datamaq`
 
 ## 1. Objetivo y Contexto

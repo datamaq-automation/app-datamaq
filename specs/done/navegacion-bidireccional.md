@@ -1,8 +1,10 @@
 # SPEC — Navegación bidireccional sitio ⇄ app
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/navegacion-bidireccional.md`
 > **Versión:** `1.0.0`
-> **Estado:** `aprobado`
+> **Estado al escribirla:** `aprobado`
 > **Fecha:** `2026-08-18`
 > **Autor:** DataMaq — Agustín Bustos (CEO)
 > **Referencia:** `spec.md` §3.1 FR-08, §4.3 A, §4.4 Regla 6, §5.5
@@ -125,5 +127,5 @@ El lado institucional (`www-datamaq`) ya enlaza a la SPA en tres puntos verifica
 **Anti-drift pendiente (H-03, delegado al repo `www-datamaq`):** `pricing.live_demo_href`
 (`data/content/home_sections.yaml:104`) y `content_dto.py` quedaron hardcodeados con
 `https://app.datamaq.com.ar` en lugar de usar `APP_DATAMAQ_URL`; el test anti-drift P7
-(`www-datamaq/specs/desacoplamiento-spa.md:146`) solo cubre `planes.live_demo_href`. Este ajuste
+(`desacoplamiento-spa.md:146` de `www-datamaq`, que ya no existe) solo cubre `planes.live_demo_href`. Este ajuste
 se ejecuta con su propio proceso SDD en `www-datamaq`, fuera del alcance de este repositorio.

@@ -1,8 +1,10 @@
 # SPEC — Replicar el estilo visual de `www-datamaq` en `app-datamaq` (SPA)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/replica-estilo-www.md`
 > **Versión:** `1.1.0`
-> **Estado:** `aprobado` — Superseded parcialmente: el tema dejó de ser dark-only forzado,
+> **Estado al escribirla:** `aprobado` — Superseded parcialmente: el tema dejó de ser dark-only forzado,
 > ver nota en §2.1/§2.2.
 > **Fecha:** `2026-08-18`
 > **Autor:** DataMaq — Agustín Bustos (CEO)

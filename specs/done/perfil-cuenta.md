@@ -1,6 +1,8 @@
 # Spec 4 — Perfil / Mi cuenta
 
-> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+**Estado:** terminada
+
+> **Estado al escribirla:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Dependencia backend:** `GET /api/auth/me` (D-01) para conocer el `rol` en sesiones restauradas. Sin D-01 el rol es `null` y la vista muestra "—". El frontend consume el contrato; los tests usan mocks.
 
 ## 1. Objetivo y Contexto

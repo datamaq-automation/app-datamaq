@@ -1,7 +1,9 @@
 # SPEC: Inclusión de Criterio Normativo de Distorsión Armónica (THD) e Informe Backend
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/criterio-distorsion-armonica.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/content/criteriosNormativos.ts`

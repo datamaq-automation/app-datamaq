@@ -1,8 +1,10 @@
 # Spec: Ocultar Facturación/Suscripción para organizaciones cooperativas
 
-> **Estado:** aprobada · **Fecha:** 2026-09-27 · **Dueño:** repo padre (orquestación)
-> **Decisiones aplicables:** `../../decisions/2026-09-27_datamaq-modelo-tecnico-cooperativas.md`,
-> `../../decisions/2026-09-27_es-cooperativa-via-me-no-env-var.md`
+**Estado:** terminada
+
+> **Estado al escribirla:** aprobada · **Fecha:** 2026-09-27 · **Dueño:** repo padre (orquestación)
+> **Decisiones aplicables:** `../../decisions/2026-09-27_datamaq-modelo-tecnico-cooperativas.md` (repo padre),
+> `../../decisions/2026-09-27_es-cooperativa-via-me-no-env-var.md` (repo padre)
 > **Repos afectados:** `datamaq-telemetry` (expone `es_cooperativa` en `/me`, bloque paralelo,
 > no se toca desde acá), `app-datamaq` (este bloque)
 

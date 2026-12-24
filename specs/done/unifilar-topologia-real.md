@@ -1,5 +1,7 @@
 # Spec — Unifilar: topología real, sin fixture Localidad Norte
 
+**Estado:** terminada
+
 ## 1. Objetivo y Contexto
 
 El diagrama unifilar ya renderiza topología real a través de `layout2D`

@@ -1,7 +1,9 @@
 # SPEC: Selector de Rango Temporal en Gráfico de Potencia Activa (`PowerChart` & `DashboardView`)
 
+**Estado:** terminada · reemplazada por `specs/done/granularidad-facturacion-powerchart.md`.
+
 > **Documento:** `specs/done/selector-rango-powerchart.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/PowerChart.vue`

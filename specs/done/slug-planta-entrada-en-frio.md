@@ -1,7 +1,9 @@
 # SPEC: Entrada en frío por slug de planta (sin pedidos al backend con el slug)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/slug-planta-entrada-en-frio.md`
-> **Estado:** `aprobado` (2026-09-28, pedido del dueño: "Arreglo central")
+> **Estado al escribirla:** `aprobado` (2026-09-28, pedido del dueño: "Arreglo central")
 > **Fecha:** 2026-09-28
 > **Origen:** mensaje de la sesión `datamaq-telemetry` (2026-09-28): 404 al entrar a Facturas por
 > slug.

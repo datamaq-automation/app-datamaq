@@ -1,5 +1,7 @@
 # Tensión compuesta en nodos MT (V_RS / V_ST / V_TR)
 
+**Estado:** terminada
+
 > Supersede la parte MT de `mt_voltage_visualization.md`. Esa spec documentaba la premisa vieja de
 > "nodo MT virtual" y no la regla canónica del backend; este documento es la fuente de verdad vigente.
 

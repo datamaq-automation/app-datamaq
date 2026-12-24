@@ -1,11 +1,13 @@
 # SPEC — Tarjeta "Qué estás viendo" y Normalización de Query Params (`?dispositivo=` / `?nodo=`)
 
+**Estado:** terminada · reemplazada por `specs/ui-por-rol.md`.
+
 > **Documento:** `specs/done/tarjeta-que-estas-viendo-y-routing.md`
 > **Versión:** `1.0.0`
-> **Estado:** `aprobado`
+> **Estado al escribirla:** `aprobado`
 > **Fecha:** `2026-09-19`
 > **Autor:** DataMaq — Equipo de Frontend & Arquitectura
-> **Referencia:** `tmp/auditoria-ux-tarjeta-ubicacion.md` (H-1, H-10), `plan_tarjeta_que_estas_viendo_y_nodos.md`, `AGENTS.md` §Gate de bloqueo, WCAG 2.1 AA
+> **Referencia:** auditoría de la tarjeta de ubicación (documento no conservado) (H-1, H-10), el plan de la tarjeta (no conservado), `AGENTS.md` §Gate de bloqueo, WCAG 2.1 AA
 > **Componentes:**
 >
 > - `src/features/telemetria/composables/useSeleccionTelemetria.ts`

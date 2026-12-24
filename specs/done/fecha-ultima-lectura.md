@@ -1,7 +1,9 @@
 # SPEC: Fecha y Hora en Tarjeta de Última Lectura (`LatestReadingCard`)
 
+**Estado:** terminada · reemplazada por `specs/ui-por-rol.md`.
+
 > **Documento:** `specs/done/fecha-ultima-lectura.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/LatestReadingCard.vue`

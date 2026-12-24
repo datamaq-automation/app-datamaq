@@ -1,8 +1,10 @@
 # SPEC — Sesión con rol (`/api/v1/auth/me`) y restauración desacoplada
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/auth-sesion-rol.md`
 > **Versión:** `1.0.0`
-> **Estado:** `aprobado`
+> **Estado al escribirla:** `aprobado`
 > **Fecha:** `2026-08-17`
 > **Autor:** DataMaq — Agustín Bustos (CEO)
 > **Referencia:** `spec.md` §4.2, §5.5

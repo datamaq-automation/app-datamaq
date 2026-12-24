@@ -1,6 +1,8 @@
 # SPEC: Notificador Tuya detrás de un flag apagado (app-datamaq)
 
-> **Issue:** datamaq-automation/datamaq#97 (bloquea el release #70) · **Repo:** app-datamaq · **Estado:** aprobado por el padre (`datamaq-ad`, 2026-10-29). Rama `fix/issue-97-flag-tuya` desde `origin/develop`.
+**Estado:** terminada
+
+> **Issue:** datamaq-automation/datamaq#97 (bloquea el release #70) · **Repo:** app-datamaq · **Estado al escribirla:** aprobado por el padre (`datamaq-ad`, 2026-10-29). Rama `fix/issue-97-flag-tuya` desde `origin/develop`.
 > **Flag:** `VITE_FEATURE_TUYA_NOTIFICADOR` (apagado por defecto). Este spec no lo enciende.
 
 ---

@@ -1,7 +1,9 @@
 # SPEC: Factor de Potencia por Fase y Limpieza de Neutro en Tabla (`PhaseReadingsTable`)
 
+**Estado:** terminada · reemplazada en parte (fila de totales y neutro) por `specs/ui-por-rol.md`.
+
 > **Documento:** `specs/done/tabla-factor-potencia-fases.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/PhaseReadingsTable.vue`

@@ -1,7 +1,9 @@
 # SPEC: Visualización de Potencia Trifásica Total y Factor de Potencia (`LatestReadingCard` & `PhaseReadingsTable`)
 
+**Estado:** terminada · reemplazada en parte (fila de totales) por `specs/ui-por-rol.md`.
+
 > **Documento:** `specs/done/kpi-potencia-trifasica.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/LatestReadingCard.vue`

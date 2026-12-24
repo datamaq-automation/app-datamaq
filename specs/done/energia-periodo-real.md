@@ -1,7 +1,9 @@
 # SPEC: Gráfico de energía con el período real y día de la semana
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/energia-periodo-real.md`
-> **Estado:** `aprobado` (2026-09-24, pedido del dueño: "procede con la recomendación")
+> **Estado al escribirla:** `aprobado` (2026-09-24, pedido del dueño: "procede con la recomendación")
 > **Fecha:** 2026-09-24
 > **Módulos:**
 >

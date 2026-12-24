@@ -1,9 +1,11 @@
 # Spec: Asistente Co-Pilot de Planta y Soporte Operativo en `app-datamaq`
 
+**Estado:** terminada · reemplazada por `specs/asistencia-tecnica-clientes.md`.
+
 > **Reemplazada** el 2026-12-23 por `specs/asistencia-tecnica-clientes.md`: el chat se retiró. Se conserva como historia.
 
 > **Documento:** `specs/done/asistente-co-pilot-y-soporte.md`  
-> **Estado:** `cerrada` (2026-10-10; adoptado desde repo padre `../specs/asistente-co-pilot-y-soporte.md`)  
+> **Estado al escribirla:** `cerrada` (2026-10-10; adoptado desde repo padre `../specs/asistente-co-pilot-y-soporte.md`)  
 > **Fecha:** 2026-10-10  
 > **Módulos afectados:**
 >

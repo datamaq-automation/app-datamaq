@@ -1,7 +1,9 @@
 # SPEC: Escala de Voltímetros (180 V a 260 V) (`VoltageGaugesCard`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/escala-reloj-voltimetro.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/VoltageGaugesCard.vue`
@@ -36,7 +38,7 @@
 
 ## 3. Degradé Continuo del Arco (evolución posterior)
 
-> Fusionado desde `specs/degrade-relojes-voltaje.md` (mismo componente, ahora consolidado
+> Fusionado desde `degrade-relojes-voltaje.md` (en el historial de git, commit `0f48f48`; mismo componente, ahora consolidado
 > en una sola spec).
 
 1. **Arco de Escala con Degradé Continuo:**

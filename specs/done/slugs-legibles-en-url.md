@@ -1,13 +1,15 @@
 # Spec: Slugs legibles en la URL de la SPA (planta)
 
-> **Estado:** implementada en `app-datamaq` (gauntlet verde) · **Fecha:** 2026-09-24 (decisión:
+**Estado:** terminada
+
+> **Estado al escribirla:** implementada en `app-datamaq` (gauntlet verde) · **Fecha:** 2026-09-24 (decisión:
 > 2026-09-25) · **Dueño:** Agustín Bustos
 > **Decisiones aplicables:** `decisions/2026-09-25_slugs-legibles-url-planta-dispositivo.md` (repo padre)
 > **Repos afectados:** `app-datamaq`, `datamaq-telemetry`
 
 ## Contexto cruzado (certezas verificadas, copiado del padre)
 
-- La ruta `/plantas/:plantaId/dispositivos/:dispositivoId` (`decisions/2026-09-24_planta-y-seleccion-en-path.md`, commit `c3311cd`) usa el UUID completo de planta y de dispositivo.
+- La ruta `/plantas/:plantaId/dispositivos/:dispositivoId` (`decisions/2026-09-24_planta-y-seleccion-en-path.md` (repo padre), commit `c3311cd`) usa el UUID completo de planta y de dispositivo.
 - El nodo usa un id legible en la URL (`nodo-planta-alfa-tgbt-abajo`), pero **no es una resolución
   slug↔UUID**: `obtenerNodosUnifilar` (`core/services/telemetry.ts`) devuelve ese id directamente
   desde el backend como identificador único del nodo — no hay UUID interno de nodo que resolver.

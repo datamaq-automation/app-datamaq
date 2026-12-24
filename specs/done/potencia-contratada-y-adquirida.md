@@ -1,7 +1,9 @@
 # SPEC: Potencia contratada y seguimiento de demanda cuarto-horaria
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/potencia-contratada-y-adquirida.md`
-> **Estado:** `aprobado` (2026-10-01; bloque adoptado desde el repo padre `specs/potencia-contratada-y-adquirida.md`; D1–D5 aprobadas en `decisions/2026-10-01_potencia-contratada-y-adquirida-en-curso.md`)
+> **Estado al escribirla:** `aprobado` (2026-10-01; bloque adoptado desde el repo padre `specs/done/potencia-contratada-y-adquirida.md`; D1–D5 aprobadas en `decisions/2026-10-01_potencia-contratada-y-adquirida-en-curso.md`)
 > **Fecha:** 2026-10-01
 > **Módulos:**
 >

@@ -1,6 +1,8 @@
 # Spec 3 — Mis Dispositivos (catálogo en lectura)
 
-> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+**Estado:** terminada
+
+> **Estado al escribirla:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Dependencias backend:** ninguna nueva. `GET /api/dispositivos` y `GET /api/plantas` ya existen y están protegidos por `get_usuario_actual` (verificado en `datamaq-telemetry/src/infrastructure/fastapi/routes/dispositivos_router.py` y `organizaciones_router.py`).
 
 ## 1. Objetivo y Contexto

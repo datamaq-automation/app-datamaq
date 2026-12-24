@@ -1,5 +1,7 @@
 # Spec: Remediación de Observabilidad (`catch` vacíos/silenciosos) y Seguridad (`v-html` en 2FA)
 
+**Estado:** terminada
+
 ## 1. Objetivo y alcance
 
 Remediar los hallazgos técnicos de observabilidad y seguridad detectados en la auditoría sobre `origin/develop` (`fccda8e`):

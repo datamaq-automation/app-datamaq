@@ -1,8 +1,10 @@
 # Spec: Auditoría UX/UI — Opción A (Renombrar Rutas)
 
-**Decisión:** `decisions/2026-10-06_uxui-opcion-a-renombrar-rutas-aprobada.md`
+**Estado:** terminada
 
-**Basado en:** `decisions/2026-10-05_uxui-cargas-brief-ejecutivo.md` + análisis UX 2026-10-06
+**Decisión:** `decisions/2026-10-06_uxui-opcion-a-renombrar-rutas-aprobada.md` (repo padre)
+
+**Basado en:** `decisions/2026-10-05_uxui-cargas-brief-ejecutivo.md` (repo padre) + análisis UX 2026-10-06
 
 ---
 

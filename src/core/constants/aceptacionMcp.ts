@@ -8,7 +8,7 @@
  * el acceso a los datos lo decide el backend por el token y sus claims.
  */
 
-/** Texto del cliente. Formulación aprobada por el dueño (decisions/2026-10-18_base-legal-datos-de-terceros-mcp.md). */
+/** Texto del cliente. Formulación aprobada por el dueño (decisions/2026-10-18_base-legal-datos-de-terceros-mcp.md) (repo padre). */
 export const TEXTO_ACEPTACION_CLIENTE =
   'El MCP entrega a la IA del cliente solo datos de su propia organización: consumos, potencias, alertas, nombres de plantas, máquinas y dispositivos, e información de negocio que el propio cliente declaró (canvas de 9 bloques). No entrega dirección ni coordenadas. El cliente conecta su IA por decisión propia y acepta un texto que le informa qué datos salen.'
 

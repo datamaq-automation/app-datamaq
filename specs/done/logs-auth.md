@@ -1,6 +1,8 @@
 # Spec 5 — Observabilidad de autenticación (logs estructurados)
 
-> **Estado:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
+**Estado:** terminada
+
+> **Estado al escribirla:** Implementado (histórico) — spec original; el contrato vigente vive en docs/contratos-api.md.
 > **Alcance:** solo frontend (`app-datamaq`). No se modifica `datamaq-telemetry`.
 
 ## 1. Objetivo y Contexto

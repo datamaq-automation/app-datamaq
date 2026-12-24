@@ -1,7 +1,9 @@
 # Spec: Visualización de THD por fase en el dashboard
 
-> **Estado:** `aprobado` (bloque traspasado por el padre `datamaq-2c`, 2026-10-09) · **Repo:** `app-datamaq`
-> **Spec padre:** `../../specs/thd-visualizacion-calidad-energia.md` (sección "Repo: `app-datamaq`")
+**Estado:** terminada
+
+> **Estado al escribirla:** `aprobado` (bloque traspasado por el padre `datamaq-2c`, 2026-10-09) · **Repo:** `app-datamaq`
+> **Spec padre:** `../../specs/thd-visualizacion-calidad-energia.md` (repo padre) (sección "Repo: `app-datamaq`")
 > **Bloques:** A1 (THD_V por fase) · A2 (THD_I por fase con fiabilidad)
 
 ---

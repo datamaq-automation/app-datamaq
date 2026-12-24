@@ -1,7 +1,9 @@
 # SPEC: Gráfico de Barras de Energía con Selector Temporal (30 Días / 12 Meses) (`EnergyChart` & `DashboardView`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/selector-rango-energychart.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/components/EnergyChart.vue`

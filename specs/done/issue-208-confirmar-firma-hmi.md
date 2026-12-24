@@ -1,5 +1,7 @@
 # Spec: confirmar firmas NILM inferidas desde la HMI (#208)
 
+**Estado:** terminada
+
 > **Issue:** `datamaq-automation/datamaq#208` (lado `datamaq-telemetry`: PR #281, `a52abecd`)
 > **Sección 1 (Objetivo y Contexto):** la escribe el padre en su spec de la iniciativa.
 

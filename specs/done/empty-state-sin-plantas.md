@@ -1,8 +1,10 @@
 # SPEC — Mitigación Frontend: Empty State de Onboarding Sin Plantas Configuradas
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/empty-state-sin-plantas.md`
 > **Versión:** `1.0.0`
-> **Estado:** `propuesto`
+> **Estado al escribirla:** `propuesto`
 > **Fecha:** `2026-09-16`
 > **Componente:** `src/features/telemetria/components/SelectorJerarquicoDispositivo.vue`
 > **Store:** `src/features/telemetria/stores/jerarquiaDispositivos.ts`

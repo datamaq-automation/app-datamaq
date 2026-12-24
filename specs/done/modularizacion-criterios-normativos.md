@@ -1,7 +1,9 @@
 # SPEC: Modularización de Criterios Normativos en Archivo de Contenido Tipado
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/modularizacion-criterios-normativos.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/content/criteriosNormativos.ts`

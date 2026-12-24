@@ -1,6 +1,8 @@
 # Spec: Restricción de acceso en Cybersyn exclusivamente para cooperativas
 
-> **Estado:** propuesta · **Fecha:** 2026-09-27  
+**Estado:** terminada
+
+> **Estado al escribirla:** propuesta · **Fecha:** 2026-09-27  
 > **Ámbito:** Frontend (`app-datamaq`) bajo build Cybersyn (`VITE_MARCA=cybersyn` / `politico`)  
 > **Requisito del dueño:** _"El acceso a cybersyn.com.ar debe estar restringido exclusivamente a cooperativas"_
 

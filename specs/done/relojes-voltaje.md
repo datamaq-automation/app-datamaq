@@ -1,7 +1,9 @@
 # SPEC: Relojes de Voltaje Trifásico en Vivo (`VoltageGaugesCard`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/relojes-voltaje.md`  
-> **Estado:** `aprobado` — Nota de actualización: los umbrales de esta spec quedaron
+> **Estado al escribirla:** `aprobado` — Nota de actualización: los umbrales de esta spec quedaron
 > desalineados con la implementación real; ver umbrales corregidos abajo.
 > **Módulo:** `src/features/telemetria/components/VoltageGaugesCard.vue`
 

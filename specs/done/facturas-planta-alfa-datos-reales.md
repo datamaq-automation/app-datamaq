@@ -1,7 +1,9 @@
 # SPEC: Gráficos de facturas con los datos reales de Planta Alfa (sin energía, con huecos)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/facturas-planta-alfa-datos-reales.md`
-> **Estado:** `aprobado` (2026-09-28, pedido del dueño: "Aprobar e implementar")
+> **Estado al escribirla:** `aprobado` (2026-09-28, pedido del dueño: "Aprobar e implementar")
 > **Fecha:** 2026-09-28
 > **Última revisión de estado:** 2026-10-29 (ver sección 0; el contexto de la sección 1 es histórico)
 > **Origen:** mensaje de la sesión `datamaq-telemetry` (2026-09-28) tras corregir los datos de Planta Alfa.
@@ -33,7 +35,8 @@ Lo que sigue corrige el estado descrito el 2026-09-28 en la sección 1. Las deci
 - Ya existen `src/core/dominio/serieMensual.ts`, `src/features/facturas/components/MarcasSinFactura.vue` y los tests de la matriz (T1–T12) en `tests/unit/dominio/serieMensual.test.ts` y `tests/component/GraficosFacturas.spec.ts`.
 - El fixture de `tests/unit/dominio/agruparFacturas.test.ts` ya usa identificadores sintéticos (`planta-1`, `CAM-SINTETICA-1`). Eso cubre el alcance 3, excepto el docstring.
 
-**Pendiente:**
+**Pendiente en ese momento (resuelto el 2026-12-23: el comentario se corrigió y el backend entrega
+`energiaFacturadaKwh`):**
 
 - El docstring de `src/core/schemas/facturas.ts:31-32` dice que "Planta Alfa en producción tiene solo documentos de potencia de EDELAP". Ya no es cierto. Corregirlo toca `src/`, así que va en una tarea aparte.
 - Con los documentos de energía, el gráfico de energía de Planta Alfa dejará de mostrar "Sin factura de energía cargada" **solo si el backend mapea `energia_activa_total_kwh` a `energiaFacturadaKwh`**. Ese mapeo vive en `datamaq-telemetry` y no se verificó desde este repo. Hasta confirmarlo, el gráfico puede seguir vacío sin error.

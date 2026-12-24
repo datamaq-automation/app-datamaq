@@ -1,7 +1,9 @@
 # SPEC: Sistema de Gestión de la Energía (SGE) ISO 50001 por Rol de Usuario
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/documentacion-sge-usuarios.md`  
-> **Estado:** Implementado (histórico) — ver `CHANGELOG.md` [1.9.0]  
+> **Estado al escribirla:** Implementado (histórico) — ver `CHANGELOG.md` [1.9.0]  
 > **Módulos involucrados:**
 >
 > - `scripts/procesar_sge_docs.py` (Script local $0 tokens para procesar planilla/docs ISO 50001)

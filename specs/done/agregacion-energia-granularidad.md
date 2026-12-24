@@ -1,7 +1,9 @@
 # SPEC: Agregación de Energía por Periodo (`granularity=day|month`) (`EnergyChart`, `telemetry.ts`, `telemetria.ts`, `DashboardView`)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/agregacion-energia-granularidad.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Fecha:** 2026-09-02  
 > **Módulos:**
 >

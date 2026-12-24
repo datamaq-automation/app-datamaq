@@ -1,7 +1,9 @@
 # Spec — Desagregación de Cargas (NILM) y Catálogo de Aparatos
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/desagregacion-cargas-nilm.md`  
-> **Estado:** Aprobado  
+> **Estado al escribirla:** Aprobado  
 > **Fecha:** 2026-09-06  
 > **Autor(es):** DataMaq — Agustín Bustos (CEO) & Antigravity  
 > **Repositorio / Módulo:** `proyectos_software/app-datamaq`  

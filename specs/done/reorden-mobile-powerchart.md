@@ -1,7 +1,9 @@
 # SPEC: Reordenamiento Responsivo de Widgets en Dashboard (`DashboardView`)
 
+**Estado:** terminada · reemplazada por `specs/ui-por-rol.md`.
+
 > **Documento:** `specs/done/reorden-mobile-powerchart.md`  
-> **Estado:** `aprobado`  
+> **Estado al escribirla:** `aprobado`  
 > **Módulos:**
 >
 > - `src/features/telemetria/views/DashboardView.vue`

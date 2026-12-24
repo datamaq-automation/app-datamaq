@@ -1,7 +1,9 @@
 # SPEC: Detalle de la factura de un período (click en gráficos o tabla)
 
+**Estado:** terminada
+
 > **Documento:** `specs/done/detalle-factura-periodo.md`
-> **Estado:** `aprobado` (2026-09-28). El dueño pidió "hacer click en algún período para ver con
+> **Estado al escribirla:** `aprobado` (2026-09-28). El dueño pidió "hacer click en algún período para ver con
 > mayor detalle" y eligió la opción "Desglose de la factura".
 > **Fecha:** 2026-09-28
 > **Módulos:**
