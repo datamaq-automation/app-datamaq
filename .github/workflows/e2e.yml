@@ -17,13 +17,15 @@ concurrency:
 
 jobs:
   e2e:
-    name: E2E informativo (parte ${{ matrix.parte }} de 2)
+    name: E2E informativo (vuelta ${{ matrix.vuelta }}, parte ${{ matrix.parte }} de 2)
     # Runner de GitHub siempre: nunca corre en la estación, tampoco un PR desde un fork.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      max-parallel: 8
       matrix:
+        vuelta: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
         parte: [1, 2]
     steps:
       - name: Checkout
@@ -47,7 +49,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-parte-${{ matrix.parte }}
+          name: e2e-vuelta-${{ matrix.vuelta }}-parte-${{ matrix.parte }}
           path: playwright-report/
           retention-days: 1
           if-no-files-found: ignore
