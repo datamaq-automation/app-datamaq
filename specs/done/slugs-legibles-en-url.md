@@ -130,6 +130,6 @@ casos a los existentes), `dispositivos.store.test.ts` (nuevo, para `plantaPorSlu
 - Actualizar `docs/parametros-url.md`: agregar una fila/nota indicando que `:plantaId` acepta slug
   o UUID (alias permanente), citando esta spec.
 - **Bloqueado por:** el backend debe exponer `slug` en `GET /api/v1/plantas` antes de poder
-  implementar (spec hermana en `datamaq-telemetry/specs/slugs-legibles-en-url.md`, bloque no
+  implementar (spec hermana en `datamaq-telemetry`, hoy en su historial de git, commit `dd528c9f`, bloque no
   cerrado al momento de escribir esto). No commitear el cambio de `PlantaSchema` sin verificar que
   el backend ya lo manda, o `parsearLista` romperá el catálogo en producción.
