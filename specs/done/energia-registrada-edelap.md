@@ -6,7 +6,7 @@
 > **Estado al escribirla:** `aprobado` (2026-09-29, dueño: "Aprobada tal cual, implementala").
 > **Origen:** bloque `## Repo: app-datamaq` de `../specs/done/energia-registrada-edelap.md` (repo padre).
 > **Decisiones:** `decisions/2026-09-28_energia-registrada-edelap.md` (D1–D6, repo padre).
-> **Contrato:** `../datamaq-telemetry/docs/informe-cambios-contrato-facturas.md` §6. Producción ya
+> **Contrato:** `docs/facturas-y-costo-estimado.md` de `datamaq-telemetry` (reemplaza al informe citado al escribirla). Producción ya
 > manda los campos (verificado 2026-09-29).
 > **Módulos:**
 >
