@@ -302,9 +302,9 @@ Solo `superadmin`. Guarda y audita la inversión y el orden de fases. Un campo a
 
 Retorna el listado de alarmas con soporte para filtrado por dispositivo y estado de resolución.
 
-### 5.2 `PATCH /api/v1/alertas/{id}/resolver`
+### 5.2 `POST /api/v1/alertas/{id}/resolver`
 
-Marca una alerta activa como resuelta por el operador.
+Marca una alerta activa como resuelta por el operador. El backend también acepta `PATCH`; la app usa `POST`.
 
 - **Request Body:**
   ```json

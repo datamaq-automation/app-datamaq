@@ -44,7 +44,7 @@ flowchart TD
 
 - **Tensión Nominal:** $220\,\text{V} / 380\,\text{V}, 50\,\text{Hz}$.
 - **Tolerancia Contractual ENRE ($\pm 10\%$):** $198.0\,\text{V} \le V \le 242.0\,\text{V}$.
-- **Límites de Alerta Crítica:** $V < 190.0\,\text{V}$ (Subtensión Crítica) o $V > 248.0\,\text{V}$ (Sobretensión Crítica).
+- **Límites de Alerta Crítica:** $V < 190.0\,\text{V}$ (Subtensión Crítica) o $V > 248.0\,\text{V}$ (Sobretensión Crítica). Son umbrales de la app (`src/features/telemetria/dominio/umbrales.ts`), sin una norma citada que los respalde; el límite contractual es el de arriba.
 
 ### 2.4 Código de Colores de Conductores (IRAM 2183 / AEA 90364)
 
