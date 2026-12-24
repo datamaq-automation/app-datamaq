@@ -10,6 +10,8 @@ const props = defineProps<{
   abierto: boolean
   maquina: Maquina | null
   guardando?: boolean
+  /** Motivo por el que falló el último intento. Lo informa el padre. */
+  errorServidor?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -217,6 +219,15 @@ function enviarFormulario(): void {
         <div v-if="errorValidacion" class="rounded-lg bg-dm-danger/10 p-2 text-xs text-dm-danger">
           {{ errorValidacion }}
         </div>
+
+        <p
+          v-if="errorServidor"
+          role="alert"
+          data-test="error-servidor"
+          class="rounded-lg bg-dm-danger/10 p-2 text-xs text-dm-danger"
+        >
+          {{ errorServidor }}
+        </p>
 
         <div class="flex items-center justify-end gap-2 pt-2">
           <BaseButton
