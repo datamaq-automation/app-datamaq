@@ -1,10 +1,16 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { resolverPuertos } from './scripts/puertos.mjs'
+
+// Cada worktree tiene sus puertos: con los de otro se probaría código ajeno sin aviso.
+const puertos = resolverPuertos()
+const reuseExistingServer = !process.env.CI && !puertos.esWorktree
+
 // Chromium ya instalado en la máquina, para no descargar el que pide esta versión de Playwright.
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM
 
 // Servidor ya levantado en otro puerto (p. ej. un worktree); sin la variable se usa `npm run dev`.
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173'
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${puertos.app}`
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -24,13 +30,17 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : [
-        { command: 'npm run dev', port: 5173, reuseExistingServer: !process.env.CI },
+        {
+          command: `npm run dev -- --port ${puertos.app} --strictPort`,
+          port: puertos.app,
+          reuseExistingServer,
+        },
         // Las vistas por rol están apagadas por defecto: su spec usa un servidor con la variable encendida.
         {
-          command: 'npm run dev -- --port 5174 --strictPort',
-          port: 5174,
+          command: `npm run dev -- --port ${puertos.roles} --strictPort`,
+          port: puertos.roles,
           env: { VITE_FEATURE_VISTAS_POR_ROL: 'true' },
-          reuseExistingServer: !process.env.CI,
+          reuseExistingServer,
         },
       ],
 })
