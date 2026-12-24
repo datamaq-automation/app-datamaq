@@ -3,6 +3,8 @@
 # develop exige que cada PR esté al día, así que por cada uno actualiza la rama, espera el CI,
 # verifica `gh pr checks` y recién ahí mergea ese commit exacto. Frena en el primer problema.
 # Solo develop: un PR a main lo autoriza el dueño y se rechaza antes de tocar nada.
+# Antes de subir ramas apiladas: scripts/tren-pr.sh --revisar <rama> [rama...], en el orden del tren.
+# Avisa cuáles van a dar rojo por el tope de 500 líneas porque su base todavía no está en develop.
 # TREN_PAUSA: segundos entre consultas (10). TREN_INTENTOS: consultas por espera (90).
 set -euo pipefail
 PAUSA="${TREN_PAUSA:-10}"
@@ -108,6 +110,44 @@ mergear() {
   frenar "#$n no se pudo mergear después de 5 vueltas"
 }
 
+lineas() { # líneas que cuenta la política de PR entre $1 y $2
+  # El módulo va por entorno: como primer argumento creería que lo ejecutan a él.
+  MODULO="$(dirname "$(realpath "${BASH_SOURCE[0]}")")/verificar_politica_pr.mjs" node --input-type=module -e '
+    const [base, rama] = process.argv.slice(1)
+    const { recolectarDesdeGit, esArchivoExcluidoTamanio } = await import(process.env.MODULO)
+    const cambios = recolectarDesdeGit(base, rama).cambiosPorArchivo
+    console.log(cambios.reduce((t, c) => t + (esArchivoExcluidoTamanio(c.ruta) ? 0 : c.lineas), 0))
+  ' "$1" "$2"
+}
+
+revisar() {
+  local rama previa='' total propias problemas=0
+  for rama in "$@"; do
+    total="$(lineas origin/develop "$rama")" || frenar "no se pudo comparar $rama con origin/develop"
+    propias="$total"
+    if [ -n "$previa" ] && git merge-base --is-ancestor "$previa" "$rama"; then
+      propias="$(lineas "$previa" "$rama")"
+    fi
+    if [ "$total" -le 500 ]; then
+      echo "$rama: $total líneas, entra"
+    elif [ "$propias" -le 500 ]; then
+      echo "$rama: $total líneas contra develop, $propias propias. Va a dar rojo por tamaño: abrí su PR cuando $previa esté mergeada"
+      problemas=1
+    else
+      echo "$rama: $propias líneas propias, más de 500. Dividila o justificá el tamaño en el PR"
+      problemas=1
+    fi
+    previa="$rama"
+  done
+  return "$problemas"
+}
+
+if [ "${1:-}" = --revisar ]; then
+  shift
+  [ $# -gt 0 ] || frenar "uso: scripts/tren-pr.sh --revisar <rama> [rama...]"
+  revisar "$@"
+  exit
+fi
 [ $# -gt 0 ] || frenar "uso: scripts/tren-pr.sh <PR> [PR...]"
 for n in "$@"; do
   [[ "$n" =~ ^[0-9]+$ ]] || frenar "«$n» no es un número de PR"

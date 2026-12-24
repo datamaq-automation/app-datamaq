@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -140,5 +140,48 @@ describe('scripts/tren-pr.sh', { timeout: 30_000 }, () => {
     expect(correr('develop').codigo).not.toBe(0)
     expect(correr().codigo).not.toBe(0)
     expect(correr('7').llamadas).not.toContain('pr merge')
+  })
+})
+
+describe('scripts/tren-pr.sh --revisar', { timeout: 30_000 }, () => {
+  /** Repo temporal con develop y dos ramas apiladas de 300 líneas cada una. */
+  function repoApilado() {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/.test(k)))
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...args], {
+        cwd: dir,
+        env,
+        stdio: 'pipe',
+      })
+    const commit = (archivo: string, lineas: number) => {
+      writeFileSync(join(dir, archivo), 'x\n'.repeat(lineas))
+      git('add', archivo)
+      git('commit', '-qm', archivo)
+    }
+    git('init', '-q', '-b', 'develop')
+    commit('base.txt', 1)
+    git('update-ref', 'refs/remotes/origin/develop', 'HEAD')
+    git('switch', '-qc', 'uno')
+    commit('uno.txt', 300)
+    git('switch', '-qc', 'dos')
+    commit('dos.txt', 300)
+    git('switch', '-qc', 'enorme')
+    commit('enorme.txt', 700)
+    return (...ramas: string[]) =>
+      spawnSync(SCRIPT, ['--revisar', ...ramas], { cwd: dir, env, encoding: 'utf8' })
+  }
+
+  it('avisa antes de subir una rama que excede el tope solo por estar apilada', () => {
+    const revisar = repoApilado()
+    const r = revisar('uno', 'dos')
+    expect(r.status).toBe(1)
+    expect(r.stdout).toContain('uno: 300 líneas, entra')
+    expect(r.stdout).toContain('dos: 600 líneas contra develop, 300 propias')
+    expect(r.stdout).toContain('cuando uno esté mergeada')
+    expect(revisar('uno').status).toBe(0)
+  })
+
+  it('distingue la que excede por sí sola', () => {
+    expect(repoApilado()('uno', 'dos', 'enorme').stdout).toContain('enorme: 700 líneas propias')
   })
 })
