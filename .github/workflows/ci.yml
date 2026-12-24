@@ -86,7 +86,7 @@ jobs:
             archivos=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
             while IFS= read -r archivo; do
               case "$archivo" in
-                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/*|.github/actions/*|vitest.config.ts|.gitleaksignore)
+                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/*|.github/actions/*|vitest.config.ts|playwright.config.ts|.husky/*|.gitleaksignore)
                   relevante=true
                   break ;;
               esac
