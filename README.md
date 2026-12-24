@@ -69,7 +69,8 @@ Feature-Sliced Design: `app/` (orquestación) → `features/` (negocio: auth, te
 - **Historial de Cambios y Versiones:** [`CHANGELOG.md`](./CHANGELOG.md).
 - **Especificación del Sistema (SSOT):** [`spec.md`](./spec.md).
 - **Convenciones y Arquitectura:** [`CONVENTIONS.md`](./CONVENTIONS.md) y [`AGENTS.md`](./AGENTS.md).
-- **Contratos y parámetros:** [`docs/contratos-api.md`](./docs/contratos-api.md) y [`docs/parametros-url.md`](./docs/parametros-url.md).
+- **Cómo funciona hoy:** [`docs/`](./docs/README.md) (contratos de API, parámetros de URL, reglas vigentes y despliegue).
+- **En construcción:** [`specs/`](./specs/README.md).
 
 ## Contribuir y seguridad
 

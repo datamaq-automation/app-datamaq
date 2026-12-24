@@ -344,7 +344,7 @@ El sobre es siempre `{topic, data, received_at}`. El subtópico sale de `topic.s
 > [!IMPORTANT]
 > **`data` en `inst` es el `LecturaInstantaneaDTO` normalizado** (mismo contrato que
 > `GET /api/v1/telemetria/latest/{id} → instantanea`), no el payload MQTT crudo. La SPA lo valida
-> directo con `LecturaInstantaneaSchema` (`parsearMensajeInst` en `src/core/services/websocket.ts`),
+> directo con `LecturaInstantaneaSchema` (`parsearMensajeInst` en `src/core/services/websocket/`),
 > que es la fuente de verdad única del contrato.
 >
 > El formato compacto del firmware (`f`/`n`/`v`/`i`/`p`/`q` y raíz `root-n`) se conserva

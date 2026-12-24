@@ -79,7 +79,7 @@ Los operarios industriales frecuentemente manipulan terminales táctiles montada
 Cualquier nuevo componente que incorpore selectores táctiles o visualización de variables por fase debe validarse mediante la batería de tests de integración:
 
 - Archivo de pruebas: ↗ [tests/unit/features/telemetria/ergonomiaFasesA11y.spec.ts](../tests/unit/features/telemetria/ergonomiaFasesA11y.spec.ts).
-- Archivo de pruebas del monitor de enlace: ↗ [tests/unit/features/telemetria/bannerEstadoEnlace.spec.ts](../tests/unit/features/telemetria/bannerEstadoEnlace.spec.ts).
+- Archivo de pruebas del estado de los datos: ↗ [tests/component/uiux/estadoEnVivo.spec.ts](../tests/component/uiux/estadoEnVivo.spec.ts).
 - Verificación de clases CSS `min-h-[48px]`, presencia de etiquetas de fase `[R / L1]`, `[S / L2]`, `[T / L3]`, `[N]`, clases tabulares `font-mono tabular-nums` y atributo accesible `aria-live="polite"`.
 
 ---
@@ -95,13 +95,10 @@ Para garantizar la estabilidad perceptual a distancia (>1,5 m) sin oscilaciones 
 - **Factor de Potencia (cos φ) y Ángulo de Fase (ϕ):** Presentación monoespaciada tabular para rápida comparación entre fases.
 - **Tensiones y Corrientes:** Valores digitales en voltímetros analógicos (↗ [GaugeFase.vue](../src/features/telemetria/components/GaugeFase.vue), ↗ [VoltageGaugesCard.vue](../src/features/telemetria/components/VoltageGaugesCard.vue)) y tablas de conductores.
 
-### 5.2 Monitor de Estado de Enlace Accesible y No Intrusivo
+### 5.2 Estado de los Datos, Accesible y No Intrusivo
 
-El estado de conexión del canal de telemetría en tiempo real (WebSocket) se comunica a través del componente ↗ [BannerEstadoEnlace.vue](../src/features/telemetria/components/BannerEstadoEnlace.vue) y el encabezado accesible de ↗ [DashboardView.vue](../src/features/telemetria/views/DashboardView.vue):
+Un solo indicador junta el estado del enlace (WebSocket) y la edad de la última lectura: ↗ [EstadoDatos.vue](../src/features/telemetria/components/EstadoDatos.vue), en ↗ [DashboardView.vue](../src/features/telemetria/views/DashboardView.vue):
 
-- **Rol y Región Viva Accesible:** `role="status"` y `aria-live="polite"` para anunciar cambios de conexión en tecnologías de asistencia sin interrumpir el foco de trabajo.
-- **Diseño No Intrusivo:** Disposición en el flujo natural del layout (`pointer-events-auto`), sin modales bloqueantes ni capas superpuestas fijas que impidan la interacción con las curvas de potencia o los selectores de rango temporal.
-- **Estados Visibles Claros:**
-  - `Conectado`: Identificador no cromático textual, indicador verde con pulso sutil y descripción _"Telemetría en tiempo real activa (WebSocket)"_.
-  - `Reconectando`: Indicador ámbar pulsante y descripción _"Restableciendo enlace de telemetría..."_.
-  - `Fuera de línea`: Indicador de peligro, descripción de operación en modo degradado/caché y botón accesible de reconexión rápida (`min-h-[48px]`).
+- **Rol accesible:** `role="status"` solo en la etiqueta. La edad cambia cada segundo y no se anuncia.
+- **No intrusivo:** va en el flujo de la página, sin modales ni capas fijas.
+- **Estados, siempre con texto además del color:** `En vivo`, `Actualizado`, `Sin datos nuevos`, `Sin lecturas`, `Reconectando` y `Fuera de línea`. Los límites de tiempo están en [`reglas-vigentes.md`](./reglas-vigentes.md#estado-de-los-datos).

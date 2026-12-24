@@ -45,7 +45,7 @@ La rama de trabajo parte de `origin/dev`. Esos dos commits se traen con `cherry-
 - Sección «Aceptación de datos»: reemplaza el `[Pendiente]` por el texto del cliente. Si el usuario es `superadmin`, muestra el texto del superadmin (ver 3.4).
 - Presenta el canvas como «información de negocio que tú declaraste».
 
-### 3.3 Integraciones (`src/core/services/integracionesService.ts`, `src/features/perfil/services/integracionesService.ts`)
+### 3.3 Integraciones (`src/core/services/oauth.ts`)
 
 - Listado: `GET /api/v1/usuarios/integraciones`.
 - Desconexión: `DELETE /api/v1/usuarios/integraciones/{client_id}`.
