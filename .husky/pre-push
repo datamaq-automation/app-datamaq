@@ -1,31 +1,26 @@
-CACHE_FILE=$(git rev-parse --git-path gauntlet-cache)
-CACHE_TTL_SEGUNDOS=1800
-HEAD_ACTUAL=$(git rev-parse HEAD)
+# Controles rápidos antes de cada push, en serie y con poca CPU. La suite completa, la cobertura, las
+# licencias y el build de las dos marcas los corre el CI, que es obligatorio para mergear.
+# Para correr todo a mano: npm run gauntlet.
+set -e
+CACHE=node_modules/.cache/controles-rapidos
+mkdir -p "$CACHE"
+paso() {
+  echo "==> $1"
+  shift
+  nice -n 15 "$@"
+}
 
-# Si scripts/pre-push.sh ya corrió a mano sobre este mismo commit (sin cambios sin commitear
-# desde entonces) hace menos de 30 minutos, ese resultado sigue siendo válido: no repetir
-# lint/tipos/formato/arquitectura/cobertura, solo falta el build (paso que la corrida manual
-# no cubre).
-if [ -f "$CACHE_FILE" ] && [ -z "$(git status --porcelain)" ]; then
-  SHA_CACHEADO=$(sed -n '1p' "$CACHE_FILE")
-  TS_CACHEADO=$(sed -n '2p' "$CACHE_FILE")
-  AHORA=$(date +%s)
-  EDAD=$((AHORA - ${TS_CACHEADO:-0}))
+paso "Arquitectura" npm run --silent test:architecture
+paso "Formato (Prettier)" npm run --silent format:check -- --cache --cache-strategy content --cache-location "$CACHE/prettier"
+paso "Lint (ESLint)" npm run --silent lint -- --cache --cache-strategy content --cache-location "$CACHE/eslint"
+paso "Tipos (vue-tsc)" npm run --silent type-check -- --incremental --tsBuildInfoFile "$CACHE/tipos.tsbuildinfo"
 
-  if [ "$SHA_CACHEADO" = "$HEAD_ACTUAL" ] && [ "$EDAD" -le "$CACHE_TTL_SEGUNDOS" ]; then
-    echo "==> Gauntlet ya verificado para $HEAD_ACTUAL hace ${EDAD}s (scripts/pre-push.sh) — solo falta el build"
-    npm run build
-    exit $?
-  fi
+# Solo los tests que importan algo de lo tocado respecto de develop (o que se tocaron).
+ARCHIVOS=$(git diff --name-only --diff-filter=d origin/develop...HEAD -- '*.ts' '*.vue' '*.mjs' ':!tests/e2e')
+if [ -n "$ARCHIVOS" ]; then
+  # shellcheck disable=SC2086
+  paso "Tests relacionados" npx vitest related --run --passWithNoTests --minWorkers=1 --maxWorkers=2 $ARCHIVOS
+else
+  echo "==> Sin código tocado: no hay tests relacionados"
 fi
-
-echo "==> Gauntlet local pre-push (lint, tipos, formato, arquitectura, cobertura, build)"
-npm run gauntlet
-ESTADO=$?
-
-if [ $ESTADO -eq 0 ] && [ -z "$(git status --porcelain)" ]; then
-  git rev-parse HEAD > "$CACHE_FILE"
-  date +%s >> "$CACHE_FILE"
-fi
-
-exit $ESTADO
+echo "==> Controles rápidos en verde. Falta el CI del PR."
