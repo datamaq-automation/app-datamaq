@@ -22,7 +22,7 @@ vi.mock('@/features/auth/composables/useLogin', async () => {
   }
 })
 
-import { AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
+import { AVISO_CIERRE_SIN_CONFIRMAR, AVISO_ROL_RETIRADO } from '@/features/auth/avisos'
 import LoginForm from '@/features/auth/components/LoginForm.vue'
 
 describe('LoginForm: aviso tras cambiar la contraseña', () => {
@@ -60,6 +60,12 @@ describe('LoginForm: aviso tras cambiar la contraseña', () => {
     const wrapper = mount(LoginForm)
     expect(wrapper.find('[role="alert"]').text()).toBe(AVISO_ROL_RETIRADO)
     expect(wrapper.find('[data-test="aviso-login"]').exists()).toBe(false)
+  })
+
+  it('si el servidor no confirmó el cierre de sesión, lo dice en el canal de error', () => {
+    queryMock.aviso = 'cierre_sin_confirmar'
+    const wrapper = mount(LoginForm)
+    expect(wrapper.find('[role="alert"]').text()).toBe(AVISO_CIERRE_SIN_CONFIRMAR)
   })
 
   it('no muestra el aviso sin el parámetro', () => {

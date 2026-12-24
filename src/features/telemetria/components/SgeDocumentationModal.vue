@@ -40,6 +40,7 @@ const tabActiva = ref<'mi_rol' | 'diagnostico' | 'normativa' | 'procedimientos'>
 const articulos = ref<SgeDocArticle[]>(SGE_DEFAULT_CATALOGO)
 const competencias = ref<EstadoCompetenciasUsuario | null>(null)
 const firmandoId = ref<string | null>(null)
+const errorAcuse = ref<string | null>(null)
 
 async function cargarDatos() {
   const rolPrevisualizacion = props.rol?.trim() ? props.rol.trim() : undefined
@@ -53,10 +54,16 @@ async function cargarDatos() {
 
 async function onFirmarAcuse(articuloId: string) {
   firmandoId.value = articuloId
+  errorAcuse.value = null
   try {
     const res = await registrarAcuseCapacitacion(articuloId)
     if (res) {
-      competencias.value = await obtenerMisCompetencias()
+      const actualizadas = await obtenerMisCompetencias()
+      if (actualizadas) competencias.value = actualizadas
+      else errorAcuse.value = 'El acuse quedó firmado, pero no se pudo actualizar el avance.'
+    } else {
+      const titulo = articulos.value.find((a) => a.id === articuloId)?.titulo ?? 'la guía'
+      errorAcuse.value = `No se pudo confirmar la firma del acuse de «${titulo}». Probá de nuevo.`
     }
   } finally {
     firmandoId.value = null
@@ -75,6 +82,7 @@ watch(
   () => props.abierto,
   (nuevoAbierto) => {
     if (nuevoAbierto) {
+      errorAcuse.value = null
       cargarDatos()
     }
   },
@@ -185,6 +193,15 @@ onUnmounted(() => {
           />
         </div>
       </div>
+
+      <p
+        v-if="errorAcuse"
+        role="alert"
+        data-test="error-acuse"
+        class="mt-3 rounded-lg bg-dm-danger/10 p-2 text-sm text-dm-danger"
+      >
+        {{ errorAcuse }}
+      </p>
 
       <!-- Navegación por Pestañas -->
       <div class="flex border-b border-dm-border mt-4 gap-2 text-sm font-medium text-dm-text-2">

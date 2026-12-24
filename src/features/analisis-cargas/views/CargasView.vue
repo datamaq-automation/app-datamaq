@@ -27,6 +27,7 @@ const store = useCargasStore()
 type TabActiva = 'desglose' | 'bandeja' | 'catalogo'
 const tabActiva = ref<TabActiva>('desglose')
 const modalCrearAbierto = ref(false)
+const errorCrear = ref<string | null>(null)
 
 const pestana = (tab: TabActiva) => ({
   id: `pestana-${tab}`,
@@ -63,9 +64,21 @@ async function manejarInicializarPresets(): Promise<void> {
   await store.cargarAtribucion(idDispositivoActivo.value, store.diasAnalisis)
 }
 
+function abrirModalCrear(): void {
+  errorCrear.value = null
+  modalCrearAbierto.value = true
+}
+
 async function manejarCrearCarga(payload: CargaCreate): Promise<void> {
-  await store.crearCarga(payload)
-  modalCrearAbierto.value = false
+  errorCrear.value = null
+  try {
+    await store.crearCarga(payload)
+    modalCrearAbierto.value = false
+  } catch {
+    // Va dentro del modal: el aviso de la pantalla queda tapado por él. El store ya registró el error.
+    errorCrear.value = `No se guardó el aparato. ${store.error ?? 'Probá de nuevo.'}`
+    store.limpiarError()
+  }
 }
 
 async function manejarToggleActiva(cargaId: string, activa: boolean): Promise<void> {
@@ -286,7 +299,7 @@ async function manejarConfirmarIntervalo(
         :cargando="store.cargando"
         :puede-escribir="puedeEscribir"
         @inicializar-presets="manejarInicializarPresets"
-        @abrir-modal-crear="modalCrearAbierto = true"
+        @abrir-modal-crear="abrirModalCrear"
         @toggle-activa="manejarToggleActiva"
       />
     </div>
@@ -296,6 +309,7 @@ async function manejarConfirmarIntervalo(
       :abierto="modalCrearAbierto"
       :device-id="idDispositivoActivo ?? ''"
       :guardando="store.guardando"
+      :error-servidor="errorCrear"
       @cerrar="modalCrearAbierto = false"
       @crear="manejarCrearCarga"
     />
