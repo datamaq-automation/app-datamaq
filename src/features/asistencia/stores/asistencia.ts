@@ -40,6 +40,8 @@ export const useAsistenciaStore = defineStore('asistencia', {
     /** `null`: no hay chat, y la app queda como antes de tenerlo. */
     inicio: null as InicioAsistencia | null,
     inicioPedido: false,
+    /** Ya se sabe si hay chat. */
+    inicioListo: false,
     abierto: false,
     cargando: false,
     /** Con el asistente, antes de que exista un caso. */
@@ -68,6 +70,8 @@ export const useAsistenciaStore = defineStore('asistencia', {
         this.conversacion = inicio.conversacion
       } catch (e) {
         if (turno === this.turno && !es404(e)) this.inicioPedido = false
+      } finally {
+        if (turno === this.turno) this.inicioListo = true
       }
     },
     async consultarSinLeer(): Promise<void> {

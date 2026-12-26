@@ -45,7 +45,7 @@ test('de una alarma al caso, en 360 px y con un doble toque', async ({ page }, i
 
 test('con teclado, desde el menú hasta el caso', async ({ page }) => {
   await simularApi(page)
-  await page.goto('/asistencia?planta=planta-alfa')
+  await page.goto('/asistencia/pedidos?planta=planta-alfa')
   await page.getByRole('radio').first().focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('radio', { name: 'Una medición no parece' })).toBeChecked()

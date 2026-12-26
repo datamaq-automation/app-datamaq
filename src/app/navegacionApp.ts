@@ -77,7 +77,7 @@ export function construirEnlacesNav(
       clave: 'asistencia',
       etiqueta: 'Asistencia técnica',
       dataTestMovil: 'link-movil-asistencia',
-      rutas: ['asistencia', 'asistencia-caso', 'asistencia-conversacion'],
+      rutas: ['asistencia', 'asistencia-caso', 'asistencia-pedidos'],
     },
   ]
   if (!vista) return enlaces
