@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
-import type { ContextoConversacion } from '@/core/types/asistencia'
+import type { ContextoConversacion, MotivoAsistencia } from '@/core/types/asistencia'
 import CabeceraChat from '@/features/asistencia/components/CabeceraChat.vue'
 import ChatAsistencia from '@/features/asistencia/components/ChatAsistencia.vue'
 import MarcoChat from '@/features/asistencia/components/MarcoChat.vue'
@@ -12,6 +12,9 @@ import BaseIcono from '@/shared/ui/BaseIcono.vue'
 /** El mismo chat del panel, como pantalla de «Asistencia técnica». */
 const props = defineProps<{
   contexto: ContextoConversacion
+  /** Por qué se viene de una alarma o de un equipo. */
+  motivo?: MotivoAsistencia | null
+  nombreEquipo?: string | null
   volverA: RouteLocationRaw
   pedidos: RouteLocationRaw
 }>()
@@ -42,6 +45,12 @@ if (porEquipo || !store.borrador.trim()) store.empezarOtra()
         /></RouterLink>
       </template>
     </CabeceraChat>
-    <ChatAsistencia ref="chat" :contexto="contexto" :con-casos="!porEquipo" />
+    <ChatAsistencia
+      ref="chat"
+      :contexto="contexto"
+      :con-casos="!porEquipo"
+      :motivo="motivo"
+      :nombre-equipo="nombreEquipo"
+    />
   </MarcoChat>
 </template>

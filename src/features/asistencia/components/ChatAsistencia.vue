@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 
-import type { ContextoConversacion, MensajeCaso, PedidoMensaje } from '@/core/types/asistencia'
+import type {
+  ContextoConversacion,
+  MensajeCaso,
+  MotivoAsistencia,
+  PedidoMensaje,
+} from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
 import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
@@ -12,6 +17,8 @@ const props = defineProps<{
   contexto: ContextoConversacion
   /** Retomar también un caso, y no solo lo empezado con el asistente. */
   conCasos: boolean
+  motivo?: MotivoAsistencia | null
+  nombreEquipo?: string | null
 }>()
 const emit = defineEmits<{ listo: [] }>()
 
@@ -29,10 +36,20 @@ async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
   invalidar()
   return mensajes
 }
+/** El servidor sigue en la conversación sin terminar y no toma el equipo de donde se viene ahora. */
+const retomada = ref(false)
+const equipo = computed(() => {
+  if (!props.contexto.dispositivo_id) return null
+  const nombre = props.nombreEquipo ?? 'el equipo que elegiste'
+  return retomada.value
+    ? `Ya tenías esta conversación abierta: puede ser por otro equipo, no por ${nombre}.`
+    : `Consulta por ${nombre}`
+})
 const raiz = ref<HTMLElement | null>(null)
 async function empezarOtra(): Promise<void> {
   invalidar()
   store.empezarOtra()
+  retomada.value = false
   await nextTick()
   raiz.value?.querySelector('textarea')?.focus()
 }
@@ -41,6 +58,7 @@ defineExpose({ empezarOtra })
 onMounted(async () => {
   if (store.casoId !== null) await refrescar(true)
   else await store.retomar(props.conCasos)
+  retomada.value = store.conversacion !== null || store.caso !== null
   emit('listo')
 })
 </script>
@@ -48,6 +66,13 @@ onMounted(async () => {
 <template>
   <p v-if="store.cargando" role="status" class="flex-1 p-3 text-dm-text-muted">Cargando…</p>
   <div v-else ref="raiz" class="flex min-h-0 flex-1 flex-col">
+    <p
+      v-if="equipo"
+      data-test="consulta-equipo"
+      class="shrink-0 border-b border-dm-text-0/10 px-3 py-2 break-words"
+    >
+      {{ equipo }}
+    </p>
     <!-- La clave no cambia al crearse el caso: el foco y el hilo siguen donde estaban. -->
     <ConversacionCaso
       :key="store.turno"
@@ -55,6 +80,7 @@ onMounted(async () => {
       :caso="store.caso"
       :conversacion="store.conversacion"
       :inicio="store.inicio"
+      :motivo="motivo"
       :es-superadmin="false"
       :enviar-mensaje="enviar"
       @recargar="refrescar(true)"
