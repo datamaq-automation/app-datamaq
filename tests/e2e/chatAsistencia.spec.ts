@@ -175,6 +175,20 @@ for (const { ancho, alto } of ANCHOS) {
       }
       await abajo()
       await foto('inicio')
+      if (ancho === 360) {
+        // Con el teclado abierto queda poco alto: se achican las opciones, no se va el campo.
+        await page.setViewportSize({ width: ancho, height: 400 })
+        await expect
+          .poll(async () => {
+            const caja = (await campo.boundingBox())!
+            return caja.y + caja.height
+          })
+          .toBeLessThanOrEqual(400)
+        const lista = (await page.locator('[data-test="lista-mensajes"]').boundingBox())!
+        expect(lista.height).toBeGreaterThan(90)
+        await foto('teclado')
+        await page.setViewportSize({ width: ancho, height: alto })
+      }
       expect(await violacionesGraves(page)).toEqual([])
 
       await page.getByRole('button', { name: 'No llegan datos' }).click()

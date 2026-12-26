@@ -166,7 +166,7 @@ async function alEnviar(recibidos: MensajeCaso[], porOpcion: boolean): Promise<v
   // El botón elegido desaparece: el foco pasa a la respuesta.
   const ultimo = recibidos.at(-1)
   if (porOpcion && ultimo) elementos.get(ultimo.id)?.focus({ preventScroll: true })
-  bajar()
+  if (ultimo) irA(ultimo.id)
 }
 
 // Una respuesta queda leída cuando entra en pantalla, no al cargar la página.
