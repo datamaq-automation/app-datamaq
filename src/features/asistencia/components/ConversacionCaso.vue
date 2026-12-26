@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { marcarConversacionLeida, marcarLeido } from '@/core/services/asistencia'
 import type {
@@ -9,11 +9,11 @@ import type {
   MensajeCaso,
   PedidoMensaje,
 } from '@/core/types/asistencia'
+import BurbujaMensaje from '@/features/asistencia/components/BurbujaMensaje.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import ResponderCaso from '@/features/asistencia/components/ResponderCaso.vue'
-import { nombreAutor } from '@/features/asistencia/dominio/asistencia'
+import { nombreAutor, partirMomento } from '@/features/asistencia/dominio/asistencia'
 import BaseButton from '@/shared/ui/BaseButton.vue'
-import { formatearMomento } from '@/shared/utils/format'
 
 const props = defineProps<{
   /** `null`: todavía atiende el asistente. */
@@ -28,30 +28,103 @@ const borrador = defineModel<string>('borrador', { required: true })
 const emit = defineEmits<{ recargar: []; empezarOtra: [] }>()
 const hilo = computed(() => props.caso ?? props.conversacion ?? null)
 
-// Un mensaje ajeno que llega con la pantalla abierta espera a que la persona lo pida: insertarlo solo
-// movería el campo mientras escribe. Los propios y los del asistente, que contesta al instante, no.
 const mensajes = computed(() => hilo.value?.mensajes ?? [])
-const mostrados = ref(new Set(mensajes.value.map((m) => m.id)))
-const visibles = computed(() =>
-  mensajes.value.filter(
-    (m) => m.autor === 'yo' || m.autor === 'asistente' || mostrados.value.has(m.id),
-  ),
-)
-const nuevos = computed(() => mensajes.value.filter((m) => !visibles.value.includes(m)))
-const avisoNuevos = computed(() => {
-  if (nuevos.value.length === 0) return ''
-  return nuevos.value.some((m) => m.autor === 'datamaq')
-    ? 'DataMaq respondió.'
-    : 'Hay un mensaje nuevo.'
+
+/** Lo que se dibuja: el saludo o la descripción del pedido y los mensajes, con el día cuando cambia. */
+const burbujas = computed(() => {
+  const { caso, inicio } = props
+  const previos: Pick<MensajeCaso, 'id' | 'autor' | 'texto' | 'creado_en' | 'entrega'>[] = []
+  const base = { entrega: 'entregado' }
+  if (!hilo.value && inicio)
+    previos.push({ ...base, id: 'inicio', autor: 'asistente', texto: inicio.texto, creado_en: '' })
+  if (caso && caso.origen !== 'asistente')
+    previos.push({
+      ...base,
+      id: 'descripcion',
+      autor: caso.creado_por_mi ? 'yo' : 'otra_persona',
+      texto: caso.descripcion,
+      creado_en: caso.creado_en,
+    })
+  let diaAnterior = ''
+  let autorAnterior = ''
+  return [...previos, ...mensajes.value].map((m) => {
+    const { dia, hora } = partirMomento(m.creado_en)
+    const cambiaDia = dia !== diaAnterior
+    const primera = cambiaDia || m.autor !== autorAnterior
+    diaAnterior = dia
+    autorAnterior = m.autor
+    return { ...m, hora, primera, dia: cambiaDia ? dia : '' }
+  })
 })
 
 const elementos = new Map<string, HTMLElement>()
-async function verNuevos(): Promise<void> {
-  const primero = nuevos.value.find((m) => m.autor === 'datamaq') ?? nuevos.value[0]
-  mostrados.value = new Set(mensajes.value.map((m) => m.id))
-  await nextTick()
-  if (primero) elementos.get(primero.id)?.focus()
+const lista = ref<HTMLElement | null>(null)
+/** Leyendo el final, lo nuevo aparece solo. Más arriba no se mueve nada: queda el aviso para bajar. */
+let alFinal = true
+const pendientes = ref<string[]>([])
+const aviso = ref('')
+
+function estaAlFinal(): boolean {
+  const l = lista.value
+  return !l || l.scrollHeight - l.scrollTop - l.clientHeight < 48
 }
+function bajar(): void {
+  if (lista.value) lista.value.scrollTop = lista.value.scrollHeight
+  alFinal = true
+}
+/** Un mensaje más alto que la pantalla se lee desde el principio. */
+function irA(id: string): void {
+  const elemento = elementos.get(id)
+  if (lista.value && elemento) lista.value.scrollTop = elemento.offsetTop - 8
+  alFinal = estaAlFinal()
+}
+function olvidarPendientes(): void {
+  if (pendientes.value.length === 0) return
+  pendientes.value = []
+  aviso.value = ''
+}
+function alDesplazar(): void {
+  alFinal = estaAlFinal()
+  if (alFinal) olvidarPendientes()
+}
+watch(mensajes, async (ahora, antes) => {
+  const ids = new Set(ahora.map((m) => m.id))
+  const conocidos = new Set(antes.map((m) => m.id))
+  const nuevos = ahora.filter((m) => !conocidos.has(m.id))
+  const quedan = pendientes.value.filter((id) => ids.has(id))
+  if (quedan.length === 0) olvidarPendientes()
+  pendientes.value = quedan
+  if (nuevos.length === 0) return
+  const seguia = alFinal
+  const ajenos = nuevos.filter((m) => m.autor !== 'yo' && m.autor !== 'asistente')
+  if (!seguia) pendientes.value = [...quedan, ...ajenos.map((m) => m.id)]
+  // Se vacía antes: el mismo texto dos veces seguidas no se vuelve a leer.
+  if (ajenos.length > 0) aviso.value = ''
+  await nextTick()
+  if (ajenos.length > 0)
+    aviso.value = ajenos.some((m) => m.autor === 'datamaq')
+      ? 'DataMaq respondió.'
+      : 'Hay un mensaje nuevo.'
+  if (seguia) irA(nuevos[0]!.id)
+})
+function verNuevos(): void {
+  const autorDe = (id: string) => mensajes.value.find((m) => m.id === id)?.autor
+  const primero = pendientes.value.find((id) => autorDe(id) === 'datamaq') ?? pendientes.value[0]
+  olvidarPendientes()
+  if (!primero) return
+  elementos.get(primero)?.focus({ preventScroll: true })
+  irA(primero)
+}
+// Al abrirse el teclado o crecer el campo queda menos lugar: el final sigue a la vista.
+const medidor =
+  typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => alFinal && bajar())
+onMounted(() => {
+  if (lista.value) medidor?.observe(lista.value)
+  const primeraSinLeer = sinLeer.value[0]
+  if (primeraSinLeer && props.caso) irA(primeraSinLeer)
+  else if (mensajes.value.length > 0) bajar()
+  else alFinal = estaAlFinal()
+})
 
 // Si el canal se apaga con la pantalla abierta, el campo queda: puede haber un mensaje a medio escribir.
 const conCampo = ref(hilo.value?.puede_escribir ?? true)
@@ -88,14 +161,12 @@ const opciones = computed(() => {
   return ultimo?.autor === 'asistente' ? ultimo.opciones : []
 })
 async function alEnviar(recibidos: MensajeCaso[], porOpcion: boolean): Promise<void> {
-  // Eligió una opción y ya había contestado una persona: es lo que está esperando ver.
-  if (porOpcion) mostrados.value = new Set(recibidos.map((m) => m.id))
+  olvidarPendientes()
   await nextTick()
+  // El botón elegido desaparece: el foco pasa a la respuesta.
   const ultimo = recibidos.at(-1)
-  const elemento = ultimo && elementos.get(ultimo.id)
-  if (!elemento) return
-  if (porOpcion) elemento.focus()
-  else if (ultimo.autor === 'asistente') elemento.scrollIntoView({ block: 'nearest' })
+  if (porOpcion && ultimo) elementos.get(ultimo.id)?.focus({ preventScroll: true })
+  if (ultimo) irA(ultimo.id)
 }
 
 // Una respuesta queda leída cuando entra en pantalla, no al cargar la página.
@@ -126,9 +197,13 @@ async function alEntrarEnPantalla(entradas: IntersectionObserverEntry[]): Promis
 }
 const observador =
   typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(alEntrarEnPantalla)
-onBeforeUnmount(() => observador?.disconnect())
+onBeforeUnmount(() => {
+  observador?.disconnect()
+  medidor?.disconnect()
+})
 
-function registrar(mensaje: MensajeCaso, elemento: unknown): void {
+function registrar(mensaje: { id: string; autor: string }, componente: unknown): void {
+  const elemento = (componente as { $el?: unknown } | null)?.$el
   const previo = elementos.get(mensaje.id)
   if (elemento === previo) return
   if (previo) observador?.unobserve(previo)
@@ -140,11 +215,8 @@ function registrar(mensaje: MensajeCaso, elemento: unknown): void {
   if (mensaje.autor === 'datamaq') observador?.observe(elemento)
 }
 
-const CLASES: Record<string, string> = {
-  datamaq: 'border-l-4 border-dm-primary bg-dm-surface-1',
-  asistente: 'border-l-4 border-dm-border-0 bg-dm-surface-1',
-}
-const claseMensaje = (autor: string) => CLASES[autor] ?? 'border-l border-dm-border-0'
+/** Del lado de quien mira: para el cliente, lo suyo; para DataMaq, lo que contestó DataMaq. */
+const esPropia = (autor: string) => autor === (props.esSuperadmin ? 'datamaq' : 'yo')
 </script>
 
 <template>
@@ -152,82 +224,70 @@ const claseMensaje = (autor: string) => CLASES[autor] ?? 'border-l border-dm-bor
     ref="seccion"
     aria-labelledby="titulo-conversacion"
     data-test="conversacion"
-    class="mb-6"
+    class="flex min-h-0 flex-1 flex-col"
   >
-    <!-- Sin alto propio y fijo arriba: no empuja ni tapa el campo, solo cubre mensajes anteriores.
-         La región existe desde el principio: si aparece junto con el texto, algunos lectores no la leen. -->
-    <div class="sticky top-0 z-10 h-0">
+    <h2 id="titulo-conversacion" class="sr-only">Conversación</h2>
+    <div class="relative flex min-h-0 flex-1 flex-col">
+      <!-- Solo se desplaza esto. Los avisos los da la región de abajo. -->
       <div
-        class="flex flex-wrap items-center gap-x-3"
-        :class="{
-          'rounded-xl border border-dm-primary bg-dm-surface-0 px-3 shadow-lg': avisoNuevos,
-        }"
+        ref="lista"
+        role="log"
+        aria-live="off"
+        aria-label="Mensajes"
+        tabindex="0"
+        data-test="lista-mensajes"
+        class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 outline-none focus-visible:ring-2 focus-visible:ring-dm-primary/50 focus-visible:ring-inset"
+        @scroll.passive="alDesplazar"
       >
-        <p role="status" data-test="aviso-respuesta">{{ avisoNuevos }}</p>
+        <slot name="antes" />
+        <ol class="flex flex-col gap-1">
+          <template v-for="burbuja in burbujas" :key="burbuja.id">
+            <li
+              v-if="burbuja.dia"
+              class="mt-3 self-center rounded-lg bg-dm-surface-1 px-3 py-1 text-xs text-dm-text-0"
+            >
+              {{ burbuja.dia }}
+            </li>
+            <BurbujaMensaje
+              :ref="(componente) => registrar(burbuja, componente)"
+              tabindex="-1"
+              :data-mensaje="burbuja.id"
+              :autor="nombreAutor(burbuja.autor, esSuperadmin)"
+              :propia="esPropia(burbuja.autor)"
+              :primera="burbuja.primera"
+              :texto="burbuja.texto"
+              :hora="burbuja.hora"
+              :pendiente="burbuja.entrega === 'pendiente'"
+              :de-datamaq="burbuja.autor === 'datamaq'"
+            />
+          </template>
+        </ol>
+        <slot name="despues" />
+      </div>
+      <!-- La región existe desde el principio: si aparece junto con el texto, algunos lectores no la leen. -->
+      <div
+        class="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-x-3 whitespace-nowrap"
+        :class="
+          pendientes.length > 0
+            ? 'rounded-full border border-dm-primary bg-dm-surface-0 px-4 shadow-lg'
+            : 'sr-only'
+        "
+      >
+        <p role="status" data-test="aviso-respuesta">{{ aviso }}</p>
         <button
-          v-if="avisoNuevos"
+          v-if="pendientes.length > 0"
           type="button"
           data-test="ver-respuesta"
           class="min-h-[48px] cursor-pointer font-semibold underline underline-offset-4"
           @click="verNuevos"
         >
-          {{ avisoNuevos === 'DataMaq respondió.' ? 'Ver respuesta' : 'Ver mensaje' }}
+          {{ aviso === 'DataMaq respondió.' ? 'Ver respuesta' : 'Ver mensaje' }}
         </button>
       </div>
     </div>
-    <!-- En el chat, el título de arriba ya lo dice. -->
-    <h2 id="titulo-conversacion" :class="inicio ? 'sr-only' : 'mb-2 text-base font-semibold'">
-      Conversación
-    </h2>
-    <ol class="flex flex-col gap-3">
-      <li
-        v-if="!hilo && inicio"
-        data-test="mensaje"
-        class="px-3 py-2"
-        :class="claseMensaje('asistente')"
-      >
-        <p>
-          <strong>{{ nombreAutor('asistente', esSuperadmin) }}</strong>
-        </p>
-        <p class="whitespace-pre-wrap break-words">{{ inicio.texto }}</p>
-      </li>
-      <li
-        v-if="caso && caso.origen !== 'asistente'"
-        data-test="mensaje"
-        class="px-3 py-2"
-        :class="claseMensaje('')"
-      >
-        <p class="text-dm-text-muted">
-          <strong class="text-dm-text-0">{{
-            nombreAutor(caso.creado_por_mi ? 'yo' : 'otra_persona', esSuperadmin)
-          }}</strong>
-          · {{ formatearMomento(caso.creado_en) }}
-        </p>
-        <p class="whitespace-pre-wrap break-words">{{ caso.descripcion }}</p>
-      </li>
-      <li
-        v-for="mensaje in visibles"
-        :key="mensaje.id"
-        :ref="(elemento) => registrar(mensaje, elemento)"
-        tabindex="-1"
-        data-test="mensaje"
-        :data-mensaje="mensaje.id"
-        class="scroll-mt-4 px-3 py-2 outline-none focus:ring-2 focus:ring-dm-primary/50"
-        :class="claseMensaje(mensaje.autor)"
-      >
-        <p class="text-dm-text-muted">
-          <strong class="text-dm-text-0">{{ nombreAutor(mensaje.autor, esSuperadmin) }}</strong>
-          · {{ formatearMomento(mensaje.creado_en) }}
-        </p>
-        <p class="whitespace-pre-wrap break-words">{{ mensaje.texto }}</p>
-        <p v-if="mensaje.entrega === 'pendiente'" class="mt-1 text-dm-text-muted">
-          Guardado. Todavía no le llegó a DataMaq; se reintenta solo.
-        </p>
-      </li>
-    </ol>
 
-    <p v-if="esSuperadmin" class="mt-4 text-dm-text-muted">Se contesta desde Chatwoot.</p>
-    <div v-else-if="cerrada" data-test="conversacion-cerrada" class="mt-4">
+    <p v-if="esSuperadmin" class="p-3 text-dm-text-muted">Se contesta desde Chatwoot.</p>
+    <div v-else-if="cerrada" data-test="conversacion-cerrada" class="shrink-0 p-3">
       <p ref="avisoCierre" tabindex="-1" class="mb-2 outline-none">
         Esta conversación se cerró.
         {{ borrador.trim() ? 'Lo que escribiste no se perdió: lo podés mandar en otra.' : '' }}
@@ -245,6 +305,6 @@ const claseMensaje = (autor: string) => CLASES[autor] ?? 'border-l border-dm-bor
       @enviado="alEnviar"
       @recargar="emit('recargar')"
     />
-    <EnlaceWhatsapp v-else />
+    <EnlaceWhatsapp v-else class="shrink-0 px-3" />
   </section>
 </template>
