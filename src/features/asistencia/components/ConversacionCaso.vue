@@ -297,7 +297,9 @@ const esPropia = (autor: string) => autor === (props.esSuperadmin ? 'datamaq' : 
       </div>
     </div>
 
-    <p v-if="esSuperadmin" class="p-3 text-dm-text-muted">Se contesta desde Chatwoot.</p>
+    <!-- Mientras hay algo que decidir, ocupa el lugar del campo. -->
+    <slot v-if="$slots['pie']" name="pie" />
+    <p v-else-if="esSuperadmin" class="p-3 text-dm-text-muted">Se contesta desde Chatwoot.</p>
     <div v-else-if="cerrada" data-test="conversacion-cerrada" class="shrink-0 p-3">
       <p ref="avisoCierre" tabindex="-1" class="mb-2 outline-none">
         Esta conversación se cerró.
