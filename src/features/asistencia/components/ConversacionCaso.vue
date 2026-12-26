@@ -7,6 +7,7 @@ import type {
   Conversacion,
   InicioAsistencia,
   MensajeCaso,
+  MotivoAsistencia,
   PedidoMensaje,
 } from '@/core/types/asistencia'
 import BurbujaMensaje from '@/features/asistencia/components/BurbujaMensaje.vue'
@@ -21,6 +22,7 @@ const props = defineProps<{
   conversacion?: Conversacion | null
   /** Lo que dice el asistente antes del primer mensaje. */
   inicio?: InicioAsistencia | null
+  motivo?: MotivoAsistencia | null
   esSuperadmin: boolean
   enviarMensaje: (pedido: PedidoMensaje) => Promise<MensajeCaso[]>
 }>()
@@ -153,10 +155,19 @@ watch(
   { flush: 'pre' },
 )
 
+/** La del motivo por el que se viene. Solo si el asistente la ofrece: acá no se arma ningún valor. */
+const destacada = computed(() =>
+  props.caso || props.conversacion || !props.motivo
+    ? undefined
+    : props.inicio?.opciones.find((o) => o.valor === `motivo:${props.motivo}`),
+)
 const opciones = computed(() => {
   // Las opciones son del asistente: si atiende una persona no hay nada para elegir.
   if (props.caso || props.conversacion?.atiende === 'persona') return []
-  if (!props.conversacion) return props.inicio?.opciones ?? []
+  if (!props.conversacion) {
+    const menu = props.inicio?.opciones ?? []
+    return destacada.value ? [destacada.value, ...menu.filter((o) => o !== destacada.value)] : menu
+  }
   const ultimo = mensajes.value.at(-1)
   return ultimo?.autor === 'asistente' ? ultimo.opciones : []
 })
@@ -301,6 +312,7 @@ const esPropia = (autor: string) => autor === (props.esSuperadmin ? 'datamaq' : 
       v-model="borrador"
       :resuelto="caso?.estado === 'resuelto'"
       :opciones="opciones"
+      :destacada="destacada?.valor"
       :enviar-mensaje="enviarMensaje"
       @enviado="alEnviar"
       @recargar="emit('recargar')"

@@ -240,6 +240,30 @@ for (const { ancho, alto } of ANCHOS) {
   }
 }
 
+test('de una alarma al chat: el equipo a la vista y su opción primera', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium', 'El ancho lo fija el propio test')
+  await page.setViewportSize({ width: 360, height: 780 })
+  await simularApi(page)
+  await simularAsistente(page)
+  const opciones = [...OPCIONES, { titulo: 'Tengo una alarma', valor: 'motivo:alarma' }]
+  await page.route('**/api/v1/asistencia/inicio', (r) =>
+    r.fulfill({
+      json: { disponible: true, texto: 'Hola. ¿Qué te pasa?', opciones, conversacion: null },
+    }),
+  )
+  await page.goto('/plantas/planta-alfa')
+  await page.locator('[data-test="asistencia-alarma"]').click()
+  await expect(page.locator('[data-test="opcion"]').first()).toHaveText('Tengo una alarma')
+  await expect(page.locator('[data-test="consulta-equipo"]')).toHaveText(
+    /^Consulta por (?!el equipo)/,
+  )
+  expect(await medirDesborde(page)).toBe(0)
+  expect(await violacionesGraves(page)).toEqual([])
+  await page.screenshot({
+    path: `${process.env.CAPTURAS_DIR ?? info.outputDir}/360-claro-desde-alarma.png`,
+  })
+})
+
 test('sin asistente (404) no hay botón ni pedidos repetidos y queda WhatsApp', async ({
   page,
 }, info) => {

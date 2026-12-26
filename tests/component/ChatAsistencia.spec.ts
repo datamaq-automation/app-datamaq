@@ -106,10 +106,11 @@ afterEach(() => {
 async function montar(
   componente: typeof PanelAsistencia | typeof ConversacionView = PanelAsistencia,
   contexto: ContextoConversacion = { planta_id: 'a' },
+  extra: Record<string, unknown> = {},
 ) {
   await useAsistenciaStore().consultarInicio()
   const w = mount(componente, {
-    props: { contexto, volverA: '/', pedidos: '/asistencia/pedidos' },
+    props: { contexto, volverA: '/', pedidos: '/asistencia/pedidos', ...extra },
     global: { stubs: { RouterLink: RouterLinkStub } },
     attachTo: document.body,
   })
@@ -439,6 +440,46 @@ describe('pantalla: el mismo chat', () => {
     expect(mensajes(w)).toHaveLength(2)
     expect(opciones(w)).toHaveLength(2)
     expect(api.listarCasos).not.toHaveBeenCalled()
+  })
+})
+
+describe('desde una alarma', () => {
+  const MENU = [...OPCIONES, { titulo: 'Tengo una alarma', valor: 'motivo:alarma' }]
+  const desdeAlarma = () =>
+    montar(
+      ConversacionView,
+      { dispositivo_id: 'd1' },
+      { motivo: 'alarma', nombreEquipo: 'Tablero 1' },
+    )
+  const aviso = (w: Pantalla) => w.get('[data-test="consulta-equipo"]').text()
+
+  it('muestra el equipo y pone primera la opción de la alarma, sin mandarla sola', async () => {
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, opciones: MENU })
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    const w = await desdeAlarma()
+    expect(aviso(w)).toBe('Consulta por Tablero 1')
+    expect(opciones(w)).toEqual(['Tengo una alarma', 'No llegan datos', 'Hablar con una persona'])
+    expect(api.iniciarConversacion).not.toHaveBeenCalled()
+    await tocar(w, 'opcion')
+    expect(api.iniciarConversacion).toHaveBeenCalledWith({
+      valor: 'motivo:alarma',
+      clave_envio: expect.any(String),
+      contexto: { dispositivo_id: 'd1' },
+    })
+    expect(aviso(w)).toBe('Consulta por Tablero 1')
+  })
+
+  it('si el asistente no la ofrece, queda el menú normal', async () => {
+    expect(opciones(await desdeAlarma())).toEqual(['No llegan datos', 'Hablar con una persona'])
+  })
+
+  it('con una conversación sin terminar avisa que puede ser por otro equipo', async () => {
+    const abierta = { ...inicio, opciones: MENU, conversacion: conversacion() }
+    vi.mocked(api.obtenerInicio).mockResolvedValue(abierta)
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(conversacion())
+    const w = await desdeAlarma()
+    expect(aviso(w)).toContain('puede ser por otro equipo, no por Tablero 1')
+    expect(opciones(w)).not.toContain('Tengo una alarma')
   })
 })
 
