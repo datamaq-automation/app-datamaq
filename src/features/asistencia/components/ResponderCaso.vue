@@ -15,6 +15,8 @@ const props = defineProps<{
   resuelto: boolean
   /** Las del último mensaje del asistente. */
   opciones: Opcion[]
+  /** Valor de la opción que corresponde a donde estaba la persona. */
+  destacada?: string
   /** Devuelve la conversación como quedó. */
   enviarMensaje: (pedido: PedidoMensaje) => Promise<MensajeCaso[]>
 }>()
@@ -122,7 +124,12 @@ function enviarFormulario(): void {
         type="button"
         data-test="opcion"
         :aria-disabled="enviando"
-        class="min-h-[48px] cursor-pointer rounded-xl border border-dm-primary px-3 py-2 font-semibold text-dm-text-0 hover:bg-dm-primary/10"
+        class="min-h-[48px] cursor-pointer rounded-xl border border-dm-primary px-3 py-2 font-semibold"
+        :class="
+          opcion.valor === destacada
+            ? 'bg-dm-primary text-dm-on-primary hover:bg-dm-primary-hover'
+            : 'text-dm-text-0 hover:bg-dm-primary/10'
+        "
         @click="enviar({ valor: opcion.valor })"
       >
         {{ enviando && elegida === opcion.valor ? 'Enviando…' : opcion.titulo }}

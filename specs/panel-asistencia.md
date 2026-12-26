@@ -22,7 +22,8 @@ La app muestra mensajes y opciones, y manda lo elegido o lo escrito. No decide q
 - `/asistencia` es el chat (`decisions/2026-12-26_asistencia-de-la-app-como-el-chat-de-la-web.md` del repo padre). Los casos y el formulario están en `/asistencia/pedidos`. Sin asistente, y para el superadmin, `/asistencia` muestra eso mismo.
 - `/asistencia/conversacion` redirige a `/asistencia` y conserva la planta y el equipo.
 - Desde el menú, el chat retoma lo mismo que el panel. Desde una alarma o un equipo no abre casos anteriores, y va con esa planta y ese equipo.
-- El asistente no recibe el motivo: desde una alarma, la persona lo elige o lo escribe. Se conserva en la dirección para el formulario. El contexto viaja solo con el primer mensaje.
+- Desde una alarma o un equipo, el nombre del equipo queda a la vista y la opción `motivo:<motivo>` va primera y destacada. La toca la persona; si el asistente no la ofrece, queda el menú normal.
+- El contexto viaja solo con el primer mensaje. Con una conversación sin terminar el servidor sigue en esa, y la pantalla avisa que puede ser por otro equipo. Falta poder empezar otra (`nueva: true`, telemetry).
 - Solo se desplazan los mensajes. Leyendo el final, lo nuevo aparece solo; más arriba, un aviso permite bajar.
 - Cambiar de opción después de una falla usa otra clave; reintentar la misma, no.
 - Una persona puede contestar antes de que haya caso: sin opciones y con `POST /conversaciones/{id}/leido`.

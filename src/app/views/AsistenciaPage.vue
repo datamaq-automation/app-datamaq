@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import AsistenciaPedidosPage from '@/app/views/AsistenciaPedidosPage.vue'
+import { listarDispositivos } from '@/core/services/telemetry'
 import type { ContextoConversacion } from '@/core/types/asistencia'
+import { esMotivo } from '@/features/asistencia/dominio/asistencia'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
 import ConversacionView from '@/features/asistencia/views/ConversacionView.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
@@ -24,7 +26,6 @@ const planta = computed(() => {
   const { planta: valor } = route.query
   return typeof valor === 'string' ? dispositivos.plantaPorSlugOId(valor) : undefined
 })
-/** El motivo no viaja: el asistente no lo recibe. Sigue en la dirección, para el formulario. */
 const contexto = computed<ContextoConversacion>(() => {
   const { dispositivo } = route.query
   return {
@@ -32,6 +33,26 @@ const contexto = computed<ContextoConversacion>(() => {
     ...(typeof dispositivo === 'string' && dispositivo && { dispositivo_id: dispositivo }),
   }
 })
+/** El motivo no viaja con el contexto: sirve para destacar su opción entre las del asistente. */
+const motivo = computed(() => {
+  const { motivo: valor } = route.query
+  return typeof valor === 'string' && esMotivo(valor) ? valor : null
+})
+const nombreEquipo = ref<string | null>(null)
+watch(
+  () => contexto.value.dispositivo_id,
+  async (id) => {
+    nombreEquipo.value = dispositivos.catalogo.find((d) => d.id === id)?.nombre ?? null
+    if (!id || nombreEquipo.value !== null || auth.esSuperAdmin) return
+    try {
+      const nombre = (await listarDispositivos()).find((d) => d.id === id)?.nombre
+      if (nombre && id === contexto.value.dispositivo_id) nombreEquipo.value = nombre
+    } catch {
+      // Sin el nombre se puede consultar igual.
+    }
+  },
+  { immediate: true },
+)
 const inicio = computed(() =>
   planta.value ? { name: 'planta', params: { plantaId: planta.value.slug } } : '/',
 )
@@ -45,6 +66,8 @@ const inicio = computed(() =>
     v-else
     :key="route.fullPath"
     :contexto="contexto"
+    :motivo="motivo"
+    :nombre-equipo="nombreEquipo"
     :volver-a="inicio"
     :pedidos="{ name: 'asistencia-pedidos', query: route.query }"
   />
