@@ -178,6 +178,7 @@ async function confirmarMaquinaInferida(payload: {
           :seleccionado-id="maquinaSeleccionadaId"
           :puede-escribir="auth.puedeEscribir"
           :sin-datos="maquinas.errorListado !== null"
+          :cargando="maquinas.cargando"
           @seleccionar="seleccionarMaquina"
           @crear="abrirModalCrear"
           @calibrar="abrirCalibracion"
