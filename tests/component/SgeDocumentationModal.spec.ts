@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RolUsuario } from '@/core/types/auth'
@@ -162,5 +162,24 @@ describe('SgeDocumentationModal.vue', () => {
     // SgeEmptyStateCard no renderiza cuando el catálogo por defecto genérico tiene datos
     expect(wrapper.find('[data-test="modal-sge-contenedor"]').exists()).toBe(true)
     wrapper.unmount()
+  })
+
+  it('si el acuse no se pudo firmar, lo dice y la guía sigue sin acreditar', async () => {
+    vi.spyOn(sgeService, 'obtenerMisCompetencias').mockResolvedValue(null)
+    const firmar = vi.spyOn(sgeService, 'registrarAcuseCapacitacion').mockResolvedValue(null)
+    const wrapper = mount(SgeDocumentationModal, {
+      props: { abierto: true },
+      global: { plugins: [pinia] },
+    })
+    await flushPromises()
+    await wrapper.get('[data-test="btn-firmar-acuse"]').trigger('click')
+    await flushPromises()
+
+    expect(firmar).toHaveBeenCalledOnce()
+    expect(wrapper.get('[data-test="error-acuse"]').text()).toContain(
+      'No se pudo confirmar la firma',
+    )
+    expect(wrapper.find('[data-test="badge-capacitacion-completada"]').exists()).toBe(false)
+    vi.restoreAllMocks()
   })
 })
