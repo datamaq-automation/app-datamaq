@@ -1,4 +1,5 @@
 import type { EstadoCaso, MotivoAsistencia } from '@/core/types/asistencia'
+import { formatearMomento } from '@/shared/utils/format'
 
 export interface Motivo {
   id: MotivoAsistencia
@@ -45,6 +46,13 @@ export function nombreAutor(autor: string, esSuperadmin: boolean): string {
   if (autor === 'asistente') return 'Asistente automático'
   if (esSuperadmin) return 'Cliente'
   return autor === 'yo' ? 'Vos' : 'Otra persona de tu planta'
+}
+
+/** El día va una vez entre los mensajes; en cada uno, solo la hora. Sin fecha (el saludo), nada. */
+export function partirMomento(iso: string): { dia: string; hora: string } {
+  if (iso === '') return { dia: '', hora: '' }
+  const partes = formatearMomento(iso).split(' ')
+  return { dia: partes.length > 1 ? partes[0]! : 'Hoy', hora: partes.at(-1)! }
 }
 
 export function esMotivo(valor: unknown): valor is MotivoAsistencia {

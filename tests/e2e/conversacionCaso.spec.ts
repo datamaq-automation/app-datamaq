@@ -15,7 +15,7 @@ const LARGA = `Revisá si el router está encendido. ${'https://ejemplo.test/'.r
 for (const ancho of [360, 1440]) {
   test(`conversación con DataMaq a ${ancho} px, con teclado`, async ({ page }, info) => {
     test.skip(info.project.name !== 'chromium', 'El ancho lo fija el propio test')
-    await page.setViewportSize({ width: ancho, height: 780 })
+    await page.setViewportSize({ width: ancho, height: 600 })
     await simularApi(page)
     let avisar = () => {}
     await page.routeWebSocket('**/ws/live', (ws) => {
@@ -62,7 +62,9 @@ for (const ancho of [360, 1440]) {
     await expect(page.getByText('Todavía no le llegó a DataMaq')).toBeVisible()
     await expect(campo).toHaveValue('')
 
-    // Llega una respuesta mientras escribe: ni el campo ni el foco se mueven.
+    // Leyendo más arriba, llega una respuesta mientras escribe: ni el campo ni el foco se mueven.
+    const lista = page.locator('[data-test="lista-mensajes"]')
+    await lista.evaluate((l) => l.scrollTo(0, 0))
     await campo.focus()
     await page.keyboard.type('Otra cosa')
     const antes = await campo.boundingBox()
@@ -70,6 +72,7 @@ for (const ancho of [360, 1440]) {
     avisar()
     await expect(page.getByText('DataMaq respondió.')).toBeVisible()
     await expect(campo).toBeFocused()
+    expect(await lista.evaluate((l) => l.scrollTop)).toBe(0)
     const despues = await campo.boundingBox()
     await page.screenshot({ path: info.outputPath(`${ancho}-aviso.png`) })
     expect(Math.abs(despues!.y - antes!.y)).toBeLessThanOrEqual(1)

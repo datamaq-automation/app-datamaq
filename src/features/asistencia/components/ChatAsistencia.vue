@@ -46,8 +46,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <p v-if="store.cargando" role="status" class="text-dm-text-muted">Cargando…</p>
-  <div v-else ref="raiz">
+  <p v-if="store.cargando" role="status" class="flex-1 p-3 text-dm-text-muted">Cargando…</p>
+  <div v-else ref="raiz" class="flex min-h-0 flex-1 flex-col">
     <!-- La clave no cambia al crearse el caso: el foco y el hilo siguen donde estaban. -->
     <ConversacionCaso
       :key="store.turno"
@@ -59,7 +59,8 @@ onMounted(async () => {
       :enviar-mensaje="enviar"
       @recargar="refrescar(true)"
       @empezar-otra="empezarOtra"
-    />
-    <SinNovedades v-if="huboFalla" @reintentar="refrescar(true)" />
+    >
+      <template v-if="huboFalla" #despues><SinNovedades @reintentar="refrescar(true)" /></template>
+    </ConversacionCaso>
   </div>
 </template>

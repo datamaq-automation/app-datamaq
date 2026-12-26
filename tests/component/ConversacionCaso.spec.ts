@@ -120,7 +120,7 @@ describe('conversación: quién escribió', () => {
 
   it('la descripción va primero y cada mensaje empieza con el autor en palabras', async () => {
     const w = await abrir(caso({ mensajes: hilo }))
-    expect(mensajes(w).map((t) => t.split(/\s+·/)[0])).toEqual([
+    expect(w.findAll('[data-test="mensaje"] strong').map((m) => m.text())).toEqual([
       'Vos',
       'DataMaq',
       'Vos',
@@ -259,8 +259,20 @@ describe('conversación: enviar', () => {
 describe('conversación: respuesta nueva', () => {
   const conRespuesta = caso({ mensajes: [mensaje('m1', 'datamaq')], respuestas_sin_leer: 1 })
 
-  it('avisa sin mover el foco ni el texto, y «Ver respuesta» lleva a ella', async () => {
+  it('si se está leyendo el final, aparece sola y se anuncia', async () => {
     const w = await abrir(caso())
+    vi.mocked(api.obtenerCaso).mockResolvedValue(conRespuesta)
+    await llegaAviso()
+    expect(mensajes(w)).toHaveLength(2)
+    expect(w.get('[data-test="aviso-respuesta"]').text()).toBe('DataMaq respondió.')
+    expect(w.find('[data-test="ver-respuesta"]').exists()).toBe(false)
+  })
+
+  it('leyendo más arriba avisa sin mover nada, y «Ver respuesta» lleva a ella', async () => {
+    const w = await abrir(caso())
+    const lista = w.get('[data-test="lista-mensajes"]')
+    Object.defineProperty(lista.element, 'scrollHeight', { value: 900 })
+    await lista.trigger('scroll')
     await w.get('#caso-mensaje').setValue('A medio escribir')
     campo(w).focus()
     const region = w.get('[data-test="aviso-respuesta"]')
@@ -268,7 +280,7 @@ describe('conversación: respuesta nueva', () => {
     vi.mocked(api.obtenerCaso).mockResolvedValue(conRespuesta)
     await llegaAviso()
     expect(region.text()).toBe('DataMaq respondió.')
-    expect(mensajes(w)).toHaveLength(1)
+    expect(lista.element.scrollTop).toBe(0)
     expect(document.activeElement).toBe(campo(w))
     expect(campo(w).value).toBe('A medio escribir')
 

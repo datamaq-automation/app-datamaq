@@ -3,7 +3,7 @@ defineEmits<{ reintentar: [] }>()
 </script>
 
 <template>
-  <div role="status" data-test="sin-novedades" class="mb-6">
+  <div role="status" data-test="sin-novedades" class="mt-3">
     <p>No pudimos buscar respuestas nuevas. Lo que ves puede estar desactualizado.</p>
     <button
       type="button"
