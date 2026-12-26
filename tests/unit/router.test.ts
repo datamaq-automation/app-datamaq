@@ -184,6 +184,12 @@ describe('app/router — guarda de sesión', () => {
     },
   )
 
+  it('la dirección anterior del chat lleva a la asistencia con la planta y el equipo', async () => {
+    useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+    await router.push('/asistencia/conversacion?planta_id=p1&dispositivo_id=d1')
+    expect(router.currentRoute.value.fullPath).toBe('/asistencia?planta=p1&dispositivo=d1')
+  })
+
   it('el enlace del correo, sin sesión, recuerda el caso para después del login', async () => {
     await router.push('/asistencia/casos/caso-1')
     expect(router.currentRoute.value.name).toBe('login')

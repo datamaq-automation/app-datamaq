@@ -77,7 +77,7 @@ async function cerrar(): Promise<void> {
         id-titulo="titulo-panel-asistencia"
         :atiende="store.atiendePersona ? 'persona' : 'asistente'"
         :con-otra="store.casoId !== null"
-        :pedidos="{ name: 'asistencia' }"
+        :pedidos="{ name: 'asistencia-pedidos' }"
         @otra="chat?.empezarOtra()"
       >
         <template #volver>

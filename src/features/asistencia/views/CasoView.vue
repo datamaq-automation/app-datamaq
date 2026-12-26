@@ -123,8 +123,8 @@ async function cambiarEstado(estado: EstadoCaso): Promise<void> {
     <CabeceraChat nivel="p" :atiende="esSuperadmin ? null : 'persona'">
       <template #volver>
         <RouterLink
-          :to="{ name: 'asistencia' }"
-          aria-label="Volver a Asistencia técnica"
+          :to="{ name: 'asistencia-pedidos' }"
+          aria-label="Volver a los pedidos"
           class="grid h-12 w-12 shrink-0 place-items-center text-lg text-dm-text-0"
           ><BaseIcono nombre="anterior"
         /></RouterLink>
