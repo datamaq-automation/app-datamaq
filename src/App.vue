@@ -225,9 +225,7 @@ const mostrarCabecera = computed(() => {
           </RouterLink>
         </nav>
 
-        <!-- Soporte Técnico WhatsApp Desktop; con el chat a la vista, está dentro del panel -->
         <a
-          v-if="!panelVisible"
           :href="URL_WHATSAPP_SOPORTE"
           target="_blank"
           rel="noopener noreferrer"
