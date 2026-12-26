@@ -2,10 +2,12 @@
 import { nextTick, onMounted, ref } from 'vue'
 
 import type { ContextoConversacion } from '@/core/types/asistencia'
+import CabeceraChat from '@/features/asistencia/components/CabeceraChat.vue'
 import ChatAsistencia from '@/features/asistencia/components/ChatAsistencia.vue'
 import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import { useAvisosAsistencia } from '@/features/asistencia/composables/useAvisosAsistencia'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 /** Chat flotante de escritorio. No modal: el resto de la pantalla se puede seguir usando. */
 defineProps<{ contexto: ContextoConversacion }>()
@@ -24,6 +26,7 @@ onMounted(() => {
 
 const boton = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
+const chat = ref<InstanceType<typeof ChatAsistencia> | null>(null)
 
 async function abrir(): Promise<void> {
   // La respuesta puede ser de otro caso: se busca, salvo que haya algo a medio escribir para este.
@@ -44,11 +47,6 @@ async function cerrar(): Promise<void> {
   boton.value?.focus()
   // Mientras estaba abierto pudo llegar algo de otro caso.
   await store.consultarSinLeer()
-}
-async function otraConsulta(): Promise<void> {
-  store.empezarOtra()
-  await nextTick()
-  panel.value?.querySelector('textarea')?.focus()
 }
 </script>
 
@@ -72,41 +70,32 @@ async function otraConsulta(): Promise<void> {
       aria-labelledby="titulo-panel-asistencia"
       tabindex="-1"
       data-test="panel-asistencia"
-      class="fixed right-4 bottom-28 z-40 flex h-[min(600px,calc(100vh-8rem))] w-[380px] flex-col rounded-xl border border-dm-border-0 bg-dm-surface-0 text-sm text-dm-text-0 shadow-2xl outline-none"
+      class="fixed right-4 bottom-28 z-40 flex h-[min(600px,calc(100vh-8rem))] w-[380px] flex-col overflow-hidden rounded-xl border border-dm-border-0 bg-dm-surface-0 text-sm text-dm-text-0 shadow-2xl outline-none"
       @keydown.escape="cerrar"
     >
-      <header class="border-b border-dm-text-0/10 px-4">
-        <div class="flex items-center justify-between">
-          <h2 id="titulo-panel-asistencia" class="text-base font-semibold">Asistencia técnica</h2>
+      <CabeceraChat
+        nivel="h2"
+        id-titulo="titulo-panel-asistencia"
+        :atiende="store.atiendePersona ? 'persona' : 'asistente'"
+        :con-otra="store.casoId !== null"
+        :pedidos="{ name: 'asistencia' }"
+        @otra="chat?.empezarOtra()"
+      >
+        <template #volver>
           <button
             type="button"
             data-test="cerrar-asistencia"
-            class="min-h-[48px] cursor-pointer font-semibold underline underline-offset-4"
+            aria-label="Cerrar"
+            class="grid h-12 w-12 shrink-0 cursor-pointer place-items-center text-lg"
             @click="cerrar"
           >
-            Cerrar
+            <BaseIcono nombre="cerrar" />
           </button>
-        </div>
-        <div class="flex justify-between">
-          <button
-            v-if="store.casoId !== null"
-            type="button"
-            data-test="otra-consulta"
-            class="min-h-[48px] cursor-pointer underline underline-offset-4"
-            @click="otraConsulta"
-          >
-            Otra consulta
-          </button>
-          <RouterLink
-            :to="{ name: 'asistencia' }"
-            class="inline-flex min-h-[48px] items-center text-dm-text-0 underline underline-offset-4"
-            >Ver todos los casos</RouterLink
-          >
-        </div>
-      </header>
+        </template>
+      </CabeceraChat>
 
       <div class="flex-1 overflow-y-auto px-4 pt-3">
-        <ChatAsistencia :contexto="contexto" con-casos @listo="enfocarCampo" />
+        <ChatAsistencia ref="chat" :contexto="contexto" con-casos @listo="enfocarCampo" />
         <EnlaceWhatsapp />
       </div>
     </section>
