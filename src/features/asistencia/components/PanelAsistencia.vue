@@ -4,7 +4,6 @@ import { nextTick, onMounted, ref } from 'vue'
 import type { ContextoConversacion } from '@/core/types/asistencia'
 import CabeceraChat from '@/features/asistencia/components/CabeceraChat.vue'
 import ChatAsistencia from '@/features/asistencia/components/ChatAsistencia.vue'
-import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import { useAvisosAsistencia } from '@/features/asistencia/composables/useAvisosAsistencia'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
 import BaseIcono from '@/shared/ui/BaseIcono.vue'
@@ -97,11 +96,7 @@ async function otraConsulta(): Promise<void> {
           </button>
         </template>
       </CabeceraChat>
-
-      <div class="flex-1 overflow-y-auto px-4 pt-3">
-        <ChatAsistencia :contexto="contexto" con-casos @listo="enfocarCampo" />
-        <EnlaceWhatsapp />
-      </div>
+      <ChatAsistencia :contexto="contexto" con-casos @listo="enfocarCampo" />
     </section>
   </div>
 </template>
