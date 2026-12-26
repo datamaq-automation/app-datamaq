@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { Dispositivo } from '@/core/types/dispositivo'
 import { ramaContieneSeleccion, type NodoArbol } from '@/features/telemetria/dominio/arbolUnifilar'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
+import type { NombreIcono } from '@/shared/ui/iconos'
 
 // Primer componente recursivo del repo: el nombre explícito es lo que permite que el template se
 // refiera a sí mismo para pintar los hijos.
@@ -24,25 +26,14 @@ const emit = defineEmits<{
   (e: 'seleccionar-nodo', nodoId: string): void
 }>()
 
-/**
- * Icono provisional por `NodoUnifilar.tipo` (vocabulario cerrado confirmado por backend:
- * acometida/transformador/tgbt/seccional/carga). Emojis placeholder hasta que se decida un sistema
- * de íconos real — no es convención IEC 60617, es solo distinción visual rápida.
- */
-function iconoTipoNodo(tipo: string): string {
-  switch (tipo) {
-    case 'acometida':
-      return '🔺'
-    case 'transformador':
-      return '⚡'
-    case 'tgbt':
-      return '🔌'
-    case 'seccional':
-      return '➡️'
-    default:
-      return '📍'
-  }
+/** Ícono por `NodoUnifilar.tipo` (vocabulario cerrado del backend). */
+const ICONO_POR_TIPO: Record<string, NombreIcono> = {
+  acometida: 'acometida',
+  transformador: 'transformador',
+  tgbt: 'tablero',
+  seccional: 'seccional',
 }
+const icono = computed(() => ICONO_POR_TIPO[props.rama.nodo.tipo] ?? 'carga')
 
 const tieneContenido = props.rama.hijos.length > 0 || props.rama.dispositivos.length > 0
 
@@ -76,7 +67,7 @@ function elegirDispositivo(d: Dispositivo): void {
       </button>
       <span v-else class="w-5 shrink-0" aria-hidden="true" />
 
-      <span aria-hidden="true">{{ iconoTipoNodo(rama.nodo.tipo) }}</span>
+      <BaseIcono :nombre="icono" class="text-dm-text-muted" />
       <button
         v-if="permiteNodoAgregado"
         type="button"

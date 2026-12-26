@@ -49,7 +49,6 @@ defineEmits<{
           class="inline-flex items-center gap-1.5 rounded-lg bg-dm-primary px-3 py-1 text-xs font-semibold text-dm-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
           @click="$emit('firmar-acuse', articulo.id)"
         >
-          <span>✍️</span>
           <span>{{ firmando ? 'Firmando...' : 'Firmar acuse' }}</span>
         </button>
       </div>
@@ -69,7 +68,7 @@ defineEmits<{
     </div>
 
     <div class="mt-3 rounded border border-dm-warning/30 bg-dm-warning/5 p-2 text-xs">
-      <p class="font-bold text-dm-warning">⚡ Acciones Inmediatas Recomendadas:</p>
+      <p class="font-bold text-dm-warning">Acciones Inmediatas Recomendadas:</p>
       <ul class="mt-1 list-disc pl-4 text-dm-text-1 space-y-0.5">
         <li v-for="(accion, idx) in articulo.accionesInmediatas" :key="idx">
           {{ accion }}
@@ -85,7 +84,6 @@ defineEmits<{
         class="inline-flex items-center gap-1.5 text-xs font-semibold text-dm-primary hover:text-dm-primary-hover hover:underline"
         data-test="link-documento-sge"
       >
-        <span>📄</span>
         <span>Descargar Informe / Documento Oficial (PDF)</span>
       </a>
     </div>

@@ -6,6 +6,7 @@ import BaseButton from '@/shared/ui/BaseButton.vue'
 import { formatearEnergia, formatearMonedaARS } from '@/shared/utils/format'
 
 import { formatearEnergiaReactiva } from '@/features/facturas/dominio/formatoFactura'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 const props = defineProps<{
   factura: FacturaPeriodoDTO
@@ -145,7 +146,7 @@ watch(() => props.factura.periodo, enfocar)
           aria-label="Factura anterior"
           @click="anterior && emit('mover', anterior)"
         >
-          ◀
+          <BaseIcono nombre="anterior" />
         </BaseButton>
         <BaseButton
           variante="secundario"
@@ -154,7 +155,7 @@ watch(() => props.factura.periodo, enfocar)
           aria-label="Factura siguiente"
           @click="siguiente && emit('mover', siguiente)"
         >
-          ▶
+          <BaseIcono nombre="siguiente" />
         </BaseButton>
         <BaseButton
           variante="secundario"
@@ -233,7 +234,8 @@ watch(() => props.factura.periodo, enfocar)
                         data-test="exceso"
                         class="font-semibold text-dm-danger"
                       >
-                        ⚠ {{ formatearKw(fila.excedida) }} sobre la contratada
+                        <BaseIcono nombre="alerta" /> {{ formatearKw(fila.excedida) }} sobre la
+                        contratada
                       </span>
                       <span v-else>{{ formatearKw(fila.excedida) }}</span>
                     </td>

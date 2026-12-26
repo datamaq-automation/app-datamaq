@@ -17,6 +17,7 @@ import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
 import { logError, logInfo, logWarn } from '@/shared/utils/logger'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -467,7 +468,7 @@ async function cancelar(): Promise<void> {
               data-test="aviso-solo-lectura-bonificada"
             >
               <div class="flex items-center gap-1.5 font-bold">
-                <span aria-hidden="true">🔒</span>
+                <BaseIcono nombre="candado" />
                 <span>Conexión Segura de Solo Lectura</span>
               </div>
               <p class="text-[11px] text-dm-text-0/90 mt-1 leading-relaxed">

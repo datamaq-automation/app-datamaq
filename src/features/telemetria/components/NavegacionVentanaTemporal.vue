@@ -6,6 +6,7 @@ import {
   puedeRetroceder,
   type DireccionDesplazamiento,
 } from '@/features/telemetria/dominio/navegacionTemporal'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 /**
  * Controles de posición de la ventana del gráfico de potencia (◀ ▶ "Ahora") e indicador de modo.
@@ -63,7 +64,7 @@ const claseFlecha =
         :class="claseFlecha"
         @click="desplazar('anterior')"
       >
-        <span aria-hidden="true">◀</span>
+        <BaseIcono nombre="anterior" />
       </button>
       <button
         data-test="btn-periodo-siguiente"
@@ -74,7 +75,7 @@ const claseFlecha =
         :class="claseFlecha"
         @click="desplazar('siguiente')"
       >
-        <span aria-hidden="true">▶</span>
+        <BaseIcono nombre="siguiente" />
       </button>
     </div>
 

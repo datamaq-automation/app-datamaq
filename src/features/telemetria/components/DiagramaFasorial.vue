@@ -198,7 +198,7 @@ const detallesFallasTIs = computed(() => {
         </svg>
         <div>
           <p class="text-xs font-bold text-dm-warning">
-            ⚠️ Instalación con falla de TIs — Datos parcialmente válidos
+            Instalación con falla de TIs — Datos parcialmente válidos
           </p>
           <ul class="mt-1 space-y-0.5">
             <li
