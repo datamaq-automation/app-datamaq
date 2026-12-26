@@ -264,6 +264,43 @@ test('de una alarma al chat: el equipo a la vista y su opción primera', async (
   })
 })
 
+test('de una alarma con otra conversación abierta: elegir, y seguir si ya hay una persona', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'El ancho lo fija el propio test')
+  await page.setViewportSize({ width: 360, height: 780 })
+  await simularApi(page)
+  const pedidos = await simularAsistente(page)
+  await page.goto('/asistencia')
+  await page.getByRole('button', { name: 'No llegan datos' }).click()
+  await expect(page.locator('[data-test="mensaje"]')).toHaveCount(2)
+
+  await page.goto('/plantas/planta-alfa')
+  await page.locator('[data-test="asistencia-alarma"]').click()
+  const foto = (nombre: string) =>
+    page.screenshot({ path: `${process.env.CAPTURAS_DIR ?? info.outputDir}/360-${nombre}.png` })
+  await expect(page.getByRole('button', { name: /^Consultar por / })).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  expect(await medirDesborde(page)).toBe(0)
+  expect(await violacionesGraves(page)).toEqual([])
+  await foto('elegir')
+
+  await page.route(/\/asistencia\/conversaciones$/, (r) => {
+    pedidos.push(r.request().postDataJSON())
+    return r.fulfill({ status: 409, json: { detail: 'conversacion_con_persona' } })
+  })
+  await page.getByRole('button', { name: /^Consultar por / }).click()
+  await page.getByRole('textbox').fill('Suena la alarma')
+  await page.getByRole('button', { name: 'Enviar' }).click()
+  await expect(page.getByRole('alert')).toContainText('Ya hay alguien de DataMaq')
+  expect(pedidos.at(-1)).toMatchObject({ texto: 'Suena la alarma', nueva: true })
+  expect(await violacionesGraves(page)).toEqual([])
+  await foto('con-persona')
+  await page.getByRole('button', { name: 'Seguir en esa conversación' }).click()
+  await expect(page.getByRole('textbox')).toHaveValue('Suena la alarma')
+  await expect(page.locator('[data-test="mensaje"]')).toHaveCount(2)
+})
+
 test('sin asistente (404) no hay botón ni pedidos repetidos y queda WhatsApp', async ({
   page,
 }, info) => {
