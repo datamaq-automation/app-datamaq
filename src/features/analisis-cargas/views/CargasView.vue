@@ -10,6 +10,7 @@ import { useCargasStore } from '@/features/analisis-cargas/stores/cargas'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCard from '@/shared/ui/BaseCard.vue'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -213,7 +214,7 @@ async function manejarConfirmarIntervalo(
         v-if="store.atribucion?.advertencia"
         class="rounded-xl border border-dm-warning/30 bg-dm-warning/10 p-3 text-xs text-dm-warning"
       >
-        ⚠️ {{ store.atribucion.advertencia }}
+        <BaseIcono nombre="alerta" /> {{ store.atribucion.advertencia }}
       </div>
 
       <!-- KPIs de Balance Energético -->

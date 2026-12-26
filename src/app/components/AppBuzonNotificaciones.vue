@@ -169,7 +169,7 @@ const {
             </div>
           </template>
           <div v-else class="p-4 text-center text-xs text-dm-text-muted">
-            🔔 No hay notificaciones pendientes.
+            No hay notificaciones pendientes.
           </div>
         </template>
 
@@ -193,7 +193,7 @@ const {
             </div>
           </template>
           <div v-else class="p-4 text-center text-xs text-dm-text-muted">
-            📋 Sin historial de notificaciones resueltas.
+            Sin historial de notificaciones resueltas.
           </div>
         </template>
       </div>

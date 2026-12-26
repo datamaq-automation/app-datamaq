@@ -16,7 +16,6 @@ export interface FilaCriterio {
 export interface CriterioNomenclatura {
   id: IdCriterio
   titulo: string
-  icono: string
   filas: FilaCriterio[]
 }
 
@@ -80,7 +79,6 @@ export function construirCriterios(nodo: NodoUnifilar): CriterioNomenclatura[] {
     {
       id: 'funcion',
       titulo: 'Función técnica',
-      icono: '⚙️',
       filas: [
         { etiqueta: 'Tipo', valor: TIPO_NODO[nodo.tipo] },
         { etiqueta: 'Nombre', valor: nodo.nombre },
@@ -91,7 +89,6 @@ export function construirCriterios(nodo: NodoUnifilar): CriterioNomenclatura[] {
     {
       id: 'electrica',
       titulo: 'Especificación eléctrica',
-      icono: '⚡',
       filas: [
         { etiqueta: 'Nivel de tensión', valor: texto(nodo.nivel_tension) },
         { etiqueta: 'Tensión nominal', valor: numero(nodo.tension_nominal_V, 'V') },
@@ -108,7 +105,6 @@ export function construirCriterios(nodo: NodoUnifilar): CriterioNomenclatura[] {
     {
       id: 'trazabilidad',
       titulo: 'Trazabilidad de medición',
-      icono: '📊',
       filas: [
         { etiqueta: 'Medición', valor: medicion },
         { etiqueta: 'Dispositivo medidor', valor: texto(nodo.device_id) },
@@ -119,13 +115,11 @@ export function construirCriterios(nodo: NodoUnifilar): CriterioNomenclatura[] {
     {
       id: 'estado',
       titulo: 'Estado operacional',
-      icono: '✅',
       filas: [{ etiqueta: 'Interruptor de cabecera', valor: texto(interruptor?.estado) }],
     },
     {
       id: 'sector',
       titulo: 'Sector / uso',
-      icono: '🏭',
       filas: [{ etiqueta: 'Categoría de uso', valor: categoriaDeUso(nodo.categoria_uso) }],
     },
   ]

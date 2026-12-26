@@ -154,7 +154,7 @@ onUnmounted(() => {
             id="modal-sge-titulo"
             class="text-xl font-bold text-dm-text-0 flex items-center gap-2"
           >
-            <span>📖 Documentación SGE ISO 50001</span>
+            <span>Documentación SGE ISO 50001</span>
             <span
               data-test="sge-rol-badge"
               class="rounded bg-dm-primary/20 px-2 py-0.5 text-xs font-medium text-dm-primary"
@@ -215,7 +215,7 @@ onUnmounted(() => {
           "
           @click="tabActiva = 'mi_rol'"
         >
-          📋 Mi Rol en la ISO 50001
+          Mi Rol en la ISO 50001
         </button>
         <button
           data-test="tab-sge-diagnostico"
@@ -227,7 +227,7 @@ onUnmounted(() => {
           "
           @click="tabActiva = 'diagnostico'"
         >
-          📊 Diagnóstico & OMEs (PAC)
+          Diagnóstico & OMEs (PAC)
         </button>
         <button
           data-test="tab-sge-normativa"
@@ -239,7 +239,7 @@ onUnmounted(() => {
           "
           @click="tabActiva = 'normativa'"
         >
-          ⚖️ Criterios Normativos & ENRE
+          Criterios Normativos & ENRE
         </button>
         <button
           data-test="tab-sge-procedimientos"
@@ -251,7 +251,7 @@ onUnmounted(() => {
           "
           @click="tabActiva = 'procedimientos'"
         >
-          🛠️ Procedimientos Operativos
+          Procedimientos Operativos
         </button>
       </div>
 
@@ -335,7 +335,7 @@ onUnmounted(() => {
       <div
         class="border-t border-dm-border pt-3 flex items-center justify-between text-xs text-dm-text-2"
       >
-        <span>🌱 Norma ISO 50001:2018 · Gestión de la Energía</span>
+        <span>Norma ISO 50001:2018 · Gestión de la Energía</span>
         <button
           class="rounded bg-dm-surface px-3 py-1.5 font-medium text-dm-text-0 hover:bg-dm-border"
           @click="emit('cerrar')"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Dispositivo } from '@/core/types/dispositivo'
 import { formatearFecha } from '@/shared/utils/format'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 withDefaults(
   defineProps<{
@@ -125,7 +126,7 @@ function ubicacionTexto(tag: string | null): string {
                 title="Configurar parámetros del medidor"
                 @click.stop="emit('configurar', dispositivo)"
               >
-                <span aria-hidden="true">⚙️</span>
+                <BaseIcono nombre="engranaje" />
                 <span>Configurar</span>
               </button>
             </td>

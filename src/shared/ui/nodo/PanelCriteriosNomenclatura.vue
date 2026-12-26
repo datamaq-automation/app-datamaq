@@ -23,7 +23,7 @@ const criterios = computed(() => construirCriterios(props.nodo))
         :data-test="`criterio-${criterio.id}`"
       >
         <h4 class="mb-2 text-sm font-semibold text-dm-text-0">
-          <span aria-hidden="true">{{ criterio.icono }}</span> {{ criterio.titulo }}
+          {{ criterio.titulo }}
         </h4>
         <dl class="space-y-1">
           <div v-for="fila in criterio.filas" :key="fila.etiqueta" class="text-sm">

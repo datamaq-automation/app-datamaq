@@ -180,9 +180,9 @@ function resolver(id: number): void {
         class="mt-1 flex flex-col gap-0.5 rounded-md bg-dm-surface-0/60 p-2 text-[11px] text-dm-text-muted border border-dm-text-0/5"
       >
         <span v-if="alerta.duracion_segundos">
-          ⏱️ <strong>Duración:</strong> {{ formatearDuracion(alerta.duracion_segundos) }}
+          <strong>Duración:</strong> {{ formatearDuracion(alerta.duracion_segundos) }}
         </span>
-        <span v-if="notas"> 📝 <strong>Notas:</strong> {{ notas }} </span>
+        <span v-if="notas"><strong>Notas:</strong> {{ notas }} </span>
       </div>
     </div>
 
