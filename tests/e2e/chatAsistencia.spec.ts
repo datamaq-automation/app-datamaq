@@ -260,7 +260,7 @@ test('de una alarma al chat: el equipo a la vista y su opción primera', async (
   expect(await medirDesborde(page)).toBe(0)
   expect(await violacionesGraves(page)).toEqual([])
   await page.screenshot({
-    path: `${process.env.CAPTURAS_DIR ?? info.outputDir}/360-claro-desde-alarma.png`,
+    path: `${process.env.CAPTURAS_DIR ?? info.outputDir}/360-desde-alarma.png`,
   })
 })
 

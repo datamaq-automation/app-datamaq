@@ -59,9 +59,12 @@ export async function obtenerInicio(): Promise<InicioAsistencia> {
   return parsearSeguro(InicioAsistenciaSchema, data, 'inicio de asistencia')
 }
 
-/** Primer mensaje al asistente. Recién acá se guarda algo. */
+/**
+ * Primer mensaje al asistente. Recién acá se guarda algo. Con una sin terminar, el servidor sigue en
+ * esa, salvo con `nueva`: la cierra y abre otra. Si la atiende una persona, 409 `conversacion_con_persona`.
+ */
 export async function iniciarConversacion(
-  pedido: PedidoMensaje & { contexto?: ContextoConversacion },
+  pedido: PedidoMensaje & { contexto?: ContextoConversacion; nueva?: true },
 ): Promise<Conversacion> {
   const { data } = await httpClient.post<unknown>(`${BASE}/conversaciones`, pedido)
   return parsearSeguro(ConversacionSchema, data, 'conversación de asistencia')

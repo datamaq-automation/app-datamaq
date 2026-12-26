@@ -54,6 +54,8 @@ function explicar(e: unknown): string {
     return 'Ahora no se puede escribir desde acá. Tu mensaje sigue en el campo: podés copiarlo y mandarlo por WhatsApp.'
   if (codigo === 'conversacion_no_encontrada' || codigo === 'conversacion_cerrada')
     return 'Esta conversación se había cerrado. Podés empezar otra desde acá.'
+  if (codigo === 'conversacion_con_persona')
+    return 'Ya hay alguien de DataMaq en la conversación que tenías abierta. No se envió nada.'
   if (status === 409)
     return 'Tu mensaje anterior ya había quedado registrado: está en la conversación. Si este es otro, volvé a enviarlo.'
   if (status === 429)
@@ -86,6 +88,8 @@ async function enviar(contenido: ContenidoMensaje): Promise<void> {
   } catch (e) {
     error.value = explicar(e)
     if (!(e instanceof ApiError) || e.codigo === 'canal_apagado') return
+    // No se guardó nada: quien muestra el chat ofrece seguir en la que ya atiende una persona.
+    if (e.codigo === 'conversacion_con_persona') return
     if (e.status === 409 || e.codigo === 'conversacion_no_encontrada') {
       claveEnvio = crypto.randomUUID()
       emit('recargar')
