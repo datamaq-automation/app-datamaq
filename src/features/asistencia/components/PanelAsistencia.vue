@@ -26,6 +26,7 @@ onMounted(() => {
 
 const boton = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
+const chat = ref<InstanceType<typeof ChatAsistencia> | null>(null)
 
 async function abrir(): Promise<void> {
   // La respuesta puede ser de otro caso: se busca, salvo que haya algo a medio escribir para este.
@@ -46,11 +47,6 @@ async function cerrar(): Promise<void> {
   boton.value?.focus()
   // Mientras estaba abierto pudo llegar algo de otro caso.
   await store.consultarSinLeer()
-}
-async function otraConsulta(): Promise<void> {
-  store.empezarOtra()
-  await nextTick()
-  panel.value?.querySelector('textarea')?.focus()
 }
 </script>
 
@@ -83,7 +79,7 @@ async function otraConsulta(): Promise<void> {
         :atiende="store.atiendePersona ? 'persona' : 'asistente'"
         :con-otra="store.casoId !== null"
         :pedidos="{ name: 'asistencia' }"
-        @otra="otraConsulta"
+        @otra="chat?.empezarOtra()"
       >
         <template #volver>
           <button
@@ -99,7 +95,7 @@ async function otraConsulta(): Promise<void> {
       </CabeceraChat>
 
       <div class="flex-1 overflow-y-auto px-4 pt-3">
-        <ChatAsistencia :contexto="contexto" con-casos @listo="enfocarCampo" />
+        <ChatAsistencia ref="chat" :contexto="contexto" con-casos @listo="enfocarCampo" />
         <EnlaceWhatsapp />
       </div>
     </section>

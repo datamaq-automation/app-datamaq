@@ -334,6 +334,22 @@ describe('panel: respuesta de una persona', () => {
     expect(document.activeElement).toBe(campo(w))
   })
 
+  it('«Otra consulta» con un pedido en camino: lo que vuelve tarde no trae el caso de nuevo', async () => {
+    vi.mocked(api.listarCasos).mockResolvedValue([caso()])
+    vi.mocked(api.obtenerCaso).mockResolvedValueOnce(caso())
+    const w = await abierto()
+    let responder = (_: Caso) => {}
+    vi.mocked(api.obtenerCaso).mockReturnValue(new Promise((ok) => (responder = ok)))
+    await llegaAviso('v1', 'c1')
+    await tocar(w, 'otra-consulta')
+    responder(caso())
+    await flushPromises()
+    expect(mensajes(w)).toEqual([expect.stringContaining('¿qué te pasa?')])
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    await escribir(w, 'Otra cosa')
+    expect(api.enviarMensaje).not.toHaveBeenCalled()
+  })
+
   it('no consulta por reloj; si una persona toma la charla, el aviso alcanza para verlo', async () => {
     vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
     const w = await abierto()
