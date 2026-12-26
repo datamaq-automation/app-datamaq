@@ -278,6 +278,22 @@ describe('features/auth/composables/useLogin', () => {
     expect(pushMock).toHaveBeenCalledWith('/login')
   })
 
+  it.each([new ApiError('sin red'), new ApiError('caído', 503)])(
+    'si el servidor no confirmó el cierre, sale igual y lo avisa en el login (%s)',
+    async (falla) => {
+      logoutMock.mockRejectedValue(falla)
+      useAuthStore().iniciarSesion('operador', { token: 'jwt', expira_en: '2099-01-01T00:00:00Z' })
+
+      await useLogin().cerrarSesion()
+
+      expect(useAuthStore().estaAutenticado).toBe(false)
+      expect(pushMock).toHaveBeenCalledWith({
+        path: '/login',
+        query: { aviso: 'cierre_sin_confirmar' },
+      })
+    },
+  )
+
   it('loguea auth:login:fallo ante credenciales inválidas', async () => {
     loginMock.mockRejectedValue(new ApiError('credenciales_invalidas', 401))
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})

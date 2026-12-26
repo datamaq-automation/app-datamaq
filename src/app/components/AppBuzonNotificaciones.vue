@@ -14,6 +14,19 @@ import { useMenuDesplegable } from '@/shared/composables/useMenuDesplegable'
 const alertasStore = useAlertasStore()
 const dispositivos = useDispositivosStore()
 const filtroBuzon = ref<'abiertas' | 'historial'>('abiertas')
+const resolviendoId = ref<number | null>(null)
+const errorResolver = ref<{ id: number; texto: string } | null>(null)
+
+async function resolver(id: number): Promise<void> {
+  if (resolviendoId.value !== null) return
+  resolviendoId.value = id
+  errorResolver.value = null
+  await alertasStore.resolver(id)
+  resolviendoId.value = null
+  // El store no lanza: si la alarma sigue abierta, no se resolvió.
+  if (alertasStore.abiertas.some((alerta) => alerta.id === id))
+    errorResolver.value = { id, texto: alertasStore.error ?? 'Probá de nuevo.' }
+}
 
 const {
   abierto: menuNotificacionesAbierto,
@@ -139,11 +152,20 @@ const {
                   type="button"
                   class="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-semibold text-dm-accent transition hover:bg-dm-accent/10 active:scale-95"
                   title="Resolver"
-                  @click.stop="alertasStore.resolver(alerta.id)"
+                  :aria-disabled="resolviendoId !== null"
+                  @click.stop="resolver(alerta.id)"
                 >
-                  Resolver
+                  {{ resolviendoId === alerta.id ? 'Resolviendo…' : 'Resolver' }}
                 </button>
               </div>
+              <p
+                v-if="errorResolver?.id === alerta.id"
+                role="alert"
+                data-test="error-resolver"
+                class="mt-1 break-words text-dm-danger"
+              >
+                No se pudo resolver. {{ errorResolver.texto }}
+              </p>
             </div>
           </template>
           <div v-else class="p-4 text-center text-xs text-dm-text-muted">

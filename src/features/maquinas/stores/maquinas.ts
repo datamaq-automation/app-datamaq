@@ -30,6 +30,8 @@ export const useMaquinasStore = defineStore('maquinas', {
     cargandoInferidas: false,
     guardando: false,
     error: null as string | null,
+    /** Aparte de `error`, que lo pisan las cargas en paralelo: sin él, una falla se ve como «no hay». */
+    errorListado: null as string | null,
   }),
   getters: {
     tieneMaquinas: (state): boolean => state.maquinas.length > 0,
@@ -39,11 +41,13 @@ export const useMaquinasStore = defineStore('maquinas', {
     async listarMaquinas(): Promise<void> {
       this.cargando = true
       this.error = null
+      this.errorListado = null
       try {
         this.maquinas = await listarMaquinasService()
         logDebug('maquinas:catalogo_cargado', { total: this.maquinas.length })
       } catch (e) {
         this.error = e instanceof Error ? e.message : 'Error al cargar máquinas'
+        this.errorListado = this.error
         logError('maquinas:error_cargar_catalogo', { error: this.error })
       } finally {
         this.cargando = false

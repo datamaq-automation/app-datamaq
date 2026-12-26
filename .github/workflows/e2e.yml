@@ -17,16 +17,21 @@ concurrency:
 
 jobs:
   e2e:
-    name: E2E informativo (vuelta ${{ matrix.vuelta }}, parte ${{ matrix.parte }} de 2)
+    name: E2E informativo (vuelta ${{ matrix.vuelta }}, ${{ matrix.nombre }})
     # Runner de GitHub siempre: nunca corre en la estación, tampoco un PR desde un fork.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 16
       matrix:
         vuelta: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-        parte: [1, 2]
+        nombre: [escritorio 1 de 3, escritorio 2 de 3, escritorio 3 de 3, celular]
+        include:
+          - { nombre: escritorio 1 de 3, id: escritorio-1, filtro: --project=chromium --shard=1/3 }
+          - { nombre: escritorio 2 de 3, id: escritorio-2, filtro: --project=chromium --shard=2/3 }
+          - { nombre: escritorio 3 de 3, id: escritorio-3, filtro: --project=chromium --shard=3/3 }
+          - { nombre: celular, id: celular, filtro: --project=mobile-chrome }
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -42,14 +47,14 @@ jobs:
       - name: E2E
         env:
           VITE_BACKEND_TARGET: local
-        run: npx playwright test --shard=${{ matrix.parte }}/2 --reporter=list,html
+        run: npx playwright test ${{ matrix.filtro }} --reporter=list,html
 
       # El repo es público: los datos de estas capturas y trazas son inventados.
       - name: Guardar trazas de lo que falló
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-vuelta-${{ matrix.vuelta }}-parte-${{ matrix.parte }}
+          name: e2e-vuelta-${{ matrix.vuelta }}-${{ matrix.id }}
           path: playwright-report/
           retention-days: 1
           if-no-files-found: ignore

@@ -190,15 +190,20 @@ export function useLogin() {
   }
 
   async function cerrarSesion(): Promise<void> {
+    let confirmado = true
     try {
       await logout()
     } catch (e) {
-      // La cookie puede estar vencida o el backend inalcanzable: el cierre local es incondicional.
+      // El cierre local es incondicional. Con 401 ya no había sesión; con otra falla la cookie puede
+      // seguir vigente, y se avisa.
+      confirmado = e instanceof ApiError && e.status === 401
       logWarn('auth:logout:fallo', metadatosDeError(e))
     }
     auth.cerrarSesion()
     window.dispatchEvent(new CustomEvent('auth:logout'))
-    await router.push('/login')
+    await router.push(
+      confirmado ? '/login' : { path: '/login', query: { aviso: 'cierre_sin_confirmar' } },
+    )
   }
 
   return {
