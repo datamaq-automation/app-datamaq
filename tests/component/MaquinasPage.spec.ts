@@ -196,6 +196,25 @@ describe('app/views/MaquinasPage.vue', () => {
     expect(wrapper.find('[data-test="ficha-maquina"]').exists()).toBe(true)
   })
 
+  it('mientras carga la lista no afirma que no hay máquinas', async () => {
+    useDispositivosStore().catalogo = [dispositivoValido]
+    const service = await import('@/core/services/maquinasService')
+    let responder: (lista: never[]) => void = () => {}
+    vi.mocked(service.listarMaquinas).mockReturnValueOnce(
+      new Promise((resolve) => (responder = resolve)),
+    )
+
+    const wrapper = mount(MaquinasPage)
+    await flushPromises()
+    expect(wrapper.get('#selector-maquina').text()).toBe('Cargando…')
+    expect(wrapper.find('[data-test="estado-vacio-maquinas"]').exists()).toBe(false)
+
+    responder([])
+    await flushPromises()
+    expect(wrapper.get('#selector-maquina').text()).toBe('Sin máquinas')
+    expect(wrapper.find('[data-test="estado-vacio-maquinas"]').exists()).toBe(true)
+  })
+
   it('crea una máquina desde el modal y abre la calibración automáticamente', async () => {
     const dispositivosStore = useDispositivosStore()
     dispositivosStore.catalogo = [dispositivoValido]

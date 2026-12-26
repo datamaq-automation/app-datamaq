@@ -1,7 +1,7 @@
 name: E2E
 
 # Playwright contra la API simulada de tests/e2e/soporte. Informativo: no forma parte del check
-# «Gauntlet» que exige develop. No usa secretos ni llama a ninguna API real: el proxy de Vite apunta a
+# «Gauntlet» que exige develop, pero una falla frena `gh pr merge` y `tren-pr.sh`. No usa secretos ni llama a ninguna API real: el proxy de Vite apunta a
 # localhost:8000, donde no hay nada, así que un pedido sin simular falla en vez de salir a internet.
 on:
   pull_request:
