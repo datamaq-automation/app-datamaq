@@ -33,7 +33,7 @@ vi.mock('@/core/services/websocket/enlace', () => ({
 import { ApiError } from '@/core/http/client'
 import * as api from '@/core/services/asistencia'
 import { purgarSesion } from '@/core/services/purgaSesion'
-import type { Caso, Conversacion, MensajeCaso } from '@/core/types/asistencia'
+import type { Caso, ContextoConversacion, Conversacion, MensajeCaso } from '@/core/types/asistencia'
 import PanelAsistencia from '@/features/asistencia/components/PanelAsistencia.vue'
 import { AGRUPAR_AVISOS_MS } from '@/features/asistencia/composables/useAvisosAsistencia'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
@@ -105,10 +105,11 @@ afterEach(() => {
 
 async function montar(
   componente: typeof PanelAsistencia | typeof ConversacionView = PanelAsistencia,
+  contexto: ContextoConversacion = { planta_id: 'a' },
 ) {
   await useAsistenciaStore().consultarInicio()
   const w = mount(componente, {
-    props: { contexto: { planta_id: 'a' } },
+    props: { contexto, volverA: '/', pedidos: '/asistencia/pedidos' },
     global: { stubs: { RouterLink: RouterLinkStub } },
     attachTo: document.body,
   })
@@ -419,11 +420,22 @@ describe('una persona atiende antes de que haya caso', () => {
   })
 })
 
-describe('teléfono: el mismo asistente en una pantalla', () => {
-  it('retoma la conversación sin terminar y no abre casos', async () => {
+describe('pantalla: el mismo chat', () => {
+  it('abre el caso con respuesta, dice quién atiende y deja empezar otra consulta', async () => {
+    vi.mocked(api.listarCasos).mockResolvedValue([caso({ respuestas_sin_leer: 1 })])
+    vi.mocked(api.obtenerCaso).mockResolvedValue(caso())
+    const w = await montar(ConversacionView)
+    expect(mensajes(w)).toHaveLength(2)
+    expect(w.get('[data-test="quien-atiende"]').text()).toBe('Una persona de DataMaq')
+    await tocar(w, 'otra-consulta')
+    expect(w.get('[data-test="quien-atiende"]').text()).toBe('Asistente automático')
+    expect(mensajes(w)).toEqual([expect.stringContaining('¿qué te pasa?')])
+  })
+
+  it('desde un equipo retoma la conversación sin terminar y no abre casos', async () => {
     vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: conversacion() })
     vi.mocked(api.obtenerConversacion).mockResolvedValue(conversacion())
-    const w = await montar(ConversacionView)
+    const w = await montar(ConversacionView, { dispositivo_id: 'd1' })
     expect(mensajes(w)).toHaveLength(2)
     expect(opciones(w)).toHaveLength(2)
     expect(api.listarCasos).not.toHaveBeenCalled()

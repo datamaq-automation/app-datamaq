@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { medirDesborde, violacionesGraves } from './soporte/auditoria'
-import { PLANTA_ID, simularApi } from './soporte/mocksApi'
+import { ANCHOS, medirDesborde, violacionesGraves } from './soporte/auditoria'
+import { caso, PLANTA_ID, simularApi } from './soporte/mocksApi'
 
 const DASHBOARD = '/plantas/planta-alfa'
 const OPCIONES = [
@@ -53,6 +53,24 @@ async function simularAsistente(page: Page): Promise<unknown[]> {
     return r.fulfill({ status: 201, json: charla })
   })
   return pedidos
+}
+/** El próximo mensaje pasa la charla a una persona, que contesta en un caso. */
+async function simularPase(page: Page): Promise<void> {
+  const mensajes = [
+    mensaje('p1', 'yo', 'Esto no se pierde'),
+    mensaje('p2', 'asistente', 'Te paso con una persona.'),
+    mensaje('p3', 'datamaq', 'Hola, soy Ana. Ya lo estoy mirando.'),
+    mensaje('p4', 'otra_persona', 'Yo estoy al lado del tablero.'),
+  ]
+  await page.route('**/conversaciones/v1/mensajes', (r) =>
+    r.fulfill({
+      status: 201,
+      json: { id: 'v1', atiende: 'persona', puede_escribir: true, caso_id: 'caso-1', mensajes },
+    }),
+  )
+  await page.route('**/api/v1/asistencia/casos/caso-1', (r) =>
+    r.fulfill({ json: { ...caso, origen: 'asistente', mensajes, puede_escribir: true } }),
+  )
 }
 const botonAsistencia = (page: Page) => page.locator('[data-test="btn-asistencia"]')
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Asistencia técnica' })
@@ -134,30 +152,79 @@ for (const { ancho, alto } of [
   })
 }
 
-test('teléfono: sin panel; el asistente se abre desde «Asistencia técnica»', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== 'chromium', 'El ancho lo fija el propio test')
-  await page.setViewportSize({ width: 360, height: 780 })
-  await simularApi(page)
-  await simularAsistente(page)
-  await page.goto('/asistencia')
-  await expect(page.getByRole('link', { name: 'Hablar con el asistente' })).toBeVisible()
-  await expect(page.locator('[data-test="btn-asistencia"]')).toHaveCount(0)
-  await page.screenshot({ path: info.outputPath('360-asistencia.png'), fullPage: true })
-  expect(await violacionesGraves(page)).toEqual([])
-  await page.getByText('Prefiero completar un formulario').click()
-  await expect(page.locator('[data-test="form-diagnostico"]')).toBeVisible()
+for (const { ancho, alto } of ANCHOS) {
+  for (const tema of ['claro', 'oscuro'] as const) {
+    test(`/asistencia es el chat, a ${ancho} px en ${tema}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'chromium', 'El ancho lo fija el propio test')
+      const foto = (nombre: string) =>
+        page.screenshot({
+          path: `${process.env.CAPTURAS_DIR ?? info.outputDir}/${ancho}-${tema}-${nombre}.png`,
+        })
+      await page.setViewportSize({ width: ancho, height: alto })
+      await page.addInitScript((t) => localStorage.setItem('datamaq.tema', t), tema)
+      await simularApi(page)
+      const pedidos = await simularAsistente(page)
+      await page.goto('/asistencia/conversacion?dispositivo_id=d1')
+      const campo = page.getByRole('textbox')
+      await expect(page.getByText('Asistente automático').first()).toBeVisible()
+      await expect(botonAsistencia(page)).toHaveCount(0)
+      const abajo = async () => {
+        const caja = (await campo.boundingBox())!
+        expect(caja.y).toBeGreaterThan(alto * 0.6)
+        expect(caja.y + caja.height).toBeLessThanOrEqual(alto)
+      }
+      await abajo()
+      await foto('inicio')
+      expect(await violacionesGraves(page)).toEqual([])
 
-  await page.getByRole('link', { name: 'Hablar con el asistente' }).click()
-  await page.getByRole('button', { name: 'No llegan datos' }).click()
-  await expect(page.locator('[data-mensaje="m1"]')).toBeFocused()
-  await page.screenshot({ path: info.outputPath('360-chat.png'), fullPage: true })
-  expect(await medirDesborde(page)).toBe(0)
-  expect(await violacionesGraves(page)).toEqual([])
-  await page.getByRole('link', { name: 'Volver a Asistencia técnica' }).click()
-  await expect(page.getByRole('link', { name: 'Seguir la conversación' })).toBeVisible()
-})
+      await page.getByRole('button', { name: 'No llegan datos' }).click()
+      await expect(page.locator('[data-mensaje="m1"]')).toBeFocused()
+      expect(pedidos[0]).toMatchObject({ valor: 'op-1', contexto: { dispositivo_id: 'd1' } })
+      for (const texto of ['El tablero general', 'Desde ayer', 'Sí, la luz está prendida']) {
+        await campo.fill(texto)
+        await campo.press('Tab')
+        await page.keyboard.press('Enter')
+        await expect(campo).toHaveValue('')
+      }
+      // Solo se desplazan los mensajes: el último y el campo quedan a la vista.
+      await expect(page.locator('[data-mensaje="m7"]')).toBeInViewport()
+      await abajo()
+      expect(await medirDesborde(page)).toBe(0)
+      expect(await violacionesGraves(page)).toEqual([])
+      await foto('largo')
+
+      await page.route('**/conversaciones/v1/mensajes', (r) =>
+        r.fulfill({ status: 500, json: { detail: 'error_interno' } }),
+      )
+      await campo.fill('Esto no se pierde')
+      await page.getByRole('button', { name: 'Enviar' }).click()
+      await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()
+      await expect(campo).toHaveValue('Esto no se pierde')
+      await abajo()
+      expect(await violacionesGraves(page)).toEqual([])
+      await foto('error')
+      await page.unroute('**/conversaciones/v1/mensajes')
+
+      // Pasa a una persona: sin opciones, y el hilo sigue en el mismo lugar.
+      await simularPase(page)
+      await page.getByRole('button', { name: 'Reintentar' }).click()
+      await expect(page.locator('[data-test="quien-atiende"]')).toHaveText('Una persona de DataMaq')
+      await expect(page.locator('[data-test="opcion"]')).toHaveCount(0)
+      await expect(page.getByText('Hola, soy Ana.')).toBeInViewport()
+      expect(await medirDesborde(page)).toBe(0)
+      expect(await violacionesGraves(page)).toEqual([])
+      await foto('persona')
+
+      await page.getByRole('link', { name: 'Mis pedidos' }).click()
+      await expect(page).toHaveURL(/pedidos\?dispositivo=d1$/)
+      await expect(page.locator('[data-test="form-diagnostico"]')).toBeVisible()
+      expect(await violacionesGraves(page)).toEqual([])
+      await foto('pedidos')
+      await page.getByRole('link', { name: 'Volver al chat' }).click()
+      await expect(page.locator('[data-test="conversacion"]')).toBeVisible()
+    })
+  }
+}
 
 test('sin asistente (404) no hay botón ni pedidos repetidos y queda WhatsApp', async ({
   page,

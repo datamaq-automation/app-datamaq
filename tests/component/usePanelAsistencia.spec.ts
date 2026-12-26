@@ -72,7 +72,7 @@ describe('usePanelAsistencia', () => {
     expect(panelVisible.value).toBe(true)
   })
 
-  it.each(['asistencia', 'asistencia-caso', 'asistencia-conversacion'])(
+  it.each(['asistencia', 'asistencia-caso', 'asistencia-pedidos'])(
     'en %s no aparece: la conversación ya es la pantalla',
     async (nombre) => {
       ruta.name = nombre

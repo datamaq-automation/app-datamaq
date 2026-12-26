@@ -146,8 +146,18 @@ const router = createRouter({
     },
     {
       path: '/asistencia/conversacion',
-      name: 'asistencia-conversacion',
-      component: () => import('@/app/views/AsistenciaConversacionPage.vue'),
+      redirect: ({ query: { planta_id, dispositivo_id } }) => ({
+        name: 'asistencia',
+        query: {
+          ...(planta_id && { planta: planta_id }),
+          ...(dispositivo_id && { dispositivo: dispositivo_id }),
+        },
+      }),
+    },
+    {
+      path: '/asistencia/pedidos',
+      name: 'asistencia-pedidos',
+      component: () => import('@/app/views/AsistenciaPedidosPage.vue'),
       meta: { requiresAuth: true },
     },
     {

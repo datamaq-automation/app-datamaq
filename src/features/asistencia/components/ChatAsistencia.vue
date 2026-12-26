@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref } from 'vue'
 
 import type { ContextoConversacion, MensajeCaso, PedidoMensaje } from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
+import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
@@ -44,8 +45,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <p v-if="store.cargando" role="status" class="text-dm-text-muted">Cargando…</p>
-  <div v-else ref="raiz">
+  <p v-if="store.cargando" role="status" class="flex-1 p-3 text-dm-text-muted">Cargando…</p>
+  <div v-else ref="raiz" class="flex min-h-0 flex-1 flex-col">
     <!-- La clave no cambia al crearse el caso: el foco y el hilo siguen donde estaban. -->
     <ConversacionCaso
       :key="store.turno"
@@ -57,7 +58,11 @@ onMounted(async () => {
       :enviar-mensaje="enviar"
       @recargar="refrescar(true)"
       @empezar-otra="empezarOtra"
-    />
-    <SinNovedades v-if="huboFalla" @reintentar="refrescar(true)" />
+    >
+      <template #antes
+        ><p class="text-center"><EnlaceWhatsapp /></p
+      ></template>
+      <template v-if="huboFalla" #despues><SinNovedades @reintentar="refrescar(true)" /></template>
+    </ConversacionCaso>
   </div>
 </template>

@@ -1,25 +1,45 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
+
 import type { ContextoConversacion } from '@/core/types/asistencia'
+import CabeceraChat from '@/features/asistencia/components/CabeceraChat.vue'
 import ChatAsistencia from '@/features/asistencia/components/ChatAsistencia.vue'
-import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
+import MarcoChat from '@/features/asistencia/components/MarcoChat.vue'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
-/** El mismo chat del panel de escritorio, en una pantalla propia para el teléfono. */
-defineProps<{ contexto: ContextoConversacion }>()
+/** El mismo chat del panel, como pantalla de «Asistencia técnica». */
+const props = defineProps<{
+  contexto: ContextoConversacion
+  volverA: RouteLocationRaw
+  pedidos: RouteLocationRaw
+}>()
 
-// Los casos están en la lista de «Asistencia técnica»: acá se entra a hablar con el asistente.
-useAsistenciaStore().empezarOtra()
+const store = useAsistenciaStore()
+// Desde una alarma o un equipo se viene por algo nuevo: no se abre un caso anterior.
+const porEquipo = props.contexto.dispositivo_id !== undefined
+// Con algo a medio escribir se sigue en ese hilo: soltarlo mandaría el texto a otra conversación.
+if (porEquipo || !store.borrador.trim()) store.empezarOtra()
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl p-3 text-sm text-dm-text-0 sm:p-4">
-    <RouterLink
-      :to="{ name: 'asistencia' }"
-      class="inline-flex min-h-[48px] items-center font-semibold text-dm-text-0 underline underline-offset-4"
-      >Volver a Asistencia técnica</RouterLink
+  <MarcoChat>
+    <CabeceraChat
+      nivel="h1"
+      :atiende="store.atiendePersona ? 'persona' : 'asistente'"
+      :con-otra="store.casoId !== null"
+      :pedidos="pedidos"
+      @otra="store.empezarOtra()"
     >
-    <h1 class="mb-3 text-lg font-semibold sm:text-xl">Conversación</h1>
-    <ChatAsistencia :contexto="contexto" :con-casos="false" />
-    <EnlaceWhatsapp />
-  </div>
+      <template #volver>
+        <RouterLink
+          :to="volverA"
+          aria-label="Volver al inicio"
+          class="grid h-12 w-12 shrink-0 place-items-center text-lg text-dm-text-0"
+          ><BaseIcono nombre="anterior"
+        /></RouterLink>
+      </template>
+    </CabeceraChat>
+    <ChatAsistencia :contexto="contexto" :con-casos="!porEquipo" />
+  </MarcoChat>
 </template>

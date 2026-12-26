@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import type { ContextoConversacion, MotivoAsistencia } from '@/core/types/asistencia'
+import type { MotivoAsistencia } from '@/core/types/asistencia'
 import type { Planta } from '@/core/types/planta'
 import FormularioAsistencia from '@/features/asistencia/components/FormularioAsistencia.vue'
 import ListaCasos from '@/features/asistencia/components/ListaCasos.vue'
@@ -24,10 +24,6 @@ if (!props.esSuperadmin) void store.consultarInicio()
 const hayAsistente = computed(() => !props.esSuperadmin && store.inicio !== null)
 /** Desde una alarma o un equipo se llega con el formulario empezado: queda a la vista. */
 const formularioEmpezado = props.dispositivoInicial !== null || props.motivoInicial !== null
-const contexto = computed<ContextoConversacion>(() => ({
-  ...(props.plantaInicial && { planta_id: props.plantaInicial }),
-  ...(props.dispositivoInicial && { dispositivo_id: props.dispositivoInicial }),
-}))
 const lista = ref<InstanceType<typeof ListaCasos> | null>(null)
 
 function abrirCaso(id: string): void {
@@ -37,17 +33,17 @@ function abrirCaso(id: string): void {
 
 <template>
   <div class="mx-auto max-w-2xl p-3 sm:p-4">
-    <h1 class="mb-4 text-lg font-semibold text-dm-text-0 sm:text-xl">Asistencia técnica</h1>
-    <p v-if="errorPlantas" role="alert" class="mb-3 text-sm text-dm-danger">{{ errorPlantas }}</p>
     <RouterLink
       v-if="hayAsistente"
       data-test="abrir-asistente"
-      :to="{ name: 'asistencia-conversacion', query: { ...contexto } }"
-      class="mb-3 flex min-h-[48px] items-center justify-center rounded-xl bg-dm-primary px-4 font-semibold text-dm-on-primary no-underline hover:bg-dm-primary-hover"
-      >{{
-        store.conversacion?.puede_escribir ? 'Seguir la conversación' : 'Hablar con el asistente'
-      }}</RouterLink
+      :to="{ name: 'asistencia' }"
+      class="inline-flex min-h-[48px] items-center font-semibold text-dm-text-0 underline underline-offset-4"
+      >Volver al chat</RouterLink
     >
+    <h1 class="mb-4 text-lg font-semibold text-dm-text-0 sm:text-xl">
+      {{ hayAsistente ? 'Mis pedidos' : 'Asistencia técnica' }}
+    </h1>
+    <p v-if="errorPlantas" role="alert" class="mb-3 text-sm text-dm-danger">{{ errorPlantas }}</p>
     <!-- Sin asistente, el formulario es la pantalla, como siempre. -->
     <details :open="!hayAsistente || formularioEmpezado">
       <summary

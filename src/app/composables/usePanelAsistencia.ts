@@ -12,7 +12,7 @@ const RUTAS_SIN_PANEL: readonly unknown[] = [
   'login',
   'asistencia',
   'asistencia-caso',
-  'asistencia-conversacion',
+  'asistencia-pedidos',
 ]
 
 /** Cuándo se muestra el chat de escritorio y desde qué planta o equipo se escribe. */
