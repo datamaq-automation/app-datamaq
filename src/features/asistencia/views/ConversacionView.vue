@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { ContextoConversacion } from '@/core/types/asistencia'
@@ -16,6 +17,7 @@ const props = defineProps<{
 }>()
 
 const store = useAsistenciaStore()
+const chat = ref<InstanceType<typeof ChatAsistencia> | null>(null)
 // Desde una alarma o un equipo se viene por algo nuevo: no se abre un caso anterior.
 const porEquipo = props.contexto.dispositivo_id !== undefined
 // Con algo a medio escribir se sigue en ese hilo: soltarlo mandaría el texto a otra conversación.
@@ -29,7 +31,7 @@ if (porEquipo || !store.borrador.trim()) store.empezarOtra()
       :atiende="store.atiendePersona ? 'persona' : 'asistente'"
       :con-otra="store.casoId !== null"
       :pedidos="pedidos"
-      @otra="store.empezarOtra()"
+      @otra="chat?.empezarOtra()"
     >
       <template #volver>
         <RouterLink
@@ -40,6 +42,6 @@ if (porEquipo || !store.borrador.trim()) store.empezarOtra()
         /></RouterLink>
       </template>
     </CabeceraChat>
-    <ChatAsistencia :contexto="contexto" :con-casos="!porEquipo" />
+    <ChatAsistencia ref="chat" :contexto="contexto" :con-casos="!porEquipo" />
   </MarcoChat>
 </template>

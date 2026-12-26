@@ -99,7 +99,7 @@ for (const { ancho, alto } of [
     })
     await page.goto(DASHBOARD)
     await expect(botonAsistencia(page)).toBeVisible()
-    await expect(page.locator('[data-test="link-whatsapp-sidebar"]')).toHaveCount(0)
+    await expect(page.locator('[data-test="link-whatsapp-sidebar"]')).toBeVisible()
 
     // Al final de la página el botón no tapa ningún control.
     await page.locator('#contenido-principal').evaluate((m) => m.scrollTo(0, m.scrollHeight))
