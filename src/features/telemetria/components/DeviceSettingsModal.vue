@@ -6,6 +6,7 @@ import CalibracionTi from '@/features/telemetria/components/CalibracionTi.vue'
 import { etiquetaUso, USOS_INSTALACION } from '@/features/telemetria/dominio/calibracionMedidor'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseCampoTexto from '@/shared/ui/BaseCampoTexto.vue'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 const props = defineProps<{
   abierto: boolean
@@ -172,7 +173,7 @@ function alGuardar(): void {
       <!-- Cabecera -->
       <div class="flex items-center justify-between border-b border-dm-text-0/10 pb-4">
         <div class="flex items-center gap-2.5">
-          <span class="text-xl">⚙️</span>
+          <BaseIcono nombre="engranaje" class="text-xl" />
           <div>
             <h2 id="modal-configuracion-titulo" class="text-lg font-bold text-dm-text-0 sm:text-xl">
               Configuración de Medidor
@@ -207,7 +208,6 @@ function alGuardar(): void {
           <!-- Bloque 1: Datos Operativos y Tagging ISA -->
           <div class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4 space-y-3">
             <div class="flex items-center gap-2 text-dm-primary font-bold text-xs">
-              <span>🏷️</span>
               <span>IDENTIFICACIÓN Y UBICACIÓN</span>
             </div>
 
@@ -240,7 +240,6 @@ function alGuardar(): void {
           <!-- Bloque 2: Metrología y Configuración Eléctrica -->
           <div class="rounded-xl border border-dm-text-0/10 bg-dm-surface-1/40 p-4 space-y-3">
             <div class="flex items-center gap-2 text-cyan-400 font-bold text-xs">
-              <span>⚡</span>
               <span>PARÁMETROS METROLÓGICOS DE CONEXIÓN</span>
             </div>
 

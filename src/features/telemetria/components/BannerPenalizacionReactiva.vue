@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import { formatearMonedaARS } from '@/shared/utils/format'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 export type DatosBannerPenalizacion = {
   requiere_compensacion?: boolean
@@ -131,7 +132,7 @@ const contenedorClases = computed(() => {
     <!-- Estado 1: FP > 0.95 (Compensación óptima, sin penalización) -->
     <template v-if="esFpOptimo">
       <div class="flex items-center gap-2.5">
-        <span class="text-base sm:text-lg" aria-hidden="true">✅</span>
+        <BaseIcono nombre="correcto" class="text-base sm:text-lg" />
         <div>
           <span class="font-bold text-emerald-200">Compensación Óptima:</span>
           <span class="ml-1 text-emerald-100">
@@ -144,7 +145,7 @@ const contenedorClases = computed(() => {
     <!-- Estado 2: Período de evaluación < 30 días en curso -->
     <template v-else-if="esPendiente30Dias">
       <div class="flex items-center gap-2.5">
-        <span class="text-base sm:text-lg" aria-hidden="true">⏳</span>
+        <BaseIcono nombre="reloj" class="text-base sm:text-lg" />
         <div>
           <span class="font-bold text-sky-200">Período de Evaluación:</span>
           <span class="ml-1 text-sky-100">
@@ -157,7 +158,7 @@ const contenedorClases = computed(() => {
     <!-- Estado 3: Sobrecompensación reactiva sostenida -->
     <template v-else-if="esSobrecompensacion">
       <div class="flex items-center gap-2.5">
-        <span class="text-base sm:text-lg" aria-hidden="true">⚠️</span>
+        <BaseIcono nombre="alerta" class="text-base sm:text-lg" />
         <div>
           <span class="font-bold text-rose-200">Sobrecompensación Reactiva Sostenida:</span>
           <span class="ml-1 text-rose-100">
@@ -170,7 +171,7 @@ const contenedorClases = computed(() => {
     <!-- Estado 4: Alerta estándar de penalización / auditoría financiera -->
     <template v-else>
       <div class="flex items-center gap-2.5">
-        <span class="text-base sm:text-lg" aria-hidden="true">💰</span>
+        <BaseIcono nombre="alerta" class="text-base sm:text-lg" />
         <div>
           <span class="font-bold text-dm-warning"
             >Alerta de Penalización por Energía Reactiva:</span

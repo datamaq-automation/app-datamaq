@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MARCA } from '@/shared/config/marca'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 defineProps<{
   mensaje?: string
@@ -28,7 +29,7 @@ function contactarSoporte() {
         <span
           class="inline-flex items-center gap-1.5 rounded-md bg-dm-warning/15 px-2.5 py-1 text-xs font-semibold text-dm-warning"
         >
-          <span>⚠️</span>
+          <BaseIcono nombre="alerta" />
           <span>Telemetría Estándar · SGEn no configurado</span>
         </span>
         <h3 class="mt-2 text-base font-bold text-dm-text-0">
@@ -42,7 +43,6 @@ function contactarSoporte() {
         class="inline-flex items-center justify-center gap-2 rounded-lg bg-dm-primary px-3.5 py-2 text-xs font-semibold text-dm-on-primary transition-all hover:bg-dm-primary-hover active:scale-95 shadow-sm cursor-pointer touch-manipulation whitespace-nowrap"
         @click="contactarSoporte"
       >
-        <span>🌱</span>
         <span>Solicitar asesoramiento SGEn</span>
       </button>
     </div>
@@ -58,7 +58,7 @@ function contactarSoporte() {
       class="rounded-lg border border-dm-border bg-dm-bg/60 p-3 text-xs text-dm-text-2 space-y-2"
     >
       <p class="font-semibold text-dm-text-0">
-        💡 ¿Cómo iniciar la transición hacia la ISO 50001 con {{ MARCA.nombreCorto }}?
+        ¿Cómo iniciar la transición hacia la ISO 50001 con {{ MARCA.nombreCorto }}?
       </p>
       <div class="space-y-1.5 text-dm-text-1">
         <p>

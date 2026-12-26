@@ -7,6 +7,7 @@ import BaseButton from '@/shared/ui/BaseButton.vue'
 import ModalConectarMcpAvanzado from '@/shared/ui/ModalConectarMcpAvanzado.vue'
 import ModalConectarMcpTokens from '@/shared/ui/ModalConectarMcpTokens.vue'
 import { useConectarMcp } from '@/shared/ui/useConectarMcp'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 const props = defineProps<{
   abierto: boolean
@@ -209,7 +210,7 @@ const {
                 data-test="btn-abrir-claude-web"
               >
                 <span>Abrir Claude.ai e Integrar</span>
-                <span aria-hidden="true">↗</span>
+                <BaseIcono nombre="externo" />
               </a>
             </div>
           </div>

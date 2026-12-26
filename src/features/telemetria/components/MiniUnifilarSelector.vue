@@ -53,9 +53,11 @@ interface Conexion {
 }
 
 const CANVAS_WIDTH = 280
-const CANVAS_HEIGHT = 380
 const NODE_RADIUS = 14
-const LEVEL_SPACING_Y = 80
+const LEVEL_SPACING_Y = 56
+const PADDING_Y = 24
+/** Tramo que baja de un nodo a sus medidores. */
+const BAJADA_MEDIDORES = 20
 const PADDING_X = 30
 
 // Mapeo de tipos a colores sutiles
@@ -148,7 +150,7 @@ function construirArbolConPosiciones(
       } else {
         nodo.x = PADDING_X + index * espacioEntre
       }
-      nodo.y = 40 + nivel * LEVEL_SPACING_Y
+      nodo.y = PADDING_Y + nivel * LEVEL_SPACING_Y
     })
   })
 
@@ -156,6 +158,12 @@ function construirArbolConPosiciones(
 }
 
 const nodosVisuales = computed(() => construirArbolConPosiciones(arbol.value.raices))
+
+/** El alto sale de los niveles que hay: con uno fijo, la mitad del recuadro quedaba vacía. */
+const alto = computed(() => {
+  const ultimoNodo = Math.max(PADDING_Y, ...nodosVisuales.value.map((n) => n.y))
+  return ultimoNodo + NODE_RADIUS + BAJADA_MEDIDORES + 6
+})
 
 // Calcular conexiones entre nodos (líneas rectas tipo esquema unifilar)
 const conexiones = computed(() => {
@@ -219,7 +227,7 @@ const conexiones = computed(() => {
     // Conexiones a dispositivos dentro del nodo (solo línea vertical)
     if (rama.dispositivos.length > 0) {
       const y1 = nodoPadre.y + NODE_RADIUS
-      const y2 = nodoPadre.y + NODE_RADIUS + 20
+      const y2 = nodoPadre.y + NODE_RADIUS + BAJADA_MEDIDORES
       conex.push({
         x1: nodoPadre.x,
         y1: y1,
@@ -244,8 +252,9 @@ const conexiones = computed(() => {
     <svg
       ref="svgRef"
       :width="CANVAS_WIDTH"
-      :height="CANVAS_HEIGHT"
-      :viewBox="`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`"
+      :height="alto"
+      :viewBox="`0 0 ${CANVAS_WIDTH} ${alto}`"
+      data-test="diagrama-topologia"
       class="rounded-lg border border-dm-border/50 bg-dm-surface-1/30"
     >
       <!-- Grid de fondo sutil -->
@@ -254,7 +263,7 @@ const conexiones = computed(() => {
           <circle cx="10" cy="10" r="0.5" class="fill-dm-text-0/5" />
         </pattern>
       </defs>
-      <rect :width="CANVAS_WIDTH" :height="CANVAS_HEIGHT" fill="url(#mini-grid)" />
+      <rect :width="CANVAS_WIDTH" :height="alto" fill="url(#mini-grid)" />
 
       <!-- Aristas (líneas rectas) -->
       <g stroke="currentColor" stroke-width="1.5" fill="none" class="text-dm-text-0/30">

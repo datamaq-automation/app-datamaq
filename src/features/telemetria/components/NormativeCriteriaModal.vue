@@ -86,7 +86,6 @@ onUnmounted(() => {
       <!-- Cabecera -->
       <div class="flex items-center justify-between border-b border-dm-text-0/10 pb-4">
         <div class="flex items-center gap-2.5">
-          <span class="text-xl">📚</span>
           <div>
             <h2 id="modal-criterios-titulo" class="text-lg font-bold text-dm-text-0 sm:text-xl">
               Criterios y Normativas Electrotécnicas

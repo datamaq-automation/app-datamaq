@@ -2,6 +2,7 @@
 import { ETIQUETA_ORIGEN_FIRMA, type Carga } from '@/core/types/cargas'
 import BaseBadge from '@/shared/ui/BaseBadge.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 withDefaults(
   defineProps<{
@@ -65,7 +66,7 @@ const emit = defineEmits<{
         <div
           class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-dm-accent/10 text-dm-accent"
         >
-          ⚡
+          <BaseIcono nombre="rayo" class="text-xl" />
         </div>
         <h4 class="text-base font-medium text-dm-text-0">Sin cargas configuradas</h4>
         <p class="text-xs text-dm-text-muted">

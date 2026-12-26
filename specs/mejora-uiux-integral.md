@@ -1,6 +1,6 @@
 # Mejora integral de UI/UX de app-datamaq
 
-**Estado:** en curso · **Falta:** reemplazar los emojis usados como íconos (hallazgo 26). El 27 se resolvió con el selector de una línea de `specs/ui-por-rol.md`. Lo demás está hecho.
+**Estado:** resuelta en este repo · quedan los pendientes de la sección 5. Capturas: `docs/capturas/issue-286-antes-despues.png`.
 
 **Issue:** `datamaq-automation/0-datamaq-orquestador#286` · **Fecha:** 2026-12-22 · **Estado al escribirla:** aprobada por el dueño
 (el `/goal` del 2026-12-22 aprueba la spec dentro de este alcance).
@@ -52,8 +52,8 @@ Bloques: **A** contraste y semántica · **B** estado en vivo · **C** unifilar 
 | 23  | Media | Dispositivos                 | Filas solo con mouse, acciones de 28 px fuera de la vista en 360 px, «online», «Activo» junto a «Estado»                                 | WCAG 2.1.1, N2                  | Nombre como botón, 48 px, columnas secundarias desde 768 px, «En línea», «Habilitado»            | G          |
 | 24  | Media | Asistente                    | «En línea» y «en desarrollo» a la vez; la versión tapa el campo de texto                                                                 | N1, N8                          | «En desarrollo»; versión visible desde 1024 px                                                   | G          |
 | 25  | Media | Todas, sin planta en la ruta | «Facturas» lleva al inicio                                                                                                               | N4                              | Usa la planta activa                                                                             | G          |
-| 26  | Baja  | Varias                       | Emojis como íconos                                                                                                                       | N4                              | Ocultos al lector de pantalla donde se tocó; el reemplazo queda pendiente                        | —          |
-| 27  | Baja  | Dashboard                    | Recuadro del selector de topología con mucho vacío                                                                                       | N8                              | Pendiente                                                                                        | —          |
+| 26  | Baja  | Varias                       | Emojis como íconos                                                                                                                       | N4                              | Íconos propios (`BaseIcono`); se quitan los que solo repetían el texto                           | #286       |
+| 27  | Baja  | Dashboard                    | Recuadro del selector de topología con mucho vacío                                                                                       | N8                              | Selector de una línea (`specs/ui-por-rol.md`); el diagrama toma el alto de sus niveles           | #286       |
 | 28  | Media | Dashboard                    | Tabla de fases más ancha que su tarjeta: en 360 px potencia y FP quedan hasta 386 px afuera                                              | N1, N6                          | Dos renglones por fase según el ancho de la tarjeta, con rótulo en cada valor                    | #11        |
 
 ## 3. Matriz de tests
@@ -69,6 +69,8 @@ Bloques: **A** contraste y semántica · **B** estado en vivo · **C** unifilar 
 | 17, 21, 23, 24, 25  | `tests/component/uiux/pantallasYNavegacion.spec.ts`                          |
 | 18                  | `tests/component/CostoEstimadoFacturaCard.spec.ts`                           |
 | 19, 20              | `tests/unit/charts/layoutAdaptable.test.ts`                                  |
+| 26                  | `tests/unit/sinEmojis.test.ts`, `tests/e2e/topologia.spec.ts`                |
+| 27                  | `tests/e2e/topologia.spec.ts`                                                |
 | 28                  | `tests/e2e/tablaFases.spec.ts`, `tests/component/PhaseReadingsTable.spec.ts` |
 
 ## 4. Criterios de aceptación

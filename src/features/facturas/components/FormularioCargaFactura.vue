@@ -6,6 +6,7 @@ import {
   validarBalanceContable,
 } from '@/features/facturas/dominio/balanceContable'
 import { formatearMonedaARS } from '@/shared/utils/format'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 const periodo = ref('')
 const totalFacturado = ref<number | null>(null)
@@ -156,7 +157,7 @@ const hayDatosCargados = computed(
         data-test="alerta-discrepancia"
         class="flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-400"
       >
-        <span class="text-base">⚠️</span>
+        <BaseIcono nombre="alerta" class="text-base" />
         <div>
           <span class="font-bold">Discrepancia contable: </span>
           <span>
