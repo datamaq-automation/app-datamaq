@@ -10,7 +10,12 @@ import type {
 
 export async function listarMaquinas(): Promise<Maquina[]> {
   const { data } = await httpClient.get<unknown>('/api/v1/disponibilidad/maquinas')
-  return parsearLista(MaquinaSchema, data, 'maquinas')
+  const maquinas = parsearLista(MaquinaSchema, data, 'maquinas')
+  // Llegaron máquinas y no se entendió ninguna: una lista vacía se leería como «no hay máquinas».
+  if (maquinas.length === 0 && Array.isArray(data) && data.length > 0) {
+    throw new Error('Respuesta inesperada del backend (maquinas)')
+  }
+  return maquinas
 }
 
 // Las máquinas inferidas ya no tienen endpoint propio: ver listarCargasInferidas (cargasService).

@@ -11,10 +11,13 @@ const props = withDefaults(
     puedeEscribir?: boolean
     /** La lista no se pudo leer: no se sabe si hay máquinas. */
     sinDatos?: boolean
+    /** La lista está en camino: tampoco se sabe todavía. */
+    cargando?: boolean
   }>(),
   {
     puedeEscribir: false,
     sinDatos: false,
+    cargando: false,
   },
 )
 
@@ -28,6 +31,11 @@ function alCambiar(evento: Event): void {
   const objetivo = evento.target as HTMLSelectElement
   emit('seleccionar', objetivo.value)
 }
+
+const textoSinOpciones = computed(() => {
+  if (props.cargando) return 'Cargando…'
+  return props.sinDatos ? 'No disponible' : 'Sin máquinas'
+})
 
 const maquinaSeleccionada = computed<Maquina | null>(() => {
   return props.maquinas.find((m) => m.id === props.seleccionadoId) ?? null
@@ -63,7 +71,7 @@ const maquinaSeleccionada = computed<Maquina | null>(() => {
       @change="alCambiar"
     >
       <option v-if="maquinas.length === 0" value="" disabled>
-        {{ sinDatos ? 'No disponible' : 'Sin máquinas' }}
+        {{ textoSinOpciones }}
       </option>
       <option v-for="maquina in maquinas" :key="maquina.id" :value="maquina.id">
         {{ maquina.nombre }}
