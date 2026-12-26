@@ -36,6 +36,8 @@ async function empezarOtra(): Promise<void> {
   await nextTick()
   raiz.value?.querySelector('textarea')?.focus()
 }
+// La cabecera está afuera: «Otra consulta» también tiene que descartar lo que esté en camino.
+defineExpose({ empezarOtra })
 onMounted(async () => {
   if (store.casoId !== null) await refrescar(true)
   else await store.retomar(props.conCasos)
