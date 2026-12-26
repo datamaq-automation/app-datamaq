@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { ApiError } from '@/core/http/client'
 import type { ContenidoMensaje, MensajeCaso, Opcion, PedidoMensaje } from '@/core/types/asistencia'
@@ -9,7 +9,7 @@ import {
   PLAZO_RESPUESTA,
   textoEspera,
 } from '@/features/asistencia/dominio/asistencia'
-import BaseButton from '@/shared/ui/BaseButton.vue'
+import BaseIcono from '@/shared/ui/BaseIcono.vue'
 
 const props = defineProps<{
   resuelto: boolean
@@ -26,6 +26,15 @@ const emit = defineEmits<{
 }>()
 
 const texto = defineModel<string>({ required: true })
+const campo = ref<HTMLTextAreaElement | null>(null)
+/** Una línea que crece con el texto; el tope lo pone la clase. */
+function ajustarAlto(): void {
+  if (!campo.value) return
+  campo.value.style.height = 'auto'
+  campo.value.style.height = `${campo.value.scrollHeight + 2}px`
+}
+watch(texto, ajustarAlto, { flush: 'post' })
+onMounted(ajustarAlto)
 const enviando = ref(false)
 const elegida = ref<string | null>(null)
 /** La que falló, si todavía se ofrece. */
@@ -83,6 +92,9 @@ async function enviar(contenido: ContenidoMensaje): Promise<void> {
     enviando.value = false
   }
 }
+const rotulo = computed(() =>
+  props.opciones.length > 0 ? 'O escribí tu mensaje' : 'Escribí tu mensaje',
+)
 /** Sin texto, «Reintentar» repite la opción que falló. */
 function enviarFormulario(): void {
   const limpio = texto.value.trim()
@@ -92,53 +104,73 @@ function enviarFormulario(): void {
 </script>
 
 <template>
-  <form data-test="form-mensaje" class="relative mt-4" @submit.prevent="enviarFormulario">
-    <div v-if="opciones.length > 0" role="group" aria-label="Opciones para responder" class="mb-4">
+  <form
+    data-test="form-mensaje"
+    class="relative shrink-0 border-t border-dm-text-0/10 bg-dm-surface-0 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+    @submit.prevent="enviarFormulario"
+  >
+    <!-- Con el teclado abierto se desplazan las opciones antes que tapar la conversación. -->
+    <div
+      v-if="opciones.length > 0"
+      role="group"
+      aria-label="Opciones para responder"
+      class="mb-2 grid max-h-[max(7rem,calc(var(--chat-alto,60dvh)*0.35))] auto-rows-max gap-2 overflow-y-auto p-0.5"
+    >
       <button
         v-for="opcion in opciones"
         :key="opcion.valor"
         type="button"
         data-test="opcion"
         :aria-disabled="enviando"
-        class="mb-2 block min-h-[48px] w-full cursor-pointer rounded-xl border border-dm-primary px-3 py-2 text-left font-semibold text-dm-text-0 hover:bg-dm-primary/10"
+        class="min-h-[48px] cursor-pointer rounded-xl border border-dm-primary px-3 py-2 font-semibold text-dm-text-0 hover:bg-dm-primary/10"
         @click="enviar({ valor: opcion.valor })"
       >
         {{ enviando && elegida === opcion.valor ? 'Enviando…' : opcion.titulo }}
       </button>
     </div>
-    <p v-if="resuelto" class="mb-2">Este caso está resuelto. Si escribís, se vuelve a abrir.</p>
-    <label for="caso-mensaje" class="mb-1 block font-semibold">{{
-      opciones.length > 0 ? 'O escribí tu mensaje' : 'Escribí tu mensaje'
-    }}</label>
-    <!-- Durante el envío no se deshabilita nada: el foco se perdería. El doble envío lo frena `enviar`. -->
-    <textarea
-      id="caso-mensaje"
-      v-model="texto"
-      rows="3"
-      :readonly="enviando"
-      :maxlength="LARGO_MAXIMO_MENSAJE"
-      class="min-h-[48px] w-full scroll-mt-20 rounded-xl border border-dm-border-0 bg-dm-surface-1 px-3 py-2 text-base text-dm-text-0 outline-none transition focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
-    />
+    <p v-if="resuelto" class="mb-2 px-1">
+      Este caso está resuelto. Si escribís, se vuelve a abrir.
+    </p>
+    <div v-if="error" class="px-1">
+      <p role="alert" data-test="error-mensaje" class="text-dm-danger">{{ error }}</p>
+      <EnlaceWhatsapp />
+    </div>
+    <p role="status" :class="contesto || !aviso ? 'sr-only' : 'mb-2 px-1 text-dm-success'">
+      {{ aviso }}
+    </p>
+    <label for="caso-mensaje" class="sr-only">{{ rotulo }}</label>
+    <div class="flex items-end gap-2">
+      <!-- Durante el envío no se deshabilita nada: el foco se perdería. El doble envío lo frena `enviar`. -->
+      <textarea
+        id="caso-mensaje"
+        ref="campo"
+        v-model="texto"
+        rows="1"
+        :placeholder="rotulo"
+        :readonly="enviando"
+        :maxlength="LARGO_MAXIMO_MENSAJE"
+        class="max-h-32 min-h-[48px] min-w-0 flex-1 resize-none rounded-3xl border border-dm-border-0 bg-dm-surface-1 px-4 py-[11px] text-base text-dm-text-0 outline-none transition-colors placeholder:text-dm-text-muted placeholder:opacity-100 focus:border-dm-primary focus:ring-2 focus:ring-dm-primary/50"
+      />
+      <button
+        type="submit"
+        data-test="btn-enviar-mensaje"
+        :aria-disabled="enviando"
+        class="grid min-h-[48px] min-w-[48px] shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full bg-dm-primary font-semibold text-dm-on-primary hover:bg-dm-primary-hover focus-visible:ring-2 focus-visible:ring-dm-text-0"
+        :class="{ 'px-4': error }"
+      >
+        <template v-if="error">Reintentar</template>
+        <template v-else>
+          <BaseIcono nombre="enviar" class="text-lg" />
+          <span class="sr-only">{{ enviando && elegida === null ? 'Enviando…' : 'Enviar' }}</span>
+        </template>
+      </button>
+    </div>
     <p
       v-if="texto.length > LARGO_MAXIMO_MENSAJE * 0.9"
       data-test="largo-mensaje"
-      class="text-xs text-dm-text-muted"
+      class="mt-1 px-1 text-xs text-dm-text-muted"
     >
       {{ texto.length }} de {{ LARGO_MAXIMO_MENSAJE }} caracteres
     </p>
-    <BaseButton
-      tipo="submit"
-      class="mt-2"
-      data-test="btn-enviar-mensaje"
-      :aria-disabled="enviando"
-      >{{
-        enviando && elegida === null ? 'Enviando…' : error ? 'Reintentar' : 'Enviar'
-      }}</BaseButton
-    >
-    <p role="status" :class="contesto ? 'sr-only' : 'mt-1 text-dm-success'">{{ aviso }}</p>
-    <template v-if="error">
-      <p role="alert" data-test="error-mensaje" class="text-dm-danger">{{ error }}</p>
-      <EnlaceWhatsapp />
-    </template>
   </form>
 </template>

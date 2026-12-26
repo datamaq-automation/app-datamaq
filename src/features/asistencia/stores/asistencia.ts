@@ -51,6 +51,8 @@ export const useAsistenciaStore = defineStore('asistencia', {
     turno: ++turnos,
   }),
   getters: {
+    atiendePersona: (state): boolean =>
+      state.caso !== null || state.conversacion?.atiende === 'persona',
     casoId: (state): string | null => state.caso?.id ?? state.conversacion?.caso_id ?? null,
   },
   actions: {
