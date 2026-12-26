@@ -494,6 +494,17 @@ describe('desde una alarma', () => {
     expect(opciones(await desdeAlarma())).toEqual(['No llegan datos', 'Hablar con una persona'])
   })
 
+  it('«Otra consulta» deja de decir que la conversación ya estaba abierta', async () => {
+    const pasada = conversacion({ atiende: 'persona', caso_id: 'c1' })
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: pasada })
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(pasada)
+    vi.mocked(api.obtenerCaso).mockResolvedValue(caso())
+    const w = await desdeAlarma()
+    expect(aviso(w)).toContain('Ya tenías')
+    await tocar(w, 'otra-consulta')
+    expect(aviso(w)).toBe('Consulta por Tablero 1')
+  })
+
   it('con una conversación sin terminar avisa que puede ser por otro equipo', async () => {
     const abierta = { ...inicio, opciones: MENU, conversacion: conversacion() }
     vi.mocked(api.obtenerInicio).mockResolvedValue(abierta)
