@@ -23,7 +23,8 @@ La app muestra mensajes y opciones, y manda lo elegido o lo escrito. No decide q
 - `/asistencia/conversacion` redirige a `/asistencia` y conserva la planta y el equipo.
 - Desde el menú, el chat retoma lo mismo que el panel. Desde una alarma o un equipo no abre casos anteriores, y va con esa planta y ese equipo.
 - Desde una alarma o un equipo, el nombre del equipo queda a la vista y la opción `motivo:<motivo>` va primera y destacada. La toca la persona; si el asistente no la ofrece, queda el menú normal.
-- El contexto viaja solo con el primer mensaje. Con una conversación sin terminar el servidor sigue en esa, y la pantalla avisa que puede ser por otro equipo. Falta poder empezar otra (`nueva: true`, telemetry).
+- El contexto viaja solo con el primer mensaje. Con una conversación sin terminar el servidor sigue en esa, y la pantalla hace elegir: «Consultar por <equipo>» manda `nueva: true` con el primer mensaje (el servidor cierra la anterior recién ahí) o «Seguir la anterior».
+- `409 conversacion_con_persona`: no se guardó nada. Se dice que ya hay alguien de DataMaq, se conserva el texto y se ofrece seguir ahí.
 - Solo se desplazan los mensajes. Leyendo el final, lo nuevo aparece solo; más arriba, un aviso permite bajar.
 - Cambiar de opción después de una falla usa otra clave; reintentar la misma, no.
 - Una persona puede contestar antes de que haya caso: sin opciones y con `POST /conversaciones/{id}/leido`.

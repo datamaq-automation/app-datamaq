@@ -459,6 +459,7 @@ describe('pantalla: el mismo chat', () => {
     vi.mocked(api.obtenerConversacion).mockResolvedValue(conversacion())
     const w = await montar(ConversacionView, { dispositivo_id: 'd1' })
     expect(mensajes(w)).toHaveLength(2)
+    await tocar(w, 'seguir-anterior')
     expect(opciones(w)).toHaveLength(2)
     expect(api.listarCasos).not.toHaveBeenCalled()
   })
@@ -492,6 +493,71 @@ describe('desde una alarma', () => {
 
   it('si el asistente no la ofrece, queda el menú normal', async () => {
     expect(opciones(await desdeAlarma())).toEqual(['No llegan datos', 'Hablar con una persona'])
+  })
+
+  async function conAbierta() {
+    const abierta = { ...inicio, opciones: MENU, conversacion: conversacion() }
+    vi.mocked(api.obtenerInicio).mockResolvedValue(abierta)
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(conversacion())
+    return desdeAlarma()
+  }
+
+  it('con una sin terminar hace elegir; la nueva se pide con el primer mensaje, y al reintentar', async () => {
+    const w = await conAbierta()
+    expect(w.find('#caso-mensaje').exists()).toBe(false)
+    expect(w.get('[data-test="consultar-nueva"]').text()).toBe('Consultar por Tablero 1')
+    await tocar(w, 'consultar-nueva')
+    expect(api.iniciarConversacion).not.toHaveBeenCalled()
+    expect(aviso(w)).toBe('Consulta por Tablero 1')
+    vi.mocked(api.iniciarConversacion)
+      .mockRejectedValueOnce(new ApiError('x', 500))
+      .mockResolvedValue(conversacion({ id: 'v2' }))
+    await tocar(w, 'opcion')
+    await w.get('[data-test="form-mensaje"]').trigger('submit')
+    await flushPromises()
+    const [[primero], [segundo]] = vi.mocked(api.iniciarConversacion).mock.calls as [
+      [unknown],
+      [unknown],
+    ]
+    expect(primero).toEqual({
+      valor: 'motivo:alarma',
+      clave_envio: expect.any(String),
+      contexto: { dispositivo_id: 'd1' },
+      nueva: true,
+    })
+    expect(segundo).toEqual(primero)
+    expect(useAsistenciaStore().nueva).toBe(false)
+  })
+
+  it('«Seguir la anterior» deja escribir en esa', async () => {
+    vi.mocked(api.responderConversacion).mockResolvedValue(conversacion())
+    const w = await conAbierta()
+    await tocar(w, 'seguir-anterior')
+    expect(document.activeElement).toBe(campo(w))
+    await escribir(w, 'Sigo')
+    expect(api.responderConversacion).toHaveBeenCalledOnce()
+    expect(api.iniciarConversacion).not.toHaveBeenCalled()
+  })
+
+  it('si en la anterior ya hay una persona, lo dice, conserva el texto y ofrece seguir ahí', async () => {
+    const w = await conAbierta()
+    await tocar(w, 'consultar-nueva')
+    vi.mocked(api.iniciarConversacion).mockRejectedValue(
+      new ApiError('x', 409, undefined, undefined, 'conversacion_con_persona'),
+    )
+    const conPersona = conversacion({ atiende: 'persona' })
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: conPersona })
+    await escribir(w, 'No anda')
+    const pie = w.get('[data-test="elegir-conversacion"]')
+    expect(pie.get('[role="alert"]').text()).toMatch(/alguien de DataMaq.*sigue acá/s)
+    expect(w.text()).not.toContain('ya había quedado registrado')
+    expect(mensajes(w)).toHaveLength(1)
+    await tocar(w, 'seguir-anterior')
+    expect(mensajes(w)).toHaveLength(2)
+    expect(campo(w).value).toBe('No anda')
+    vi.mocked(api.responderConversacion).mockResolvedValue(conPersona)
+    await escribir(w, 'No anda')
+    expect(api.responderConversacion).toHaveBeenCalledOnce()
   })
 
   it('«Otra consulta» deja de decir que la conversación ya estaba abierta', async () => {

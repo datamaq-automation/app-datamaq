@@ -47,6 +47,8 @@ export const useAsistenciaStore = defineStore('asistencia', {
     /** Con el asistente, antes de que exista un caso. */
     conversacion: null as Conversacion | null,
     caso: null as Caso | null,
+    /** Se eligió dejar la que estaba sin terminar: el próximo mensaje abre otra. */
+    nueva: false,
     borrador: '',
     hayRespuestaNueva: false,
     /** Cambia con cada conversación y con cada sesión: lo que vuelve tarde se descarta. */
@@ -106,6 +108,7 @@ export const useAsistenciaStore = defineStore('asistencia', {
      */
     async retomar(conCasos: boolean): Promise<void> {
       const turno = this.turno
+      this.nueva = false
       this.cargando = true
       try {
         const casos = conCasos ? await listarCasos() : []
@@ -119,6 +122,12 @@ export const useAsistenciaStore = defineStore('asistencia', {
       } finally {
         if (turno === this.turno) this.cargando = false
       }
+    },
+    /** Vuelve al menú sin tocar el servidor: la anterior se cierra recién con el primer mensaje. */
+    consultarNueva(): void {
+      this.turno = ++turnos
+      this.conversacion = null
+      this.nueva = true
     },
     /** Suelta el caso o la conversación cerrada; una sin terminar se retoma. */
     empezarOtra(): void {
@@ -137,8 +146,13 @@ export const useAsistenciaStore = defineStore('asistencia', {
       } else if (this.conversacion) {
         hilo = await seguir(await responderConversacion(this.conversacion.id, pedido))
       } else {
-        const conContexto = Object.keys(contexto).length > 0 ? { ...pedido, contexto } : pedido
-        hilo = await seguir(await iniciarConversacion(conContexto))
+        const abierta = await iniciarConversacion({
+          ...pedido,
+          ...(Object.keys(contexto).length > 0 && { contexto }),
+          ...(this.nueva && { nueva: true }),
+        })
+        if (turno === this.turno) this.nueva = false
+        hilo = await seguir(abierta)
       }
       if (turno === this.turno) {
         this.aplicar(hilo)

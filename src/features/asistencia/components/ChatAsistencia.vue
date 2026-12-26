@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 
+import { ApiError } from '@/core/http/client'
 import type {
   ContextoConversacion,
   MensajeCaso,
@@ -11,6 +12,7 @@ import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.
 import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
+import BaseButton from '@/shared/ui/BaseButton.vue'
 
 /** Conversación con el asistente y, después del pase, con una persona. La usan el panel y el teléfono. */
 const props = defineProps<{
@@ -31,19 +33,56 @@ const { huboFalla, invalidar, refrescar } = useHiloEnVivo({
   esDeEsta: ({ conversacion_id, caso_id }) =>
     conversacion_id === store.conversacion?.id || (caso_id !== null && caso_id === store.casoId),
 })
+/** Se quiso empezar otra, pero en la abierta ya atiende una persona: no se guardó nada. */
+const conPersona = ref(false)
 async function enviar(pedido: PedidoMensaje): Promise<MensajeCaso[]> {
-  const mensajes = await store.enviar(pedido, props.contexto)
-  invalidar()
-  return mensajes
+  try {
+    const mensajes = await store.enviar(pedido, props.contexto)
+    invalidar()
+    return mensajes
+  } catch (e) {
+    if (e instanceof ApiError && e.codigo === 'conversacion_con_persona') conPersona.value = true
+    throw e
+  }
 }
 /** El servidor sigue en la conversación sin terminar y no toma el equipo de donde se viene ahora. */
 const retomada = ref(false)
+const nombre = computed(() => props.nombreEquipo ?? 'el equipo que elegiste')
+/** Con el asistente en la anterior hay que elegir: escribir ahí iría con el equipo viejo. */
+const eligio = ref(false)
+const porElegir = computed(
+  () =>
+    retomada.value &&
+    !eligio.value &&
+    props.contexto.dispositivo_id !== undefined &&
+    store.conversacion?.atiende === 'asistente' &&
+    store.conversacion.puede_escribir,
+)
+async function enfocar(): Promise<void> {
+  await nextTick()
+  raiz.value?.querySelector('textarea')?.focus()
+}
+async function consultarNueva(): Promise<void> {
+  invalidar()
+  store.consultarNueva()
+  retomada.value = false
+  await enfocar()
+}
+async function seguirAnterior(): Promise<void> {
+  eligio.value = true
+  if (conPersona.value) {
+    conPersona.value = false
+    invalidar()
+    await store.retomar(false)
+    retomada.value = true
+  }
+  await enfocar()
+}
 const equipo = computed(() => {
   if (!props.contexto.dispositivo_id) return null
-  const nombre = props.nombreEquipo ?? 'el equipo que elegiste'
   return retomada.value
-    ? `Ya tenías esta conversación abierta: puede ser por otro equipo, no por ${nombre}.`
-    : `Consulta por ${nombre}`
+    ? `Ya tenías esta conversación abierta: puede ser por otro equipo, no por ${nombre.value}.`
+    : `Consulta por ${nombre.value}`
 })
 const raiz = ref<HTMLElement | null>(null)
 async function empezarOtra(): Promise<void> {
@@ -86,6 +125,23 @@ onMounted(async () => {
       @recargar="refrescar(true)"
       @empezar-otra="empezarOtra"
     >
+      <template v-if="conPersona || porElegir" #pie>
+        <div
+          data-test="elegir-conversacion"
+          class="grid shrink-0 gap-2 border-t border-dm-text-0/10 bg-dm-surface-0 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+        >
+          <p v-if="conPersona" role="alert" class="px-1">
+            Ya hay alguien de DataMaq en la conversación que tenías abierta. No se envió nada.
+            {{ store.borrador.trim() ? 'Lo que escribiste sigue acá.' : '' }}
+          </p>
+          <BaseButton v-else data-test="consultar-nueva" @click="consultarNueva"
+            >Consultar por {{ nombre }}</BaseButton
+          >
+          <BaseButton data-test="seguir-anterior" variante="secundario" @click="seguirAnterior">{{
+            conPersona ? 'Seguir en esa conversación' : 'Seguir la anterior'
+          }}</BaseButton>
+        </div>
+      </template>
       <template v-if="huboFalla" #despues><SinNovedades @reintentar="refrescar(true)" /></template>
     </ConversacionCaso>
   </div>
