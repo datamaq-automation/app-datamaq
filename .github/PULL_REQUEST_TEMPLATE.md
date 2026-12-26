@@ -20,7 +20,7 @@
 
 - [ ] **CI en verde:** lint, tipos, formato, arquitectura, licencias, cobertura (≥ 85 %), build y secretos.
 - [ ] **Tipado:** sin supresiones nuevas (`@ts-ignore`, `any`).
-- [ ] **E2E (si toca flujos de UI):** `npm run test:e2e` (Playwright, no corre en el CI).
+- [ ] **E2E (si toca flujos de UI):** `npm run test:e2e` (Playwright; en el PR corre como check informativo).
 - [ ] **Commits Atómicos:** Conventional Commits, sin commits paraguas.
 - [ ] **Seguridad e Integridad:** cero credenciales, `.env` o secretos expuestos.
 

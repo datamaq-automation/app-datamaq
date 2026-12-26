@@ -1,0 +1,58 @@
+name: E2E
+
+# Playwright contra la API simulada de tests/e2e/soporte. Informativo: no forma parte del check
+# «Gauntlet» que exige develop, pero una falla frena `gh pr merge` y `tren-pr.sh`. No usa secretos ni llama a ninguna API real: el proxy de Vite apunta a
+# localhost:8000, donde no hay nada, así que un pedido sin simular falla en vez de salir a internet.
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E informativo (${{ matrix.nombre }})
+    # Runner de GitHub siempre: nunca corre en la estación, tampoco un PR desde un fork.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Casi todos los tests fijan su ancho y corren solo en `chromium`; en celular se omiten 99 de 123.
+        include:
+          - { nombre: escritorio 1 de 3, id: escritorio-1, filtro: --project=chromium --shard=1/3 }
+          - { nombre: escritorio 2 de 3, id: escritorio-2, filtro: --project=chromium --shard=2/3 }
+          - { nombre: escritorio 3 de 3, id: escritorio-3, filtro: --project=chromium --shard=3/3 }
+          - { nombre: celular, id: celular, filtro: --project=mobile-chrome }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node
+        uses: ./.github/actions/preparar-node
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        env:
+          VITE_BACKEND_TARGET: local
+        run: npx playwright test ${{ matrix.filtro }} --reporter=list,html
+
+      # El repo es público: los datos de estas capturas y trazas son inventados.
+      - name: Guardar trazas de lo que falló
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-${{ matrix.id }}
+          path: playwright-report/
+          retention-days: 1
+          if-no-files-found: ignore
