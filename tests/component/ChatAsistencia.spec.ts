@@ -336,6 +336,26 @@ describe('panel: respuesta de una persona', () => {
     expect(document.activeElement).toBe(campo(w))
   })
 
+  it.each([
+    ['el panel', PanelAsistencia],
+    ['la pantalla', ConversacionView],
+  ])('«Otra consulta» en %s: lo que vuelve tarde no trae el caso de nuevo', async (_, vista) => {
+    vi.mocked(api.listarCasos).mockResolvedValue([caso()])
+    vi.mocked(api.obtenerCaso).mockResolvedValueOnce(caso())
+    const w = await montar(vista)
+    if (vista === PanelAsistencia) await tocar(w, 'btn-asistencia')
+    let responder = (_: Caso) => {}
+    vi.mocked(api.obtenerCaso).mockReturnValue(new Promise((ok) => (responder = ok)))
+    await llegaAviso('v1', 'c1')
+    await tocar(w, 'otra-consulta')
+    responder(caso())
+    await flushPromises()
+    expect(mensajes(w)).toEqual([expect.stringContaining('¿qué te pasa?')])
+    vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
+    await escribir(w, 'Otra cosa')
+    expect(api.enviarMensaje).not.toHaveBeenCalled()
+  })
+
   it('no consulta por reloj; si una persona toma la charla, el aviso alcanza para verlo', async () => {
     vi.mocked(api.iniciarConversacion).mockResolvedValue(conversacion())
     const w = await abierto()
@@ -430,6 +450,7 @@ describe('pantalla: el mismo chat', () => {
     expect(w.get('[data-test="quien-atiende"]').text()).toBe('Una persona de DataMaq')
     await tocar(w, 'otra-consulta')
     expect(w.get('[data-test="quien-atiende"]').text()).toBe('Asistente automático')
+    expect(document.activeElement).toBe(campo(w))
     expect(mensajes(w)).toEqual([expect.stringContaining('¿qué te pasa?')])
   })
 
@@ -537,6 +558,17 @@ describe('desde una alarma', () => {
     vi.mocked(api.responderConversacion).mockResolvedValue(conPersona)
     await escribir(w, 'No anda')
     expect(api.responderConversacion).toHaveBeenCalledOnce()
+  })
+
+  it('«Otra consulta» deja de decir que la conversación ya estaba abierta', async () => {
+    const pasada = conversacion({ atiende: 'persona', caso_id: 'c1' })
+    vi.mocked(api.obtenerInicio).mockResolvedValue({ ...inicio, conversacion: pasada })
+    vi.mocked(api.obtenerConversacion).mockResolvedValue(pasada)
+    vi.mocked(api.obtenerCaso).mockResolvedValue(caso())
+    const w = await desdeAlarma()
+    expect(aviso(w)).toContain('Ya tenías')
+    await tocar(w, 'otra-consulta')
+    expect(aviso(w)).toBe('Consulta por Tablero 1')
   })
 
   it('con una conversación sin terminar avisa que puede ser por otro equipo', async () => {

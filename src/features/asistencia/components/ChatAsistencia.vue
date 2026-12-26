@@ -9,7 +9,6 @@ import type {
   PedidoMensaje,
 } from '@/core/types/asistencia'
 import ConversacionCaso from '@/features/asistencia/components/ConversacionCaso.vue'
-import EnlaceWhatsapp from '@/features/asistencia/components/EnlaceWhatsapp.vue'
 import SinNovedades from '@/features/asistencia/components/SinNovedades.vue'
 import { useHiloEnVivo } from '@/features/asistencia/composables/useHiloEnVivo'
 import { useAsistenciaStore } from '@/features/asistencia/stores/asistencia'
@@ -93,6 +92,8 @@ async function empezarOtra(): Promise<void> {
   await nextTick()
   raiz.value?.querySelector('textarea')?.focus()
 }
+// La cabecera está afuera: «Otra consulta» también tiene que descartar lo que esté en camino.
+defineExpose({ empezarOtra })
 onMounted(async () => {
   if (store.casoId !== null) await refrescar(true)
   else await store.retomar(props.conCasos)
@@ -124,9 +125,6 @@ onMounted(async () => {
       @recargar="refrescar(true)"
       @empezar-otra="empezarOtra"
     >
-      <template #antes
-        ><p class="text-center"><EnlaceWhatsapp /></p
-      ></template>
       <template v-if="conPersona || porElegir" #pie>
         <div
           data-test="elegir-conversacion"
