@@ -2,7 +2,7 @@ name: CI
 
 # Gauntlet del frontend repartido en jobs paralelos. Es lo mismo que `npm run gauntlet`, que el hook
 # pre-push local ya no corre entero, más la búsqueda de secretos y el build de las dos marcas.
-#   PR a develop o main: política de PR, análisis estático, tests en dos partes, build y secretos.
+#   PR a develop o main: política de PR, análisis estático, tests en cuatro partes, build y secretos.
 #   Push a develop o main (el merge): lo mismo, y guarda el paquete compilado de ese commit.
 #   A mano (workflow_dispatch): para rehacer el paquete de un commit cuando venció.
 # El job `gauntlet` es el check que exige la protección de main: conserva su nombre, une la cobertura
@@ -86,7 +86,7 @@ jobs:
             archivos=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
             while IFS= read -r archivo; do
               case "$archivo" in
-                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/*|.github/actions/*|vitest.config.ts|.gitleaksignore)
+                src/*|public/*|tests/*|scripts/*|index.html|package.json|package-lock.json|vite*.ts|tsconfig.json|.eslintrc.cjs|.prettierrc.json|tailwind.config.cjs|test_architecture.mjs|.env*|.github/workflows/*|.github/actions/*|vitest.config.ts|playwright.config.ts|.husky/*|.gitleaksignore)
                   relevante=true
                   break ;;
               esac
@@ -126,7 +126,7 @@ jobs:
         run: npm run check:licencias
 
   tests:
-    name: Tests (parte ${{ matrix.parte }} de 2)
+    name: Tests (parte ${{ matrix.parte }} de 4)
     needs: cambios
     runs-on: ${{ vars.USAR_RUNNER_PUBLICO == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "datamaq-ci"]') }}
     timeout-minutes: 15
@@ -134,7 +134,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2]
+        parte: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -144,11 +144,11 @@ jobs:
       - name: Preparar Node
         uses: ./.github/actions/preparar-node
 
-      # Media suite no llega sola al 85 %: acá los umbrales van en 0 y el job `gauntlet` exige los de
+      # Una parte no llega sola al 85 %: acá los umbrales van en 0 y el job `gauntlet` exige los de
       # vitest.config.ts sobre la cobertura unida.
       - name: Tests con cobertura parcial
         run: >-
-          npx vitest run --coverage --shard=${{ matrix.parte }}/2
+          npx vitest run --coverage --shard=${{ matrix.parte }}/4
           --reporter=default --reporter=blob
           --outputFile.blob=blob-report/parte-${{ matrix.parte }}.json
           --coverage.thresholds.lines=0 --coverage.thresholds.statements=0
@@ -278,5 +278,5 @@ jobs:
         if: needs.cambios.outputs.relevante == 'true'
         run: |
           set -euo pipefail
-          test "$(ls blob-report/*.json | wc -l)" -eq 2
+          test "$(ls blob-report/*.json | wc -l)" -eq 4
           npx vitest run --merge-reports=blob-report --coverage
